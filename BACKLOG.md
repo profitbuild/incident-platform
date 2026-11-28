@@ -116,7 +116,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-111](#0-111-openapi-contract-diff-on-pull-requests) | OpenAPI contract diff on pull requests | ci | Low | Open |
 | [0-112](#0-112-mutation-testing-on-the-classes-a-pr-changes) | Mutation testing on the classes a PR changes | ci | Low | Open |
 | [0-116](#0-116-the-devcontainer-firewall-does-not-bind-code-an-agent-runs) | The devcontainer firewall does not bind code an agent runs | design | High | Open |
-| [0-117](#0-117-the-escalation-level-bound-is-hard-coded-in-three-services) | The escalation level bound is hard-coded in three services | tech-debt | Low | Open |
 | [0-171](#0-171-a-seed-bugs-run-that-measured-nothing-leaves-no-record) | A `/seed-bugs` run that measured nothing leaves no record | ci | Low | Open |
 | [0-178](#0-178-a-real-defect-the-panel-missed-never-becomes-a-seeded-pattern) | A real defect the panel missed never becomes a seeded pattern | design | Medium | Open |
 | [0-183](#0-183-the-k8s-reviewer-could-render-a-tracked-only-snapshot-with-no-network) | The k8s reviewer could render a tracked-only snapshot with no network | security | Low | Blocked (superseded, ADR-0055) |
@@ -1884,19 +1883,6 @@ outside the allow-list, directly or through any container it can start.
 AC2. The Testcontainers tests still run in the autopilot's test gate (B, C), or the gate's reduced scope
 is documented and CI covers the rest (A).
 AC3. `docs/ai-factory.md` and README "Infrastructure Hardening" describe the boundary as it is.
-
----
-
-### 0-117. The escalation level bound is hard-coded in three services
-
-**Type:** tech-debt · **Priority:** Low · **Status:** Open (found by `/ready #0-7`, 2026-10-09)
-
-**Problem.** The highest escalation level, `2`, is written separately in escalation-service
-(`EscalationTask.isMaxLevel()`, `>= 2`), notification-service (`IncidentEventConsumer.MAX_ESCALATION_LEVEL`)
-and, after #0-7, incident-service. A third level added in one place would be dead-lettered by the others.
-
-**Approach (to analyse).** One constant in `shared` next to `IncidentEscalatedEvent`, used by all three; a
-change to `shared` changes all seven services (CLAUDE.md), so it is its own item, not part of #0-7.
 
 ---
 
