@@ -20,6 +20,8 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import static com.incidentplatform.shared.events.IncidentEscalatedEvent.MAX_ESCALATION_LEVEL;
+
 /**
  * Closes the loop on incident escalation: escalation-service's
  * {@code EscalationScheduler} is the only producer of
@@ -98,14 +100,6 @@ public class IncidentEscalationEventConsumer {
 
     private static final Logger log =
             LoggerFactory.getLogger(IncidentEscalationEventConsumer.class);
-
-    /**
-     * Highest escalation level an event may carry. escalation-service creates
-     * only levels 1 and 2, and notification-service's {@code IncidentEventConsumer}
-     * has the same bound. Sharing one constant is backlog #0-117; a future
-     * level 3 must raise all three.
-     */
-    private static final int MAX_ESCALATION_LEVEL = 2;
 
     private final IncidentCommandService commandService;
     private final TenantKafkaRecordResolver tenantRecordResolver;

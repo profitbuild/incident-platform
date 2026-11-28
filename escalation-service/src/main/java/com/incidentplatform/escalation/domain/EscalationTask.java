@@ -1,6 +1,7 @@
 package com.incidentplatform.escalation.domain;
 
 import com.incidentplatform.shared.domain.Severity;
+import com.incidentplatform.shared.events.IncidentEscalatedEvent;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -205,7 +206,7 @@ public class EscalationTask {
     }
 
     public boolean isMaxLevel() {
-        return this.escalationLevel >= 2;
+        return this.escalationLevel >= IncidentEscalatedEvent.MAX_ESCALATION_LEVEL;
     }
 
     public boolean isDueForEscalation() {

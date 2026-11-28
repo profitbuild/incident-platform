@@ -21,23 +21,13 @@ import org.springframework.stereotype.Component;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import static com.incidentplatform.shared.events.IncidentEscalatedEvent.MAX_ESCALATION_LEVEL;
+
 @Component
 public class IncidentEventConsumer {
 
     private static final Logger log =
             LoggerFactory.getLogger(IncidentEventConsumer.class);
-
-    /**
-     * Highest valid {@code IncidentEscalatedEvent.escalationLevel}.
-     * escalation-service's {@code EscalationTask} only ever creates level 1
-     * (SECONDARY) and level 2 (MANAGER). The bound exists because the level
-     * is part of the notification idempotency key — see
-     * {@link #extractEscalationLevel}. A future level 3 must raise this
-     * constant together with the escalation chain; until then it fails loudly
-     * (dead-letter topic plus an error log) instead of being silently
-     * mis-keyed.
-     */
-    private static final int MAX_ESCALATION_LEVEL = 2;
 
     /**
      * Outbox Pattern — this consumer only enqueues, never sends.

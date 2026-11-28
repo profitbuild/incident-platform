@@ -178,6 +178,7 @@ resolvable.
 | 0-317 | `factory`'s modules held to 400 lines (a warning) and 600 (a failure) by `dispatcher/test/max-lines.test.mjs`, the files over it on a ratchet list each at its length (`fake-daemon.mjs`, 640), its shrinking and no new entry held by review (factory PR #28); details in [the section](#0-317-nothing-keeps-factorys-modules-small) | factory PR #28 |
 | 0-245 | Validation errors redact `apiKey`, `privateKey` and the MFA and key-hash fields: lower-case entries, `Locale.ROOT`, every entry tested in several cases; details in [the section](#0-245-validation-errors-do-not-redact-apikey-and-privatekey-fields) | PR #707 |
 | 0-323 | Every `toLowerCase()`/`toUpperCase()` of main code on `Locale.ROOT` (nine calls: Prometheus severity, the dedup fingerprint, `SourceType`, `Severity.fromString`, TOTP base32 among them); no test under a particular locale (AC2 dropped by the owner); the build check split out as #0-325; details in [the section](#0-323-incident-platform-tolowercase-without-a-locale-changes-alert-severity-and-fingerprints-under-some-locales) | PR #708 |
+| 0-117 | One escalation level bound, `IncidentEscalatedEvent.MAX_ESCALATION_LEVEL` in `shared`, read by escalation-, incident- and notification-service; the SQL `CHECK` of escalation-service named in its Javadoc; details in [the section](#0-117-the-escalation-level-bound-is-hard-coded-in-three-services) | PR #TBD |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5329,4 +5330,25 @@ existing tests of every changed class pass. AC2, a test under a Turkish default,
 platform is not tested per locale, and a test that sets `Locale.setDefault` changes a JVM-wide value other tests
 read. Tests of that kind were written, each failing without its fix, and removed before the PR. What keeps a new
 call from coming back is AC3, the build check, split out by the owner as #0-325.
+
+### 0-117. The escalation level bound is hard-coded in three services
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #TBD (2026-11-28). Found by `/ready #0-7` (2026-10-09).
+
+**Problem.** The highest escalation level, `2`, is written separately in escalation-service
+(`EscalationTask.isMaxLevel()`, `>= 2`), notification-service (`IncidentEventConsumer.MAX_ESCALATION_LEVEL`)
+and, after #0-7, incident-service. A third level added in one place would be dead-lettered by the others.
+
+**Approach (to analyse).** One constant in `shared` next to `IncidentEscalatedEvent`, used by all three; a
+change to `shared` changes all seven services (CLAUDE.md), so it is its own item, not part of #0-7.
+
+**Done.** `IncidentEscalatedEvent.MAX_ESCALATION_LEVEL` (`shared`, `2`) is the one bound: `EscalationTask.isMaxLevel()`
+and the two consumers (incident-service's `IncidentEscalationEventConsumer`, notification-service's
+`IncidentEventConsumer`) read it, and their private constants are gone. Its Javadoc names a fourth bound found on the
+way, escalation-service's `CHECK (escalation_level IN (1, 2))` (`V2__add_escalation_level.sql`): a migration cannot
+read the constant, so a level 3 needs a new migration of that service in the same change. The review (architecture)
+added two more to the Javadoc: escalation-service's chain is written for two levels (`createLevel1`/`createLevel2`,
+`scheduleLevel2Escalation`, the role in `EscalationScheduler`), so the constant alone would stop the chain at level 2
+silently; and the constant is compiled into each jar, so the consumers deploy the new value before the producer. Behaviour is unchanged (the
+same value); the consumers' existing tests of levels out of range and `EscalationSchedulerTest` cover the paths.
 
