@@ -197,7 +197,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-314](#0-314-factory-stays-public-when-its-product-goes-private-migration-step-m9) | `factory` stays public when its product goes private (migration step M9) | ci | Low | Open |
 | [0-316](#0-316-every-agent-call-reads-a-215-kb-claudemd-written-as-a-runbook) | Every agent call reads a 21.5 KB `CLAUDE.md` written as a runbook | docs | Medium | Open |
 | [0-318](#0-318-a-git-failure-in-the-dispatchers-base-tree-puts-gits-stderr-in-a-stops-reason) | A git failure in the dispatcher's base tree puts git's stderr in a stop's reason | ci | Low | Open |
-| [0-319](#0-319-nothing-tests-how-createsh-reads-the-slices-limits-back) | Nothing tests how `create.sh` reads the slice's limits back | ci | Low | Open |
 | [0-320](#0-320-the-build-vm-probes-that-factory-reaches-no-anthropic-host-only-when-the-vm-is-made) | The build VM probes that `factory` reaches no Anthropic host only when the VM is made | security | Low | Open |
 | [0-321](#0-321-nothing-holds-the-vms-contract-files-to-what-the-pinned-factory-reads) | Nothing holds the VM's contract files to what the pinned `factory` reads | ci | Low | Open |
 | [0-322](#0-322-nothing-tells-the-owner-a-newer-claude-code-is-out-and-a-bump-is-hours-of-hand-work) | Nothing tells the owner a newer Claude Code is out, and a bump is hours of hand work | design | Medium | Open |
@@ -4941,27 +4940,6 @@ review of `factory` PR #26 (security, round 2) accepted it for that pull request
 **Acceptance criteria.**
 AC1. A failing git in `base-tree.mjs` gives a reason with the command and exit code and none of its stderr, and the
      stderr is in the `stderr/` file the reason names (tests with a git that fails and prints a marker).
-
-### 0-319. Nothing tests how `create.sh` reads the slice's limits back
-
-**Type:** ci · **Priority:** Low · **Status:** Open (review round 1 and 2 of #0-315's `MemoryHigh` fix, 2026-11-22).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-315
-**Touches:** `scripts/factory-admin/build-vm/create.sh` (owner-only), `.github/scripts/` (a test, owner-only),
-`.github/workflows/factory-guards.yml` (owner-only)
-
-**Problem.** `check_boundary` compares every key of `provision.sh`'s `factory_slice_limits` with what systemd reports
-for `factory`'s slice. Only a real VM runs it. Its first version read the keys in a `while read` loop whose `vm`
-calls (`limactl shell`, which is `ssh`) drained the loop's input, so it checked the first key alone and passed; the
-review found it, and a fake `vm` that reads stdin showed it. The fix (`</dev/null`, the keys counted) has no test of
-its own: `test-factory-slice-limits.sh` covers the derivation and `provision.sh`'s order only.
-
-**Work.** The read-back as a function of `create.sh` that a test can call with a stub `vm` (one that reads its stdin
-as `ssh` does), run by Factory guards beside the derivation's test; read from `create.sh` the way the derivation is
-read from `provision.sh`, so there is no second copy.
-
-**Acceptance criteria.**
-AC1. With a stub `vm` that drains stdin, a wrong value of any key fails the check and the right values pass; a loop
-     that checks fewer keys than the function gives fails (tests, in Factory guards).
 
 ### 0-320. The build VM probes that `factory` reaches no Anthropic host only when the VM is made
 
