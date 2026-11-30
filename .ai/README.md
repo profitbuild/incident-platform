@@ -87,8 +87,10 @@ Directories are created when they provide real value. Current structure:
 │   ├── architecture.md        ← shared, persistence, decided patterns (moved from CLAUDE.md)
 │   ├── security.md            ← tenant isolation and authentication (moved from CLAUDE.md)
 │   ├── infrastructure.md      ← CI rules and supply chain (moved from CLAUDE.md)
-│   ├── migration.md           ← the factory's migration: ADR-0063's steps M1–M12 mapped to backlog items; migration/ holds each step's plan
-│   └── migration/             ← the records of finished stages (stage-1..4.md) and the plans of the remaining steps M2–M12 (m<N>.md), each written before its first item
+│   ├── migration.md           ← the factory's migration: ADR-0063's steps M1–M12 mapped to backlog items; migration/ holds each step's plan;
+│   │                            paused inside M2 by ADR-0066, whose interim path's plan in phases is migration/interim.md
+│   └── migration/             ← the records of finished stages (stage-1..4.md), the plans of the remaining steps M2–M12 (m<N>.md), each written before its first item,
+│                                and interim.md, the interim path's plan in phases (ADR-0066)
 ├── decisions/                 ← ADRs: README.md is the index, _template.md the format
 ├── rules/                     ← HUMAN-OWNED criteria the agents are judged by
 │   ├── review/                ← one file per review dimension + _common.md

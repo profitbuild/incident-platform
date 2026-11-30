@@ -1,9 +1,11 @@
 # ADR-0066: The factory runs on the owner's subscription through the old autopilot, made continuous, while the migration is paused inside M2
 
-- **Status:** Accepted (2026-11-30, by the owner, after two review rounds); amends ADR-0063 (its order: what is left of M2, and M3 on, wait; D2 and its consequence "the
-  bot's PAT stays until M4", for point 5's ports) and ADR-0055 Consequences point 1 (hardening frozen as superseded
-  is read again for C, point 5); keeps ADR-0055's target
-- **Backlog:** #0-326 (the continuous autopilot), #0-327 (`/ready`'s output)
+- **Status:** Accepted (2026-11-30, by the owner, after two review rounds); amended the same day by the owner (point 5:
+  the interim path is designed for itself, not for the migration); amends ADR-0063 (its order: what is left of M2,
+  and M3 on, wait) and ADR-0055 (while paused, neither its rules nor ADR-0063's bind the interim path); keeps
+  ADR-0055's target
+- **Backlog:** #0-326 (the continuous autopilot), #0-327 (`/ready`'s output); the whole plan, in phases, in
+  `.ai/context/migration/interim.md` (amended 2026-11-30, below)
 - **Date:** 2026-11-30
 - **Author:** the owner, decided in an interactive session on 2026-11-30, written by Claude
 - **Reversible:** yes (the migration resumes from its freeze point, below)
@@ -70,24 +72,17 @@
    - the owner's manual check;
    - for a bug: the reproduction, the expected behaviour, the evidence, and a regression test as AC1;
    - the backend/frontend split, with the API and migration impact.
-5. **What C shares with B is built B's way, pulled forward on purpose.** These parts come from the migration's plan
-   (some from M5, before M4, against ADR-0063 D2's order) and are built as that plan says, each as an item of its own,
-   so the migration gets them:
-   - the run state out of the working tree (#0-236);
-   - commits made by a script (#0-302);
-   - answer schemas;
-   - `writeScopes` and `trustedPaths` read from `main`'s blobs;
-   - builder-app instead of the bot's PAT;
-   - the Issues queue (#0-291, #0-292), so a bug needs no pull request;
-   - the plugin's agents and an adapter's gate, for the new product.
-
-   What is C's alone (waiting, continuing) lives in files of its own. A hardening item frozen as superseded by
-   ADR-0055 that one of these ports covers (#0-236) leaves `Blocked` in the PR that ports it.
+5. **The interim path is designed for itself** (amended 2026-11-30 by the owner). Each of its items is chosen and
+   built for what makes the owner's week effective and productive: the simplest way that works on the old path. It
+   need not follow the migration's plan, prepare anything for it, or keep its files apart from it. While the
+   migration is paused, neither ADR-0055's rules of the migration nor ADR-0063's steps bind it, and an item frozen as
+   superseded by ADR-0055 may be reopened for it. What the migration can take from it is the migration's to decide
+   when it resumes.
 6. **The migration is paused inside M2, not dropped.** ADR-0055's target and ADR-0063's steps stand.
    - **Freeze point:** the tag `migration-b-paused-2026-11-30` on incident-platform's `main` at `b8ce915a`, and
      `factory`'s `v0.1.6` at `5f37792b`.
-   - **To resume:** #0-313's trial (its minimum form in `migration.md` "Where we are"), then #0-302 and #0-304. At M4, #0-290
-     removes C with the old path.
+   - **To resume:** a new decision first, which reads what C built; then #0-313's trial (its minimum form in
+     `migration.md` "Where we are"), #0-302 and #0-304. At M4, #0-290 removes C with the old path.
    - The build VM's scripts stay, and Factory guards keeps testing them.
 
 ## Alternatives considered
@@ -97,8 +92,11 @@
   `oauth-2025-04-20` beta, while the proxy sends `x-api-key` and refuses betas it has not measured.
 - **The owner's login in the task container.** Code run by an agent could read it, which is the reason #0-313 exists.
 - **Finishing B with API billing.** The owner chose the subscription's limits.
-- **A copy of this repository for C.** Two `main`s and two backlogs of the same product; GitHub does not fork into
-  the same owner; and the shared parts would be built twice.
+- **A copy of this repository for C.** Two `main`s and two backlogs of the same product, and GitHub does not fork
+  into the same owner. The two are kept apart by decision instead (point 5): one repository, C free of B's plan.
+- **C built the migration's way, so the migration gets its parts** (this ADR's first point 5, dropped the same day by
+  the owner). Every item of C turned into a question of B's order and design; the owner wants C judged by the week
+  it serves alone.
 - **Waiting for the merge inside the workflow** through `factory-ops`. Every check would be an agent call drawing on
   the subscription. A background script draws none.
 - **`PushNotification` through Remote Control as the channel.** A model decides to call it, it reaches the phone
@@ -109,7 +107,8 @@
 
 ## Consequences
 
-- **Isolation stays the old path's** until the shared parts are ported:
+- **Isolation stays the old path's** until C's own items change it (#0-236, #0-330, and #0-116 before any
+  auto-merge):
   - a test run by an agent can reach the devcontainer's Docker (#0-116), next to the owner's login;
   - the run state can be forged through git (#0-236).
 
@@ -120,10 +119,11 @@
 - **Remaining risk under the terms:** *"ordinary, individual usage"* with a session that works all day. The owner
   starts each session and approves each PR; the length of the sessions is the open question, the owner's to raise
   with Anthropic.
-- **Hardening items frozen as superseded by ADR-0055** (#0-236 among them) are read again for C (point 5).
+- **Items frozen as superseded by ADR-0055 are reopened when C needs them** (point 5). Reopened with the plan
+  (2026-11-30): the old path's defects a continuous session meets, #0-213, #0-227, #0-251, #0-253, #0-254. #0-236
+  opens in the PR that does it. The interim path's items, in phases with their exits, are in
+  `.ai/context/migration/interim.md`.
 - **A reviewer recognises a violation** by any of these:
   - code of the factory that touches the owner's Claude credential;
-  - C-only logic placed in a file B shares;
   - a merge made by C;
-  - a second notification channel next to `notify.sh`;
-  - a step of M3 or later started, other than point 5's ports, without a new decision.
+  - a second notification channel next to `notify.sh`.
