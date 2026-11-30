@@ -6,7 +6,9 @@
   write scope at M2) and for #0-303 (2026-11-21: M2's per-task sweep and caches moved to M3.4, #0-285); amended for #0-301
   (2026-11-22: the credential proxy's core moved into M2 as #0-313, before #0-301's trial); amended for the new
   private product (2026-11-22, the owner: the order after M4, #0-285's way decided as a user per slot, the steps a
-  first product does not need deferred; "Amended (2026-11-22, the new product)" below)
+  first product does not need deferred; "Amended (2026-11-22, the new product)" below); paused inside M2 by
+  ADR-0066 (2026-11-30: the factory runs on the owner's subscription meanwhile; the target and the steps stand; D2's
+  order and "the bot's PAT stays until M4" give way for ADR-0066 point 5's ports, each an item of its own)
 - **Backlog:** #0-286 (this replan); the steps' items #0-287 to #0-307 (M2 and M3 split per pull request); #0-303's
   amendment
 - **Date:** 2026-11-21
