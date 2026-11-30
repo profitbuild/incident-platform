@@ -32,16 +32,26 @@ changes an ADR's decision is an amendment of that ADR, and the Record names it.
 
 Legend:
 - **carries:** the item does the step's work;
-- **superseded:** frozen as `Blocked` because the step removes what the item hardens;
+- **superseded:** frozen as `Blocked` because the step removes what the item hardens, unless one of ADR-0066 point 5's
+  ports covers it (then it leaves `Blocked` in the PR that ports it);
 - **waits:** depends on the step;
 - **deferred (D6):** hardening that waits for M11 or after M12, because without it a leaked builder-app key still
   yields no more than a PR that waits.
 
 ## Where we are
 
+- **Paused inside M2 since 2026-11-30 (ADR-0066); M3 on waits.** The factory runs on the owner's Max subscription through the old
+  path, made continuous (#0-326); what it shares with this plan is built the plan's way. Freeze point: the tag
+  `migration-b-paused-2026-11-30` on `main` (`b8ce915a`) and `factory` `v0.1.6` (`5f37792b`). To resume:
+  - #0-313's trial in its minimum form: a VM made anew (`delete.sh`, `create.sh`, the Claude key, builder-app's key),
+    then `cli.mjs run --item 0-304` stopped by Ctrl-C once `calls/1-architect.answer.json` exists, then `cli.mjs sweep`;
+    it records the init event, the answer and `proxy.json`, and checks that the key is in no file (`grep -f`), which
+    closes #0-313 and, with the five parts a dispatcher run cannot measure decided in `m2.md`, #0-301's AC4;
+  - then #0-302 and #0-304, and M2's exit. M4 (#0-290) then removes the interim path with the old one.
+  - Meanwhile ADR-0066 point 5's ports (from M5 too) are built as this plan says, each an item of its own.
 - Stages 0 to 3 are done, and stage 4's 4.1, 4.2 and 4.3a–d (records in `stage-1.md` … `stage-4.md`).
 - **M1 done** (4.3d, #0-278, 2026-11-21): `factory` PR #20, PR #678 and its trial on the VM (`stage-4.md` "4.3").
-- **Current: M2** (`migration/m2.md`): M2.0 (#0-299) done 2026-11-21, `factory` PR #21; #0-300 (M2.1's spike) and
+- **M2, paused** (`migration/m2.md`, see above): M2.0 (#0-299) done 2026-11-21, `factory` PR #21; #0-300 (M2.1's spike) and
   #0-284 done 2026-11-22; #0-303 done 2026-11-22; #0-301's code done 2026-11-22 (`factory` PR #26, pinned `v0.1.5`),
   its first call on the VM (AC4) after #0-313; #0-313's proxy code done 2026-11-24 (`factory` PR #29, pinned
   `v0.1.6`), its trial on a VM made anew left, with #0-301's AC4; next that trial and #0-302.

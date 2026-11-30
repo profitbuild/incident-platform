@@ -8,7 +8,9 @@
   its identities are to gain `profitbuild-factory-dev`, an app on `factory` alone that writes the factory's code and
   is no builder (ADR-0060 D5 as amended by #0-269, 2026-11-18); its stages, their order, exits and rollbacks and its
   "Rules of the migration" amended by ADR-0063 (2026-11-21, #0-286: steps M1–M12, one path, the queue before the
-  review zone, no shadow, one item per exit); the target below is unchanged but for two exceptions to its target's "dispatchers keep no state of their own": a seed run's ground truth until it is scored, and, if GraphQL names no actor of a Project field, the dispatcher's own record of who moved a task to `Ready` (ADR-0063 G5, M5.1)
+  review zone, no shadow, one item per exit); the target below is unchanged but for two exceptions to its target's "dispatchers keep no state of their own": a seed run's ground truth until it is scored, and, if GraphQL names no actor of a Project field, the dispatcher's own record of who moved a task to `Ready` (ADR-0063 G5, M5.1); Consequences point 1 amended by
+  ADR-0066 (2026-11-30: the migration paused inside M2, the factory on the owner's subscription meanwhile; a hardening
+  item frozen as superseded is read again when one of ADR-0066 point 5's ports covers it)
 - **Backlog:** stage 0 of this migration (the freeze below); each later stage gets its own item when its turn comes
   (stage 1: #0-237)
 - **Date:** 2026-11-13

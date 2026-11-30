@@ -201,6 +201,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-321](#0-321-nothing-holds-the-vms-contract-files-to-what-the-pinned-factory-reads) | Nothing holds the VM's contract files to what the pinned `factory` reads | ci | Low | Open |
 | [0-322](#0-322-nothing-tells-the-owner-a-newer-claude-code-is-out-and-a-bump-is-hours-of-hand-work) | Nothing tells the owner a newer Claude Code is out, and a bump is hours of hand work | design | Medium | Open |
 | [0-325](#0-325-incident-platform-nothing-stops-a-new-tolowercase-or-touppercase-without-a-locale) | incident-platform: nothing stops a new `toLowerCase()` or `toUpperCase()` without a locale | ci | Low | Open |
+| [0-326](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | The autopilot ends at each pull request, and never goes on after the merge | ci | High | Open |
+| [0-327](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | `/ready` drafts items an implementer can finish, but not ones the owner can check in production | ci | Medium | Open |
 | [0-324](#0-324-incident-platform-validation-errors-redact-secrets-by-a-list-of-name-fragments-not-tied-to-the-dtos) | incident-platform: validation errors redact secrets by a list of name fragments, not tied to the DTOs | security | Low | Open |
 | [0-133](#0-133-incidentresolvedevent-carries-no-openedat) | `IncidentResolvedEvent` carries no `openedAt` | tech-debt | Low | Open |
 | [0-134](#0-134-diff-cover-is-installed-by-version-without-hashes) | `diff-cover` is installed by version, without hashes | ci | Low | Open |
@@ -5069,3 +5071,71 @@ AC1. `./mvnw verify` fails on a call of `toLowerCase()` or `toUpperCase()` witho
 code, shown on a throwaway branch or by a test of the configuration.
 AC2. The plugin's version is pinned the way the root POM pins its other plugins, and Renovate tracks it.
 
+### 0-326. The autopilot ends at each pull request, and never goes on after the merge
+
+**Type:** ci · **Priority:** High · **Status:** Open (ADR-0066, 2026-11-30, the owner's week).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/settings.autopilot.json`,
+`.claude/agents/shipper.md`, `scripts/factory/` (new scripts for the wait and the cleanup, `next-item.sh`,
+`notify.sh`), their tests
+under `.github/scripts/`: owner-only), docs (`docs/ai-factory.md` "Running it", "The owner's routine"), rules
+(`.ai/rules/planning.md`, the order of the pick: owner-only)
+
+**Problem.** ADR-0066 makes `/backlog-autopilot` the factory, on the owner's subscription. As it is, it does one
+item per invocation:
+- after `pr-ready` (pushed by `notify.sh`, ntfy, when `FACTORY_NTFY_TOPIC` is set) nothing waits for the merge, updates
+  `main`, removes the branch or takes the next item;
+- `notify.sh` has no event for "merged, going on" or "stopped, and why", and `NEEDS_HUMAN` is pushed only as `blocked`;
+- `next-item.sh` takes the approved queue strictly in order before priority, so a High bug found in the evening waits
+  for the queue's end.
+
+**Approach** (ADR-0066 points 1–3):
+- the session runs with Remote Control, for the owner's answers from the phone;
+- `notify.sh` stays the one channel (ADR-0066 point 2), called by the workflow's code: new events for the merge
+  going on and for each stop, one line, what to act on first;
+- a BLOCKED draft mentions the owner, so GitHub's app notifies too;
+- after a PR, a script polls its state with `gh` and no model turn, in a background shell the harness wakes the
+  session from;
+- on `MERGED`, a script switches to `main`, pulls fast-forward only, deletes the branch and checks it is gone from
+  `origin`, then the workflow picks the next item;
+- the C-only parts live in files of their own (ADR-0066 point 5).
+
+**Acceptance criteria.**
+AC1. Each outcome (PR ready, merged and going on, BLOCKED, `NEEDS_HUMAN`, stop) sends one `notify.sh` event naming
+     the PR or the item and the reason, and no other channel is added (a test of the workflow with a fake agent and
+     a fake `notify.sh`).
+AC2. After a PR the wait spends no agent call. On `MERGED`, `main` is updated fast-forward only and the branch is gone
+     locally and on `origin` before the next pick. On a PR closed without a merge, or a wait past its limit, the run
+     stops and says so (tests of the scripts with a fake `gh`).
+AC3. A run stops after BLOCKED, `NEEDS_HUMAN`, `NOTHING_TO_DO`, the breaker, the session's item limit, or the
+     owner's stop flag read before each pick, and never merges (tests).
+AC4. A ready `bug` of Priority `High` is picked before the approved queue (or, with no queue file, before priority),
+     after a ready follow-up (`next-item.sh` tests).
+AC5. `docs/ai-factory.md` describes the owner's routine:
+     - the session with Remote Control in the devcontainer;
+     - the Mac kept awake;
+     - ntfy set up (`FACTORY_NTFY_TOPIC`, the phone's app), the notifications and the merge from GitHub's app;
+     - how to stop after the current item.
+
+### 0-327. `/ready` drafts items an implementer can finish, but not ones the owner can check in production
+
+**Type:** ci · **Priority:** Medium · **Status:** Open (ADR-0066 point 4, 2026-11-30).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.claude/skills/ready/`, `.claude/agents/ready-checker.md`: owner-only), rules
+(`.ai/rules/ready.md`: owner-only)
+
+**Problem.** The owner's week (ADR-0066) passes about 25 items a week through `/ready`, features and bugs found in
+production, backend and frontend, and checks the result by hand in the evening. `/ready` checks the definition of
+ready (numbered criteria, risk, complexity, dependencies, Touches). It does not ask for:
+- how the owner checks the change by hand;
+- for a bug: its reproduction and evidence, and a regression test;
+- which side (backend, frontend) changes, and the API or migration impact.
+
+So an item can be ready for the implementer and still leave the owner guessing what to test.
+
+**Acceptance criteria.**
+AC1. Every item `/ready` drafts has criteria a test can check, and one line of the owner's manual check.
+AC2. A `bug` item has its reproduction, expected behaviour and evidence (a log line, a screenshot's description),
+     and a regression test as AC1.
+AC3. The draft names the backend/frontend split, and the API and migration impact, in Touches or the criteria.
+AC4. Shown on three sample items (a feature, a production bug, a frontend change), recorded in the PR.
