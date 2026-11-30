@@ -1,0 +1,99 @@
+# The interim factory (ADR-0066): phases, items, order
+
+The factory runs on the owner's Max subscription through `/backlog-autopilot`, made continuous, while the migration
+to ADR-0055's target is paused inside M2 (ADR-0066). This file is the plan of that interim path: the items that take
+it from today's old path to the owner's week, in phases, each with its exit.
+
+**The owner's week, the goal:**
+- **Sunday:** about 25 items, written interactively and passed through `/ready`, then `/plan-backlog`'s queue,
+  approved.
+- **Weekdays:** the autopilot works item after item, and the owner merges each PR from the phone when ntfy pushes it.
+- **Evenings:** the owner tests the application, and a bug becomes a `High` item that goes before the queue.
+- **Night:** the factory is stopped after the current item.
+
+**Rules of this plan:**
+- Every item here is `human-only`, because each touches an owner-only path. The owner implements it in an interactive
+  session, `/review`s it and ships it.
+- Each item is designed for the owner's week alone: the simplest way that works on the old path (ADR-0066 point 5).
+  It need not follow the migration's plan or prepare anything for it.
+- A phase is done when its exit holds. The next phase may start earlier where its items do not depend on the last.
+- Each phase's record (done, why, not done, why not) goes under its heading here, in the PR that finishes it.
+
+## Phase 0: set-up, no code (the owner)
+- ntfy: the phone's app, a topic, `FACTORY_NTFY_TOPIC` and `FACTORY_NTFY_SERVER` on the host, the devcontainer
+  rebuilt, `scripts/factory/notify.sh test 0` (`docs/ai-factory.md` "Setup" 5).
+- Remote Control from the devcontainer's session reaches the phone (`claude --remote-control`, the Claude app's Code
+  tab).
+- The Mac kept awake while the factory works.
+
+**Exit:** a test notification on the phone, and a message from the phone reaches the session.
+
+## Phase 1: continuous runs (the owner's weekday, without the priority lane)
+
+| Order | Item | What |
+|---|---|---|
+| 1 | #0-328 | notifications for every outcome, a mention on a BLOCKED draft, the phone routine written |
+| 2 | #0-213 | an exception ends the workflow with an outcome (so a continuous session never stops silently) |
+| 3 | #0-253 | a run stopped by the scripts' guard frees its lock |
+| 4 | #0-251 | a live run's lock does not turn stale after a fixed three hours |
+| 5 | #0-227 | a risk-high item's real `NEEDS_HUMAN` stops instead of shipping (#0-326 stops on it) |
+| 6 | #0-326 | the wait for the merge with no model turn, `main` updated, the branch removed, the next item; the stops |
+
+**Exit:** three items in a row on one session: each PR pushed to the phone, merged there, and the next started with
+no hand at the Mac; a stop pushed with its reason.
+
+## Phase 2: the first real week
+
+| Order | Item | What |
+|---|---|---|
+| 7 | #0-329 | a ready High bug goes before the approved queue |
+| 8 | #0-327 | `/ready` writes items the owner can check in production (manual check, bug reproduction, backend/frontend) |
+| 9 | #0-254 | a resumed item that ships loses its draft's "(BLOCKED)" title |
+| — | the owner | a Sunday of `/ready` and `/plan-backlog`, then the week; the subscription's use measured with `/usage` each day |
+
+**Exit:** one week run as the goal says. Recorded here: items done, the stops and why, the subscription's use per
+day, and a High bug fixed before the queue.
+
+## Phase 3: sturdier
+
+| Order | Item | What |
+|---|---|---|
+| 10 | #0-236 | the run's state out of the working tree (reopened in its PR) |
+| 11 | #0-316 | a lean `CLAUDE.md`: every agent call reads it, and on a subscription each read draws on the limits |
+| 12 | #0-212 | each commit says which run and agent wrote it (whether it needs #0-204's run id, `/ready` decides) |
+| 13 | #0-330 | builder-app's token instead of the bot's classic PAT |
+| 14 | #0-331 | the queue in GitHub Issues: a bug from the phone, with no pull request |
+| 15 | #0-263 | a bug fix's test is run on the code before the fix |
+| 16 | #0-264 | a green PR is not merged on a base that moved under it |
+
+#0-263 and #0-264 depend on stages of ADR-0055 as written. Their dependencies are re-read for the old path when
+`/ready` takes them.
+
+**Exit:** no factory state an agent's git command can forge; commits that name their run and agent; no classic PAT in
+the devcontainer; a bug filed from the phone as an issue and fixed before the queue.
+
+## Phase 4: the new product (backend and frontend)
+
+| Order | Item | What |
+|---|---|---|
+| 17 | #0-332 | the autopilot product-neutral: the plugin's agents and the product's adapter (an ADR decides where the runner lives) |
+| 18 | #0-333 | a frontend profile: its gate through the adapter, the review rules split |
+| 19 | #0-322 | the owner told when a newer Claude Code is out, a bump in one command (the devcontainer's pin too) |
+| 20 | #0-312 | Anthropic's Claude Code signing key watched, the key the devcontainer's installer checks |
+
+**Exit:** one backend item and one frontend item of the new product through the whole run, recorded. The interim
+factory is then complete.
+
+## Optional: isolation before any auto-merge
+- #0-116: code an agent runs (the gate's tests) out of reach of the owner's login, for example the gate run on the
+  build VM, which has no way to Anthropic. It is required before any auto-merge, which itself needs an ADR
+  (ADR-0066 Consequences).
+
+## Not in this plan
+The migration's items that need the dispatcher, the build VM's runs or the proxy stay paused (ADR-0066 point 6):
+- #0-282, #0-285, #0-287 to #0-289, #0-293 to #0-298, #0-301 to #0-311, #0-313, #0-314, #0-318, #0-320, #0-321;
+- #0-239, #0-242 to #0-244, #0-261, #0-262, #0-274, #0-279, #0-281;
+- #0-291, #0-292 and #0-204 stay the migration's items; #0-331 makes the old path's own queue in Issues.
+
+The review panel's own improvements (`/seed-bugs`, audits, #0-171, #0-178, #0-190, #0-218, #0-219, #0-221, #0-224,
+#0-255 to #0-260) are optional and fit any phase.

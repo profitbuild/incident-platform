@@ -32,8 +32,8 @@ changes an ADR's decision is an amendment of that ADR, and the Record names it.
 
 Legend:
 - **carries:** the item does the step's work;
-- **superseded:** frozen as `Blocked` because the step removes what the item hardens, unless one of ADR-0066 point 5's
-  ports covers it (then it leaves `Blocked` in the PR that ports it);
+- **superseded:** frozen as `Blocked` because the step removes what the item hardens; while the migration is paused,
+  ADR-0066 reopens one when the interim path needs it (with its plan: #0-213, #0-227, #0-251, #0-253, #0-254);
 - **waits:** depends on the step;
 - **deferred (D6):** hardening that waits for M11 or after M12, because without it a leaked builder-app key still
   yields no more than a PR that waits.
@@ -41,14 +41,16 @@ Legend:
 ## Where we are
 
 - **Paused inside M2 since 2026-11-30 (ADR-0066); M3 on waits.** The factory runs on the owner's Max subscription through the old
-  path, made continuous (#0-326); what it shares with this plan is built the plan's way. Freeze point: the tag
+  path, made continuous; its plan in phases is `migration/interim.md` (#0-326 to #0-333 and the reopened old-path
+  defects), designed for itself, not for this plan. Freeze point: the tag
   `migration-b-paused-2026-11-30` on `main` (`b8ce915a`) and `factory` `v0.1.6` (`5f37792b`). To resume:
   - #0-313's trial in its minimum form: a VM made anew (`delete.sh`, `create.sh`, the Claude key, builder-app's key),
     then `cli.mjs run --item 0-304` stopped by Ctrl-C once `calls/1-architect.answer.json` exists, then `cli.mjs sweep`;
     it records the init event, the answer and `proxy.json`, and checks that the key is in no file (`grep -f`), which
     closes #0-313 and, with the five parts a dispatcher run cannot measure decided in `m2.md`, #0-301's AC4;
   - then #0-302 and #0-304, and M2's exit. M4 (#0-290) then removes the interim path with the old one.
-  - Meanwhile ADR-0066 point 5's ports (from M5 too) are built as this plan says, each an item of its own.
+  - Meanwhile the interim path is designed for itself, not for this plan (ADR-0066 point 5 as amended); what it
+    built is read by the decision that resumes the migration.
 - Stages 0 to 3 are done, and stage 4's 4.1, 4.2 and 4.3a–d (records in `stage-1.md` … `stage-4.md`).
 - **M1 done** (4.3d, #0-278, 2026-11-21): `factory` PR #20, PR #678 and its trial on the VM (`stage-4.md` "4.3").
 - **M2, paused** (`migration/m2.md`, see above): M2.0 (#0-299) done 2026-11-21, `factory` PR #21; #0-300 (M2.1's spike) and
@@ -116,7 +118,8 @@ Legend:
     its VM part moved to #0-301);
   - #0-301 (M2.2–M2.3, the agent call and the phases; decided 2026-11-22: K2, f1, g1; code done 2026-11-22,
     `factory` PR #26, pinned `v0.1.5`, with AC6 against the pinned tag; its first call on the VM, AC4, after #0-313);
-  - #0-302 (M2.4, the dispatcher's commits; #0-212 folded in; decided 2026-11-22, ADR-0060 D7 amended);
+  - #0-302 (M2.4, the dispatcher's commits; #0-212 folded in, reopened for the interim path by ADR-0066 and done on
+    the old path meanwhile; decided 2026-11-22, ADR-0060 D7 amended);
   - #0-303 (M2.5, per task: the task's lock, its liveness, the state lock, `FACTORY_SLOTS`; its sweep's scope and
     the Maven cache moved to M3.4, #0-285, the owner's option B, 2026-11-21; done 2026-11-22, `factory` PR #25,
     pinned `v0.1.4`);
@@ -135,7 +138,8 @@ Legend:
   #0-309 moved to M3.4), #0-249 and #0-283 (Claude Code pinned, `dev`'s firewall rule; done 2026-11-21, ADR-0065;
   `factory`'s own devcontainer #0-311).
 - part: #0-261's per-task baseline and the gate's short summary (in #0-301).
-- superseded at M4 by its removal: #0-213, #0-217, #0-226, #0-228, #0-234, #0-236.
+- superseded at M4 by its removal: #0-213, #0-217, #0-226, #0-228, #0-234, #0-236 (#0-213 reopened by ADR-0066 for
+  the interim path, fixed on the old path meanwhile).
 
 ### M3. Push, PR, trace and the credential proxy (4.5–4.7): `migration/m3.md`
 - umbrella: #0-288. Split into one item per pull request (2026-11-21), in order:
@@ -157,7 +161,9 @@ Legend:
 - before: the `/seed-bugs` baseline of P-25..P-27 on the old panel (M6's measure).
 - keeps: `factory-ops` and what `/seed-bugs` and `/audit` run through it, until M6 ports them.
 - audits: from M4 to M6 the owner starts them by hand at the count (`m4.md` M4.1b).
-- closes, as done by stage 4's dispatcher: #0-213, #0-217, #0-225, #0-226, #0-228, #0-234, #0-236, #0-251, #0-253, #0-254.
+- closes, as done by stage 4's dispatcher: #0-213, #0-217, #0-225, #0-226, #0-228, #0-234, #0-236, #0-251, #0-253, #0-254
+  (#0-213, #0-251, #0-253, #0-254 reopened by ADR-0066 for the interim path: those fixed on the old path meanwhile
+  are done, not closed here).
   #0-258 names itself superseded by the dispatcher's own canary.
 - ADR-0053 is superseded by ADR-0060. ADR-0052 and ADR-0034 are amended for builder-app alone. ADR-0062 point 5 is
   reversed by ADR-0063.
@@ -183,7 +189,8 @@ Legend:
   - #0-262 (review-app's comment format);
   - #0-259 and #0-260 (a second model, disputes with evidence; deferred since 2026-11-22).
 - before: #0-171, #0-190, #0-218, #0-219 (the `/seed-bugs` items) and #0-178.
-- superseded: #0-183, #0-167, #0-227.
+- superseded: #0-183, #0-167, #0-227 (#0-227 reopened by ADR-0066 for the interim path, fixed on the old path
+  meanwhile).
 - review-app's required status is bound to it by `integration_id`. Every ruleset refuses review-app until it is
   listed as an `Integration` (the probe of 2026-11-19, `stage-4.md` "4.2").
 

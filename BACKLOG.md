@@ -129,7 +129,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-210](#0-210-twenty-one-deny-rules-of-the-autopilot-settings-never-match) | Twenty-one deny rules of the autopilot settings never match | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Open |
-| [0-213](#0-213-an-exception-ends-the-autopilot-and-the-audit-workflows-with-no-outcome) | An exception ends the autopilot and the audit workflows with no outcome | ci | Low | Blocked (superseded, ADR-0055) |
+| [0-213](#0-213-an-exception-ends-the-autopilot-and-the-audit-workflows-with-no-outcome) | An exception ends the autopilot and the audit workflows with no outcome | ci | Low | Open |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-218](#0-218-no-seeded-pattern-measures-security-on-a-weakened-forked-chain-or-an-idor) | No seeded pattern measures security on a weakened forked chain or an IDOR | ci | Low | Open |
@@ -138,7 +138,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-224](#0-224-no-reviewer-is-told-to-read-the-log-pipelines-rules-when-a-change-touches-docker) | No reviewer is told to read the log pipeline's rules when a change touches `docker/` | ci | Low | Open |
 | [0-225](#0-225-the-autopilot-allows-the-grep-and-glob-tools-and-no-secret-rule-or-hook-names-them) | The autopilot allows the Grep and Glob tools, and no secret rule or hook names them | security | Low | Blocked (superseded, ADR-0055) |
 | [0-226](#0-226-a-resumed-run-records-no-scope) | A resumed run records no scope | ci | Low | Blocked (superseded, ADR-0055) |
-| [0-227](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | A risk-high item's real `NEEDS_HUMAN` ships as a PR instead of stopping | ci | Low | Blocked (superseded, ADR-0055) |
+| [0-227](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | A risk-high item's real `NEEDS_HUMAN` ships as a PR instead of stopping | ci | Low | Open |
 | [0-228](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not` | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-229](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | ingestion's Redis dedup and rate limits are tested only against mocks | tech-debt | Low | Open |
 | [0-230](#0-230-renovate-rebases-every-open-pr-on-every-merge-58-of-the-actions-minutes) | Renovate rebases every open PR on every merge: 58% of the Actions minutes | ci | Medium | Open |
@@ -151,9 +151,9 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-243](#0-243-two-parsers-read-the-devcontainers-allow-list) | Two parsers read the devcontainer's allow-list | ci | Low | Open |
 | [0-244](#0-244-no-review-rule-covers-the-build-vms-own-allow-list) | No review rule covers the build VM's own allow-list | security | Low | Open |
 | [0-246](#0-246-service-classes-below-60-coverage-found-with-0-57) | Service classes below 60% coverage, found with #0-57 | tech-debt | Low | Open |
-| [0-251](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | A live run's lock turns stale after a fixed three hours | ci | Low | Blocked (superseded, ADR-0055) |
-| [0-253](#0-253-a-run-stopped-by-the-factory-scripts-guard-keeps-its-lock) | A run stopped by the factory-scripts guard keeps its lock | ci | Medium | Blocked (superseded, ADR-0055) |
-| [0-254](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | A resumed item that ships keeps its draft PR's "(BLOCKED)" title | ci | Low | Blocked (superseded, ADR-0055) |
+| [0-251](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | A live run's lock turns stale after a fixed three hours | ci | Low | Open |
+| [0-253](#0-253-a-run-stopped-by-the-factory-scripts-guard-keeps-its-lock) | A run stopped by the factory-scripts guard keeps its lock | ci | Medium | Open |
+| [0-254](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | A resumed item that ships keeps its draft PR's "(BLOCKED)" title | ci | Low | Open |
 | [0-255](#0-255-an-approval-re-runs-the-whole-factory-guards-job) | An approval re-runs the whole Factory guards job | ci | Low | Open |
 | [0-256](#0-256-a-pr-description-opens-with-the-list-of-changes-not-the-problem) | A PR description opens with the list of changes, not the problem | ci | Low | Open |
 | [0-257](#0-257-an-agent-takes-a-handoff-from-an-earlier-run-as-fact) | An agent takes a handoff from an earlier run as fact | ci | Medium | Open |
@@ -203,6 +203,12 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-325](#0-325-incident-platform-nothing-stops-a-new-tolowercase-or-touppercase-without-a-locale) | incident-platform: nothing stops a new `toLowerCase()` or `toUpperCase()` without a locale | ci | Low | Open |
 | [0-326](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | The autopilot ends at each pull request, and never goes on after the merge | ci | High | Open |
 | [0-327](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | `/ready` drafts items an implementer can finish, but not ones the owner can check in production | ci | Medium | Open |
+| [0-328](#0-328-the-autopilots-notifications-miss-the-merge-the-stops-and-needs_human-and-the-phone-routine-is-not-written) | The autopilot's notifications miss the merge, the stops and `NEEDS_HUMAN`, and the phone routine is not written | ci | High | Open |
+| [0-329](#0-329-a-high-bug-found-in-the-evening-waits-for-the-end-of-the-approved-queue) | A High bug found in the evening waits for the end of the approved queue | ci | High | Open |
+| [0-330](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | The autopilot pushes and opens pull requests with the bot's classic PAT | security | Medium | Open |
+| [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
+| [0-332](#0-332-the-autopilot-is-written-for-this-repository-alone) | The autopilot is written for this repository alone | design | Medium | Open |
+| [0-333](#0-333-the-autopilot-has-no-gate-and-no-review-rules-for-a-frontend) | The autopilot has no gate and no review rules for a frontend | design | Medium | Open |
 | [0-324](#0-324-incident-platform-validation-errors-redact-secrets-by-a-list-of-name-fragments-not-tied-to-the-dtos) | incident-platform: validation errors redact secrets by a list of name fragments, not tied to the DTOs | security | Low | Open |
 | [0-133](#0-133-incidentresolvedevent-carries-no-openedat) | `IncidentResolvedEvent` carries no `openedAt` | tech-debt | Low | Open |
 | [0-134](#0-134-diff-cover-is-installed-by-version-without-hashes) | `diff-cover` is installed by version, without hashes | ci | Low | Open |
@@ -2748,12 +2754,12 @@ AC2. A check (Factory guard or `test-hooks.sh`) derives the list from the deny r
 
 ### 0-212. A factory commit does not say which run and which agent wrote it
 
-**Type:** ci · **Priority:** Low · **Status:** Open (carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
+**Type:** ci · **Priority:** Low · **Status:** Open (reopened for the interim path by ADR-0066, 2026-11-30: row 12 of `.ai/context/migration/interim.md`, done on the old path meanwhile; was carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
 #0-203 shipped the attribution trailer and the architect's commit form).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-204 (the run id in the record)
 **Touches:** ci (the commit guard of each committing agent and its twin in both settings files, `.claude/hooks/test-hooks.sh`, `.github/scripts/check-hook-entries.rb` if the guard is new, a Factory guards check of the trailers on a factory PR's commits), docs (docs/ai-factory.md).
 
-**Migration (ADR-0063, 2026-11-21):** step M2.4; built by #0-302 (the dispatcher's commits carry the trailers) and closed with it.
+**Migration (ADR-0063, 2026-11-21):** step M2.4; built by #0-302 (the dispatcher's commits carry the trailers) and closed with it. Paused with the migration (ADR-0066): done on the old path meanwhile, in the simplest way that works there.
 
 **Problem.** Every commit of a run is authored by
 `lukaszplawiakbot`, whichever of picker, architect, implementer (first round, fix-tests, fix-review), self-check or
@@ -2780,7 +2786,7 @@ AC2. Factory guards fails a PR from the bot's account with a commit that lacks e
 
 ### 0-213. An exception ends the autopilot and the audit workflows with no outcome
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From #0-206 (2026-11-07): the same class of defect, outside its
+**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From #0-206 (2026-11-07): the same class of defect, outside its
 Touches.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (.claude/workflows/backlog-autopilot.js, .claude/workflows/audit.js,
@@ -2991,7 +2997,7 @@ was skipped, not that it predicted nothing.
 
 ### 0-227. A risk-high item's real `NEEDS_HUMAN` ships as a PR instead of stopping
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 6a (ADR-0055, 2026-11-13); was Open. From the review of #0-220 (architecture, round 1, 2026-11-12).
+**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 6a (ADR-0055, 2026-11-13); was Open. From the review of #0-220 (architecture, round 1, 2026-11-12).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-220
 **Touches:** factory (.claude/workflows/backlog-autopilot.js, .github/scripts/test-autopilot-workflow.mjs), docs (docs/ai-factory.md)
 
@@ -3425,7 +3431,7 @@ change over time, and point to the criterion in `.ai/context/architecture.md` (#
 
 ### 0-251. A live run's lock turns stale after a fixed three hours
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
+**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
 dispatcher's lock per task, which a live run renews, #0-261); was Open. Found by the review of #0-250 (round 2,
 architecture; owner, 2026-11-16).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-250
@@ -3453,7 +3459,7 @@ AC3. `docs/ai-factory.md` and ADR-0052 "Consequences" say what makes a lock stal
 
 ### 0-253. A run stopped by the factory-scripts guard keeps its lock
 
-**Type:** ci · **Priority:** Medium · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
+**Type:** ci · **Priority:** Medium · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
 dispatcher, a script outside the agents' hooks, releases the lock, #0-261); was Open. Found by run wf_24c48844-aa4 in
 the build VM (owner, 2026-11-16). Until then: `docs/ai-factory.md` "Troubleshooting" (merge `main` into the branch,
 `scripts/factory/state.sh unlock`).
@@ -3480,7 +3486,7 @@ AC3. A test shows each.
 
 ### 0-254. A resumed item that ships keeps its draft PR's "(BLOCKED)" title
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
+**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 2 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
 dispatcher opens and titles the PR); was Open. Found by run wf_207ec85e-4ad (#0-58, PR #639; owner, 2026-11-16).
 Until then the owner retitles a resumed draft by hand.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
@@ -5073,49 +5079,77 @@ AC2. The plugin's version is pinned the way the root POM pins its other plugins,
 
 ### 0-326. The autopilot ends at each pull request, and never goes on after the merge
 
-**Type:** ci · **Priority:** High · **Status:** Open (ADR-0066, 2026-11-30, the owner's week).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/settings.autopilot.json`,
-`.claude/agents/shipper.md`, `scripts/factory/` (new scripts for the wait and the cleanup, `next-item.sh`,
-`notify.sh`), their tests
-under `.github/scripts/`: owner-only), docs (`docs/ai-factory.md` "Running it", "The owner's routine"), rules
-(`.ai/rules/planning.md`, the order of the pick: owner-only)
+**Type:** ci · **Priority:** High · **Status:** Open (ADR-0066, 2026-11-30, the owner's week; phase 1 of
+`.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-328, #0-213, #0-227
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/settings.autopilot.json`, `scripts/factory/`
+(new scripts for the wait and the cleanup), their tests under `.github/scripts/`: owner-only), docs
+(`docs/ai-factory.md` "Running it", "The owner's routine")
 
-**Problem.** ADR-0066 makes `/backlog-autopilot` the factory, on the owner's subscription. As it is, it does one
-item per invocation:
-- after `pr-ready` (pushed by `notify.sh`, ntfy, when `FACTORY_NTFY_TOPIC` is set) nothing waits for the merge, updates
-  `main`, removes the branch or takes the next item;
-- `notify.sh` has no event for "merged, going on" or "stopped, and why", and `NEEDS_HUMAN` is pushed only as `blocked`;
-- `next-item.sh` takes the approved queue strictly in order before priority, so a High bug found in the evening waits
-  for the queue's end.
+**Problem.** ADR-0066 makes `/backlog-autopilot` the factory, on the owner's subscription. It does one item per
+invocation: after `pr-ready` nothing waits for the merge, updates `main`, removes the branch or takes the next item,
+so the owner restarts it by hand after each merge.
 
-**Approach** (ADR-0066 points 1–3):
-- the session runs with Remote Control, for the owner's answers from the phone;
-- `notify.sh` stays the one channel (ADR-0066 point 2), called by the workflow's code: new events for the merge
-  going on and for each stop, one line, what to act on first;
-- a BLOCKED draft mentions the owner, so GitHub's app notifies too;
+**Approach** (ADR-0066 point 2):
 - after a PR, a script polls its state with `gh` and no model turn, in a background shell the harness wakes the
   session from;
 - on `MERGED`, a script switches to `main`, pulls fast-forward only, deletes the branch and checks it is gone from
-  `origin`, then the workflow picks the next item;
-- the C-only parts live in files of their own (ADR-0066 point 5).
+  `origin` (CLAUDE.md "Delete the branch after every merge"), then the workflow picks the next item;
+- the merge going on and each stop send their `notify.sh` event (#0-328's channel).
 
 **Acceptance criteria.**
-AC1. Each outcome (PR ready, merged and going on, BLOCKED, `NEEDS_HUMAN`, stop) sends one `notify.sh` event naming
-     the PR or the item and the reason, and no other channel is added (a test of the workflow with a fake agent and
-     a fake `notify.sh`).
-AC2. After a PR the wait spends no agent call. On `MERGED`, `main` is updated fast-forward only and the branch is gone
-     locally and on `origin` before the next pick. On a PR closed without a merge, or a wait past its limit, the run
-     stops and says so (tests of the scripts with a fake `gh`).
-AC3. A run stops after BLOCKED, `NEEDS_HUMAN`, `NOTHING_TO_DO`, the breaker, the session's item limit, or the
-     owner's stop flag read before each pick, and never merges (tests).
-AC4. A ready `bug` of Priority `High` is picked before the approved queue (or, with no queue file, before priority),
-     after a ready follow-up (`next-item.sh` tests).
-AC5. `docs/ai-factory.md` describes the owner's routine:
-     - the session with Remote Control in the devcontainer;
+AC1. After a PR the wait spends no agent call. On `MERGED`, `main` is updated fast-forward only, the branch is gone
+     locally and on `origin`, and one `notify.sh` event says the merge was seen and which item comes next, before the
+     next pick. On a PR closed without a merge, or a wait past its limit, the run stops and says so (tests of the
+     scripts with a fake `gh`).
+AC2. A run stops after BLOCKED, `NEEDS_HUMAN`, `NOTHING_TO_DO`, the breaker, the session's item limit, or the
+     owner's stop flag read before each pick, and never merges (tests of the workflow with a fake agent).
+AC3. `docs/ai-factory.md` "Running it" says how a continuous session starts, what stops it, and how the owner stops
+     it after the current item.
+
+### 0-328. The autopilot's notifications miss the merge, the stops and `NEEDS_HUMAN`, and the phone routine is not written
+
+**Type:** ci · **Priority:** High · **Status:** Open (ADR-0066 point 2, 2026-11-30; phase 1 of
+`.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `scripts/factory/notify.sh`,
+`.claude/agents/shipper.md`, `.github/scripts/test-autopilot-workflow.mjs`: owner-only), docs (`docs/ai-factory.md`
+"Setup", "Running it", "The owner's routine")
+
+**Problem.** `notify.sh` (ntfy) is the factory's one notification channel (ADR-0066 point 2). The workflow calls it on
+`blocked`, `not-started`, `ship-error`, `pr-ready`, `pr-auto-merge` and `follow-up-proposed`. It has no event for a
+stop with its reason, and an acceptance `NEEDS_HUMAN` goes out as `blocked`. A BLOCKED draft mentions no one, so
+GitHub's app does not notify either (a draft requests no code owner's review). And no document says how the owner
+runs the factory from the phone.
+
+**Acceptance criteria.**
+AC1. Each outcome (PR ready, BLOCKED, `NEEDS_HUMAN`, stop) sends one `notify.sh` event naming the PR or the item and
+     the reason, and no other channel is added (a test of the workflow with a fake agent and a fake `notify.sh`).
+AC2. A BLOCKED draft mentions the owner, so GitHub's app notifies (`shipper.md`, a check of the draft's body in the
+     workflow's test).
+AC3. `docs/ai-factory.md` describes the owner's routine:
+     - ntfy set up (`FACTORY_NTFY_TOPIC`, `FACTORY_NTFY_SERVER`, the phone's app, the rebuilt devcontainer,
+       `notify.sh test 0`);
+     - the session started with Remote Control in the devcontainer, for answers from the phone;
      - the Mac kept awake;
-     - ntfy set up (`FACTORY_NTFY_TOPIC`, the phone's app), the notifications and the merge from GitHub's app;
-     - how to stop after the current item.
+     - the merge from GitHub's app.
+
+### 0-329. A High bug found in the evening waits for the end of the approved queue
+
+**Type:** ci · **Priority:** High · **Status:** Open (ADR-0066 point 3, 2026-11-30; phase 2 of
+`.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`scripts/factory/next-item.sh`, its tests under `.github/scripts/`: owner-only), rules
+(`.ai/rules/planning.md`, the order of the pick: owner-only), docs (`docs/ai-factory.md` "Running it", its "Which item")
+
+**Problem.** `next-item.sh` picks a ready follow-up, then the approved queue strictly in order, and priority only when
+there is no queue file. A bug the owner finds while testing in the evening, made ready with Priority `High`, waits
+for the queue's 25 items (ADR-0066, the owner's week).
+
+**Acceptance criteria.**
+AC1. A ready `bug` of Priority `High` is picked before the approved queue (or, with no queue file, before priority),
+     after a ready follow-up; two of them in the table's order (`next-item.sh` tests).
+AC2. `.ai/rules/planning.md` and `docs/ai-factory.md` state the order.
 
 ### 0-327. `/ready` drafts items an implementer can finish, but not ones the owner can check in production
 
@@ -5139,3 +5173,101 @@ AC2. A `bug` item has its reproduction, expected behaviour and evidence (a log l
      and a regression test as AC1.
 AC3. The draft names the backend/frontend split, and the API and migration impact, in Touches or the criteria.
 AC4. Shown on three sample items (a feature, a production bug, a frontend change), recorded in the PR.
+
+### 0-330. The autopilot pushes and opens pull requests with the bot's classic PAT
+
+**Type:** security · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 3 of
+`.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`.devcontainer/` (the credential helper, the `gh` wrapper), `.claude/agents/shipper.md`,
+`scripts/factory/` (the scripts that call `gh`), the preflight: owner-only), settings
+(`.github/repository-settings/`, the ruleset's bypass list: owner-only), docs (`docs/ai-factory.md` "Setup",
+ADR-0034 and ADR-0052 as amended)
+
+**Problem.** In the devcontainer the autopilot uses the bot's classic PAT (`repo`, `read:org`, held in the volume
+`incident-platform-gh`): every repository the bot reaches, every branch, no expiry. The migration replaced it on
+the dispatcher's path with builder-app, a GitHub App token narrowed to this repository and pushing to `factory/**`
+only (#0-272). ADR-0066 keeps the old path running, so the PAT stays in the
+container next to code an agent runs (#0-116).
+
+**Approach.** builder-app's token, minted on the host as `dev-token.mjs` does for `factory` (a short-lived token in
+a file the container reads), narrowed to this repository and its three permissions; branches the autopilot pushes
+under the prefix the ruleset lets builder-app create; the PAT revoked once the switch has run a week.
+
+**Acceptance criteria.**
+AC1. The devcontainer holds no classic PAT; `git` and `gh` there use a token of builder-app that reaches this
+     repository alone (the preflight refuses another, a test).
+AC2. A run pushes its branch and opens its PR under that token, and the ruleset still requires the owner's approval
+     (a run recorded in the PR).
+AC3. `docs/ai-factory.md` "Setup" and the ADRs say how the token is minted and renewed.
+
+### 0-331. A bug reaches the autopilot only through a pull request to `BACKLOG.md`
+
+**Type:** ci · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 3 of
+`.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-329
+**Touches:** factory (`scripts/factory/next-item.sh` and the scripts that read `BACKLOG.md`, `.claude/skills/ready/`,
+`.claude/agents/picker.md`, `.claude/agents/shipper.md`, their tests: owner-only), rules (`.ai/rules/ready.md`,
+`.ai/rules/planning.md`: owner-only), docs (`docs/ai-factory.md`, `.ai/README.md`), settings (the repository's labels)
+
+**Problem.** An item reaches `main` only through a pull request to `BACKLOG.md`, which CODEOWNERS makes the owner
+merge with `--admin`. In the owner's week a bug found in the evening needs that round trip before the autopilot sees
+it, and from the phone it cannot be done.
+
+**Approach.** An issue is an item, written by `/ready` in the same fields. The trust rule: only a label set by the
+owner (read from the issue's events, not from its text) makes it `ready` or sets its priority, and the autopilot
+reads the item's text only from an issue so labelled. The autopilot reads issues through `gh`; `BACKLOG.md` keeps the
+items not moved yet. The migration's own design for its queue (#0-291, #0-292) may be read for ideas, not followed.
+
+**Acceptance criteria.**
+AC1. An issue the owner labels `ready` (with the fields `/ready` writes) is picked like a ready item of `BACKLOG.md`,
+     and a `ready` label set by anyone else is ignored (tests with a fake `gh`).
+AC2. A bug issue labelled `priority:high` takes #0-329's lane.
+AC3. Whose labels count, and how the open items move from `BACKLOG.md` to Issues, are decided in an ADR.
+
+### 0-332. The autopilot is written for this repository alone
+
+**Type:** design · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 4 of
+`.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/agents/`, `scripts/factory/run-tests.sh`,
+`scripts/factory/changed-paths.sh`: owner-only), the repository `profitbuild/factory` (its plugin's agents and
+`schemas/adapter.schema.json`), `.factory/adapter.json`, docs (`docs/ai-factory.md`, ADR-0066)
+
+**Problem.** The old path's agents, gate (`./mvnw verify`), path gate and review rules are this repository's. The
+owner's new product (ADR-0063 "the new product", private, with a frontend) would need a copy of all of it. The
+migration already has product-neutral parts it may use: the plugin's agents `factory:architect`, `factory:implementer`,
+`factory:implementer-light` (#0-299) and the adapter with its gate, `changedPaths` and `trustedPaths` (#0-278).
+
+**Approach** (to decide, the simplest that serves both products): for example the old path loads the plugin's agents
+(`--plugin-dir`, the pinned `factory`) and reads the product's adapter for the gate and the path checks, while what is
+product-specific stays in the product (its rules, its CLAUDE.md). Where the workflow lives (this repository, or
+`factory`) is decided in an ADR.
+
+**Acceptance criteria.**
+AC1. The decision (where the runner lives, what moves to `factory`) is an ADR.
+AC2. A run on incident-platform takes its gate and path checks from `.factory/adapter.json` and its agents from the
+     plugin, and passes the workflow's tests unchanged in behaviour.
+AC3. The same runner runs one item of a second repository with its own adapter (a fixture repository, or the new
+     product once it exists), recorded.
+
+### 0-333. The autopilot has no gate and no review rules for a frontend
+
+**Type:** design · **Priority:** Medium · **Status:** Open (ADR-0066, the owner's week: features and bugs on backend
+and frontend, 2026-11-30; phase 4 of `.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** high · **Depends on:** #0-332
+**Touches:** the new product (its adapter's gate), factory (`.ai/rules/review/` split per profile, the review agents:
+owner-only), possibly the repository `profitbuild/factory` (a frontend profile), docs (`docs/ai-factory.md`)
+
+**Problem.** The gate, the review panel and its rules know Java, Maven, Spring and Kubernetes. A frontend change
+(components, state, API calls, styles, accessibility) is judged by rules that do not name it, and its tests (unit,
+end-to-end) are run by no gate.
+
+**Acceptance criteria.**
+AC1. An ADR decides the frontend profile (its gate, where it lives) and how the review rules split.
+AC2. The frontend gate (lint, type check, unit tests, an end-to-end smoke) runs for a frontend change, its artifact
+     read like `run-tests.sh`'s.
+AC3. The review rules are split into the shared ones and a profile's; a frontend change gets the frontend rules.
+AC4. One frontend item of the new product goes through the whole run, recorded; `/seed-bugs` gains at least one
+     frontend pattern.
+
