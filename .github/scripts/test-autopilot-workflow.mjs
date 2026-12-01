@@ -41,6 +41,7 @@ const RUN = '// ----------------------------------------------------------------
 const EXPORTED = [
   'scopeOf', 'valid', 'ruleFilesOf', 'claimKey', 'claimId', 'openClaims', 'verifyClaims', 'refutedFindings',
   'unsettledReason', 'q', 'record', 'CLAIM_ID', 'ACCEPT_UNVERIFIABLE', 'as', 'stopItem', 'VERDICT', 'ITEM_BRANCH',
+  'held', 'failSafe',
 ]
 
 function once(marker) {
@@ -587,6 +588,89 @@ test('a shipped PR, an auto-merged one and a ship error carry the PR\'s link (#0
   const error = await run({ answers: { shipper: { ...DEFAULTS.shipper, error: 'labels failed' } } })
   assert.equal(error.outcome.outcome, 'SHIPPED_WITH_ERROR')
   assert.deepEqual(notified(error.calls), [`'ship-error' '7' 'ship' '${DRAFT}'`])
+})
+
+// ---------------------------------------------------------------- the run's error boundary (backlog #0-213)
+
+// state.sh's arguments of each call, in order.
+const stated = (calls) => calls.filter((c) => c.key === 'ops:state.sh')
+  .map((c) => c.prompt.slice(c.prompt.indexOf('state.sh ') + 'state.sh '.length))
+const ERROR = /^the run stopped on an error: /
+
+test('an error of the script\'s own code with the lock held and no item: unlocked, back on main, notified (#0-213)', async () => {
+  // A null skipped entry makes the pick's own code throw. The fake agent applies no schema, so an answer the runtime
+  // would refuse stands here for any exception of the script's own code (AC1); the same in the tests below.
+  const { outcome, calls } = await run({ answers: {
+    'ops:next-item.sh': { ok: true, item: null, eligible: false, reason: 'nothing can start', skipped: [null] } } })
+  assert.equal(outcome.outcome, 'BLOCKED')
+  assert.equal(outcome.item, null)
+  assert.match(outcome.reason, ERROR)
+  assert.deepEqual(stated(calls), ["'unlock'"])
+  assert.ok(keys(calls).includes('ops:return-to-main.sh'))
+  assert.deepEqual(notified(calls), ["'blocked' 'run' 'pick' '-'"])
+})
+
+test('an error of the script\'s own code once the item started: stopped as BLOCKED with its stage and draft (#0-213)', async () => {
+  // rules as a string: the plan's own code throws on it.
+  const { outcome, calls } = await run({ answers: { architect: { ...DEFAULTS.architect, rules: 'GEN-01' } } })
+  assert.equal(outcome.outcome, 'BLOCKED')
+  assert.equal(outcome.item, '#0-1')
+  assert.match(outcome.reason, ERROR)
+  assert.match(calls.find((c) => c.key === 'shipper').prompt, /^Mode: blocked\. Item #0-1/m)
+  assert.deepEqual(stated(calls).slice(-1), [`'record' 'blocked' '0-1' '${DRAFT}' 'plan'`])
+  assert.deepEqual(notified(calls), [`'blocked' '0-1' 'plan' '${DRAFT}'`])
+})
+
+test('an error after the item\'s end was recorded: FAILED, nothing released twice, no draft (#0-213)', async () => {
+  // Follow-ups as a string: the code after `record shipped` throws.
+  const { outcome, calls } = await run({ answers: { shipper: { ...DEFAULTS.shipper, followUpsCreated: '0-9' } } })
+  assert.equal(outcome.outcome, 'FAILED')
+  assert.match(outcome.reason, ERROR)
+  assert.deepEqual(stated(calls).filter((a) => !a.startsWith("'branch'")), [`'record' 'shipped' '0-1' '${DRAFT}'`])
+  assert.equal(calls.filter((c) => c.key === 'shipper').length, 1, 'no blocked draft over a shipped PR')
+  assert.deepEqual(notified(calls), [`'pr-ready' '7' '-' '${DRAFT}'`, "'stopped' 'error' 'ship' '-'"])
+})
+
+test('a preflight that took the lock but gave no base commit releases it (#0-213)', async () => {
+  const { outcome, calls } = await run({ answers: { 'ops:preflight.sh': { ...DEFAULTS['ops:preflight.sh'], baseSha: 'main' } } })
+  assert.deepEqual(outcome, { outcome: 'NOT_STARTED', reasons: ['preflight returned no base commit'] })
+  assert.deepEqual(stated(calls), ["'unlock'"])
+  assert.deepEqual(notified(calls), ["'stopped' 'preflight' '-' '-'"])
+})
+
+test('failSafe: no lock held releases nothing; an item started is recorded; a stop that fails still ends (#0-213)', async () => {
+  // No lock (an error before the preflight took it): a lock it did not take may be another run's.
+  let h = await helpers()
+  const none = await h.failSafe(new Error('boom'))
+  assert.deepEqual(none, { outcome: 'FAILED', reason: 'the run stopped on an error: boom', agentCalls: 0 })
+  assert.deepEqual(stated(h.calls), [])
+  assert.deepEqual(notified(h.calls), ["'stopped' 'error' 'preflight' '-'"])
+
+  // The lock and a started item with no branch recorded yet (after start-item.sh or resume-item.sh): recorded against it.
+  h = await helpers()
+  Object.assign(h.held, { lock: true, item: { itemId: '#0-5', id: '0-5' } })
+  const started = await h.failSafe(new Error('boom'))
+  assert.equal(started.outcome, 'BLOCKED')
+  assert.equal(started.item, '#0-5')
+  assert.deepEqual(stated(h.calls), ["'record' 'blocked' '0-5' '-' 'preflight'"])
+  assert.equal(h.held.lock, false)
+  assert.deepEqual(notified(h.calls), ["'blocked' '0-5' 'preflight' '-'"])
+
+  // The stop itself throws: the lock still held is released, the tree sent back to main, the owner told; no throw.
+  h = await helpers()
+  h.held.lock = true
+  const failed = await h.failSafe(new Error('boom'), async () => { throw new Error('the stop broke') })
+  assert.deepEqual(failed, { outcome: 'FAILED', agentCalls: 0,
+    reason: 'the run stopped on an error: boom; stopping the item failed too: the stop broke' })
+  assert.deepEqual(stated(h.calls), ["'unlock'"])
+  assert.ok(keys(h.calls).includes('ops:return-to-main.sh'))
+  assert.deepEqual(notified(h.calls), ["'stopped' 'error' 'preflight' '-'"])
+
+  // A stop that throws after it released the lock: not released again.
+  h = await helpers()
+  h.held.lock = true
+  await h.failSafe(new Error('boom'), async () => { h.held.lock = false; throw new Error('late') })
+  assert.deepEqual(stated(h.calls), [])
 })
 
 test('the item starts in code: start-item.sh after the pick and before the lock, never on resume or none (#0-209)', async () => {
@@ -1565,15 +1649,22 @@ test('seed-bugs: its verdict schema types what backlog-autopilot.js\'s does, but
 // ---------------------------------------------------------------- backlog-autopilot.js: the factory scripts' answers
 
 // Every ops('<script>', <argv>, <schema>, …) call of backlog-autopilot.js, read from its text: the schema argument
-// (the third, split at the call's own commas, not those inside brackets, strings or templates).
+// (the third, split at the call's own commas, not those inside brackets, strings or templates). Backlog #0-213: also
+// every release(<argv>, <schema>), the state.sh calls that release the lock, whose schema is the second.
 function opsSchemaArgs(src) {
+  // The one ops() inside release() passes its caller's schema on: the callers are the sites read.
+  const passedOn = (s) => s.script === "'state.sh'" && s.schema === 'schema'
+  return [...callSchemaArgs(src, 'ops', (parts) => ({ script: parts[0], schema: parts[2] })).filter((s) => !passedOn(s)),
+    ...callSchemaArgs(src, 'release', (parts) => ({ script: "'state.sh'", schema: parts[1] }))]
+}
+function callSchemaArgs(src, name, read) {
   const found = []
-  const re = /(?<![\w.])ops\(/g
+  const re = new RegExp(`(?<![\\w.])${name}\\(`, 'g')
   for (let m; (m = re.exec(src));) {
     if (/function\s+$/.test(src.slice(Math.max(0, m.index - 12), m.index))) continue      // the definition
     if (/^\s*(\/\/|\/\*|\*)/.test(src.slice(src.lastIndexOf('\n', m.index) + 1, m.index))) continue   // a comment's words
     const parts = []; let depth = 0, quote = null, cur = ''
-    for (let i = m.index + 4; i < src.length; i++) {
+    for (let i = m.index + name.length + 1; i < src.length; i++) {
       const c = src[i]
       if (quote) { cur += c; if (c === '\\') { cur += src[++i]; continue } if (c === quote) quote = null; continue }
       if (c === "'" || c === '"' || c === '`') { quote = c; cur += c; continue }
@@ -1582,7 +1673,7 @@ function opsSchemaArgs(src) {
       if (c === ',' && depth === 0) { parts.push(cur.trim()); cur = ''; continue }
       cur += c
     }
-    found.push({ at: src.slice(0, m.index).split('\n').length, script: parts[0], schema: parts[2] })
+    found.push({ at: src.slice(0, m.index).split('\n').length, ...read(parts) })
   }
   return found
 }
@@ -1927,4 +2018,63 @@ test('docs-audit: `/docs-audit <date>` passes one string, read as the date; anyt
     assert.match(outcome.reason, /^pass args \{ date \}, or the word "<date>" \(YYYY-MM-DD\)$/)
     assert.equal(calls.length, 0, `nothing runs on ${JSON.stringify(args)}`)
   }
+})
+
+// ---------------------------------------------------------------- the audits' error boundary (backlog #0-213, AC2)
+
+const THROWS = (why) => () => { throw new Error(why) }
+
+test('audit: an agent that ends without its answer is named with its reason; the audit still ends (#0-213)', async () => {
+  // One analyst: the others' report is still written, and the outcome names who gave nothing and why.
+  const analyst = await runOf(AUDIT, { since: SINCE, date: TODAY, target: 'reviewers', dimensions: ['security', 'docs'] }, {
+    ...AUDITED, 'audit-reviewers': ({ prompt }) => {
+      if (/`security`/.test(prompt)) throw new Error('max turns reached')
+      return AUDITED['audit-reviewers']({ prompt })
+    } })
+  assert.equal(analyst.outcome.outcome, 'REPORTED')
+  assert.deepEqual(analyst.outcome.noAnswer, ['audit security: max turns reached'])
+  // The synthesis of one target: that target fails, the other is reported.
+  const synthesis = await runOf(AUDIT, { since: SINCE, date: TODAY }, { ...AUDITED, 'audit-synthesis': ({ prompt }) => {
+    if (/target reviewers/.test(prompt)) throw new Error('runtime error')
+    return AUDITED['audit-synthesis']({ prompt })
+  } })
+  assert.equal(synthesis.outcome.outcome, 'PARTIAL')
+  assert.deepEqual(synthesis.outcome.failures.map((f) => f.target), ['reviewers'])
+  assert.deepEqual(synthesis.outcome.noAnswer, ['audit-synthesis: runtime error'])
+  // factory-ops on audit-data.sh: nothing to audit from, FAILED with the reason.
+  const data = await runOf(AUDIT, { since: SINCE, date: TODAY }, { ...AUDITED, 'ops:audit-data.sh': THROWS('no turns left') })
+  assert.deepEqual(data.outcome, { outcome: 'FAILED', reason: 'audit-data.sh gave no result', noAnswer: ['audit data: no turns left'] })
+  // A run where every agent answers carries no noAnswer.
+  assert.equal('noAnswer' in (await runOf(AUDIT, { since: SINCE, date: TODAY }, AUDITED)).outcome, false)
+})
+
+test('audit: an exception of the script\'s own code ends it as FAILED with its reason (#0-213)', async () => {
+  // A circular answer (structuredClone keeps it): JSON.stringify of it in the pipeline's synthesis prompt throws.
+  const traced = { cases: [], findings: [], recommendations: [] }
+  traced.self = traced
+  const { outcome } = await runOf(AUDIT, { since: SINCE, date: TODAY, target: 'pipeline' }, { ...AUDITED, 'audit-pipeline': traced })
+  assert.equal(outcome.outcome, 'FAILED')
+  assert.match(outcome.reason, /^the audit stopped on an error: .*circular/i)
+})
+
+test('docs-audit: an agent without its answer, or an exception of its own code, ends it as FAILED with the reason (#0-213)', async () => {
+  const agent = await runOf(DOCS_AUDIT, { date: TODAY }, { ...DOCS_AUDITED, 'review-docs': THROWS('max turns reached') })
+  assert.deepEqual(agent.outcome, { outcome: 'FAILED', reason: 'review-docs gave no answer', noAnswer: ['docs audit: max turns reached'] })
+  const own = await runOf(DOCS_AUDIT, { date: TODAY }, { ...DOCS_AUDITED, 'review-docs': { drifts: null } })
+  assert.equal(own.outcome.outcome, 'FAILED')
+  assert.match(own.outcome.reason, /^the documentation audit stopped on an error: /)
+  assert.equal('noAnswer' in own.outcome, false)
+  // The synthesis with no answer (review round 1 of #0-213): no report, so FAILED, and the drifts kept for the owner.
+  const synthesis = await runOf(DOCS_AUDIT, { date: TODAY }, { ...DOCS_AUDITED, 'audit-synthesis': THROWS('max turns reached') })
+  assert.deepEqual(synthesis.outcome, { outcome: 'FAILED', reason: 'audit-synthesis gave no answer',
+    drifts: DOCS_AUDITED['review-docs'].drifts, noAnswer: ['audit-synthesis: max turns reached'] })
+})
+
+test('the two audits\' as() are one text: a fix to one reaches the other (review round 1 of #0-213)', () => {
+  const asOf = (src) => {
+    const m = /^const as = async [\s\S]*?\n}\n/m.exec(src)
+    assert.ok(m, 'as() is defined')
+    return m[0]
+  }
+  assert.equal(asOf(DOCS_AUDIT), asOf(AUDIT), "docs-audit.js's as() is audit.js's")
 })

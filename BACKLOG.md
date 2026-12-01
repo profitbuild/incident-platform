@@ -2787,7 +2787,7 @@ AC2. Factory guards fails a PR from the bot's account with a commit that lacks e
 
 **Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From #0-206 (2026-11-07): the same class of defect, outside its
 Touches.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
 **Touches:** factory (.claude/workflows/backlog-autopilot.js, .claude/workflows/audit.js,
 .claude/workflows/docs-audit.js), ci (.github/scripts/test-autopilot-workflow.mjs), docs (docs/ai-factory.md)
 
@@ -2801,12 +2801,21 @@ end a workflow with no outcome:
 `seed-bugs.js` already has the general form: `try { return await measure() } catch (e) { return finish({ outcome:
 'FAILED', … }) }` around the whole run (#0-176), with `finish()` that never throws.
 
-**Acceptance criteria (draft).**
-AC1. `backlog-autopilot.js`'s run is wrapped like `seed-bugs.js`'s: an exception outside an agent call stops the
-     item through `stopItem` (lock released, state recorded with the stage, notified); a workflow test throws from a
-     helper and shows it.
-AC2. `audit.js` and `docs-audit.js` end with an outcome naming the agent and the reason when an agent call throws; a
-     test in `test-autopilot-workflow.mjs` shows it for each.
+**Acceptance criteria.** (the owner's option A of `/research 0-213`, 2026-12-01: the autopilot and both audits)
+AC1. `backlog-autopilot.js`'s run is wrapped as `seed-bugs.js`'s is (#0-176): an exception of the script's own code ends
+     it by what the run holds. With the lock held it stops through `stopItem` (the item recorded with its stage, a
+     draft PR once its branch is recorded; with no item the lock released and the tree back on `main`), BLOCKED and
+     notified. With no lock held (before the preflight took it, or after the item's end was recorded) nothing is
+     released, a lock it did not take may be another run's, and the run ends FAILED, notified `stopped error`.
+     Workflow tests throw from the script's code at the pick, after the item started and after `record shipped`.
+AC2. `audit.js` and `docs-audit.js`: an agent call that throws becomes the `null` its caller handles, and the outcome
+     names the agent and the reason (`noAnswer`); an exception of the script's own code ends the audit FAILED with
+     its reason. A test in `test-autopilot-workflow.mjs` shows each for both.
+AC3. The error boundary never throws: if the stop itself fails, the lock still held is released, the tree sent back
+     to `main`, the owner notified, and the outcome is FAILED with both errors (a test).
+AC4. `docs/ai-factory.md` says how an exception ends a run and the `stopped error` push.
+AC5. A preflight that took the lock but gave no base commit releases it before it stops (found while doing AC1: the
+     same lock left held, by a stop, not an exception; a test).
 
 ### 0-214. The agents' command lists are not run through Claude Code's own permission check
 

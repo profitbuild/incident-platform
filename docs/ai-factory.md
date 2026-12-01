@@ -37,6 +37,15 @@ Every arrow is code in `.claude/workflows/backlog-autopilot.js`; agents do the w
 That code is tested without a model (backlog #0-163): `.github/scripts/test-autopilot-workflow.mjs`, in Factory
 guards, runs its helpers and whole runs against a fake `agent()` that answers each agent and factory script as a
 scenario says, so a branch that stops fail-closed today cannot start letting an item through unnoticed.
+An exception of that code itself (a field read off an answer, a helper's error) ends the run as a stop does
+(backlog #0-213), by what the run holds:
+- **the lock:** BLOCKED, notified as `blocked`. The item is recorded with its stage, with a draft PR once its branch is
+  recorded; with no item, the lock is released and the tree goes back to `main`.
+- **no lock** (before the preflight took it, or after the item's end was recorded): nothing is released, since the
+  lock may be another run's; the run ends FAILED, notified as `stopped error`.
+
+`/audit` and `/docs-audit` end FAILED with the reason, and an outcome names in `noAnswer` each agent that ended
+without its answer, with why.
 A BLOCKED item becomes a draft PR labelled `blocked`, which is also the lock that keeps the picker away
 from it.
 
@@ -336,9 +345,9 @@ subscription. Three apps on the phone, each with one job:
   |---|---|---|
   | 5 | `needs-human <item> <stage>` | decide: a reviewer's or acceptance's `NEEDS_HUMAN`, an upheld dispute, the path gate, an unverifiable claim; the draft says what |
   | 4 | `pr-ready <pr>` | review and merge it (GitHub Mobile) |
-  | 4 | `blocked <item> <stage>` | read the draft: fix, split or resume later |
+  | 4 | `blocked <item> <stage>` | read the draft: fix, split or resume later (`blocked run <stage>`: no item had started, the reason is in the session) |
   | 4 | `ship-error <pr>` | the PR exists but its shipping step failed: finish it by hand |
-  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation` |
+  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session) |
   | 2 | `pr-auto-merge`, `follow-up-proposed` | for information |
 
   Let priority 5 break through "do not disturb" in the phone's ntfy settings if decisions should reach you at once.
