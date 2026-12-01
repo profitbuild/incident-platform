@@ -191,7 +191,7 @@ ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/\A---\n/, "--
 expect 1 "a preloaded skill's allowed-tools"        "ship-record/SKILL.md (allowed-tools, preloaded by shipper): the allow rule Bash(rm -rf *)"
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/^allowed-tools:.*$/, "allowed-tools: Bash(rm -rf *)") or abort; File.write(f, s)' \
-    "$root/.claude/skills/ship/SKILL.md"
+    "$root/.claude/skills/myship/SKILL.md"
 expect 0 "a skill no autopilot agent preloads is not read"
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/\A---\n/, "---\nallowed-tools:\n  - Read\n  - Bash(find .ai/runs -delete)\n") or abort; File.write(f, s)' \

@@ -26,7 +26,7 @@ permissions:
 
 # A new push to a pull request cancels that PR's run still in progress (backlog #0-231): its result is
 # stale, and every job it already started is billed by the minute until it ends. Measured over 18 days,
-# 33 of 120 PR runs were still going when the next push came, 22 of them because /ship pushes
+# 33 of 120 PR runs were still going when the next push came, 22 of them because /myship pushes
 # `chore: close backlog` seconds after opening the PR.
 # A push to `main` is never cancelled, neither running nor pending: main-guard.yml and
 # scripts/factory/preflight.sh read every push's own run (#0-148), and a `cancelled` one would leave

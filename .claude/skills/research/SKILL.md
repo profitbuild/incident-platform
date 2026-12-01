@@ -17,7 +17,7 @@ a new feature, or a fix whose blast radius isn't obvious yet.
 **Analysis only.** This skill never edits files or writes code, no matter
 how small the fix looks once the analysis is done — if the right next step
 is implementation, say so explicitly and wait to be asked, rather than
-sliding into it here. Implementation, then `/ship`, happen afterward as
+sliding into it here. Implementation, then `/myship`, happen afterward as
 ordinary conversation, not as part of this skill.
 
 ## Who this is for

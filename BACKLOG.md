@@ -2318,7 +2318,7 @@ review found the first version of the hook passable
 **Touches:** factory (.claude/hooks/ (a session-level Bash guard, `_lib.sh`), .claude/hooks/readonly-bash.sh,
 .claude/hooks/guard-protected-bash.sh, .claude/hooks/guard-factory-scripts.sh, scripts/factory/local-review.sh,
 .claude/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.autopilot.json, .claude/skills/research/SKILL.md,
-.claude/skills/ship/SKILL.md, .github/scripts/check-hook-entries.rb, .github/scripts/test-hook-entries.sh),
+.claude/skills/myship/SKILL.md, .github/scripts/check-hook-entries.rb, .github/scripts/test-hook-entries.sh),
 .ai/rules/review/factory.md (owner, FAC-S03), .ai/decisions/, docs (README.md "Infrastructure Hardening",
 .ai/context/security.md, docs/ai-factory.md)
 
@@ -2326,7 +2326,7 @@ review found the first version of the hook passable
 `--textconv` (run a program git's configuration names). In autopilot sessions too (#0-131, review round 3): `Bash(git log *)` and its
 siblings are allowed there, and since #0-131 `guard-protected-bash.sh` refuses those options only in their plain
 form, so a spliced form could still write `.ai/runs/LOCK`, the run's branch the push guard trusts. `/research` pre-approves `git log *`, `git diff *` and
-`git show *`, `/ship` `git diff *`, and the owner's session has no Bash hook, so text the session reads (a
+`git show *`, `/myship` `git diff *`, and the owner's session has no Bash hook, so text the session reads (a
 diff, a backlog item, a web page) that steers it into such a command runs without a prompt. #0-165 removed the
 wildcards from `/review` and `/accept` only. `readonly-bash.sh` refuses the options for the reviewers by matching
 the raw text, which quoting inside a word or a line continuation can split.
@@ -2339,7 +2339,7 @@ pre-approved the variable case under `Bash(git log *)` (spike, 2026-10-25).
 
 **Approach (to analyse).** Either a guard that reads a command as bash does (continuations, quotes, heredocs,
 expansions; failing closed on what it cannot read) with mutation-tested cases for each shape above, or exact
-`allowed-tools` in `/research` and `/ship` too (cheaper; `/research` then prompts for most git reads). Also decide
+`allowed-tools` in `/research` and `/myship` too (cheaper; `/research` then prompts for most git reads). Also decide
 `readonly-bash.sh`'s raw-text match.
 
 **Also (round 2 of the review of #0-165, 2026-10-25; non-blocking there).** `scripts/factory/local-review.sh` reads
@@ -3137,7 +3137,7 @@ rests on.
 runs are still going leaves them running to the end, billed in full, though their result is already stale. Over
 the 18 days of #0-230 (Renovate's branches left out), 33 of 120 CI runs and 32 of 120 Factory guards runs were still
 running when the next push came: 442 + 109 billable minutes. What pushed next: in 22 of the 33, `chore: close backlog
-#…` from `/ship` (its step 7 needs the PR's number, so it pushes after opening the PR); in 7, the autopilot shipper's
+#…` from `/myship` (its step 7 needs the PR's number, so it pushes after opening the PR); in 7, the autopilot shipper's
 `chore(factory): record PR for backlog #…`; the rest, fixes. The median gap between the two pushes was 0.3 minutes.
 Saving: GitHub bills each job rounded up to a whole minute ("GitHub rounds the minutes and partial minutes each job
 uses up to the nearest whole minute", docs.github.com, Actions runner pricing), so a run cancelled ~20 s in still costs
@@ -3174,7 +3174,7 @@ concurrency:
    (`pull_request_review` was a trigger before this change); recorded in the comment above the block in
    `factory-guards.yml`.
 6. Rejected: job-level `concurrency` (eight blocks for no exception any job needs); `queue: max` (it cannot be combined
-   with `cancel-in-progress: true`, and a push's own group already keeps every push run); making `/ship` and the
+   with `cancel-in-progress: true`, and a push's own group already keeps every push run); making `/myship` and the
    shipper push once (a draft PR with CI skipped until `ready_for_review`: new triggers and an `if:` on every job, a
    skipped job counts as a passed required check, BLOCKED drafts would lose CI, and `.claude/` changes, all to save the
    ~7 minutes a cancelled run still costs).
