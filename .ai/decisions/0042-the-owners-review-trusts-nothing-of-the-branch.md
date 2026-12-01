@@ -49,7 +49,7 @@ written here, its first version could be passed by quoting, line continuations a
 ## Alternatives considered
 
 - **The hook in this change.** Its first version was not a boundary (above); the exact commands close this skill's
-  exposure without it, and #0-167 covers the skills that keep wildcards (`/research`, `/ship`).
+  exposure without it, and #0-167 covers the skills that keep wildcards (`/research`, `/myship`).
 - **Start the review session on `main`, then switch to the branch.** Written as the rule first; the docs' file
   watching makes it no protection (Context).
 - **Refuse `/review` on a branch that changes `.ai/rules/` or `.claude/` unless the owner confirms.** Nearly every
@@ -61,7 +61,7 @@ written here, its first version could be passed by quoting, line continuations a
 ## Consequences
 
 - A new command `/review` or `/accept` needs is added to `allowed-tools` exactly, or it prompts.
-- Not covered: `/research` (`git log/show/diff *`) and `/ship` (`git diff *`) keep their wildcards until #0-167;
+- Not covered: `/research` (`git log/show/diff *`) and `/myship` (`git diff *`) keep their wildcards until #0-167;
   a reviewer that ignores the instruction and reads a rule file from the branch (seen in this change's own round 2:
   one reviewer read `_common.md` with the Read tool); `scripts/factory/local-review.sh`, the advisory second
   opinion, which still reads `_common.md` and `general.md` from the working tree; a branch's session-steering

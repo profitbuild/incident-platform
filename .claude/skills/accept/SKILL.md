@@ -1,6 +1,6 @@
 ---
 name: accept
-description: Check your own change against a backlog item's acceptance criteria with the acceptance-reviewer agent, before /ship
+description: Check your own change against a backlog item's acceptance criteria with the acceptance-reviewer agent, before /myship
 argument-hint: "[backlog item, e.g. #0-58]"
 disable-model-invocation: true
 allowed-tools: Bash(git status) Bash(git status --short) Bash(git diff HEAD --name-only) Bash(git diff HEAD)

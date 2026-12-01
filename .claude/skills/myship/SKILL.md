@@ -1,5 +1,5 @@
 ---
-name: ship
+name: myship
 description: Run tests for the changed modules, and only if they pass, create a branch, commit, push, and open a PR following this repo's CLAUDE.md conventions
 argument-hint: [short description of the change]
 disable-model-invocation: true
@@ -7,6 +7,9 @@ allowed-tools: Bash(git checkout -b *) Bash(git add *) Bash(git commit *) Bash(g
 ---
 
 Ship the current change: $ARGUMENTS
+
+Named `myship`, not `ship`: Claude Code has a built-in `/ship` that takes the name, so the project's skill
+would never start (2026-12-01).
 
 This skill assumes the implementation is already done and reviewed in
 conversation — analysis, options, and implementation happen beforehand,

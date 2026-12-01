@@ -178,5 +178,5 @@ findings across reviewers.
 Then one line: whether any reviewer raised a **blocking** finding per `.ai/rules/review/_common.md` (tenant
 isolation, auth, shared security, startup-breaking migration/build, data loss — and any finding citing a
 rule with a concrete impact), a `NEEDS_HUMAN`, a refuted claim or an unverifiable one. That decides whether it's
-safe to move on to `/ship`. And one line on whether `factory.md` applied (Step 2) and for which paths, so the
+safe to move on to `/myship`. And one line on whether `factory.md` applied (Step 2) and for which paths, so the
 owner can check that decision too.

@@ -72,7 +72,7 @@ match resolves `//` and `/./` first (review round 3: `git log --output=.ai/runs/
   the exemptions.
 - Left open: git's commands on the working tree reach the state, `git_runtime_unsafe` refusing their plain forms only,
   until the state leaves the working tree (#0-236); code run through `./mvnw` reaches every path (#0-116); the rule
-  reads the rules' text, not Claude Code's own decision (#0-214); a skill the owner's session runs (`/ship`) is not
+  reads the rules' text, not Claude Code's own decision (#0-214); a skill the owner's session runs (`/myship`) is not
   read, it is no autopilot agent's.
 - A reviewer recognises a violation as a new `SAFE_PREFIXES` entry whose program can remove, move or overwrite a path
   it is not given (one acting on the working tree is an exemption), or that is wider than the allow rules it covers
