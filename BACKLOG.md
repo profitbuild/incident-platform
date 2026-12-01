@@ -203,7 +203,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-325](#0-325-incident-platform-nothing-stops-a-new-tolowercase-or-touppercase-without-a-locale) | incident-platform: nothing stops a new `toLowerCase()` or `toUpperCase()` without a locale | ci | Low | Open |
 | [0-326](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | The autopilot ends at each pull request, and never goes on after the merge | ci | High | Open |
 | [0-327](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | `/ready` drafts items an implementer can finish, but not ones the owner can check in production | ci | Medium | Open |
-| [0-328](#0-328-the-autopilots-notifications-miss-the-merge-the-stops-and-needs_human-and-the-phone-routine-is-not-written) | The autopilot's notifications miss the merge, the stops and `NEEDS_HUMAN`, and the phone routine is not written | ci | High | Open |
 | [0-329](#0-329-a-high-bug-found-in-the-evening-waits-for-the-end-of-the-approved-queue) | A High bug found in the evening waits for the end of the approved queue | ci | High | Open |
 | [0-330](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | The autopilot pushes and opens pull requests with the bot's classic PAT | security | Medium | Open |
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
@@ -5106,33 +5105,6 @@ AC2. A run stops after BLOCKED, `NEEDS_HUMAN`, `NOTHING_TO_DO`, the breaker, the
      owner's stop flag read before each pick, and never merges (tests of the workflow with a fake agent).
 AC3. `docs/ai-factory.md` "Running it" says how a continuous session starts, what stops it, and how the owner stops
      it after the current item.
-
-### 0-328. The autopilot's notifications miss the merge, the stops and `NEEDS_HUMAN`, and the phone routine is not written
-
-**Type:** ci · **Priority:** High · **Status:** Open (ADR-0066 point 2, 2026-11-30; phase 1 of
-`.ai/context/migration/interim.md`).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `scripts/factory/notify.sh`,
-`.claude/agents/shipper.md`, `.github/scripts/test-autopilot-workflow.mjs`: owner-only), docs (`docs/ai-factory.md`
-"Setup", "Running it", "The owner's routine")
-
-**Problem.** `notify.sh` (ntfy) is the factory's one notification channel (ADR-0066 point 2). The workflow calls it on
-`blocked`, `not-started`, `ship-error`, `pr-ready`, `pr-auto-merge` and `follow-up-proposed`. It has no event for a
-stop with its reason, and an acceptance `NEEDS_HUMAN` goes out as `blocked`. A BLOCKED draft mentions no one, so
-GitHub's app does not notify either (a draft requests no code owner's review). And no document says how the owner
-runs the factory from the phone.
-
-**Acceptance criteria.**
-AC1. Each outcome (PR ready, BLOCKED, `NEEDS_HUMAN`, stop) sends one `notify.sh` event naming the PR or the item and
-     the reason, and no other channel is added (a test of the workflow with a fake agent and a fake `notify.sh`).
-AC2. A BLOCKED draft mentions the owner, so GitHub's app notifies (`shipper.md`, a check of the draft's body in the
-     workflow's test).
-AC3. `docs/ai-factory.md` describes the owner's routine:
-     - ntfy set up (`FACTORY_NTFY_TOPIC`, `FACTORY_NTFY_SERVER`, the phone's app, the rebuilt devcontainer,
-       `notify.sh test 0`);
-     - the session started with Remote Control in the devcontainer, for answers from the phone;
-     - the Mac kept awake;
-     - the merge from GitHub's app.
 
 ### 0-329. A High bug found in the evening waits for the end of the approved queue
 

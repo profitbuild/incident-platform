@@ -24,15 +24,21 @@ it from today's old path to the owner's week, in phases, each with its exit.
   rebuilt, `scripts/factory/notify.sh test 0` (`docs/ai-factory.md` "Setup" 5).
 - Remote Control from the devcontainer's session reaches the phone (`claude --remote-control`, the Claude app's Code
   tab).
+- GitHub Mobile on the phone, signed in with the owner's own account, its notifications on for review requests and
+  mentions. The merge and the `human:*` labels must be the owner's (the session holds the bot's token and never
+  merges, ADR-0066), and its review request on a `pr-ready` PR reaches the phone through it. A BLOCKED draft mentions
+  no one: ntfy's push carries its link (#0-328). ntfy stays the one channel the factory itself sends on; GitHub's
+  pushes come on top, from GitHub.
 - The Mac kept awake while the factory works.
 
-**Exit:** a test notification on the phone, and a message from the phone reaches the session.
+**Exit:** a test notification on the phone, a message from the phone reaches the session, and GitHub Mobile opens a
+pull request of this repository under the owner's account.
 
 ## Phase 1: continuous runs (the owner's weekday, without the priority lane)
 
 | Order | Item | What |
 |---|---|---|
-| 1 | #0-328 | notifications for every outcome, a mention on a BLOCKED draft, the phone routine written |
+| 1 | #0-328 | notifications for every outcome, a priority, a tag and the PR's link on each push, the phone routine written |
 | 2 | #0-213 | an exception ends the workflow with an outcome (so a continuous session never stops silently) |
 | 3 | #0-253 | a run stopped by the scripts' guard frees its lock |
 | 4 | #0-251 | a live run's lock does not turn stale after a fixed three hours |

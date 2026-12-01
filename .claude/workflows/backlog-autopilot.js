@@ -281,15 +281,24 @@ const NEXT = answerOf({ ok: { type: 'boolean' }, reasons: { type: 'array', items
   followUpOf: { type: ['string', 'null'] }, position: { type: ['number', 'null'] }, skipped: { type: 'array', items: ANY_OBJECT },
   risk: { type: 'string' }, complexity: { type: 'string' }, type: { type: 'string' }, branchPrefix: { type: ['string', 'null'] } })
 
+// Called from the pick only. Backlog #0-328: a run that ends there tells the owner, `stopped nothing-to-do` (the queue
+// is empty or nothing can start) or `stopped pick` (next-item.sh refused or answered no usable item, or an item or
+// branch given was refused: a malformed item, acceptUnverifiable with no branch; too many words end the run before the
+// preflight, with no notification); before #0-328 it ended silently, which a continuous session
+// (ADR-0066) cannot afford: the factory would stand with no one told.
 async function notStarted(reasons, outcome = 'NOT_STARTED') {
   await ops('state.sh', ['unlock'], STATE_UNLOCKED, 'state')
   await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
+  await notify('stopped', outcome === 'NOTHING_TO_DO' ? 'nothing-to-do' : 'pick')
   return outcome === 'NOT_STARTED' ? { outcome, reasons } : { outcome, reason: reasons.join('; ') }
 }
 
-async function notify(event, detail) {
-  // Event and detail are identifiers only (no free text reaches the shell).
-  await ops('notify.sh', [event, detail ?? '-'], NOTIFIED, 'notify')
+// Event, detail and stage are identifiers only (no free text reaches the shell, nor the ntfy topic anyone who knows it
+// reads); the URL, a pull request's, becomes the push's link (prArg turns one q() would refuse into "-", so an odd URL
+// never costs the notification). Backlog #0-328: the stage and the link, so the owner knows from the phone where the run
+// stopped and opens the PR with a tap (ADR-0066 point 2).
+async function notify(event, detail, stage, url) {
+  await ops('notify.sh', [event, detail ?? '-', stage ?? '-', prArg(url)], NOTIFIED, 'notify')
 }
 
 // The phase the run is in, recorded with a BLOCKED item so the audit sees where the pipeline stopped it
@@ -306,10 +315,14 @@ const prArg = (url) => (url && SAFE.test(url) ? url : '-')
 // `item` is the picker's answer once it named a branch; `{ itemId, id }` alone (the picker failed, backlog #0-206)
 // records the stop against the item with no draft PR, as there is no branch of the run to push; null, before any
 // item, only releases the lock.
-async function stopItem(item, reason) {
+// `kind` (backlog #0-328): `needs-human` when the stop waits for the owner's decision (a reviewer's NEEDS_HUMAN, an upheld
+// dispute, the path gate, the verifier's unverifiable claims, acceptance's NEEDS_HUMAN), `blocked` for every other stop. It is
+// passed by the caller, never read from the reason's text, which can hold an agent's words.
+async function stopItem(item, reason, kind = 'blocked') {
   if (budgetExceeded) reason = `agent budget of ${MAX_AGENT_CALLS} calls exceeded — split the item (last step: ${reason})`
   if (noAnswer && !reason.includes(noAnswer)) reason = `${reason} (last agent call without an answer: ${noAnswer})`
   log(`BLOCKED ${item?.itemId ?? ''}: ${reason}`)
+  let draftUrl = null
   if (item?.branch) {
     const draft = await as('shipper', [
       `Mode: blocked. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, run ${runId}.`,
@@ -317,6 +330,7 @@ async function stopItem(item, reason) {
       `Review record so far (JSON): ${JSON.stringify(record)}`,
     ].join('\n'), { schema: SHIP })
     await ops('state.sh', ['record', 'blocked', item.id, prArg(draft?.prUrl), stage], STATE_RECORDED, 'state')
+    draftUrl = draft?.prUrl
   } else if (item?.id) {
     await ops('state.sh', ['record', 'blocked', item.id, '-', stage], STATE_RECORDED, 'state')
     await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
@@ -324,7 +338,7 @@ async function stopItem(item, reason) {
     await ops('state.sh', ['unlock'], STATE_UNLOCKED, 'state')
     await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
   }
-  await notify('blocked', item?.id ?? 'run')
+  await notify(kind, item?.id ?? 'run', stage, draftUrl)
   return { outcome: 'BLOCKED', item: item?.itemId ?? null, reason, agentCalls: calls }
 }
 
@@ -409,7 +423,7 @@ async function pathGate(previousSha) {
       p.buildConfigChanged?.length ? `build configuration changed: ${p.buildConfigChanged.join(', ')}` : null,
       p.claudeMdOutsideBlocks ? 'CLAUDE.md changed outside its agent-editable blocks' : null,
     ].filter(Boolean).join('; ')
-    return { ok: false, reason: `NEEDS_HUMAN — ${why}`, paths: p }
+    return { ok: false, needsHuman: true, reason: `NEEDS_HUMAN — ${why}`, paths: p }
   }
   return { ok: true, paths: p }
 }
@@ -506,16 +520,22 @@ if (!params) return { outcome: 'NOT_STARTED', reasons: [`${WORDS.length} words: 
 
 enterPhase('Preflight')
 const pre = await ops('preflight.sh', [], PREFLIGHT, 'preflight')
-if (!pre) return { outcome: 'NOT_STARTED', reasons: ['preflight returned no result (is factory-ops loading? check AGENT_TYPE_OPTION)'] }
+if (!pre) {
+  await notify('stopped', 'preflight')
+  return { outcome: 'NOT_STARTED', reasons: ['preflight returned no result (is factory-ops loading? check AGENT_TYPE_OPTION)'] }
+}
 if (pre.ok !== true) {
-  await notify('not-started', '-')
+  await notify('stopped', 'preflight')
   // The preflight's own reasons as it gave them, one per check; failureOf only for an answer that is not its own.
   const reasons = Array.isArray(pre.reasons) && pre.reasons.length ? pre.reasons : [failureOf(pre) ?? 'preflight refused without a reason']
   return { outcome: 'NOT_STARTED', reasons }
 }
 runId = pre.runId
 // Every comparison uses the commit the preflight recorded, never a ref the session could move.
-if (!/^[0-9a-f]{40}$/.test(pre.baseSha ?? '')) return { outcome: 'NOT_STARTED', reasons: ['preflight returned no base commit'] }
+if (!/^[0-9a-f]{40}$/.test(pre.baseSha ?? '')) {
+  await notify('stopped', 'preflight')
+  return { outcome: 'NOT_STARTED', reasons: ['preflight returned no base commit'] }
+}
 base.ref = pre.baseSha
 base.sha = pre.baseSha
 
@@ -533,6 +553,7 @@ if (!probed || failureOf(probed) || probed.agentType !== 'review-general') {
     : failureOf(probed) ? `isolation.sh: ${failureOf(probed)}`
       : !probed.agentType ? `${probed.reason ?? 'no probe was recorded'}: the reviewer did not send it, or Claude Code gave the hook no agent_type (check that isolation-probe.sh is wired in .claude/settings.autopilot.json)`
         : `the probe came from agent type ${probed.agentType}, not review-general: the custom agent type did not apply, check AGENT_TYPE_OPTION in .claude/workflows/backlog-autopilot.js`
+  await notify('stopped', 'isolation')
   return { outcome: 'NOT_STARTED', reasons: [`agent isolation check failed: ${why}`] }
 }
 
@@ -610,6 +631,7 @@ if (item.failed) {
 if (item.none) {
   await ops('state.sh', ['unlock'], STATE_UNLOCKED, 'state')
   await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
+  await notify('stopped', 'nothing-to-do')
   return { outcome: 'NOTHING_TO_DO', reason: item.reason }
 }
 // Fail closed on an incomplete answer; `id` is the bare number used in script arguments and paths.
@@ -724,7 +746,7 @@ let lastGate = null           // the test gate of the last reviewed HEAD (its ar
 for (let round = 1; round <= MAX_ROUNDS; round++) {
   // Path gate first: a plugin or build change on the branch must be flagged before `mvn verify` runs it.
   const pg = await pathGate(previousSha)
-  if (!pg.ok) return stopItem(item, pg.reason)
+  if (!pg.ok) return stopItem(item, pg.reason, pg.needsHuman ? 'needs-human' : 'blocked')
   const gate = await testGate(item, round)
   if (!gate.ok) return stopItem(item, gate.reason)
   mergeBase = pg.paths.mergeBase
@@ -750,9 +772,9 @@ for (let round = 1; round <= MAX_ROUNDS; round++) {
   })
 
   const needsHuman = verdicts.filter((v) => v.verdict === 'NEEDS_HUMAN')
-  if (needsHuman.length) return stopItem(item, `NEEDS_HUMAN from ${needsHuman.map((v) => v.dimension).join(', ')}`)
+  if (needsHuman.length) return stopItem(item, `NEEDS_HUMAN from ${needsHuman.map((v) => v.dimension).join(', ')}`, 'needs-human')
   const upheld = verdicts.filter((v) => v.upheldDisputes.length)
-  if (upheld.length) return stopItem(item, `dispute upheld by ${upheld.map((v) => v.dimension).join(', ')}: the owner decides`)
+  if (upheld.length) return stopItem(item, `dispute upheld by ${upheld.map((v) => v.dimension).join(', ')}: the owner decides`, 'needs-human')
 
   const failing = verdicts.filter((v) => v.verdict === 'CHANGES_REQUESTED' || v.blocking.length)
   const findings = failing.flatMap((v) => v.blocking.map((f) => ({ dimension: v.dimension, ...f })))
@@ -764,7 +786,7 @@ for (let round = 1; round <= MAX_ROUNDS; round++) {
     refuted = refutedFindings(ver.items)
     if (!refuted.length) {
       const why = unsettledReason(ver.items)
-      if (why) return stopItem(item, why)
+      if (why) return stopItem(item, why, 'needs-human')
       approved = true; break
     }
     // A refuted claim blocks like a blocking finding; the dimensions that raised it review the fix.
@@ -809,7 +831,7 @@ if (acc.verdict === 'REJECT') {
   ].join('\n'), { schema: IMPL, label: 'fix acceptance' })
   if (!fix || fix.blocked) return stopItem(item, fix?.reason ?? 'implementer gave no answer to the acceptance review')
   const pg = await pathGate(lastHead)
-  if (!pg.ok) return stopItem(item, pg.reason)
+  if (!pg.ok) return stopItem(item, pg.reason, pg.needsHuman ? 'needs-human' : 'blocked')
   lastPaths = pg.paths
   const gate = await testGate(item, 'acc')
   if (!gate.ok) return stopItem(item, gate.reason)
@@ -824,7 +846,7 @@ if (acc.verdict === 'REJECT') {
   if (!ver.ok) return stopItem(item, ver.reason)
   if (refutedFindings(ver.items).length) return stopItem(item, `the verifier refuted a claim of the final review round: ${refutedFindings(ver.items).map((f) => f.issue).join(' | ').slice(0, 900)}`)
   const unsettled = unsettledReason(ver.items)
-  if (unsettled) return stopItem(item, unsettled)
+  if (unsettled) return stopItem(item, unsettled, 'needs-human')
   acc = await as('acceptance-reviewer', `Autopilot acceptance, second and last time. Item ${item.itemId}, branch ${item.branch}, mergeBase ${mergeBase}. The test gate's artifact of this HEAD: ${lastGate.artifact}. Answer with the acceptance JSON only.`, { schema: ACCEPT })
   if (!acc || acc.verdict === 'REJECT') return stopItem(item, 'acceptance rejected twice')
 }
@@ -835,7 +857,7 @@ record.scope = scopeOf(next?.modules, plannedModules, lastPaths?.areas)
 
 // Anything but an explicit "low" — in the backlog on main (next-item.sh) and in the picker's answer — is high.
 const riskHigh = !isLow(item.risk) || (next !== null && !isLow(next.risk))
-if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(item, `acceptance NEEDS_HUMAN: ${acc.reason}`)
+if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(item, `acceptance NEEDS_HUMAN: ${acc.reason}`, 'needs-human')
 
 enterPhase('Ship')
 const merge = !SHADOW && !riskHigh && acc.verdict === 'ACCEPT'
@@ -848,12 +870,12 @@ if (!shipped || !shipped.prUrl) return stopItem(item, `shipper failed: ${shipped
 if (shipped.error) {
   // The PR exists; do not run blocked mode on a published PR. Record it and leave the decision to the owner.
   await ops('state.sh', ['record', 'blocked', item.id, prArg(shipped.prUrl), stage], STATE_RECORDED, 'state')
-  await notify('ship-error', String(shipped.prNumber ?? item.id))
+  await notify('ship-error', String(shipped.prNumber ?? item.id), 'ship', shipped.prUrl)
   return { outcome: 'SHIPPED_WITH_ERROR', item: item.itemId, pr: shipped.prUrl, error: shipped.error, agentCalls: calls }
 }
 
 await ops('state.sh', ['record', 'shipped', item.id, prArg(shipped.prUrl)], STATE_RECORDED, 'state')
-await notify(SHADOW || riskHigh ? 'pr-ready' : 'pr-auto-merge', String(shipped.prNumber ?? item.id))
+await notify(SHADOW || riskHigh ? 'pr-ready' : 'pr-auto-merge', String(shipped.prNumber ?? item.id), '-', shipped.prUrl)
 // Follow-ups wait for the owner's /ready; tell the owner they exist.
 const followUps = (shipped.followUpsCreated ?? []).map((f) => String(f).replace(/^#/, '')).filter((f) => /^0-\d+$/.test(f))
 for (const f of followUps) await notify('follow-up-proposed', f)

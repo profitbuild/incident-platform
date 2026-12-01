@@ -1,10 +1,11 @@
 # ADR-0066: The factory runs on the owner's subscription through the old autopilot, made continuous, while the migration is paused inside M2
 
 - **Status:** Accepted (2026-11-30, by the owner, after two review rounds); amended the same day by the owner (point 5:
-  the interim path is designed for itself, not for the migration); amends ADR-0063 (its order: what is left of M2,
+  the interim path is designed for itself, not for the migration); point 2 amended by #0-328 (2026-12-01, the owner: a
+  BLOCKED draft mentions no one, ntfy's push carries its link); amends ADR-0063 (its order: what is left of M2,
   and M3 on, wait) and ADR-0055 (while paused, neither its rules nor ADR-0063's bind the interim path); keeps
   ADR-0055's target
-- **Backlog:** #0-326 (the continuous autopilot), #0-327 (`/ready`'s output); the whole plan, in phases, in
+- **Backlog:** #0-326 (the continuous autopilot), #0-327 (`/ready`'s output), #0-328 (the notifications); the whole plan, in phases, in
   `.ai/context/migration/interim.md` (amended 2026-11-30, below)
 - **Date:** 2026-11-30
 - **Author:** the owner, decided in an interactive session on 2026-11-30, written by Claude
@@ -52,8 +53,10 @@
    No factory code reads, stores or forwards the owner's Claude credential.
 2. **Continuous within a session** (#0-326). After it ships a PR, the autopilot:
    - **tells the owner** through the one channel there is, `notify.sh` (ntfy), called by the workflow's code, never by
-     a model, extended with the new outcomes (merged and going on, stopped and why); GitHub's review request and a
-     mention on a BLOCKED draft come on top, from GitHub's own app;
+     a model, extended with the new outcomes (merged and going on, stopped and its category; the reason is in the
+     draft, never in the push). Its push carries the PR's or the
+     draft's link (#0-328), so a BLOCKED draft mentions no one: a mention would be a second push for the same event.
+     GitHub's own review request comes on top, from GitHub Mobile;
    - **waits for the merge** in a script that spends no model turn;
    - **then updates `main` and removes the branch** (CLAUDE.md "Delete the branch after every merge") and picks the
      next item.
