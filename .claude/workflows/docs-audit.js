@@ -14,7 +14,22 @@ export const meta = {
 // ============================================================================================
 
 const AGENT_TYPE_OPTION = 'agentType'
-const as = (type, prompt, opts = {}) => agent(prompt, { ...opts, [AGENT_TYPE_OPTION]: type, label: opts.label ?? type })
+// Fixed (backlog #0-213): agent() throws when an agent ends without its structured answer (its maxTurns spent,
+// the runtime's error), and here it was called bare, so one agent's failure ended the run with no report and
+// no reason. As in backlog-autopilot.js's as() since #0-206, it becomes the `null` every caller already
+// handles ("… gave no answer"), and the agent and the reason are kept for the outcome (`noAnswer`).
+const noAnswer = []
+const as = async (type, prompt, opts = {}) => {
+  const label = opts.label ?? type
+  try {
+    return await agent(prompt, { ...opts, [AGENT_TYPE_OPTION]: type, label })
+  } catch (e) {
+    const why = String(e?.message ?? e).replace(/\s+/g, ' ').trim().slice(0, 300) || 'no reason given'
+    noAnswer.push(`${label}: ${why}`)
+    log(`${label} ended without an answer: ${why}`)
+    return null
+  }
+}
 
 // Fixed (backlog #0-175, AC1): `/docs-audit 2026-11-12` hands the script its word as one string, and the run stopped
 // NOT_STARTED, as `/seed-bugs`' did (#0-174, seed-bugs.js). The one word is the date, checked as the object's value is;
@@ -26,21 +41,38 @@ if (typeof params.date !== 'string' || !DATE.test(params.date)) {
   return { outcome: 'NOT_STARTED', reason: 'pass args { date }, or the word "<date>" (YYYY-MM-DD)' }
 }
 
-phase('Audit')
-const drift = await as('review-docs', [
-  'Mode: AUDIT. The whole repository, not a diff: README.md, CLAUDE.md, AGENTS.md, .ai/ (context, decisions index, rules references), BACKLOG*.md references, and Javadoc of public APIs where a doc names a class or behaviour.',
-  'Return JSON: {"drifts": [{"file", "line", "level": "A|B|C|D", "issue", "proposedFix", "backlogDraft"}]}.',
-  'Level A drifts are for the owner only: propose text, never a task for an agent.',
-].join('\n'), {
-  schema: { type: 'object', required: ['drifts'], properties: { drifts: { type: 'array', items: { type: 'object', required: ['file', 'level', 'issue'] } } } },
-  label: 'docs audit',
-})
-if (!drift) return { outcome: 'FAILED', reason: 'review-docs gave no answer' }
+async function run() {
+  phase('Audit')
+  const drift = await as('review-docs', [
+    'Mode: AUDIT. The whole repository, not a diff: README.md, CLAUDE.md, AGENTS.md, .ai/ (context, decisions index, rules references), BACKLOG*.md references, and Javadoc of public APIs where a doc names a class or behaviour.',
+    'Return JSON: {"drifts": [{"file", "line", "level": "A|B|C|D", "issue", "proposedFix", "backlogDraft"}]}.',
+    'Level A drifts are for the owner only: propose text, never a task for an agent.',
+  ].join('\n'), {
+    schema: { type: 'object', required: ['drifts'], properties: { drifts: { type: 'array', items: { type: 'object', required: ['file', 'level', 'issue'] } } } },
+    label: 'docs audit',
+  })
+  if (!drift) return { outcome: 'FAILED', reason: 'review-docs gave no answer' }
 
-phase('Report')
-const report = await as('audit-synthesis', [
-  `Write .ai/audit/${params.date}-docs.md: a documentation audit, not an agent audit. Sections: Summary (counts by level),`,
-  'Level A (owner text proposals), Level B and C (drafts of backlog items, Complexity: low, one per file group), Level D (a list).',
-  `Drifts (JSON): ${JSON.stringify(drift.drifts)}`,
-].join('\n'), { schema: { type: 'object', required: ['report'] } })
-return { outcome: 'REPORTED', drifts: drift.drifts.length, report: report?.report ?? null }
+  phase('Report')
+  const report = await as('audit-synthesis', [
+    `Write .ai/audit/${params.date}-docs.md: a documentation audit, not an agent audit. Sections: Summary (counts by level),`,
+    'Level A (owner text proposals), Level B and C (drafts of backlog items, Complexity: low, one per file group), Level D (a list).',
+    `Drifts (JSON): ${JSON.stringify(drift.drifts)}`,
+  ].join('\n'), { schema: { type: 'object', required: ['report'] } })
+  // Review round 1 of #0-213: a synthesis with no answer is no report. The drifts stay in the outcome, as audit.js keeps
+  // its results, so the owner does not lose them (before #0-213 the run ended with no outcome; with as() returning
+  // null, it read as REPORTED with no report).
+  if (!report) return { outcome: 'FAILED', reason: 'audit-synthesis gave no answer', drifts: drift.drifts }
+  return { outcome: 'REPORTED', drifts: drift.drifts.length, report: report.report ?? null }
+}
+
+// The documentation audit, inside its error boundary (backlog #0-213, as seed-bugs.js's measure(), #0-176): an
+// exception of this script's own code ends it as FAILED with its reason, not with no outcome. It holds no lock and
+// sends nothing on failure: the owner runs it in a session and reads the outcome there.
+try {
+  const result = await run()
+  return noAnswer.length ? { ...result, noAnswer } : result
+} catch (e) {
+  const why = String(e?.message ?? e).replace(/\s+/g, ' ').trim().slice(0, 300) || 'no message'
+  return { outcome: 'FAILED', reason: `the documentation audit stopped on an error: ${why}`, ...(noAnswer.length ? { noAnswer } : {}) }
+}

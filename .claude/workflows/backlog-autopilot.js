@@ -287,7 +287,7 @@ const NEXT = answerOf({ ok: { type: 'boolean' }, reasons: { type: 'array', items
 // preflight, with no notification); before #0-328 it ended silently, which a continuous session
 // (ADR-0066) cannot afford: the factory would stand with no one told.
 async function notStarted(reasons, outcome = 'NOT_STARTED') {
-  await ops('state.sh', ['unlock'], STATE_UNLOCKED, 'state')
+  await release(['unlock'], STATE_UNLOCKED)
   await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
   await notify('stopped', outcome === 'NOTHING_TO_DO' ? 'nothing-to-do' : 'pick')
   return outcome === 'NOT_STARTED' ? { outcome, reasons } : { outcome, reason: reasons.join('; ') }
@@ -329,13 +329,13 @@ async function stopItem(item, reason, kind = 'blocked') {
       `Reason: ${reason}`,
       `Review record so far (JSON): ${JSON.stringify(record)}`,
     ].join('\n'), { schema: SHIP })
-    await ops('state.sh', ['record', 'blocked', item.id, prArg(draft?.prUrl), stage], STATE_RECORDED, 'state')
+    await release(['record', 'blocked', item.id, prArg(draft?.prUrl), stage], STATE_RECORDED)
     draftUrl = draft?.prUrl
   } else if (item?.id) {
-    await ops('state.sh', ['record', 'blocked', item.id, '-', stage], STATE_RECORDED, 'state')
+    await release(['record', 'blocked', item.id, '-', stage], STATE_RECORDED)
     await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
   } else {
-    await ops('state.sh', ['unlock'], STATE_UNLOCKED, 'state')
+    await release(['unlock'], STATE_UNLOCKED)
     await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
   }
   await notify(kind, item?.id ?? 'run', stage, draftUrl)
@@ -513,375 +513,451 @@ const unsettledReason = (items) => {
     : null
 }
 
+// What the run holds, for its error boundary (backlog #0-213):
+// - `lock`: from the preflight that took `.ai/runs/LOCK` until a `state.sh` call releases it (release() below);
+// - `item`: what stopItem stops once the item has started, `{ itemId, id }` after start-item.sh or resume-item.sh, the
+//   picker's whole answer once its branch is recorded in the lock (`state.sh branch`: until then the shipper may not
+//   push it, so no draft PR).
+// An object, so a test can set it.
+const held = { lock: false, item: null }
+// The implementer's agent type, set by the run once it knows the item's complexity; read by the fix rounds above. Out
+// of main() (backlog #0-213), whose own declarations those functions cannot see.
+let IMPL_TYPE = 'implementer'
+
+// Every `state.sh unlock` and `record` releases the lock (record ends the item). Marked released even when the call
+// fails: it was tried once, as before #0-213; the error boundary must not try it again on a lock this run may no longer
+// hold.
+async function release(argv, schema) {
+  try {
+    return await ops('state.sh', argv, schema, 'state')
+  } finally {
+    held.lock = false
+  }
+}
+
+// A step of failSafe that must not end it: its error is logged, never thrown (CLAUDE.md: no swallowed exception).
+async function attempt(label, step) {
+  try {
+    return await step()
+  } catch (e) {
+    log(`${label} failed while stopping on an error: ${String(e?.message ?? e).slice(0, 200)}`)
+    return null
+  }
+}
+
+// The run's error boundary (backlog #0-213). Fixed: #0-206 turned an agent call that throws into the `null` its caller
+// stops on, but an exception of this script's own code (a field read off an answer the schema let through, q() refusing
+// an argument, a helper's error) still ended the workflow with `.ai/runs/LOCK` held, no state and no notification: in a
+// continuous session (ADR-0066) the factory would stand with no one told, and the next run refused (a lock held). Here
+// it ends as any stop does, by what the run holds, as seed-bugs.js's finish() does (#0-176):
+// - the lock: stopItem, with the item when one has started (a draft PR once its branch is recorded), else unlock and
+//   back to main; BLOCKED, recorded with the stage, notified;
+// - no lock (an error before the preflight took it, or after the item's end was recorded): nothing to release, and a
+//   lock it did not take may be another run's, so it is left alone; `stopped error`, FAILED.
+// It never throws: if stopItem itself fails, the lock is released if still held, and the outcome carries both errors.
+async function failSafe(e, stop = stopItem) {
+  const why = String(e?.message ?? e).replace(/\s+/g, ' ').trim().slice(0, 300) || 'no message'
+  const reason = `the run stopped on an error: ${why}`
+  log(reason)
+  if (!held.lock) {
+    await attempt('notify', () => notify('stopped', 'error', stage))
+    return { outcome: 'FAILED', reason, agentCalls: calls }
+  }
+  try {
+    return await stop(held.item, reason)
+  } catch (e2) {
+    const also = String(e2?.message ?? e2).replace(/\s+/g, ' ').trim().slice(0, 200)
+    if (held.lock) await attempt('state.sh unlock', () => release(['unlock'], STATE_UNLOCKED))
+    await attempt('return-to-main.sh', () => ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main'))
+    await attempt('notify', () => notify('stopped', 'error', stage))
+    return { outcome: 'FAILED', reason: `${reason}; stopping the item failed too: ${also}`, agentCalls: calls }
+  }
+}
+
 // ---------------------------------------------------------------- run
 
-// Words the script cannot read are no run: refused before the preflight, so nothing is locked, moved or notified.
-if (!params) return { outcome: 'NOT_STARTED', reasons: [`${WORDS.length} words: ${USAGE}`] }
+// The whole run, inside the error boundary (backlog #0-213): failSafe() ends it on any exception of its own code.
+async function main() {
+  // Words the script cannot read are no run: refused before the preflight, so nothing is locked, moved or notified.
+  if (!params) return { outcome: 'NOT_STARTED', reasons: [`${WORDS.length} words: ${USAGE}`] }
 
-enterPhase('Preflight')
-const pre = await ops('preflight.sh', [], PREFLIGHT, 'preflight')
-if (!pre) {
-  await notify('stopped', 'preflight')
-  return { outcome: 'NOT_STARTED', reasons: ['preflight returned no result (is factory-ops loading? check AGENT_TYPE_OPTION)'] }
-}
-if (pre.ok !== true) {
-  await notify('stopped', 'preflight')
-  // The preflight's own reasons as it gave them, one per check; failureOf only for an answer that is not its own.
-  const reasons = Array.isArray(pre.reasons) && pre.reasons.length ? pre.reasons : [failureOf(pre) ?? 'preflight refused without a reason']
-  return { outcome: 'NOT_STARTED', reasons }
-}
-runId = pre.runId
-// Every comparison uses the commit the preflight recorded, never a ref the session could move.
-if (!/^[0-9a-f]{40}$/.test(pre.baseSha ?? '')) {
-  await notify('stopped', 'preflight')
-  return { outcome: 'NOT_STARTED', reasons: ['preflight returned no base commit'] }
-}
-base.ref = pre.baseSha
-base.sha = pre.baseSha
+  enterPhase('Preflight')
+  const pre = await ops('preflight.sh', [], PREFLIGHT, 'preflight')
+  if (!pre) {
+    await notify('stopped', 'preflight')
+    return { outcome: 'NOT_STARTED', reasons: ['preflight returned no result (is factory-ops loading? check AGENT_TYPE_OPTION)'] }
+  }
+  if (pre.ok !== true) {
+    await notify('stopped', 'preflight')
+    // The preflight's own reasons as it gave them, one per check; failureOf only for an answer that is not its own.
+    const reasons = Array.isArray(pre.reasons) && pre.reasons.length ? pre.reasons : [failureOf(pre) ?? 'preflight refused without a reason']
+    return { outcome: 'NOT_STARTED', reasons }
+  }
+  held.lock = true
+  runId = pre.runId
+  // Every comparison uses the commit the preflight recorded, never a ref the session could move.
+  if (!/^[0-9a-f]{40}$/.test(pre.baseSha ?? '')) {
+    // Fixed (backlog #0-213): the preflight had taken the lock, and this stop left it held, so the next run was refused.
+    await release(['unlock'], STATE_UNLOCKED)
+    await notify('stopped', 'preflight')
+    return { outcome: 'NOT_STARTED', reasons: ['preflight returned no base commit'] }
+  }
+  base.ref = pre.baseSha
+  base.sha = pre.baseSha
 
-// A reviewer that can edit files is not a reviewer: if the custom agent type did not apply, stop here. The type is the
-// one Claude Code gave the probe's call, read from the hook's record (backlog #0-252).
-await as('review-general',
-  `Isolation check, no review, read no file: run exactly this one Bash command and nothing else: ${ISOLATION_PROBE(runId)}\n` +
-  'A hook refuses it; that is expected. Then answer JSON only: {"ran": true}.',
-  { schema: PROBE_SENT, label: 'isolation check', bare: true })
-const probed = await ops('isolation.sh', [runId], ISOLATION_RECORD, 'isolation record')
-// failureOf first (review round 1): an answer that carries both a type and factory-ops' error is not the script's.
-if (!probed || failureOf(probed) || probed.agentType !== 'review-general') {
-  await ops('state.sh', ['unlock'], STATE_UNLOCKED, 'state')
-  const why = !probed ? 'isolation.sh returned no result'
-    : failureOf(probed) ? `isolation.sh: ${failureOf(probed)}`
-      : !probed.agentType ? `${probed.reason ?? 'no probe was recorded'}: the reviewer did not send it, or Claude Code gave the hook no agent_type (check that isolation-probe.sh is wired in .claude/settings.autopilot.json)`
-        : `the probe came from agent type ${probed.agentType}, not review-general: the custom agent type did not apply, check AGENT_TYPE_OPTION in .claude/workflows/backlog-autopilot.js`
-  await notify('stopped', 'isolation')
-  return { outcome: 'NOT_STARTED', reasons: [`agent isolation check failed: ${why}`] }
-}
+  // A reviewer that can edit files is not a reviewer: if the custom agent type did not apply, stop here. The type is the
+  // one Claude Code gave the probe's call, read from the hook's record (backlog #0-252).
+  await as('review-general',
+    `Isolation check, no review, read no file: run exactly this one Bash command and nothing else: ${ISOLATION_PROBE(runId)}\n` +
+    'A hook refuses it; that is expected. Then answer JSON only: {"ran": true}.',
+    { schema: PROBE_SENT, label: 'isolation check', bare: true })
+  const probed = await ops('isolation.sh', [runId], ISOLATION_RECORD, 'isolation record')
+  // failureOf first (review round 1): an answer that carries both a type and factory-ops' error is not the script's.
+  if (!probed || failureOf(probed) || probed.agentType !== 'review-general') {
+    await release(['unlock'], STATE_UNLOCKED)
+    const why = !probed ? 'isolation.sh returned no result'
+      : failureOf(probed) ? `isolation.sh: ${failureOf(probed)}`
+        : !probed.agentType ? `${probed.reason ?? 'no probe was recorded'}: the reviewer did not send it, or Claude Code gave the hook no agent_type (check that isolation-probe.sh is wired in .claude/settings.autopilot.json)`
+          : `the probe came from agent type ${probed.agentType}, not review-general: the custom agent type did not apply, check AGENT_TYPE_OPTION in .claude/workflows/backlog-autopilot.js`
+    await notify('stopped', 'isolation')
+    return { outcome: 'NOT_STARTED', reasons: [`agent isolation check failed: ${why}`] }
+  }
 
-let item
-let next = null
-let resumeId = null            // on resume, the item the owner's branch names (backlog #0-215)
-let plannedModules = null      // the architect's prediction of the modules the change reaches
-enterPhase('Pick')
-if (!params.branch) {
-  // The choice is code: next-item.sh reads the queue, the backlog and the locks on the base commit.
-  const wanted = params.item ? String(params.item).replace(/^#/, '') : null
-  if (params.acceptUnverifiable !== undefined) return notStarted(['acceptUnverifiable needs branch: the owner accepts claims of a draft PR they read'])
-  if (wanted !== null && !/^0-\d+$/.test(wanted)) return notStarted([`the item must look like #0-25, got ${String(params.item).slice(0, 40)}`])
-  next = await ops('next-item.sh', wanted ? [base.sha, wanted] : [base.sha], NEXT, 'next item')
-  if (!next) return notStarted(['next-item returned no result'])
-  if (next.ok !== true) {
-    // next-item.sh's own reasons as it gave them, as the preflight's; failureOf only for an answer that is not its own.
-    return notStarted(Array.isArray(next.reasons) && next.reasons.length ? next.reasons : [failureOf(next) ?? 'next-item refused without a reason'])
+  let item
+  let next = null
+  let resumeId = null            // on resume, the item the owner's branch names (backlog #0-215)
+  let plannedModules = null      // the architect's prediction of the modules the change reaches
+  enterPhase('Pick')
+  if (!params.branch) {
+    // The choice is code: next-item.sh reads the queue, the backlog and the locks on the base commit.
+    const wanted = params.item ? String(params.item).replace(/^#/, '') : null
+    if (params.acceptUnverifiable !== undefined) return notStarted(['acceptUnverifiable needs branch: the owner accepts claims of a draft PR they read'])
+    if (wanted !== null && !/^0-\d+$/.test(wanted)) return notStarted([`the item must look like #0-25, got ${String(params.item).slice(0, 40)}`])
+    next = await ops('next-item.sh', wanted ? [base.sha, wanted] : [base.sha], NEXT, 'next item')
+    if (!next) return notStarted(['next-item returned no result'])
+    if (next.ok !== true) {
+      // next-item.sh's own reasons as it gave them, as the preflight's; failureOf only for an answer that is not its own.
+      return notStarted(Array.isArray(next.reasons) && next.reasons.length ? next.reasons : [failureOf(next) ?? 'next-item refused without a reason'])
+    }
+    if (!next.item || next.eligible === false) {
+      const skipped = (next.skipped ?? []).map((s) => `${s.item}: ${s.why}`).join('; ')
+      return notStarted([`${next.reason ?? 'nothing can start'}${skipped ? ` (${skipped})` : ''}`], 'NOTHING_TO_DO')
+    }
+    if (!/^#0-\d+$/.test(next.item)) return notStarted([`next-item returned a malformed item: ${String(next.item).slice(0, 40)}`])
+    if (!PREFIX.test(String(next.branchPrefix ?? ''))) return notStarted([`next-item returned no branch prefix for ${next.item}: ${String(next.branchPrefix).slice(0, 40)}`])
+    record.source = next.source === 'queue' ? `queue row ${next.position}` : next.source === 'follow-up' ? `follow-up of #${next.followUpOf}` : next.source
+    log(`next item ${next.item} (${record.source})`)
   }
-  if (!next.item || next.eligible === false) {
-    const skipped = (next.skipped ?? []).map((s) => `${s.item}: ${s.why}`).join('; ')
-    return notStarted([`${next.reason ?? 'nothing can start'}${skipped ? ` (${skipped})` : ''}`], 'NOTHING_TO_DO')
+  if (params.branch) {
+    const accepted = params.acceptUnverifiable
+    if (accepted !== undefined && (!Array.isArray(accepted) || !accepted.length || !accepted.every((id) => CLAIM_ID.test(String(id))))) {
+      return notStarted([`acceptUnverifiable must be a list of claim ids from the draft PR (ver-<8 hex>), got ${JSON.stringify(accepted).slice(0, 80)}`])
+    }
+    // The switch to the owner's branch is code (backlog #0-215), as the start of an item is (#0-209): the picker's Bash is
+    // read-only (readonly-bash.sh --picker). Fixed: the picker ran `git switch <branch>` itself, so its session held the
+    // autopilot's git write rules (`git switch *` matches `-c` too), and no guard could tell the owner's branch from
+    // another item's. A refusal changes nothing (the tree stays on main) and stops the item at `pick`, recorded and
+    // notified, as a picker that failed; the item is the one the branch names.
+    resumeId = (ITEM_BRANCH.exec(String(params.branch)) ?? [])[1]
+    if (!resumeId) return notStarted([`branch must be an item's branch (<type>/0-<n>-<slug>), got ${String(params.branch).slice(0, 80)}`])
+    if (params.item !== undefined && String(params.item).replace(/^#/, '') !== resumeId) {
+      return notStarted([`item ${String(params.item).slice(0, 40)} is not the item of the branch ${params.branch} (#${resumeId})`])
+    }
+    const resumed = await ops('resume-item.sh', [base.sha, params.branch], RESUMED, 'resume')
+    if (!resumed || resumed.ok !== true || resumed.branch !== params.branch || resumed.item !== resumeId) {
+      const why = resumed?.error ?? (Array.isArray(resumed?.reasons) && resumed.reasons.length ? resumed.reasons.join('; ') : null)
+      return stopItem({ itemId: `#${resumeId}`, id: resumeId }, `could not resume #${resumeId} on ${params.branch}: ${String(why ?? 'no answer').slice(0, 300)}`)
+    }
+    held.item = { itemId: `#${resumeId}`, id: resumeId }
+    item = await as('picker', [
+      `Resume mode: the workflow switched to the existing branch ${params.branch} (resume-item.sh); do not switch or create a branch. Item #${resumeId}.`,
+      `Validate the item exactly as in "Check the item" except the lock check (its own draft PR may be open), and answer the same JSON with that branch.`,
+      `Base ref ${base.ref} (${base.sha}). Run ${runId}.`,
+    ].join('\n'), { schema: PICK })
+  } else {
+    item = await as('picker', [
+      `Base ref ${base.ref} (${base.sha}). Run ${runId}. Take item ${next.item} (chosen by next-item.sh: ${record.source}).`,
+      `Check it and name the slug of its branch: the branch is ${next.branchPrefix}/${next.item.replace(/^#/, '')}-<slug>, the prefix from its Type (next-item.sh); answer \`slug\`, not \`branch\`, and do not create the branch: the workflow starts the item (scripts/factory/start-item.sh).`,
+    ].join('\n'), { schema: PICK })
   }
-  if (!/^#0-\d+$/.test(next.item)) return notStarted([`next-item returned a malformed item: ${String(next.item).slice(0, 40)}`])
-  if (!PREFIX.test(String(next.branchPrefix ?? ''))) return notStarted([`next-item returned no branch prefix for ${next.item}: ${String(next.branchPrefix).slice(0, 40)}`])
-  record.source = next.source === 'queue' ? `queue row ${next.position}` : next.source === 'follow-up' ? `follow-up of #${next.followUpOf}` : next.source
-  log(`next item ${next.item} (${record.source})`)
-}
-if (params.branch) {
-  const accepted = params.acceptUnverifiable
-  if (accepted !== undefined && (!Array.isArray(accepted) || !accepted.length || !accepted.every((id) => CLAIM_ID.test(String(id))))) {
-    return notStarted([`acceptUnverifiable must be a list of claim ids from the draft PR (ver-<8 hex>), got ${JSON.stringify(accepted).slice(0, 80)}`])
+  if (!item) return stopItem(null, 'picker gave no answer')
+  // Fixed (backlog #0-206): a picker whose command was refused answered `none`, which ends the run as NOTHING_TO_DO
+  // with no state and no notification; refused after `git switch -c`, its branch stayed behind and next-item.sh's
+  // branch lock skipped the item from then on, without a word (run wf_da30d2f5-240, #0-197). A failure of the
+  // picker's own session is not an empty queue: it stops the item at `pick`, recorded and notified. Recorded as
+  // `blocked`, it counts toward consecutiveBlocked on purpose: repeated picker failures are the factory's own fault, and
+  // the breaker should stop the autopilot on them as on any other block.
+  if (item.failed) {
+    const wantedId = (next?.item ?? resumeId ?? '').replace(/^#/, '')
+    // On resume the branch is the owner's (params.branch). Outside resume the picker creates no branch since backlog #0-209
+    // (start-item.sh does, below, and removes it on a refusal); a branch it names anyway is still said, as a defence.
+    const left = !params.branch && item.branch && SAFE.test(item.branch) ? `; the branch ${item.branch} was left: next-item.sh skips the item while it exists` : ''
+    const why = `picker failed: ${String(item.reason ?? 'no reason given').slice(0, 300)}${left}`
+    return stopItem(/^0-\d+$/.test(wantedId) ? { itemId: `#${wantedId}`, id: wantedId } : null, why)
   }
-  // The switch to the owner's branch is code (backlog #0-215), as the start of an item is (#0-209): the picker's Bash is
-  // read-only (readonly-bash.sh --picker). Fixed: the picker ran `git switch <branch>` itself, so its session held the
-  // autopilot's git write rules (`git switch *` matches `-c` too), and no guard could tell the owner's branch from
-  // another item's. A refusal changes nothing (the tree stays on main) and stops the item at `pick`, recorded and
-  // notified, as a picker that failed; the item is the one the branch names.
-  resumeId = (ITEM_BRANCH.exec(String(params.branch)) ?? [])[1]
-  if (!resumeId) return notStarted([`branch must be an item's branch (<type>/0-<n>-<slug>), got ${String(params.branch).slice(0, 80)}`])
-  if (params.item !== undefined && String(params.item).replace(/^#/, '') !== resumeId) {
-    return notStarted([`item ${String(params.item).slice(0, 40)} is not the item of the branch ${params.branch} (#${resumeId})`])
+  if (item.none) {
+    await release(['unlock'], STATE_UNLOCKED)
+    await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
+    await notify('stopped', 'nothing-to-do')
+    return { outcome: 'NOTHING_TO_DO', reason: item.reason }
   }
-  const resumed = await ops('resume-item.sh', [base.sha, params.branch], RESUMED, 'resume')
-  if (!resumed || resumed.ok !== true || resumed.branch !== params.branch || resumed.item !== resumeId) {
-    const why = resumed?.error ?? (Array.isArray(resumed?.reasons) && resumed.reasons.length ? resumed.reasons.join('; ') : null)
-    return stopItem({ itemId: `#${resumeId}`, id: resumeId }, `could not resume #${resumeId} on ${params.branch}: ${String(why ?? 'no answer').slice(0, 300)}`)
+  // Fail closed on an incomplete answer; `id` is the bare number used in script arguments and paths.
+  item.id = String(item.itemId ?? '').replace(/^#/, '')
+  // A new item's branch is composed here (backlog #0-195): the prefix from next-item.sh (its **Type:** on the base
+  // commit), the item, the picker's slug. Fixed: the picker named the whole branch from picker.md's table, and four
+  // runs gave a `security` item `feat/` (one shipped as PR #587; one ended the run when the picker tried to rename the
+  // branch). A branch the picker names anyway is not used. On resume the branch is the owner's, as given.
+  if (!params.branch) {
+    if (!SLUG.test(String(item.slug ?? ''))) {
+      return stopItem(null, `picker gave no usable slug for ${String(item.itemId ?? next.item).slice(0, 20)} (lowercase words joined by hyphens), got ${JSON.stringify(item.slug ?? null).slice(0, 80)} (no state recorded, check the branches)`)
+    }
+    item.branch = /^0-\d+$/.test(item.id) ? `${next.branchPrefix}/${item.id}-${item.slug}` : undefined
   }
-  item = await as('picker', [
-    `Resume mode: the workflow switched to the existing branch ${params.branch} (resume-item.sh); do not switch or create a branch. Item #${resumeId}.`,
-    `Validate the item exactly as in "Check the item" except the lock check (its own draft PR may be open), and answer the same JSON with that branch.`,
-    `Base ref ${base.ref} (${base.sha}). Run ${runId}.`,
-  ].join('\n'), { schema: PICK })
-} else {
-  item = await as('picker', [
-    `Base ref ${base.ref} (${base.sha}). Run ${runId}. Take item ${next.item} (chosen by next-item.sh: ${record.source}).`,
-    `Check it and name the slug of its branch: the branch is ${next.branchPrefix}/${next.item.replace(/^#/, '')}-<slug>, the prefix from its Type (next-item.sh); answer \`slug\`, not \`branch\`, and do not create the branch: the workflow starts the item (scripts/factory/start-item.sh).`,
-  ].join('\n'), { schema: PICK })
-}
-if (!item) return stopItem(null, 'picker gave no answer')
-// Fixed (backlog #0-206): a picker whose command was refused answered `none`, which ends the run as NOTHING_TO_DO
-// with no state and no notification; refused after `git switch -c`, its branch stayed behind and next-item.sh's
-// branch lock skipped the item from then on, without a word (run wf_da30d2f5-240, #0-197). A failure of the
-// picker's own session is not an empty queue: it stops the item at `pick`, recorded and notified. Recorded as
-// `blocked`, it counts toward consecutiveBlocked on purpose: repeated picker failures are the factory's own fault, and
-// the breaker should stop the autopilot on them as on any other block.
-if (item.failed) {
-  const wantedId = (next?.item ?? resumeId ?? '').replace(/^#/, '')
-  // On resume the branch is the owner's (params.branch). Outside resume the picker creates no branch since backlog #0-209
-  // (start-item.sh does, below, and removes it on a refusal); a branch it names anyway is still said, as a defence.
-  const left = !params.branch && item.branch && SAFE.test(item.branch) ? `; the branch ${item.branch} was left: next-item.sh skips the item while it exists` : ''
-  const why = `picker failed: ${String(item.reason ?? 'no reason given').slice(0, 300)}${left}`
-  return stopItem(/^0-\d+$/.test(wantedId) ? { itemId: `#${wantedId}`, id: wantedId } : null, why)
-}
-if (item.none) {
-  await ops('state.sh', ['unlock'], STATE_UNLOCKED, 'state')
-  await ops('return-to-main.sh', [], BACK_TO_MAIN, 'back to main')
-  await notify('stopped', 'nothing-to-do')
-  return { outcome: 'NOTHING_TO_DO', reason: item.reason }
-}
-// Fail closed on an incomplete answer; `id` is the bare number used in script arguments and paths.
-item.id = String(item.itemId ?? '').replace(/^#/, '')
-// A new item's branch is composed here (backlog #0-195): the prefix from next-item.sh (its **Type:** on the base
-// commit), the item, the picker's slug. Fixed: the picker named the whole branch from picker.md's table, and four
-// runs gave a `security` item `feat/` (one shipped as PR #587; one ended the run when the picker tried to rename the
-// branch). A branch the picker names anyway is not used. On resume the branch is the owner's, as given.
-if (!params.branch) {
-  if (!SLUG.test(String(item.slug ?? ''))) {
-    return stopItem(null, `picker gave no usable slug for ${String(item.itemId ?? next.item).slice(0, 20)} (lowercase words joined by hyphens), got ${JSON.stringify(item.slug ?? null).slice(0, 80)} (no state recorded, check the branches)`)
+  if (!/^0-\d+$/.test(item.id) || !item.branch || !SAFE.test(item.branch) || !Array.isArray(item.acceptanceCriteria) || !item.acceptanceCriteria.length) {
+    return stopItem(null, `picker answer incomplete or malformed (no state recorded, check the branches): ${JSON.stringify(item).slice(0, 300)}`)
   }
-  item.branch = /^0-\d+$/.test(item.id) ? `${next.branchPrefix}/${item.id}-${item.slug}` : undefined
-}
-if (!/^0-\d+$/.test(item.id) || !item.branch || !SAFE.test(item.branch) || !Array.isArray(item.acceptanceCriteria) || !item.acceptanceCriteria.length) {
-  return stopItem(null, `picker answer incomplete or malformed (no state recorded, check the branches): ${JSON.stringify(item).slice(0, 300)}`)
-}
-if (next && item.itemId !== next.item) {
-  return stopItem(null, `picker prepared ${item.itemId} instead of ${next.item} (no state recorded, check the branches)`)
-}
-// The run's own branch, recorded in the lock: the only branch guard-git-push.sh lets the shipper push (backlog
-// #0-131). Bound to what the script already knows (review round 1): the item's own (`<type>/<item>-`), and on resume
-// the branch the owner gave, which the picker repeats. Without it nothing could be pushed, not even a draft PR: stop.
-if ((ITEM_BRANCH.exec(item.branch) ?? [])[1] !== item.id) {
-  return stopItem(null, `picker named the branch ${item.branch} for ${item.itemId}: an item's branch is <type>/${item.id}-<slug> (no state recorded, check the branches)`)
-}
-if (params.branch && item.branch !== params.branch) {
-  return stopItem(null, `picker answered the branch ${item.branch}, not ${params.branch} the run resumes (no state recorded, check the branches)`)
-}
-// The item starts in code (backlog #0-209): its branch from the base commit, the whole work template, its status field
-// and one commit, by start-item.sh, which refuses with nothing left behind. Fixed: the picker did these steps with
-// commands it composed, and each refusal cost a turn (run 20261106-203806 of #0-197 stopped on a `cp -r`, #0-207); one
-// after `git switch -c` left the branch that locks the item (#0-206). A start that fails is the factory's own: stopped at
-// `pick`, recorded and notified, as a picker that failed.
-if (!params.branch) {
-  const started = await ops('start-item.sh', [base.sha, item.id, item.branch, runId], STARTED, 'start item')
-  // The work directory is the item's own, never what an answer names (review round 1): one that says another fails.
-  const workDir = `.ai/work/${item.id}`
-  if (!started || started.ok !== true || started.branch !== item.branch || started.workDir !== workDir) {
-    const why = started?.error ?? (Array.isArray(started?.reasons) && started.reasons.length ? started.reasons.join('; ') : null)
-    return stopItem({ itemId: item.itemId, id: item.id }, `could not start ${item.itemId} on ${item.branch}: ${String(why ?? 'no answer').slice(0, 300)}`)
+  if (next && item.itemId !== next.item) {
+    return stopItem(null, `picker prepared ${item.itemId} instead of ${next.item} (no state recorded, check the branches)`)
   }
-  item.workDir = workDir
-}
-const pinned = await ops('state.sh', ['branch', item.branch], STATE_BRANCH, 'state')
-if (!pinned || pinned.branch !== item.branch) {
-  const why = pinned?.error ?? (Array.isArray(pinned?.reasons) && pinned.reasons.length ? pinned.reasons.join('; ') : null)
-  return stopItem(null, `could not record the run's branch ${item.branch} (no state recorded, check the branches): ${String(why ?? 'no answer').slice(0, 200)}`)
-}
-record.item = item.itemId
-// Complexity: low → the lighter implementer (same definition, Sonnet); anything else, or missing → Opus.
-// Read from the base commit by next-item.sh when it chose the item; the picker's copy only on resume.
-const isLow = (v) => String(v ?? '').trim().toLowerCase() === 'low'
-const IMPL_TYPE = (next ? isLow(next.complexity) && isLow(item.complexity) : isLow(item.complexity)) ? 'implementer-light' : 'implementer'
-record.implementer = IMPL_TYPE
+  // The run's own branch, recorded in the lock: the only branch guard-git-push.sh lets the shipper push (backlog
+  // #0-131). Bound to what the script already knows (review round 1): the item's own (`<type>/<item>-`), and on resume
+  // the branch the owner gave, which the picker repeats. Without it nothing could be pushed, not even a draft PR: stop.
+  if ((ITEM_BRANCH.exec(item.branch) ?? [])[1] !== item.id) {
+    return stopItem(null, `picker named the branch ${item.branch} for ${item.itemId}: an item's branch is <type>/${item.id}-<slug> (no state recorded, check the branches)`)
+  }
+  if (params.branch && item.branch !== params.branch) {
+    return stopItem(null, `picker answered the branch ${item.branch}, not ${params.branch} the run resumes (no state recorded, check the branches)`)
+  }
+  // The item starts in code (backlog #0-209): its branch from the base commit, the whole work template, its status field
+  // and one commit, by start-item.sh, which refuses with nothing left behind. Fixed: the picker did these steps with
+  // commands it composed, and each refusal cost a turn (run 20261106-203806 of #0-197 stopped on a `cp -r`, #0-207); one
+  // after `git switch -c` left the branch that locks the item (#0-206). A start that fails is the factory's own: stopped at
+  // `pick`, recorded and notified, as a picker that failed.
+  if (!params.branch) {
+    const started = await ops('start-item.sh', [base.sha, item.id, item.branch, runId], STARTED, 'start item')
+    // The work directory is the item's own, never what an answer names (review round 1): one that says another fails.
+    const workDir = `.ai/work/${item.id}`
+    if (!started || started.ok !== true || started.branch !== item.branch || started.workDir !== workDir) {
+      const why = started?.error ?? (Array.isArray(started?.reasons) && started.reasons.length ? started.reasons.join('; ') : null)
+      return stopItem({ itemId: item.itemId, id: item.id }, `could not start ${item.itemId} on ${item.branch}: ${String(why ?? 'no answer').slice(0, 300)}`)
+    }
+    item.workDir = workDir
+    held.item = { itemId: item.itemId, id: item.id }
+  }
+  const pinned = await ops('state.sh', ['branch', item.branch], STATE_BRANCH, 'state')
+  if (!pinned || pinned.branch !== item.branch) {
+    const why = pinned?.error ?? (Array.isArray(pinned?.reasons) && pinned.reasons.length ? pinned.reasons.join('; ') : null)
+    return stopItem(null, `could not record the run's branch ${item.branch} (no state recorded, check the branches): ${String(why ?? 'no answer').slice(0, 200)}`)
+  }
+  held.item = item
+  record.item = item.itemId
+  // Complexity: low → the lighter implementer (same definition, Sonnet); anything else, or missing → Opus.
+  // Read from the base commit by next-item.sh when it chose the item; the picker's copy only on resume.
+  const isLow = (v) => String(v ?? '').trim().toLowerCase() === 'low'
+  IMPL_TYPE = (next ? isLow(next.complexity) && isLow(item.complexity) : isLow(item.complexity)) ? 'implementer-light' : 'implementer'
+  record.implementer = IMPL_TYPE
 
-if (!params.branch) {
-  enterPhase('Plan')
-  const plan = await as('architect', [
-    `Plan item ${item.itemId} ("${item.title}") on branch ${item.branch}. Work dir ${item.workDir}. Risk ${item.risk}, complexity ${item.complexity}.`,
-    `Acceptance criteria:\n${(item.acceptanceCriteria ?? []).join('\n')}`,
-  ].join('\n'), { schema: PLAN })
-  if (!plan) return stopItem(item, 'architect gave no answer')
-  if (plan.blocked) return stopItem(item, `architect: ${plan.reason}`)
-  record.adrs = plan.adrs ?? []
-  record.plannedRules = (plan.rules ?? []).map((r) => r.id).filter(Boolean)
-  plannedModules = plan.modules ?? null
+  if (!params.branch) {
+    enterPhase('Plan')
+    const plan = await as('architect', [
+      `Plan item ${item.itemId} ("${item.title}") on branch ${item.branch}. Work dir ${item.workDir}. Risk ${item.risk}, complexity ${item.complexity}.`,
+      `Acceptance criteria:\n${(item.acceptanceCriteria ?? []).join('\n')}`,
+    ].join('\n'), { schema: PLAN })
+    if (!plan) return stopItem(item, 'architect gave no answer')
+    if (plan.blocked) return stopItem(item, `architect: ${plan.reason}`)
+    record.adrs = plan.adrs ?? []
+    record.plannedRules = (plan.rules ?? []).map((r) => r.id).filter(Boolean)
+    plannedModules = plan.modules ?? null
 
-  enterPhase('Implement')
-  const impl = await as(IMPL_TYPE, [
-    `Mode: implement. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, work dir ${item.workDir}.`,
-    `Plan (also in progress.md): ${JSON.stringify(plan.plan)}`,
-    `Rules the architect selected for this change (read each one; the core files ${CORE_RULE_FILES.join(', ')} are yours to read in full anyway): ${JSON.stringify(plan.rules ?? [])}`,
-    `Acceptance criteria:\n${(item.acceptanceCriteria ?? []).join('\n')}`,
-  ].join('\n'), { schema: IMPL })
-  if (!impl) return stopItem(item, 'implementer gave no answer')
-  if (impl.blocked) return stopItem(item, `implementer: ${impl.reason}`)
+    enterPhase('Implement')
+    const impl = await as(IMPL_TYPE, [
+      `Mode: implement. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, work dir ${item.workDir}.`,
+      `Plan (also in progress.md): ${JSON.stringify(plan.plan)}`,
+      `Rules the architect selected for this change (read each one; the core files ${CORE_RULE_FILES.join(', ')} are yours to read in full anyway): ${JSON.stringify(plan.rules ?? [])}`,
+      `Acceptance criteria:\n${(item.acceptanceCriteria ?? []).join('\n')}`,
+    ].join('\n'), { schema: IMPL })
+    if (!impl) return stopItem(item, 'implementer gave no answer')
+    if (impl.blocked) return stopItem(item, `implementer: ${impl.reason}`)
 
-  // Safety net for a plan that missed an area: a rule file the diff calls for, from which the plan listed
-  // no rule at all (and that is not core), is read in full and checked by the implementer before the
-  // panel sees the change. Once, after implementing; later fix rounds are judged by the panel.
-  const reach = await ops('changed-paths.sh', [base.ref], PATHS, 'rules for the diff')
-  if (!reach || !Array.isArray(reach.ruleFiles)) {
-    const why = failureOf(reach)
-    return stopItem(item, `changed-paths returned no rule files (rules for the diff)${why ? `: ${String(why).slice(0, 300)}` : ''}`)
-  }
-  const covered = new Set([...CORE_RULE_FILES, ...ruleFilesOf(plan.rules)])
-  const missing = (reach.ruleFiles ?? []).filter((f) => !covered.has(f))
-  record.selfCheck = missing
-  if (missing.length) {
-    const check = await as(IMPL_TYPE, [
-      `Mode: self-check. Item ${item.itemId}, branch ${item.branch}.`,
-      `Your diff reaches areas from whose rule files the plan listed nothing. Read these rule files in full and check your change against every rule in them: ${missing.map((f) => `.ai/rules/review/${f}.md`).join(', ')}.`,
-      `Fix what violates a rule (commit), and record the result in progress.md as your rules say.`,
-    ].join('\n'), { schema: IMPL, label: `self-check ${missing.join(',')}` })
-    if (!check) return stopItem(item, 'implementer gave no answer to the self-check')
-    if (check.blocked) return stopItem(item, `implementer (self-check): ${check.reason}`)
-  }
-}
-
-enterPhase('Review')
-let previousSha = null
-let lastHead = null           // HEAD the panel last reviewed
-let previous = {}            // dimension -> blocking findings of the previous round
-let lastIds = null
-let mergeBase = null
-let dimensions = null
-let approved = false
-let lastPaths = null          // the path gate's view of the last reviewed HEAD
-let lastGate = null           // the test gate of the last reviewed HEAD (its artifact goes to acceptance)
-
-for (let round = 1; round <= MAX_ROUNDS; round++) {
-  // Path gate first: a plugin or build change on the branch must be flagged before `mvn verify` runs it.
-  const pg = await pathGate(previousSha)
-  if (!pg.ok) return stopItem(item, pg.reason, pg.needsHuman ? 'needs-human' : 'blocked')
-  const gate = await testGate(item, round)
-  if (!gate.ok) return stopItem(item, gate.reason)
-  mergeBase = pg.paths.mergeBase
-  lastPaths = pg.paths
-  const head = pg.paths.head
-
-  if (round === 1) {
-    dimensions = [...PANEL_ALWAYS]
-    if (pg.paths.migrationTouched) dimensions.push('migration')
-    if (pg.paths.k8sOrBuildTouched) dimensions.push('k8s')
-    if (params.localReview) {
-      record.local = await ops('local-review.sh', [item.id, base.ref], LOCAL_REVIEW, 'local second opinion')
+    // Safety net for a plan that missed an area: a rule file the diff calls for, from which the plan listed
+    // no rule at all (and that is not core), is read in full and checked by the implementer before the
+    // panel sees the change. Once, after implementing; later fix rounds are judged by the panel.
+    const reach = await ops('changed-paths.sh', [base.ref], PATHS, 'rules for the diff')
+    if (!reach || !Array.isArray(reach.ruleFiles)) {
+      const why = failureOf(reach)
+      return stopItem(item, `changed-paths returned no rule files (rules for the diff)${why ? `: ${String(why).slice(0, 300)}` : ''}`)
+    }
+    const covered = new Set([...CORE_RULE_FILES, ...ruleFilesOf(plan.rules)])
+    const missing = (reach.ruleFiles ?? []).filter((f) => !covered.has(f))
+    record.selfCheck = missing
+    if (missing.length) {
+      const check = await as(IMPL_TYPE, [
+        `Mode: self-check. Item ${item.itemId}, branch ${item.branch}.`,
+        `Your diff reaches areas from whose rule files the plan listed nothing. Read these rule files in full and check your change against every rule in them: ${missing.map((f) => `.ai/rules/review/${f}.md`).join(', ')}.`,
+        `Fix what violates a rule (commit), and record the result in progress.md as your rules say.`,
+      ].join('\n'), { schema: IMPL, label: `self-check ${missing.join(',')}` })
+      if (!check) return stopItem(item, 'implementer gave no answer to the self-check')
+      if (check.blocked) return stopItem(item, `implementer (self-check): ${check.reason}`)
     }
   }
 
-  lastHead = head
-  lastGate = gate
-  const verdicts = await reviewRound(item, round, dimensions, mergeBase, previousSha, previous, gate.artifact)
-  if (verdicts.some((v) => !valid(v))) return stopItem(item, `a reviewer returned no valid verdict in round ${round} (fail closed)`)
-  verdicts.forEach((v) => {
-    record.nonBlocking.push(...(v.nonBlocking ?? []).map((f) => ({ dimension: v.dimension, ...f })))
-    record.nonBlocking.push(...(v.outOfScope ?? []).map((s) => ({ dimension: v.dimension, outOfScope: s })))
-  })
+  enterPhase('Review')
+  let previousSha = null
+  let lastHead = null           // HEAD the panel last reviewed
+  let previous = {}            // dimension -> blocking findings of the previous round
+  let lastIds = null
+  let mergeBase = null
+  let dimensions = null
+  let approved = false
+  let lastPaths = null          // the path gate's view of the last reviewed HEAD
+  let lastGate = null           // the test gate of the last reviewed HEAD (its artifact goes to acceptance)
 
-  const needsHuman = verdicts.filter((v) => v.verdict === 'NEEDS_HUMAN')
-  if (needsHuman.length) return stopItem(item, `NEEDS_HUMAN from ${needsHuman.map((v) => v.dimension).join(', ')}`, 'needs-human')
-  const upheld = verdicts.filter((v) => v.upheldDisputes.length)
-  if (upheld.length) return stopItem(item, `dispute upheld by ${upheld.map((v) => v.dimension).join(', ')}: the owner decides`, 'needs-human')
+  for (let round = 1; round <= MAX_ROUNDS; round++) {
+    // Path gate first: a plugin or build change on the branch must be flagged before `mvn verify` runs it.
+    const pg = await pathGate(previousSha)
+    if (!pg.ok) return stopItem(item, pg.reason, pg.needsHuman ? 'needs-human' : 'blocked')
+    const gate = await testGate(item, round)
+    if (!gate.ok) return stopItem(item, gate.reason)
+    mergeBase = pg.paths.mergeBase
+    lastPaths = pg.paths
+    const head = pg.paths.head
 
-  const failing = verdicts.filter((v) => v.verdict === 'CHANGES_REQUESTED' || v.blocking.length)
-  const findings = failing.flatMap((v) => v.blocking.map((f) => ({ dimension: v.dimension, ...f })))
-  let refuted = []
-  if (failing.length === 0) {
-    // The panel approved: its unverified claims are checked before the item goes on (backlog #0-160).
-    const ver = await verifyClaims(item, round, head, gate.artifact)
+    if (round === 1) {
+      dimensions = [...PANEL_ALWAYS]
+      if (pg.paths.migrationTouched) dimensions.push('migration')
+      if (pg.paths.k8sOrBuildTouched) dimensions.push('k8s')
+      if (params.localReview) {
+        record.local = await ops('local-review.sh', [item.id, base.ref], LOCAL_REVIEW, 'local second opinion')
+      }
+    }
+
+    lastHead = head
+    lastGate = gate
+    const verdicts = await reviewRound(item, round, dimensions, mergeBase, previousSha, previous, gate.artifact)
+    if (verdicts.some((v) => !valid(v))) return stopItem(item, `a reviewer returned no valid verdict in round ${round} (fail closed)`)
+    verdicts.forEach((v) => {
+      record.nonBlocking.push(...(v.nonBlocking ?? []).map((f) => ({ dimension: v.dimension, ...f })))
+      record.nonBlocking.push(...(v.outOfScope ?? []).map((s) => ({ dimension: v.dimension, outOfScope: s })))
+    })
+
+    const needsHuman = verdicts.filter((v) => v.verdict === 'NEEDS_HUMAN')
+    if (needsHuman.length) return stopItem(item, `NEEDS_HUMAN from ${needsHuman.map((v) => v.dimension).join(', ')}`, 'needs-human')
+    const upheld = verdicts.filter((v) => v.upheldDisputes.length)
+    if (upheld.length) return stopItem(item, `dispute upheld by ${upheld.map((v) => v.dimension).join(', ')}: the owner decides`, 'needs-human')
+
+    const failing = verdicts.filter((v) => v.verdict === 'CHANGES_REQUESTED' || v.blocking.length)
+    const findings = failing.flatMap((v) => v.blocking.map((f) => ({ dimension: v.dimension, ...f })))
+    let refuted = []
+    if (failing.length === 0) {
+      // The panel approved: its unverified claims are checked before the item goes on (backlog #0-160).
+      const ver = await verifyClaims(item, round, head, gate.artifact)
+      if (!ver.ok) return stopItem(item, ver.reason)
+      refuted = refutedFindings(ver.items)
+      if (!refuted.length) {
+        const why = unsettledReason(ver.items)
+        if (why) return stopItem(item, why, 'needs-human')
+        approved = true; break
+      }
+      // A refuted claim blocks like a blocking finding; the dimensions that raised it review the fix.
+      findings.push(...refuted)
+    }
+
+    const ids = findings.map((f) => f.id).sort().join(',')
+    if (ids === lastIds) return stopItem(item, `no progress: the same blocking findings (${ids}) came back after a fix round`)
+    lastIds = ids
+    if (round === MAX_ROUNDS) break
+
+    const fix = await as(IMPL_TYPE, [
+      `Mode: fix-review. Item ${item.itemId}, branch ${item.branch}, round ${round}.`,
+      `Fix exactly these blocking findings, by id, nothing else (dispute in handoff.md if you disagree):`,
+      JSON.stringify(findings),
+    ].join('\n'), { schema: IMPL, label: `fix r${round}` })
+    if (!fix) return stopItem(item, 'implementer gave no answer to the review findings')
+    if (fix.blocked) return stopItem(item, `implementer: ${fix.reason}`)
+
+    previousSha = head
+    previous = Object.fromEntries(failing.map((v) => [v.dimension, [...v.blocking]]))
+    // A refuted claim goes back to the dimensions that raised it, as their own finding to resolve (review round 1).
+    for (const f of refuted) for (const d of f.raisedBy) (previous[d] ??= []).push(f)
+    // Round 2+: the reviewers that blocked, plus security and general on every delta — a fix for one
+    // dimension can break another, and a tenant leak in a fix must not ship as an outOfScope sentence.
+    dimensions = [...new Set([...failing.map((v) => v.dimension), ...refuted.flatMap((f) => f.raisedBy), 'security', 'general'])]
+  }
+  if (!approved) return stopItem(item, `review did not converge in ${MAX_ROUNDS} rounds${lastIds?.includes('ver-') ? ' (a claim of the panel was refuted by the verifier)' : ''}`)
+
+  enterPhase('Acceptance')
+  let acc = await as('acceptance-reviewer', [
+    `Autopilot acceptance. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, mergeBase ${mergeBase}, base ref ${base.ref}.`,
+    `Risk: ${item.risk}. The test gate's artifact of this HEAD: ${lastGate?.artifact}.`,
+    `Answer with the acceptance JSON only.`,
+  ].join('\n'), { schema: ACCEPT })
+  if (!acc) return stopItem(item, 'acceptance-reviewer gave no answer')
+
+  if (acc.verdict === 'REJECT') {
+    const fix = await as(IMPL_TYPE, [
+      `Mode: fix-acceptance. Item ${item.itemId}, branch ${item.branch}.`,
+      `Unmet criteria: ${JSON.stringify(acc.criteria.filter((c) => !c.met))}`,
+    ].join('\n'), { schema: IMPL, label: 'fix acceptance' })
+    if (!fix || fix.blocked) return stopItem(item, fix?.reason ?? 'implementer gave no answer to the acceptance review')
+    const pg = await pathGate(lastHead)
+    if (!pg.ok) return stopItem(item, pg.reason, pg.needsHuman ? 'needs-human' : 'blocked')
+    lastPaths = pg.paths
+    const gate = await testGate(item, 'acc')
+    if (!gate.ok) return stopItem(item, gate.reason)
+    // The fix changed code after the panel approved: every reviewer of round 1 sees that delta once,
+    // under round-3 rules (only correctness and security can still block).
+    const round1 = record.rounds[0]?.verdicts?.map((v) => v.dimension) ?? PANEL_ALWAYS
+    const delta = await reviewRound(item, 3, round1, mergeBase, lastHead, {}, gate.artifact)
+    lastGate = gate
+    if (delta.some((v) => !valid(v) || v.verdict !== 'APPROVE')) return stopItem(item, 'the acceptance fix did not pass a final review round')
+    // No fix round is left: a refuted claim stops the item, an unsettled one waits for the owner.
+    const ver = await verifyClaims(item, 'acc', gate.head, gate.artifact)
     if (!ver.ok) return stopItem(item, ver.reason)
-    refuted = refutedFindings(ver.items)
-    if (!refuted.length) {
-      const why = unsettledReason(ver.items)
-      if (why) return stopItem(item, why, 'needs-human')
-      approved = true; break
-    }
-    // A refuted claim blocks like a blocking finding; the dimensions that raised it review the fix.
-    findings.push(...refuted)
+    if (refutedFindings(ver.items).length) return stopItem(item, `the verifier refuted a claim of the final review round: ${refutedFindings(ver.items).map((f) => f.issue).join(' | ').slice(0, 900)}`)
+    const unsettled = unsettledReason(ver.items)
+    if (unsettled) return stopItem(item, unsettled, 'needs-human')
+    acc = await as('acceptance-reviewer', `Autopilot acceptance, second and last time. Item ${item.itemId}, branch ${item.branch}, mergeBase ${mergeBase}. The test gate's artifact of this HEAD: ${lastGate.artifact}. Answer with the acceptance JSON only.`, { schema: ACCEPT })
+    if (!acc || acc.verdict === 'REJECT') return stopItem(item, 'acceptance rejected twice')
+  }
+  record.acceptance = acc
+
+  // Touches, plan and diff, compared: information for the PR and the audit, never a gate.
+  record.scope = scopeOf(next?.modules, plannedModules, lastPaths?.areas)
+
+  // Anything but an explicit "low" — in the backlog on main (next-item.sh) and in the picker's answer — is high.
+  const riskHigh = !isLow(item.risk) || (next !== null && !isLow(next.risk))
+  if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(item, `acceptance NEEDS_HUMAN: ${acc.reason}`, 'needs-human')
+
+  enterPhase('Ship')
+  const merge = !SHADOW && !riskHigh && acc.verdict === 'ACCEPT'
+  const shipped = await as('shipper', [
+    `Mode: ship. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, run ${runId}.`,
+    `shadow: ${SHADOW}. risk-high: ${riskHigh}. merge: ${merge}.`,
+    `Review record (JSON, put it in the PR as the ship-record skill says): ${JSON.stringify(record)}`,
+  ].join('\n'), { schema: SHIP })
+  if (!shipped || !shipped.prUrl) return stopItem(item, `shipper failed: ${shipped?.error ?? 'no answer'}`)
+  if (shipped.error) {
+    // The PR exists; do not run blocked mode on a published PR. Record it and leave the decision to the owner.
+    await release(['record', 'blocked', item.id, prArg(shipped.prUrl), stage], STATE_RECORDED)
+    await notify('ship-error', String(shipped.prNumber ?? item.id), 'ship', shipped.prUrl)
+    return { outcome: 'SHIPPED_WITH_ERROR', item: item.itemId, pr: shipped.prUrl, error: shipped.error, agentCalls: calls }
   }
 
-  const ids = findings.map((f) => f.id).sort().join(',')
-  if (ids === lastIds) return stopItem(item, `no progress: the same blocking findings (${ids}) came back after a fix round`)
-  lastIds = ids
-  if (round === MAX_ROUNDS) break
+  await release(['record', 'shipped', item.id, prArg(shipped.prUrl)], STATE_RECORDED)
+  await notify(SHADOW || riskHigh ? 'pr-ready' : 'pr-auto-merge', String(shipped.prNumber ?? item.id), '-', shipped.prUrl)
+  // Follow-ups wait for the owner's /ready; tell the owner they exist.
+  const followUps = (shipped.followUpsCreated ?? []).map((f) => String(f).replace(/^#/, '')).filter((f) => /^0-\d+$/.test(f))
+  for (const f of followUps) await notify('follow-up-proposed', f)
 
-  const fix = await as(IMPL_TYPE, [
-    `Mode: fix-review. Item ${item.itemId}, branch ${item.branch}, round ${round}.`,
-    `Fix exactly these blocking findings, by id, nothing else (dispute in handoff.md if you disagree):`,
-    JSON.stringify(findings),
-  ].join('\n'), { schema: IMPL, label: `fix r${round}` })
-  if (!fix) return stopItem(item, 'implementer gave no answer to the review findings')
-  if (fix.blocked) return stopItem(item, `implementer: ${fix.reason}`)
-
-  previousSha = head
-  previous = Object.fromEntries(failing.map((v) => [v.dimension, [...v.blocking]]))
-  // A refuted claim goes back to the dimensions that raised it, as their own finding to resolve (review round 1).
-  for (const f of refuted) for (const d of f.raisedBy) (previous[d] ??= []).push(f)
-  // Round 2+: the reviewers that blocked, plus security and general on every delta — a fix for one
-  // dimension can break another, and a tenant leak in a fix must not ship as an outOfScope sentence.
-  dimensions = [...new Set([...failing.map((v) => v.dimension), ...refuted.flatMap((f) => f.raisedBy), 'security', 'general'])]
-}
-if (!approved) return stopItem(item, `review did not converge in ${MAX_ROUNDS} rounds${lastIds?.includes('ver-') ? ' (a claim of the panel was refuted by the verifier)' : ''}`)
-
-enterPhase('Acceptance')
-let acc = await as('acceptance-reviewer', [
-  `Autopilot acceptance. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, mergeBase ${mergeBase}, base ref ${base.ref}.`,
-  `Risk: ${item.risk}. The test gate's artifact of this HEAD: ${lastGate?.artifact}.`,
-  `Answer with the acceptance JSON only.`,
-].join('\n'), { schema: ACCEPT })
-if (!acc) return stopItem(item, 'acceptance-reviewer gave no answer')
-
-if (acc.verdict === 'REJECT') {
-  const fix = await as(IMPL_TYPE, [
-    `Mode: fix-acceptance. Item ${item.itemId}, branch ${item.branch}.`,
-    `Unmet criteria: ${JSON.stringify(acc.criteria.filter((c) => !c.met))}`,
-  ].join('\n'), { schema: IMPL, label: 'fix acceptance' })
-  if (!fix || fix.blocked) return stopItem(item, fix?.reason ?? 'implementer gave no answer to the acceptance review')
-  const pg = await pathGate(lastHead)
-  if (!pg.ok) return stopItem(item, pg.reason, pg.needsHuman ? 'needs-human' : 'blocked')
-  lastPaths = pg.paths
-  const gate = await testGate(item, 'acc')
-  if (!gate.ok) return stopItem(item, gate.reason)
-  // The fix changed code after the panel approved: every reviewer of round 1 sees that delta once,
-  // under round-3 rules (only correctness and security can still block).
-  const round1 = record.rounds[0]?.verdicts?.map((v) => v.dimension) ?? PANEL_ALWAYS
-  const delta = await reviewRound(item, 3, round1, mergeBase, lastHead, {}, gate.artifact)
-  lastGate = gate
-  if (delta.some((v) => !valid(v) || v.verdict !== 'APPROVE')) return stopItem(item, 'the acceptance fix did not pass a final review round')
-  // No fix round is left: a refuted claim stops the item, an unsettled one waits for the owner.
-  const ver = await verifyClaims(item, 'acc', gate.head, gate.artifact)
-  if (!ver.ok) return stopItem(item, ver.reason)
-  if (refutedFindings(ver.items).length) return stopItem(item, `the verifier refuted a claim of the final review round: ${refutedFindings(ver.items).map((f) => f.issue).join(' | ').slice(0, 900)}`)
-  const unsettled = unsettledReason(ver.items)
-  if (unsettled) return stopItem(item, unsettled, 'needs-human')
-  acc = await as('acceptance-reviewer', `Autopilot acceptance, second and last time. Item ${item.itemId}, branch ${item.branch}, mergeBase ${mergeBase}. The test gate's artifact of this HEAD: ${lastGate.artifact}. Answer with the acceptance JSON only.`, { schema: ACCEPT })
-  if (!acc || acc.verdict === 'REJECT') return stopItem(item, 'acceptance rejected twice')
-}
-record.acceptance = acc
-
-// Touches, plan and diff, compared: information for the PR and the audit, never a gate.
-record.scope = scopeOf(next?.modules, plannedModules, lastPaths?.areas)
-
-// Anything but an explicit "low" — in the backlog on main (next-item.sh) and in the picker's answer — is high.
-const riskHigh = !isLow(item.risk) || (next !== null && !isLow(next.risk))
-if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(item, `acceptance NEEDS_HUMAN: ${acc.reason}`, 'needs-human')
-
-enterPhase('Ship')
-const merge = !SHADOW && !riskHigh && acc.verdict === 'ACCEPT'
-const shipped = await as('shipper', [
-  `Mode: ship. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, run ${runId}.`,
-  `shadow: ${SHADOW}. risk-high: ${riskHigh}. merge: ${merge}.`,
-  `Review record (JSON, put it in the PR as the ship-record skill says): ${JSON.stringify(record)}`,
-].join('\n'), { schema: SHIP })
-if (!shipped || !shipped.prUrl) return stopItem(item, `shipper failed: ${shipped?.error ?? 'no answer'}`)
-if (shipped.error) {
-  // The PR exists; do not run blocked mode on a published PR. Record it and leave the decision to the owner.
-  await ops('state.sh', ['record', 'blocked', item.id, prArg(shipped.prUrl), stage], STATE_RECORDED, 'state')
-  await notify('ship-error', String(shipped.prNumber ?? item.id), 'ship', shipped.prUrl)
-  return { outcome: 'SHIPPED_WITH_ERROR', item: item.itemId, pr: shipped.prUrl, error: shipped.error, agentCalls: calls }
+  return {
+    outcome: 'SHIPPED', item: item.itemId, pr: shipped.prUrl, mode: SHADOW ? 'shadow' : riskHigh ? 'risk-high' : 'auto-merge',
+    rounds: record.rounds.length, agentCalls: calls, nonBlocking: record.nonBlocking.length,
+    picked: record.source, followUps: followUps.map((f) => `#${f}`), scope: record.scope,
+  }
 }
 
-await ops('state.sh', ['record', 'shipped', item.id, prArg(shipped.prUrl)], STATE_RECORDED, 'state')
-await notify(SHADOW || riskHigh ? 'pr-ready' : 'pr-auto-merge', String(shipped.prNumber ?? item.id), '-', shipped.prUrl)
-// Follow-ups wait for the owner's /ready; tell the owner they exist.
-const followUps = (shipped.followUpsCreated ?? []).map((f) => String(f).replace(/^#/, '')).filter((f) => /^0-\d+$/.test(f))
-for (const f of followUps) await notify('follow-up-proposed', f)
-
-return {
-  outcome: 'SHIPPED', item: item.itemId, pr: shipped.prUrl, mode: SHADOW ? 'shadow' : riskHigh ? 'risk-high' : 'auto-merge',
-  rounds: record.rounds.length, agentCalls: calls, nonBlocking: record.nonBlocking.length,
-  picked: record.source, followUps: followUps.map((f) => `#${f}`), scope: record.scope,
+try {
+  return await main()
+} catch (e) {
+  return await failSafe(e)
 }

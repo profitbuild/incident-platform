@@ -129,7 +129,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-210](#0-210-twenty-one-deny-rules-of-the-autopilot-settings-never-match) | Twenty-one deny rules of the autopilot settings never match | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Open |
-| [0-213](#0-213-an-exception-ends-the-autopilot-and-the-audit-workflows-with-no-outcome) | An exception ends the autopilot and the audit workflows with no outcome | ci | Low | Open |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-218](#0-218-no-seeded-pattern-measures-security-on-a-weakened-forked-chain-or-an-idor) | No seeded pattern measures security on a weakened forked chain or an IDOR | ci | Low | Open |
@@ -2782,31 +2781,6 @@ AC1. Every commit an autopilot run writes carries `Factory-Run` and `Factory-Age
      `Factory-Agent` differs from the call's `agent_type`, or whose `Factory-Run` differs from the run in the lock, is
      refused; `test-hooks.sh` cases show both refusals and an allowed commit for each committing agent.
 AC2. Factory guards fails a PR from the bot's account with a commit that lacks either trailer.
-
-### 0-213. An exception ends the autopilot and the audit workflows with no outcome
-
-**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From #0-206 (2026-11-07): the same class of defect, outside its
-Touches.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/workflows/backlog-autopilot.js, .claude/workflows/audit.js,
-.claude/workflows/docs-audit.js), ci (.github/scripts/test-autopilot-workflow.mjs), docs (docs/ai-factory.md)
-
-**Problem.** #0-206 made an agent call that throws (agent() ends without its structured answer, e.g. its `maxTurns`
-spent) a `null` in `backlog-autopilot.js`'s `as()`, so every agent's failure reaches `stopItem`. Two exceptions still
-end a workflow with no outcome:
-- in `backlog-autopilot.js`, one of the script's own code between two stops (a field read off an answer the schema
-  let through, a helper's error): the run ends with `.ai/runs/LOCK` held, no state, no notification;
-- in `audit.js` and `docs-audit.js`, whose `as()` (`audit.js:25`, `docs-audit.js:16`) calls `agent()` bare and whose
-  runs have no catch: an analyst that ends without an answer ends the audit with no report and no reason.
-`seed-bugs.js` already has the general form: `try { return await measure() } catch (e) { return finish({ outcome:
-'FAILED', … }) }` around the whole run (#0-176), with `finish()` that never throws.
-
-**Acceptance criteria (draft).**
-AC1. `backlog-autopilot.js`'s run is wrapped like `seed-bugs.js`'s: an exception outside an agent call stops the
-     item through `stopItem` (lock released, state recorded with the stage, notified); a workflow test throws from a
-     helper and shows it.
-AC2. `audit.js` and `docs-audit.js` end with an outcome naming the agent and the reason when an agent call throws; a
-     test in `test-autopilot-workflow.mjs` shows it for each.
 
 ### 0-214. The agents' command lists are not run through Claude Code's own permission check
 
