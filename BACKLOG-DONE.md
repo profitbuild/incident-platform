@@ -180,6 +180,7 @@ resolvable.
 | 0-323 | Every `toLowerCase()`/`toUpperCase()` of main code on `Locale.ROOT` (nine calls: Prometheus severity, the dedup fingerprint, `SourceType`, `Severity.fromString`, TOTP base32 among them); no test under a particular locale (AC2 dropped by the owner); the build check split out as #0-325; details in [the section](#0-323-incident-platform-tolowercase-without-a-locale-changes-alert-severity-and-fingerprints-under-some-locales) | PR #708 |
 | 0-117 | One escalation level bound, `IncidentEscalatedEvent.MAX_ESCALATION_LEVEL` in `shared`, read by escalation-, incident- and notification-service; the SQL `CHECK` of escalation-service named in its Javadoc; details in [the section](#0-117-the-escalation-level-bound-is-hard-coded-in-three-services) | PR #709 |
 | 0-319 | `create.sh`'s slice read-back as `check_slice_limits`, tested in Factory guards against a stub `vm` that drains stdin (each key wrong, a cut-short loop, a silent `vm`); details in [the section](#0-319-nothing-tests-how-createsh-reads-the-slices-limits-back) | PR #710 |
+| 0-328 | Phone notifications: `notify.sh <event> <detail> [<stage>] [<url>]` with a priority and a tag per event and the PR's link (this repository's only) as ntfy's Click; the workflow sends `needs-human` (five sources), `blocked`, `stopped <category>` and the PR's link; no mention on a BLOCKED draft (ADR-0066 point 2 amended); docs "From the phone"; details in [the section](#0-328-the-autopilots-notifications-miss-the-merge-the-stops-and-needs_human-and-the-phone-routine-is-not-written) | PR #714 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5383,3 +5384,43 @@ reports pass, a wrong value of each key fails naming it, a `vm` that does not an
 function renamed, the test fails. The test is a new section of the script Factory guards already runs, so
 `factory-guards.yml` did not change.
 
+### 0-328. The autopilot's notifications miss the merge, the stops and `NEEDS_HUMAN`, and the phone routine is not written
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #714 (2026-12-01). From ADR-0066 point 2 (2026-11-30); phase 1 of
+`.ai/context/migration/interim.md`.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `scripts/factory/notify.sh`,
+`.github/scripts/test-autopilot-workflow.mjs`, `.github/scripts/test-notify.sh`: owner-only), docs
+(`docs/ai-factory.md` "Setup" 5, a new "From the phone" part, "The owner's routine"), root (`.ai/decisions/0066-…`
+point 2, `.ai/context/migration/interim.md` phase 0)
+
+**Problem.** `notify.sh` (ntfy) is the factory's one notification channel (ADR-0066 point 2). The workflow calls it on
+`blocked`, `not-started`, `ship-error`, `pr-ready`, `pr-auto-merge` and `follow-up-proposed`. It has no event for a
+stop with its reason, and an acceptance `NEEDS_HUMAN` goes out as `blocked`. A BLOCKED draft mentions no one, so
+GitHub's app does not notify either (a draft requests no code owner's review). And no document says how the owner
+runs the factory from the phone.
+
+**Acceptance criteria** (confirmed by the owner in `/ready #0-328`, 2026-12-01, the `/research`'s option C).
+AC1. `notify.sh <event> <detail> [<stage>] [<url>]` sends a priority and a tag per event: `needs-human` 5; `blocked`,
+     `pr-ready`, `ship-error` 4; `stopped` and any other event 3; `pr-auto-merge`, `follow-up-proposed` 2
+     (`test-notify.sh`).
+AC2. A URL of the form `https://github.com/<owner>/<repo>/pull/<n>` of this repository (its origin) becomes ntfy's
+     `Click` header; any other URL, another repository's pull request included (review round 1, security), is dropped
+     and the message still sent (`test-notify.sh`).
+AC3. The message carries only the event, the detail, the stage and the repository's name, never a reason's text
+     (`test-notify.sh`).
+AC4. `stopItem` takes a kind: it sends `needs-human <id> <stage> <draft's URL>` when its source is a reviewer's
+     `NEEDS_HUMAN`, an upheld dispute (review round 1, the owner's choice), the path gate, the verifier's unverifiable
+     claims or acceptance's `NEEDS_HUMAN`, and
+     `blocked <id> <stage> <URL>` for every other stop (a test of the workflow with a fake agent).
+AC5. A run that ends without an item sends `stopped` with its category: `nothing-to-do` (from `notStarted` and the
+     picker's `none`), `pick`, `isolation`, `preflight` (a test of the workflow).
+AC6. `pr-ready`, `pr-auto-merge` and `ship-error` carry the PR's URL; the test that expected no notification on
+     `NOTHING_TO_DO` (`test-autopilot-workflow.mjs`) expects `stopped nothing-to-do` instead, its reason written there.
+AC7. `docs/ai-factory.md` has Setup 5 (ntfy required on the interim path), a "From the phone" part (ntfy's priorities
+     and the tap; GitHub Mobile for the merge and the `human:*` labels; Remote Control for answers; the Mac kept awake)
+     and a row in "The owner's routine" (checked by review).
+AC8. ADR-0066 point 2 says a BLOCKED draft mentions no one, because ntfy's push already carries the draft's link
+     (checked by review).
+AC9. `.ai/context/migration/interim.md` phase 0 lists GitHub Mobile, signed in with the owner's account (checked by
+     review).
