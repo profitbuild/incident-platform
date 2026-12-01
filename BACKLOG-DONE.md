@@ -181,6 +181,7 @@ resolvable.
 | 0-117 | One escalation level bound, `IncidentEscalatedEvent.MAX_ESCALATION_LEVEL` in `shared`, read by escalation-, incident- and notification-service; the SQL `CHECK` of escalation-service named in its Javadoc; details in [the section](#0-117-the-escalation-level-bound-is-hard-coded-in-three-services) | PR #709 |
 | 0-319 | `create.sh`'s slice read-back as `check_slice_limits`, tested in Factory guards against a stub `vm` that drains stdin (each key wrong, a cut-short loop, a silent `vm`); details in [the section](#0-319-nothing-tests-how-createsh-reads-the-slices-limits-back) | PR #710 |
 | 0-328 | Phone notifications: `notify.sh <event> <detail> [<stage>] [<url>]` with a priority and a tag per event and the PR's link (this repository's only) as ntfy's Click; the workflow sends `needs-human` (five sources), `blocked`, `stopped <category>` and the PR's link; no mention on a BLOCKED draft (ADR-0066 point 2 amended); docs "From the phone"; details in [the section](#0-328-the-autopilots-notifications-miss-the-merge-the-stops-and-needs_human-and-the-phone-routine-is-not-written) | PR #714 |
+| 0-213 | An exception ends the autopilot and the audits with an outcome: `failSafe()` stops by what the run holds (the lock: BLOCKED through `stopItem`; none: FAILED, `stopped error`), never throws, `release()` for every unlock and record; the audits' `as()` catches a throwing agent (`noAnswer`); a preflight with no base commit releases its lock; details in [the section](#0-213-an-exception-ends-the-autopilot-and-the-audit-workflows-with-no-outcome) | PR #715 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5424,3 +5425,37 @@ AC8. ADR-0066 point 2 says a BLOCKED draft mentions no one, because ntfy's push 
      (checked by review).
 AC9. `.ai/context/migration/interim.md` phase 0 lists GitHub Mobile, signed in with the owner's account (checked by
      review).
+
+### 0-213. An exception ends the autopilot and the audit workflows with no outcome
+
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #715 (2026-12-01). Was Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From #0-206 (2026-11-07): the same class of defect, outside its
+Touches.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** factory (.claude/workflows/backlog-autopilot.js, .claude/workflows/audit.js,
+.claude/workflows/docs-audit.js), ci (.github/scripts/test-autopilot-workflow.mjs), docs (docs/ai-factory.md)
+
+**Problem.** #0-206 made an agent call that throws (agent() ends without its structured answer, e.g. its `maxTurns`
+spent) a `null` in `backlog-autopilot.js`'s `as()`, so every agent's failure reaches `stopItem`. Two exceptions still
+end a workflow with no outcome:
+- in `backlog-autopilot.js`, one of the script's own code between two stops (a field read off an answer the schema
+  let through, a helper's error): the run ends with `.ai/runs/LOCK` held, no state, no notification;
+- in `audit.js` and `docs-audit.js`, whose `as()` (`audit.js:25`, `docs-audit.js:16`) calls `agent()` bare and whose
+  runs have no catch: an analyst that ends without an answer ends the audit with no report and no reason.
+`seed-bugs.js` already has the general form: `try { return await measure() } catch (e) { return finish({ outcome:
+'FAILED', … }) }` around the whole run (#0-176), with `finish()` that never throws.
+
+**Acceptance criteria.** (the owner's option A of `/research 0-213`, 2026-12-01: the autopilot and both audits)
+AC1. `backlog-autopilot.js`'s run is wrapped as `seed-bugs.js`'s is (#0-176): an exception of the script's own code ends
+     it by what the run holds. With the lock held it stops through `stopItem` (the item recorded with its stage, a
+     draft PR once its branch is recorded; with no item the lock released and the tree back on `main`), BLOCKED and
+     notified. With no lock held (before the preflight took it, or after the item's end was recorded) nothing is
+     released, a lock it did not take may be another run's, and the run ends FAILED, notified `stopped error`.
+     Workflow tests throw from the script's code at the pick, after the item started and after `record shipped`.
+AC2. `audit.js` and `docs-audit.js`: an agent call that throws becomes the `null` its caller handles, and the outcome
+     names the agent and the reason (`noAnswer`); an exception of the script's own code ends the audit FAILED with
+     its reason. A test in `test-autopilot-workflow.mjs` shows each for both.
+AC3. The error boundary never throws: if the stop itself fails, the lock still held is released, the tree sent back
+     to `main`, the owner notified, and the outcome is FAILED with both errors (a test).
+AC4. `docs/ai-factory.md` says how an exception ends a run and the `stopped error` push.
+AC5. A preflight that took the lock but gave no base commit releases it before it stops (found while doing AC1: the
+     same lock left held, by a stop, not an exception; a test).
