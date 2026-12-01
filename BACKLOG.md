@@ -5111,10 +5111,11 @@ AC3. `docs/ai-factory.md` "Running it" says how a continuous session starts, wha
 
 **Type:** ci · **Priority:** High · **Status:** Open (ADR-0066 point 2, 2026-11-30; phase 1 of
 `.ai/context/migration/interim.md`).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `scripts/factory/notify.sh`,
-`.claude/agents/shipper.md`, `.github/scripts/test-autopilot-workflow.mjs`: owner-only), docs (`docs/ai-factory.md`
-"Setup", "Running it", "The owner's routine")
+`.github/scripts/test-autopilot-workflow.mjs`, `.github/scripts/test-notify.sh`: owner-only), docs
+(`docs/ai-factory.md` "Setup" 5, a new "From the phone" part, "The owner's routine"), root (`.ai/decisions/0066-…`
+point 2, `.ai/context/migration/interim.md` phase 0)
 
 **Problem.** `notify.sh` (ntfy) is the factory's one notification channel (ADR-0066 point 2). The workflow calls it on
 `blocked`, `not-started`, `ship-error`, `pr-ready`, `pr-auto-merge` and `follow-up-proposed`. It has no event for a
@@ -5122,17 +5123,30 @@ stop with its reason, and an acceptance `NEEDS_HUMAN` goes out as `blocked`. A B
 GitHub's app does not notify either (a draft requests no code owner's review). And no document says how the owner
 runs the factory from the phone.
 
-**Acceptance criteria.**
-AC1. Each outcome (PR ready, BLOCKED, `NEEDS_HUMAN`, stop) sends one `notify.sh` event naming the PR or the item and
-     the reason, and no other channel is added (a test of the workflow with a fake agent and a fake `notify.sh`).
-AC2. A BLOCKED draft mentions the owner, so GitHub's app notifies (`shipper.md`, a check of the draft's body in the
-     workflow's test).
-AC3. `docs/ai-factory.md` describes the owner's routine:
-     - ntfy set up (`FACTORY_NTFY_TOPIC`, `FACTORY_NTFY_SERVER`, the phone's app, the rebuilt devcontainer,
-       `notify.sh test 0`);
-     - the session started with Remote Control in the devcontainer, for answers from the phone;
-     - the Mac kept awake;
-     - the merge from GitHub's app.
+**Acceptance criteria** (confirmed by the owner in `/ready #0-328`, 2026-12-01, the `/research`'s option C).
+AC1. `notify.sh <event> <detail> [<stage>] [<url>]` sends a priority and a tag per event: `needs-human` 5; `blocked`,
+     `pr-ready`, `ship-error` 4; `stopped` and any other event 3; `pr-auto-merge`, `follow-up-proposed` 2
+     (`test-notify.sh`).
+AC2. A URL of the form `https://github.com/<owner>/<repo>/pull/<n>` of this repository (its origin) becomes ntfy's
+     `Click` header; any other URL, another repository's pull request included (review round 1, security), is dropped
+     and the message still sent (`test-notify.sh`).
+AC3. The message carries only the event, the detail, the stage and the repository's name, never a reason's text
+     (`test-notify.sh`).
+AC4. `stopItem` takes a kind: it sends `needs-human <id> <stage> <draft's URL>` when its source is a reviewer's
+     `NEEDS_HUMAN`, an upheld dispute (review round 1, the owner's choice), the path gate, the verifier's unverifiable
+     claims or acceptance's `NEEDS_HUMAN`, and
+     `blocked <id> <stage> <URL>` for every other stop (a test of the workflow with a fake agent).
+AC5. A run that ends without an item sends `stopped` with its category: `nothing-to-do` (from `notStarted` and the
+     picker's `none`), `pick`, `isolation`, `preflight` (a test of the workflow).
+AC6. `pr-ready`, `pr-auto-merge` and `ship-error` carry the PR's URL; the test that expected no notification on
+     `NOTHING_TO_DO` (`test-autopilot-workflow.mjs`) expects `stopped nothing-to-do` instead, its reason written there.
+AC7. `docs/ai-factory.md` has Setup 5 (ntfy required on the interim path), a "From the phone" part (ntfy's priorities
+     and the tap; GitHub Mobile for the merge and the `human:*` labels; Remote Control for answers; the Mac kept awake)
+     and a row in "The owner's routine" (checked by review).
+AC8. ADR-0066 point 2 says a BLOCKED draft mentions no one, because ntfy's push already carries the draft's link
+     (checked by review).
+AC9. `.ai/context/migration/interim.md` phase 0 lists GitHub Mobile, signed in with the owner's account (checked by
+     review).
 
 ### 0-329. A High bug found in the evening waits for the end of the approved queue
 

@@ -523,7 +523,70 @@ test("the picker's own failure stops the item at pick; a real none is still noth
   assert.equal(thrown.outcome.outcome, 'BLOCKED'); assert.match(thrown.outcome.reason, /^picker gave no answer \(last agent call without an answer: picker: /)
   const none = await run({ answers: { picker: { none: true, reason: '#0-1 has no numbered acceptance criteria' } } })
   assert.equal(none.outcome.outcome, 'NOTHING_TO_DO')
-  assert.ok(!keys(none.calls).includes('ops:notify.sh') && !stateCalls(none.calls).some((s) => s.includes("'record'")))
+  // Reversed by backlog #0-328: a run that ends with nothing to do now tells the owner (`stopped nothing-to-do`). In
+  // ADR-0066's continuous session an empty queue is the owner's cue (/plan-backlog); a silent end left the factory
+  // standing with no one told. It still records no state.
+  assert.deepEqual(notified(none.calls), ["'stopped' 'nothing-to-do' '-' '-'"])
+  assert.ok(!stateCalls(none.calls).some((s) => s.includes("'record'")))
+})
+
+// notify.sh's arguments of each call, in order (backlog #0-328).
+const notified = (calls) => calls.filter((c) => c.key === 'ops:notify.sh')
+  .map((c) => c.prompt.slice(c.prompt.indexOf('notify.sh ') + 'notify.sh '.length))
+const DRAFT = 'https://github.com/o/r/pull/7'
+
+test('a stop that waits for the owner is needs-human, any other blocked; each with the item, its stage and the draft (#0-328)', async () => {
+  const paths = { ...DEFAULTS['ops:changed-paths.sh'], needsHuman: true, protectedTouched: ['.github/workflows/ci.yml'] }
+  for (const [label, answers, want] of [
+    ['a reviewer\'s NEEDS_HUMAN', { 'review-security': approve('security', { verdict: 'NEEDS_HUMAN' }) },
+      `'needs-human' '0-1' 'review' '${DRAFT}'`],
+    ['the path gate', { 'ops:changed-paths.sh': (c) => (c.n === 1 ? DEFAULTS['ops:changed-paths.sh'] : paths) },
+      `'needs-human' '0-1' 'review' '${DRAFT}'`],
+    ['the verifier\'s unverifiable claim', { 'review-general': approve('general', { unverified: ['A claim'] }),
+      verifier: { items: [{ index: 0, verdict: 'unverifiable', source: null, quote: null, why: 'no allowed source' }] } },
+      `'needs-human' '0-1' 'review' '${DRAFT}'`],
+    ['acceptance\'s NEEDS_HUMAN', { 'acceptance-reviewer': { verdict: 'NEEDS_HUMAN', criteria: [], reason: 'unclear AC' } },
+      `'needs-human' '0-1' 'acceptance' '${DRAFT}'`],
+    ['an architect with no answer', { architect: null }, `'blocked' '0-1' 'plan' '${DRAFT}'`],
+    ['an upheld dispute', { 'review-security': approve('security', { upheldDisputes: [{ id: 's-1' }] }) },
+      `'needs-human' '0-1' 'review' '${DRAFT}'`],
+    ['a gate that stops', { 'ops:run-tests.sh': { status: 'stop', log: 'l', summary: ['Docker is not running'] } },
+      `'blocked' '0-1' 'review' '${DRAFT}'`],
+  ]) {
+    const { outcome, calls } = await run({ answers })
+    assert.equal(outcome.outcome, 'BLOCKED', label)
+    assert.deepEqual(notified(calls), [want], `${label}: one notification`)
+  }
+  // A stop with no draft (the shipper gave none) still notifies, with no link.
+  const noDraft = await run({ answers: { architect: null, shipper: null } })
+  assert.deepEqual(notified(noDraft.calls), ["'blocked' '0-1' 'plan' '-'"])
+})
+
+test('a run that ends without an item says why: stopped with its category, one notification each (#0-328)', async () => {
+  for (const [label, answers, want] of [
+    ['the preflight refuses', { 'ops:preflight.sh': { ok: false, reasons: ['STOP is set'] } }, "'stopped' 'preflight' '-' '-'"],
+    ['the preflight gives no answer', { 'ops:preflight.sh': null }, "'stopped' 'preflight' '-' '-'"],
+    ['the isolation check fails', { 'ops:isolation.sh': { agentType: 'general-purpose' } }, "'stopped' 'isolation' '-' '-'"],
+    ['next-item finds nothing', { 'ops:next-item.sh': { ok: true, item: null, eligible: false, reason: 'the queue is done' } },
+      "'stopped' 'nothing-to-do' '-' '-'"],
+    ['next-item refuses', { 'ops:next-item.sh': { ok: false, reasons: ['no queue'] } }, "'stopped' 'pick' '-' '-'"],
+  ]) {
+    const { outcome, calls } = await run({ answers })
+    assert.ok(['NOT_STARTED', 'NOTHING_TO_DO'].includes(outcome.outcome), `${label}: ${outcome.outcome}`)
+    assert.deepEqual(notified(calls), [want], label)
+  }
+})
+
+test('a shipped PR, an auto-merged one and a ship error carry the PR\'s link (#0-328)', async () => {
+  const shipped = await run()
+  assert.equal(shipped.outcome.outcome, 'SHIPPED')
+  assert.deepEqual(notified(shipped.calls), [`'pr-ready' '7' '-' '${DRAFT}'`])
+  const auto = await run({ args: { shadow: false } })
+  assert.equal(auto.outcome.mode, 'auto-merge')
+  assert.deepEqual(notified(auto.calls), [`'pr-auto-merge' '7' '-' '${DRAFT}'`])
+  const error = await run({ answers: { shipper: { ...DEFAULTS.shipper, error: 'labels failed' } } })
+  assert.equal(error.outcome.outcome, 'SHIPPED_WITH_ERROR')
+  assert.deepEqual(notified(error.calls), [`'ship-error' '7' 'ship' '${DRAFT}'`])
 })
 
 test('the item starts in code: start-item.sh after the pick and before the lock, never on resume or none (#0-209)', async () => {

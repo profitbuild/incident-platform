@@ -119,8 +119,10 @@ has no item yet: `.ai/context/migration.md`.
    public docs we checked), and the call shape of `parallel()` in `runAll()`. The preflight's isolation
    check stops the run if the first is wrong: it reads the agent type Claude Code gave review-general's probe
    command (backlog #0-252).
-5. Optional: export `FACTORY_NTFY_TOPIC` (a long random string) and `FACTORY_NTFY_SERVER` (e.g. `https://ntfy.sh`)
-   on the host before building the container, for phone notifications. The container passes both on; the server's
+5. Export `FACTORY_NTFY_TOPIC` (a long random string) and `FACTORY_NTFY_SERVER` (e.g. `https://ntfy.sh`) on the host
+   before building the container, for phone notifications: required on the interim path, where the owner works the
+   factory from the phone (ADR-0066, "From the phone" below), optional otherwise. Check it inside the container with
+   `scripts/factory/notify.sh test 0`. The container passes both on; the server's
    host is written into the image at build time (`build.args`, `/etc/factory-firewall/extra-hosts`), the one host the
    firewall adds to its list. It has no default since backlog #0-283: without `FACTORY_NTFY_SERVER` no host is opened
    and `notify.sh` answers that it cannot send. A server changed later takes a rebuild ("Rebuild Container"), and
@@ -320,6 +322,34 @@ which self-check ran, and the audit counts selection misses (`.ai/rules/audit.md
 Sonnet), the rest to `implementer` (Opus) — the implementer is the most expensive agent of a run. A
 light implementer that finds the item is not small stops it, so you can re-rate it.
 
+### From the phone
+
+The interim path (ADR-0066, `.ai/context/migration/interim.md`) runs while the owner is away, on the owner's
+subscription. Three apps on the phone, each with one job:
+
+- **ntfy, the factory's one channel** (`scripts/factory/notify.sh`, Setup 5, backlog #0-328). Each push carries only
+  identifiers: the event, the item or PR, the stage, a link, never a reason's text (anyone who knows the topic reads it;
+  the reason is in the PR). A tap opens the PR (in GitHub Mobile), a link kept only to a pull request of this
+  repository. By priority:
+
+  | Priority | Event | What to do |
+  |---|---|---|
+  | 5 | `needs-human <item> <stage>` | decide: a reviewer's or acceptance's `NEEDS_HUMAN`, an upheld dispute, the path gate, an unverifiable claim; the draft says what |
+  | 4 | `pr-ready <pr>` | review and merge it (GitHub Mobile) |
+  | 4 | `blocked <item> <stage>` | read the draft: fix, split or resume later |
+  | 4 | `ship-error <pr>` | the PR exists but its shipping step failed: finish it by hand |
+  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation` |
+  | 2 | `pr-auto-merge`, `follow-up-proposed` | for information |
+
+  Let priority 5 break through "do not disturb" in the phone's ntfy settings if decisions should reach you at once.
+- **GitHub Mobile, signed in with your own account**, for the merge and the `human:*` labels: both must be yours (the
+  session holds the bot's token and never merges). Its own review request on a `pr-ready` PR comes too; turn it off in
+  GitHub Mobile's settings if one push per PR is enough.
+- **The Claude app, Code tab**, for answers: start the session with `claude --settings .claude/settings.autopilot.json
+  --remote-control` (or `/remote-control` in it); from the phone, resume a BLOCKED item (`/backlog-autopilot #0-N
+  <branch>`) or start the next one. Remote Control needs the session to keep running, so keep the Mac awake
+  (`caffeinate -dis` in a terminal, or the energy settings) while the factory works.
+
 ## Planning the order
 
 `/plan-backlog` (interactive, in your normal session) asks the `planner` agent for a queue: the items in
@@ -365,6 +395,7 @@ history (for a BLOCKED item also its draft PR and the phase that stopped it, whi
 | When | What | Time |
 |---|---|---|
 | per new item | `/ready #0-N`: confirm criteria, risk, complexity, Touches; merge the backlog change | 5 min |
+| from the phone, when ntfy pushes | `pr-ready`: review and merge in GitHub Mobile, label it `human:*`; `needs-human` or `blocked`: read the draft, answer or resume through Remote Control ("From the phone" above) | 2–10 min |
 | per follow-up | a PR created `proposed` items: `/ready` the ones you want next, delete or re-plan the others | 5 min |
 | when the queue is done, or every ~10 items | `/plan-backlog`, edit, merge | 15–20 min |
 | daily, in shadow mode | review and merge the autopilot's PRs; **label each one** `human:*` from your own account (see below) | 10–20 min |
