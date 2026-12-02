@@ -150,7 +150,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-243](#0-243-two-parsers-read-the-devcontainers-allow-list) | Two parsers read the devcontainer's allow-list | ci | Low | Open |
 | [0-244](#0-244-no-review-rule-covers-the-build-vms-own-allow-list) | No review rule covers the build VM's own allow-list | security | Low | Open |
 | [0-246](#0-246-service-classes-below-60-coverage-found-with-0-57) | Service classes below 60% coverage, found with #0-57 | tech-debt | Low | Open |
-| [0-251](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | A live run's lock turns stale after a fixed three hours | ci | Low | Open |
 | [0-254](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | A resumed item that ships keeps its draft PR's "(BLOCKED)" title | ci | Low | Open |
 | [0-255](#0-255-an-approval-re-runs-the-whole-factory-guards-job) | An approval re-runs the whole Factory guards job | ci | Low | Open |
 | [0-256](#0-256-a-pr-description-opens-with-the-list-of-changes-not-the-problem) | A PR description opens with the list of changes, not the problem | ci | Low | Open |
@@ -3400,48 +3399,6 @@ Javadoc (`domain/SlackWorkspace.java:36-38`) says "backlog #0-25 exists only bec
 auth-service's `SlackWorkspace` is next changed, the comment should say it carries `@Version` as a row several places
 change over time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). The same words in
 `V17__create_slack_workspaces.sql` stay: a migration on `main` is never edited.
-
-### 0-251. A live run's lock turns stale after a fixed three hours
-
-**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
-dispatcher's lock per task, which a live run renews, #0-261); was Open. Found by the review of #0-250 (round 2,
-architecture; owner, 2026-11-16).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-250
-**Touches:** factory (scripts/factory/state.sh, scripts/factory/preflight.sh's comment,
-.claude/workflows/backlog-autopilot.js, the new .claude/workflows/factory-unlock.js, .claude/settings.autopilot.json,
-.github/scripts/test-factory-state.sh, .github/scripts/test-autopilot-workflow.mjs: owner-only), docs
-(docs/ai-factory.md, ADR-0052 "Consequences", ADR-0053; a comment in .claude/hooks/factory-ops-bash.sh)
-
-**Problem.** `preflight.sh` writes `.ai/runs/LOCK` once, when a run starts, and a later preflight treats it as stale
-once its mtime is older than `FACTORY_LOCK_HOURS` (default 3): nothing touches it while the run works
-(`state.sh branch` rewrites it once, early). The window is a guess about how long a run takes, and nothing ties it
-to the limits that bound that. Since #0-250 every Bash call of the autopilot may wait 30 minutes instead of 2 (10 at
-most before), so a run with a few hung commands across the implementer, the gate and the panel's rounds can pass three
-hours while it is still working, and a second session's preflight would take the lock over it: two runs on one
-checkout. Unlikely today (one session at a time, started by the owner), but nothing refuses it.
-
-**Approach (to decide at /ready).** Either the workflow refreshes the lock at each stage (`state.sh touch`, a factory-ops
-call between stages, so a lock older than the window means a run that stopped), or the window is derived from the
-limits (stages × rounds × the Bash ceiling) and checked against them, or both. A refreshed lock keeps the 3 hours
-meaningful and needs no arithmetic; a derived window needs none of the workflow's calls.
-
-**Acceptance criteria.** (the owner's option A + D of `/research 0-251`, 2026-12-02. A window derived from the limits
-was dropped: the implementer's stage alone is bounded by tens of hours, so a dead run's lock would refuse every start
-that long. The item as written missed the other side, which in the interim factory weighs more: a dead run's lock
-refused every start for up to 3 hours, and the owner could not release it from the phone.)
-AC1. The run refreshes its own lock at every phase, review round and test-gate attempt (`state.sh touch <run id>`,
-     never another run's, never before the isolation check), so a live run is taken over only by a single stage
-     longer than `FACTORY_LOCK_HOURS`; a test shows the heartbeats.
-AC2. A dead run's lock still turns stale `FACTORY_LOCK_HOURS` after its last heartbeat, as now after its start.
-AC3. `/factory-unlock` shows the lock's run id, branch and minutes since its last heartbeat; `/factory-unlock <run id>`
-     releases it only if it is that run's (`state.sh unlock <run id>`); a test shows each, and a malformed word starts
-     nothing.
-AC4. `test-factory-state.sh` shows `touch`, `lock` and `unlock <run id>`, each refusing another run's lock.
-AC5. `docs/ai-factory.md` and ADR-0052 "Consequences" say what makes a lock stale and how the owner releases a dead
-     run's.
-AC6. (review round 1) A heartbeat that finds the lock gone or another run's stops the run without releasing or
-     recording anything (`stopped lock-lost`); every release of a run's own lock names its run (`unlock <run id>`,
-     `record … <run id>`), so it never removes another run's; a test shows each.
 
 ### 0-254. A resumed item that ships keeps its draft PR's "(BLOCKED)" title
 
