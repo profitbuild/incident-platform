@@ -74,6 +74,41 @@ out=$($ST branch fix/0-1-x); rc=$?
 expect_refused "a lock without its base commit: refused" "$out" "$rc" "holds no run and base commit"
 rm -f .ai/runs/LOCK
 
+echo "state.sh touch, lock, unlock <run id> (backlog #0-251)"
+mtime() { stat -c %Y .ai/runs/LOCK 2>/dev/null || stat -f %m .ai/runs/LOCK; }
+expect_jq "touch with no lock: not touched" "$($ST touch R1)" '.touched == false and .reason == "no lock"'
+expect_jq "lock with no lock: not locked" "$($ST lock)" '. == {locked: false}'
+expect_jq "unlock R1 with no lock: nothing to release" "$($ST unlock R1)" '.unlocked == false and .reason == "no run holds the lock"'
+echo "R1 0123456789abcdef0123456789abcdef01234567 fix/0-1-x" > .ai/runs/LOCK && touch -t 202001010000 .ai/runs/LOCK
+before=$(mtime)
+expect_jq "touch of another run's lock: refused, naming it" "$($ST touch R2)" '.touched == false and .reason == "the lock is held by run R1"'
+if [ "$(mtime)" = "$before" ]; then ok "another run's touch leaves the time"; else fail "another run's touch moved the time"; fi
+expect_jq "touch without a run id: refused" "$($ST touch)" '.touched == false'
+if [ "$(mtime)" = "$before" ]; then ok "a touch without a run id leaves the time"; else fail "a touch without a run id moved the time"; fi
+expect_jq "lock: the run, its branch and minutes since the last heartbeat" "$($ST lock)" \
+    '.locked == true and .runId == "R1" and .branch == "fix/0-1-x" and .minutesSinceHeartbeat > 60'
+expect_jq "touch of its own lock" "$($ST touch R1)" '. == {touched: true}'
+if [ "$(mtime)" -gt "$before" ]; then ok "its own touch moves the time"; else fail "its own touch left the time"; fi
+expect_jq "lock after the heartbeat: 0 minutes" "$($ST lock)" '.minutesSinceHeartbeat == 0'
+if [ "$(cat .ai/runs/LOCK)" = "R1 0123456789abcdef0123456789abcdef01234567 fix/0-1-x" ]; then ok "touch never writes the lock's content"
+else fail "touch changed the lock: $(cat .ai/runs/LOCK)"; fi
+expect_jq "unlock of another run: refused" "$($ST unlock R2)" '.unlocked == false and .reason == "the lock is held by run R1"'
+if [ -f .ai/runs/LOCK ]; then ok "another run's unlock leaves the lock"; else fail "another run's unlock removed the lock"; fi
+expect_jq "unlock of its own run" "$($ST unlock R1)" '. == {unlocked: true}'
+if [ -f .ai/runs/LOCK ]; then fail "its own unlock left the lock"; else ok "its own unlock removes the lock"; fi
+echo "R1 0123456789abcdef0123456789abcdef01234567" > .ai/runs/LOCK
+expect_jq "lock before the branch is recorded: no branch" "$($ST lock)" '.locked == true and .runId == "R1" and .branch == null'
+expect_jq "unlock with no run id: as before, any lock" "$($ST unlock)" '. == {unlocked: true}'
+if [ -f .ai/runs/LOCK ]; then fail "a bare unlock left the lock"; else ok "a bare unlock removes the lock"; fi
+
+echo "R1 0123456789abcdef0123456789abcdef01234567 fix/0-1-x" > .ai/runs/LOCK
+out=$($ST record blocked 0-47 - plan R2)
+expect_jq "record with another run's id: the state recorded" "$out" '.history[-1].item == "0-47" and .history[-1].stage == "plan"'
+if [ -f .ai/runs/LOCK ]; then ok "record with another run's id leaves that run's lock"; else fail "record with another run's id removed the lock"; fi
+out=$($ST record shipped 0-48 https://github.com/o/r/pull/9 - R1)
+expect_jq "record with its own run id and no stage ('-'): no stage key" "$out" '.history[-1].item == "0-48" and (.history[-1] | has("stage") | not)'
+if [ -f .ai/runs/LOCK ]; then fail "record with its own run id left the lock"; else ok "record with its own run id releases its lock"; fi
+
 echo '{not json' > .ai/runs/state.json
 expect_jq "an unreadable state trips the breaker" "$($ST get)" '.consecutiveBlocked == 99'
 

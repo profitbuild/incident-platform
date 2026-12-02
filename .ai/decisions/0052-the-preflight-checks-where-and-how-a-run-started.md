@@ -94,6 +94,13 @@ leaves the field stale, and prints the value to put in.
   did not, the first run would refuse at the preflight (fail closed), not run unchecked.
 - A reviewer recognises a violation as a refusal removed or turned into a warning, a default given back to a limit,
   or a change to the settings file without its hash.
-- Refusal 6 (#0-250) lets every Bash call of the autopilot wait 30 minutes, so a run can last longer than before, while
-  the lock still turns stale `FACTORY_LOCK_HOURS` (3) after the run started: a run that long, still working, could be
-  taken over by another session's preflight. Backlog #0-251.
+- Refusal 6 (#0-250) lets every Bash call of the autopilot wait 30 minutes, so a run can last longer than before. The
+  lock turned stale `FACTORY_LOCK_HOURS` (3) after the run started, so a run that long, still working, could be taken
+  over by another session's preflight. Since #0-251 the run refreshes its lock at every stage (`state.sh touch`), so it
+  turns stale 3 hours after the run's last stage: only a single stage longer than that is still taken over. A dead
+  run's lock turns stale then, or the owner releases it by naming its run (`/factory-unlock <run id>`).
+  `Workflow(factory-unlock)` is allowed in the autopilot settings, so the session's own model, not only the owner,
+  can release a lock, given its run id (which `/factory-unlock` prints): an owner's decision (#0-251, review round 1),
+  since in `dontAsk` a workflow not allowed cannot run, and the phone has no other way. A run whose lock is released, or
+  taken over, stops at its next heartbeat without releasing or recording anything, and every release of a run's own
+  lock names its run, so it never removes another run's.

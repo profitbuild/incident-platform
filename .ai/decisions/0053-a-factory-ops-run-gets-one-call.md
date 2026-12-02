@@ -54,8 +54,9 @@ Every call after it, with the same `agent_id`, is refused, whatever its command.
   read refuses the call. So does anything at the mark's name that is not a symlink (review round 1): `ln -s` into an
   existing directory creates the link inside it and exits 0, so `ln`'s status is never trusted; after it, the mark
   must be a symlink to this call's `tool_use_id`.
-- **Marks older than a day are pruned** by the hook. A run lasts at most `FACTORY_LOCK_HOURS` (3 by default), and an
-  old mark refuses nothing a new `agent_id` asks.
+- **Marks older than a day are pruned** by the hook. Each mark is one factory-ops agent's, used for its one call, so
+  a day is far longer than any is needed (corrected by #0-251: this said a run lasts at most `FACTORY_LOCK_HOURS`,
+  which no longer holds once the run refreshes its lock), and an old mark refuses nothing a new `agent_id` asks.
 
 ## Alternatives considered
 

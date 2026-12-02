@@ -8,8 +8,8 @@
 # run of a push to main did not succeed (or has a status gh does not document); the circuit breaker
 # tripped (FACTORY_MAX_BLOCKED consecutive BLOCKED items); an audit is due (FACTORY_AUDIT_EVERY shipped items
 # since the last one); the daily merge limit is reached (FACTORY_MAX_MERGES_PER_DAY); one of those three limits is
-# not set (they come from settings.autopilot.json's env, with no default); another run holds the lock (younger than
-# FACTORY_LOCK_HOURS, default 3); Docker is not reachable (the tests need it); Claude Code is not the version
+# not set (they come from settings.autopilot.json's env, with no default); another run holds the lock (refreshed less
+# than FACTORY_LOCK_HOURS ago, default 3: the run touches it at every stage, backlog #0-251); Docker is not reachable (the tests need it); Claude Code is not the version
 # .devcontainer/claude-code.pin names, or does not say its version, or the pin is below 2.1.295 (the hooks' onFailure,
 # backlog #0-162, #0-249); the run is not in the devcontainer, is not the
 # bot's, or example.com is not refused (no firewall); the session was not started with main's

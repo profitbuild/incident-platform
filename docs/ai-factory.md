@@ -124,7 +124,7 @@ has no item yet: `.ai/context/migration.md`.
    lists what is left, and a token you replace goes there, not to the repository.
 4. **Before the first run**, in an autopilot session, run `/workflow-authoring` and check two things in
    `.claude/workflows/backlog-autopilot.js` (and the same constant in `audit.js`, `docs-audit.js`,
-   `seed-bugs.js`): `AGENT_TYPE_OPTION`, the `agent()` option that selects a custom agent (not in the
+   `seed-bugs.js`, `factory-unlock.js`): `AGENT_TYPE_OPTION`, the `agent()` option that selects a custom agent (not in the
    public docs we checked), and the call shape of `parallel()` in `runAll()`. The preflight's isolation
    check stops the run if the first is wrong: it reads the agent type Claude Code gave review-general's probe
    command (backlog #0-252).
@@ -347,7 +347,7 @@ subscription. Three apps on the phone, each with one job:
   | 4 | `pr-ready <pr>` | review and merge it (GitHub Mobile) |
   | 4 | `blocked <item> <stage>` | read the draft: fix, split or resume later (`blocked run <stage>`: no item had started, the reason is in the session) |
   | 4 | `ship-error <pr>` | the PR exists but its shipping step failed: finish it by hand |
-  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session) |
+  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session); `lock-lost` (the run's heartbeat found its lock gone or another run's, #0-251: it stopped without releasing or recording anything) |
   | 2 | `pr-auto-merge`, `follow-up-proposed` | for information |
 
   Let priority 5 break through "do not disturb" in the phone's ntfy settings if decisions should reach you at once.
@@ -358,6 +358,14 @@ subscription. Three apps on the phone, each with one job:
   --remote-control` (or `/remote-control` in it); from the phone, resume a BLOCKED item (`/backlog-autopilot #0-N
   <branch>`) or start the next one. Remote Control needs the session to keep running, so keep the Mac awake
   (`caffeinate -dis` in a terminal, or the energy settings) while the factory works.
+- **A run that died** (the Mac asleep, the session gone, a workflow stopped with `x`) leaves `.ai/runs/LOCK`, and every
+  start refuses "another run holds the lock" (backlog #0-251). A live run refreshes its lock at every stage, the window
+  (`FACTORY_LOCK_HOURS`, 3) counts from its last one, so a dead run's lock turns stale on its own then. Sooner, from
+  the session: `/factory-unlock` shows the run id, its branch and the minutes since its last heartbeat; if
+  `/workflows` shows no autopilot run, `/factory-unlock <run id>` releases it (only that run's lock: a run started
+  since keeps its own). A stage can take long with no heartbeat (the implementer, the test gate), so the minutes alone
+  do not prove the run is dead; a live run released by mistake stops at its next heartbeat (`stopped lock-lost`),
+  releasing nothing, and can be resumed.
 
 ## Planning the order
 
@@ -387,7 +395,7 @@ an exit criterion (`.ai/rules/planning.md`): if it never teaches anything, it go
 phone). The preflight also refuses to start when: main's CI is red (the latest run of a push to main; a
 fork pull request's run from a branch named `main` does not count, backlog #0-148), the working tree is
 dirty, 2 items in a row were BLOCKED, an audit is due, the daily merge limit (5) is reached, another run
-holds the lock (`scripts/factory/state.sh unlock` clears a stale one), or the running Claude Code is not the version
+holds the lock, or the running Claude Code is not the version
 `.devcontainer/claude-code.pin` names (rebuild the container from `main`; the pin itself is no lower than 2.1.295, the
 hooks' `onFailure: "block"`: backlog #0-162, #0-249, ADR-0039, ADR-0065).
 
@@ -569,6 +577,7 @@ file as the local VM (`provision.sh`, taken as cloud-init user-data, ADR-0056), 
 
 | Symptom | Likely cause |
 |---|---|
+| `NOT_STARTED: another run holds the lock: <run id> …` | a run is working (`/workflows` shows it), or one died and left its lock (backlog #0-251): `/factory-unlock` shows how long ago it was last refreshed, `/factory-unlock <run id>` releases it. Untouched, it turns stale `FACTORY_LOCK_HOURS` (3) after the run's last stage |
 | `NOT_STARTED: agent isolation check failed: the probe came from agent type <type>, not review-general` | the custom agent type did not apply: `AGENT_TYPE_OPTION` is wrong (an agent started without it is `workflow-subagent`). The type is the one Claude Code gave the probe's call, recorded by `.claude/hooks/isolation-probe.sh` (#0-252, ADR-0058) |
 | `NOT_STARTED: agent isolation check failed: no isolation probe was recorded for run <id>` | the reviewer did not send the probe (`git rev-parse --verify --quiet isolation-probe-<id>`; its transcript shows its calls), or the hook did not record it: it is not wired in `settings.autopilot.json` (Factory guards would fail), the session was not started with that file, or Claude Code sent the hook no `agent_type`. `ls -l .ai/runs/isolation/` shows the records of the last day |
 | `NOT_STARTED: agent isolation check failed: the isolation record of run <id> is older than the lock` | a record was there before the run took its lock, so it is not this run's probe: the preflight removes every record as it takes the lock, so something wrote one in between, or the removal did not happen. Read what made it (`ls -l --time-style=full-iso .ai/runs/isolation/`); a planted record is what this refuses (#0-252, review round 1) |
