@@ -197,7 +197,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-321](#0-321-nothing-holds-the-vms-contract-files-to-what-the-pinned-factory-reads) | Nothing holds the VM's contract files to what the pinned `factory` reads | ci | Low | Open |
 | [0-322](#0-322-nothing-tells-the-owner-a-newer-claude-code-is-out-and-a-bump-is-hours-of-hand-work) | Nothing tells the owner a newer Claude Code is out, and a bump is hours of hand work | design | Medium | Open |
 | [0-325](#0-325-incident-platform-nothing-stops-a-new-tolowercase-or-touppercase-without-a-locale) | incident-platform: nothing stops a new `toLowerCase()` or `toUpperCase()` without a locale | ci | Low | Open |
-| [0-326](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | The autopilot ends at each pull request, and never goes on after the merge | ci | High | Open |
 | [0-327](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | `/ready` drafts items an implementer can finish, but not ones the owner can check in production | ci | Medium | Open |
 | [0-329](#0-329-a-high-bug-found-in-the-evening-waits-for-the-end-of-the-approved-queue) | A High bug found in the evening waits for the end of the approved queue | ci | High | Open |
 | [0-330](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | The autopilot pushes and opens pull requests with the bot's classic PAT | security | Medium | Open |
@@ -4966,49 +4965,6 @@ be a new module. A new build plugin is a supply-chain change (`review-k8s`, the 
 AC1. `./mvnw verify` fails on a call of `toLowerCase()` or `toUpperCase()` without a locale in any module's main
 code, shown on a throwaway branch or by a test of the configuration.
 AC2. The plugin's version is pinned the way the root POM pins its other plugins, and Renovate tracks it.
-
-### 0-326. The autopilot ends at each pull request, and never goes on after the merge
-
-**Type:** ci · **Priority:** High · **Status:** Open (ADR-0066, 2026-11-30, the owner's week; phase 1 of
-`.ai/context/migration/interim.md`).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-328, #0-213, #0-227
-**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/settings.autopilot.json`, `scripts/factory/`
-(new scripts for the wait and the cleanup), their tests under `.github/scripts/`, `.github/workflows/factory-guards.yml`,
-`.ai/rules/audit.md`'s stage table: owner-only), docs (`docs/ai-factory.md` "Running it", "The owner's routine")
-
-**Problem.** ADR-0066 makes `/backlog-autopilot` the factory, on the owner's subscription. It does one item per
-invocation: after `pr-ready` nothing waits for the merge, updates `main`, removes the branch or takes the next item,
-so the owner restarts it by hand after each merge.
-
-**Approach** (ADR-0066 point 2):
-- after a PR, a script polls its state with `gh` and no model turn, in a background shell the harness wakes the
-  session from;
-- on `MERGED`, a script switches to `main`, pulls fast-forward only, deletes the branch and checks it is gone from
-  `origin` (CLAUDE.md "Delete the branch after every merge"), then the workflow picks the next item;
-- the merge going on and each stop send their `notify.sh` event (#0-328's channel).
-
-**Progress** (the owner's option A of `/research 0-326`, 2026-12-02, in two PRs):
-- **PR 1, done:** `scripts/factory/cleanup-merged.sh` and `/backlog-autopilot after <pr>`. After the preflight, the
-  merged PR's local item branch goes (only a MERGED PR's item branch, only when the PR holds its commits: `-D`, since a
-  squash merge leaves the branch's commits off main), origin is checked (a branch GitHub left is reported, not deleted:
-  the bot pushes only its run's branch), and one `merged <pr> (next-0-N | nothing)` push names the next item before it
-  starts (`-branch-left` when GitHub left it on origin; `no-pick` when the pick is then refused); a refused cleanup
-  stops at the pick, and every argument is checked before it (review round 1). Usable by hand from the phone. AC1's
-  cleanup and push part.
-- **PR 2, not done:** the wait in a background script with no agent call (`.claude/scripts/wait-merge.sh`, outside
-  `scripts/factory*`, which the guard refuses to the main session), the continuous skill that starts
-  `/backlog-autopilot after <pr>` on `MERGED` and stops on anything else, its allow rule (a new settings hash), AC2,
-  AC3.
-
-**Acceptance criteria.**
-AC1. After a PR the wait spends no agent call. On `MERGED`, `main` is updated fast-forward only, the branch is gone
-     locally and on `origin`, and one `notify.sh` event says the merge was seen and which item comes next, before the
-     next pick. On a PR closed without a merge, or a wait past its limit, the run stops and says so (tests of the
-     scripts with a fake `gh`).
-AC2. A run stops after BLOCKED, `NEEDS_HUMAN`, `NOTHING_TO_DO`, the breaker, the session's item limit, or the
-     owner's stop flag read before each pick, and never merges (tests of the workflow with a fake agent).
-AC3. `docs/ai-factory.md` "Running it" says how a continuous session starts, what stops it, and how the owner stops
-     it after the current item.
 
 ### 0-329. A High bug found in the evening waits for the end of the approved queue
 

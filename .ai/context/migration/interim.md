@@ -48,6 +48,16 @@ pull request of this repository under the owner's account.
 **Exit:** three items in a row on one session: each PR pushed to the phone, merged there, and the next started with
 no hand at the Mac; a stop pushed with its reason.
 
+**Record (2026-12-02, the PR of #0-326's second part):**
+- **Done**, each through `/research`, two review rounds and the owner's merge: #0-328 (PR #714), #0-213 (#715),
+  #0-253 (#716), #0-251 (#717), #0-227 (#718), #0-326 (#719 and this PR). Why: these are the defects and the missing
+  wait that a continuous session meets first (ADR-0066 point 2).
+- **Not done:** the exit itself. It needs phase 0 (ntfy on the phone, Remote Control, GitHub Mobile, the Mac awake)
+  and a real `/autopilot-continuous` run of three items; recorded here when it has run. Two decisions changed the
+  plan's wording: #0-227 ships a risk-high `NEEDS_HUMAN` as a decision (`needs-decision`) instead of stopping, and
+  its resume of a shipped PR became #0-334; #0-326's loop between the steps is the session's instructions (a skill),
+  every step being code.
+
 ## Phase 2: the first real week
 
 | Order | Item | What |

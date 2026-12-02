@@ -23,6 +23,15 @@ input=$(cat)
 cmd=$(json_get "$input" '.tool_input.command'); rc=$?
 json_checked "$rc" "the autopilot's hooks"
 # bash's own match, not grep: a grep that fails would read as "no match" and let the call through.
+# Backlog #0-326 (review round 1): the continuous session's wait (.claude/scripts/wait-merge.sh) is the main session's
+# alone, the reverse of the factory scripts below: its allow rule holds for the whole session, and an agent steered by
+# text it reads (an implementer, the shipper) could send a misleading `stopped …` push or leave a poller running.
+# The main session has no agent_type; any agent_type is refused.
+if [[ $cmd == *.claude/scripts/wait-merge.sh* ]]; then
+    agent=$(json_get "$input" '.agent_type'); rc=$?
+    json_checked "$rc" "the autopilot's hooks"
+    [ -z "$agent" ] || block "only the main session runs .claude/scripts/wait-merge.sh (the continuous session's wait, backlog #0-326); an agent never does"
+fi
 [[ $cmd == *scripts/factory* ]] || exit 0
 if ! applies_to_agent factory-ops "$input"; then
     case "$cmd" in

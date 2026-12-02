@@ -82,7 +82,9 @@ SAFE_PREFIXES = {
   %w[gh pr create] => 'acts on GitHub', %w[gh pr edit] => 'acts on GitHub', %w[gh pr view] => 'reads GitHub',
   %w[gh pr list] => 'reads GitHub', %w[gh pr ready] => 'acts on GitHub', %w[gh pr diff] => 'reads GitHub',
   %w[gh issue view] => 'reads GitHub', %w[gh issue list] => 'reads GitHub', %w[gh run view] => 'reads GitHub',
-  %w[gh run list] => 'reads GitHub', %w[gh label list] => 'reads GitHub'
+  %w[gh run list] => 'reads GitHub', %w[gh label list] => 'reads GitHub',
+  # Backlog #0-326: the continuous session's wait, owner-only code (.claude/); it removes and moves nothing.
+  %w[.claude/scripts/wait-merge.sh] => 'reads GitHub (gh pr view) and pushes through scripts/factory/notify.sh; writes no path'
 }.freeze
 # Allow rules outside SAFE_PREFIXES, each with its reason.
 # git's commands that act on the working tree reach the gitignored runtime state, which lives in it: `git add` stages

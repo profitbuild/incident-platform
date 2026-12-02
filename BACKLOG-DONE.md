@@ -185,6 +185,7 @@ resolvable.
 | 0-253 | A resume refuses a branch whose `scripts/factory/` is not the base's before the switch (`resume-item.sh`), so the stop runs on `main`: lock released, notified, the fix named (merge `main` into the branch); ADR-0051 point 1 amended; details in [the section](#0-253-a-run-stopped-by-the-factory-scripts-guard-keeps-its-lock) | PR #716 |
 | 0-251 | The run refreshes its lock at every stage (`state.sh touch <run id>`), so it turns stale 3 hours after the last one; a lost lock stops the run without releasing (`stopped lock-lost`); every own release names the run; `/factory-unlock [<run id>]` shows and releases a dead run's lock; details in [the section](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | PR #717 |
 | 0-227 | A risk-high item's acceptance `NEEDS_HUMAN` ships as a decision: the PR labelled `needs-decision`, opening with the question (quoted) and the owner's options, pushed as `needs-human`; the acceptance prompt names no Risk; a resume of such a PR is #0-334; details in [the section](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | PR #718 |
+| 0-326 | A continuous autopilot session: `after <pr>` cleans up the merged branch and names the next item (`cleanup-merged.sh`); `/autopilot-continuous` waits for each merge in a background script with no model turn (`wait-merge.sh`, the main session's alone) and stops with a push on anything else; ADR-0066 point 2 amended; details in [the section](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | PRs #719, #720 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5577,3 +5578,57 @@ AC4. The hook's allowed labels and the preflight's required ones include `needs-
      step with shipper.md); `test-autopilot-workflow.mjs` shows AC1 to AC3.
 AC5. `docs/ai-factory.md` describes it (the flow line, the phone's `needs-human` row, Setup's labels); README
      "Infrastructure Hardening" lists `needs-decision` among the labels the guard allows (review round 1).
+
+### 0-326. The autopilot ends at each pull request, and never goes on after the merge
+
+**Type:** ci · **Priority:** High · **Status:** Done, PRs #719 and #720 (2026-12-02). Was Open (ADR-0066, 2026-11-30, the owner's week; phase 1 of
+`.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-328, #0-213, #0-227
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/settings.autopilot.json`, `scripts/factory/`
+(new scripts for the wait and the cleanup), their tests under `.github/scripts/`, `.github/workflows/factory-guards.yml`,
+`.ai/rules/audit.md`'s stage table, `.claude/scripts/wait-merge.sh`, `.claude/skills/autopilot-continuous/`,
+`.github/scripts/check-agent-commands.rb`'s SAFE_PREFIXES, `.claude/hooks/guard-factory-scripts.sh` and its tests:
+owner-only), ADR-0066 point 2,
+docs (`docs/ai-factory.md` "Running it", "The owner's routine", `.ai/context/migration/interim.md` phase 1's record)
+
+**Problem.** ADR-0066 makes `/backlog-autopilot` the factory, on the owner's subscription. It does one item per
+invocation: after `pr-ready` nothing waits for the merge, updates `main`, removes the branch or takes the next item,
+so the owner restarts it by hand after each merge.
+
+**Approach** (ADR-0066 point 2):
+- after a PR, a script polls its state with `gh` and no model turn, in a background shell the harness wakes the
+  session from;
+- on `MERGED`, a script switches to `main`, pulls fast-forward only, deletes the branch and checks it is gone from
+  `origin` (CLAUDE.md "Delete the branch after every merge"), then the workflow picks the next item;
+- the merge going on and each stop send their `notify.sh` event (#0-328's channel).
+
+**Progress** (the owner's option A of `/research 0-326`, 2026-12-02, in two PRs):
+- **PR 1, done:** `scripts/factory/cleanup-merged.sh` and `/backlog-autopilot after <pr>`. After the preflight, the
+  merged PR's local item branch goes (only a MERGED PR's item branch, only when the PR holds its commits: `-D`, since a
+  squash merge leaves the branch's commits off main), origin is checked (a branch GitHub left is reported, not deleted:
+  the bot pushes only its run's branch), and one `merged <pr> (next-0-N | nothing)` push names the next item before it
+  starts (`-branch-left` when GitHub left it on origin; `no-pick` when the pick is then refused); a refused cleanup
+  stops at the pick, and every argument is checked before it (review round 1). Usable by hand from the phone. AC1's
+  cleanup and push part.
+- **PR 2, done:** `.claude/scripts/wait-merge.sh <pr> [--last]` (outside `scripts/factory*`, which the guard refuses
+  to the main session; polls `gh pr view` in a background shell, no agent call; pushes `stopped pr-closed`,
+  `wait-timeout`, `wait-error`, or `item-limit` after the last merge); the skill `/autopilot-continuous [max items] [after <pr>]`
+  (the session's loop: the workflow, the wait, `after <pr>` on `MERGED`, a stop on anything else; never merges);
+  `Bash(.claude/scripts/wait-merge.sh *)` allowed (a new settings hash); docs; phase 1's record in `interim.md`.
+- **Review round 1:** a `needs-decision` PR (#0-227) is waited for like any PR, the owner's decision, with ADR-0066
+  point 2 amended to say so; the wait is the main session's alone (guard-factory-scripts.sh refuses it to every
+  agent); a killed wait still pushes `stopped wait-error`; `/autopilot-continuous … after <pr>` starts after a merge,
+  so the last PR of a session stopped at its limit is cleaned up by the next one.
+- **AC2's scope, as built:** the stops are the workflow's outcomes and the wait script's states, each tested
+  (`test-autopilot-workflow.mjs`, `test-wait-merge.sh`); the loop between them is the skill's instructions to the
+  session, which no fake agent can run: the first real run checks it (phase 1's exit).
+
+**Acceptance criteria.**
+AC1. After a PR the wait spends no agent call. On `MERGED`, `main` is updated fast-forward only, the branch is gone
+     locally and on `origin`, and one `notify.sh` event says the merge was seen and which item comes next, before the
+     next pick. On a PR closed without a merge, or a wait past its limit, the run stops and says so (tests of the
+     scripts with a fake `gh`).
+AC2. A run stops after BLOCKED, `NEEDS_HUMAN`, `NOTHING_TO_DO`, the breaker, the session's item limit, or the
+     owner's stop flag read before each pick, and never merges (tests of the workflow with a fake agent).
+AC3. `docs/ai-factory.md` "Running it" says how a continuous session starts, what stops it, and how the owner stops
+     it after the current item.
