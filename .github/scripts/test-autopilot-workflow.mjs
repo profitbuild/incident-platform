@@ -114,7 +114,10 @@ const DEFAULTS = {
   'acceptance-reviewer': { verdict: 'ACCEPT', criteria: [{ id: 'AC1', met: true }] },
   shipper: { mode: 'ship', prNumber: 7, prUrl: 'https://github.com/o/r/pull/7', followUpsCreated: [] },
   // state.sh branch <name> answers the branch it recorded (backlog #0-131); its other commands, {}.
-  'ops:state.sh': ({ prompt }) => { const m = prompt.match(/state\.sh 'branch' '([^']+)'/); return m ? { branch: m[1] } : {} },
+  'ops:state.sh': ({ prompt }) => {
+    if (/state\.sh 'touch' /.test(prompt)) return { touched: true }      // the heartbeat, backlog #0-251
+    const m = prompt.match(/state\.sh 'branch' '([^']+)'/); return m ? { branch: m[1] } : {}
+  },
   'ops:notify.sh': {}, 'ops:return-to-main.sh': {}, 'ops:local-review.sh': {},
   // start-item.sh <base> <item> <branch> <run id> answers the branch it created (backlog #0-209).
   'ops:start-item.sh': ({ prompt }) => {
@@ -480,7 +483,7 @@ test('an agent that ends without an answer stops the item: draft PR, state recor
     assert.ok(logs.some((l) => l.startsWith(`${type} ended without an answer: `)), `${type}: the log names the agent`)
     const draft = calls.find((c) => c.key === 'shipper')
     assert.ok(draft && /^Mode: blocked\./m.test(draft.prompt), `${type}: a draft PR of the branch`)
-    assert.ok(stateCalls(calls).includes(`scripts/factory/state.sh 'record' 'blocked' '0-1' 'https://github.com/o/r/pull/7' '${stage}'`),
+    assert.ok(stateCalls(calls).includes(`scripts/factory/state.sh 'record' 'blocked' '0-1' 'https://github.com/o/r/pull/7' '${stage}' 'run-1'`),
       `${type}: the state recorded with the stage (record also releases the lock): ${stateCalls(calls).join(' | ')}`)
     assert.ok(calls.some((c) => c.key === 'ops:notify.sh' && c.prompt.includes("notify.sh 'blocked' '0-1'")), `${type}: notified`)
   }
@@ -497,7 +500,7 @@ test('a tolerated no-answer earlier in the run is not named in a later, unrelate
 test('a shipper that ends without an answer while stopping still records the state and notifies', async () => {
   const { outcome, calls } = await run({ answers: { architect: null, shipper: ENDS_WITHOUT_ANSWER } })
   assert.equal(outcome.outcome, 'BLOCKED')
-  assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'plan'"), stateCalls(calls).join(' | '))
+  assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'plan' 'run-1'"), stateCalls(calls).join(' | '))
   assert.ok(keys(calls).includes('ops:notify.sh'))
 })
 
@@ -509,7 +512,7 @@ test("the picker's own failure stops the item at pick; a real none is still noth
   ]) {
     const { outcome, calls } = await run({ answers: { picker: pick } })
     assert.equal(outcome.outcome, 'BLOCKED'); assert.equal(outcome.item, '#0-1'); assert.match(outcome.reason, why)
-    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick'"), stateCalls(calls).join(' | '))
+    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
     assert.ok(!stateCalls(calls).some((s) => s.includes("'branch'")), 'no branch is recorded in the lock for a failed pick')
     assert.ok(!keys(calls).includes('shipper'), 'no draft PR: the run has no branch of its own to push')
     assert.ok(keys(calls).includes('ops:return-to-main.sh') && keys(calls).includes('ops:notify.sh'))
@@ -519,7 +522,7 @@ test("the picker's own failure stops the item at pick; a real none is still noth
   const resumed = await run({ args: { branch: 'fix/0-1-an-item', item: '#0-1' },
     answers: { picker: { none: false, failed: true, reason: 'gh refused', branch: 'fix/0-1-an-item' } } })
   assert.equal(resumed.outcome.outcome, 'BLOCKED'); assert.equal(resumed.outcome.reason, 'picker failed: gh refused')
-  assert.ok(stateCalls(resumed.calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick'"))
+  assert.ok(stateCalls(resumed.calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"))
   const thrown = await run({ answers: { picker: ENDS_WITHOUT_ANSWER } })
   assert.equal(thrown.outcome.outcome, 'BLOCKED'); assert.match(thrown.outcome.reason, /^picker gave no answer \(last agent call without an answer: picker: /)
   const none = await run({ answers: { picker: { none: true, reason: '#0-1 has no numbered acceptance criteria' } } })
@@ -592,9 +595,9 @@ test('a shipped PR, an auto-merged one and a ship error carry the PR\'s link (#0
 
 // ---------------------------------------------------------------- the run's error boundary (backlog #0-213)
 
-// state.sh's arguments of each call, in order.
+// state.sh's arguments of each call, in order; the heartbeat's touches (backlog #0-251) left out, tested on their own.
 const stated = (calls) => calls.filter((c) => c.key === 'ops:state.sh')
-  .map((c) => c.prompt.slice(c.prompt.indexOf('state.sh ') + 'state.sh '.length))
+  .map((c) => c.prompt.slice(c.prompt.indexOf('state.sh ') + 'state.sh '.length)).filter((a) => !a.startsWith("'touch'"))
 const ERROR = /^the run stopped on an error: /
 
 test('an error of the script\'s own code with the lock held and no item: unlocked, back on main, notified (#0-213)', async () => {
@@ -605,7 +608,7 @@ test('an error of the script\'s own code with the lock held and no item: unlocke
   assert.equal(outcome.outcome, 'BLOCKED')
   assert.equal(outcome.item, null)
   assert.match(outcome.reason, ERROR)
-  assert.deepEqual(stated(calls), ["'unlock'"])
+  assert.deepEqual(stated(calls), ["'unlock' 'run-1'"])
   assert.ok(keys(calls).includes('ops:return-to-main.sh'))
   assert.deepEqual(notified(calls), ["'blocked' 'run' 'pick' '-'"])
 })
@@ -617,7 +620,7 @@ test('an error of the script\'s own code once the item started: stopped as BLOCK
   assert.equal(outcome.item, '#0-1')
   assert.match(outcome.reason, ERROR)
   assert.match(calls.find((c) => c.key === 'shipper').prompt, /^Mode: blocked\. Item #0-1/m)
-  assert.deepEqual(stated(calls).slice(-1), [`'record' 'blocked' '0-1' '${DRAFT}' 'plan'`])
+  assert.deepEqual(stated(calls).slice(-1), [`'record' 'blocked' '0-1' '${DRAFT}' 'plan' 'run-1'`])
   assert.deepEqual(notified(calls), [`'blocked' '0-1' 'plan' '${DRAFT}'`])
 })
 
@@ -626,7 +629,7 @@ test('an error after the item\'s end was recorded: FAILED, nothing released twic
   const { outcome, calls } = await run({ answers: { shipper: { ...DEFAULTS.shipper, followUpsCreated: '0-9' } } })
   assert.equal(outcome.outcome, 'FAILED')
   assert.match(outcome.reason, ERROR)
-  assert.deepEqual(stated(calls).filter((a) => !a.startsWith("'branch'")), [`'record' 'shipped' '0-1' '${DRAFT}'`])
+  assert.deepEqual(stated(calls).filter((a) => !a.startsWith("'branch'")), [`'record' 'shipped' '0-1' '${DRAFT}' '-' 'run-1'`])
   assert.equal(calls.filter((c) => c.key === 'shipper').length, 1, 'no blocked draft over a shipped PR')
   assert.deepEqual(notified(calls), [`'pr-ready' '7' '-' '${DRAFT}'`, "'stopped' 'error' 'ship' '-'"])
 })
@@ -634,8 +637,63 @@ test('an error after the item\'s end was recorded: FAILED, nothing released twic
 test('a preflight that took the lock but gave no base commit releases it (#0-213)', async () => {
   const { outcome, calls } = await run({ answers: { 'ops:preflight.sh': { ...DEFAULTS['ops:preflight.sh'], baseSha: 'main' } } })
   assert.deepEqual(outcome, { outcome: 'NOT_STARTED', reasons: ['preflight returned no base commit'] })
-  assert.deepEqual(stated(calls), ["'unlock'"])
+  assert.deepEqual(stated(calls), ["'unlock' 'run-1'"])
   assert.deepEqual(notified(calls), ["'stopped' 'preflight' '-' '-'"])
+})
+
+// ---------------------------------------------------------------- the lock's heartbeat (backlog #0-251)
+
+test('the run refreshes its own lock at every stage, after the isolation check, never before the lock (#0-251)', async () => {
+  const { outcome, calls } = await run()
+  assert.equal(outcome.outcome, 'SHIPPED')
+  const touches = calls.map((c, i) => [c, i]).filter(([c]) => c.key === 'ops:state.sh' && /state\.sh 'touch' /.test(c.prompt))
+  assert.ok(touches.every(([c]) => c.prompt.endsWith("state.sh 'touch' 'run-1'")), 'only this run\'s lock')
+  assert.ok(touches[0][1] > calls.findIndex((c) => c.key === 'ops:isolation.sh'), 'the first after the isolation check')
+  // Pick, Plan, Implement, Review, a test-gate attempt, a review round, Acceptance, Ship: one each at least.
+  assert.ok(touches.length >= 8, `${touches.length} heartbeats`)
+  // Review round 1 of #0-251: the call directly before each stage's first call is a heartbeat (each test-gate attempt
+  // and each review round too), so dropping one of them fails here.
+  const isTouch = (c) => c?.key === 'ops:state.sh' && /state\.sh 'touch' /.test(c.prompt)
+  for (const key of ['architect', 'implementer-light', 'acceptance-reviewer', 'shipper']) {
+    const at = calls.findIndex((c) => c.key === key)
+    assert.ok(at > 0 && isTouch(calls[at - 1]), `a heartbeat directly before ${key} (got ${calls[at - 1]?.key})`)
+  }
+  for (const [label, first] of [['every test-gate attempt', (c) => c.key === 'ops:run-tests.sh'],
+    ['every review round', (c, i) => c.key.startsWith('review-') && !calls[i - 1].key.startsWith('review-')]]) {
+    const ats = calls.map((c, i) => (first(c, i) ? i : -1)).filter((i) => i > 0)
+    assert.ok(ats.length > 0, label)
+    for (const at of ats) assert.ok(isTouch(calls[at - 1]), `${label}: a heartbeat directly before call ${at} (got ${calls[at - 1].key})`)
+  }
+  // What state.sh touch prints (test-factory-state.sh), accepted by the schema the heartbeat reads it with.
+  const { STATE_TOUCHED, STATE_UNLOCKED } = await schemasNamed(['STATE_TOUCHED', 'STATE_UNLOCKED'])
+  for (const a of [{ touched: true }, { touched: false, reason: 'no lock' }, { touched: false, reason: 'the lock is held by run R1' }]) {
+    assert.ok(conforms(a, STATE_TOUCHED), JSON.stringify(a))
+  }
+  assert.ok(conforms({ unlocked: false, reason: 'no run holds the lock' }, STATE_UNLOCKED))
+  // A preflight that refuses takes no lock: no heartbeat.
+  const refused = await run({ answers: { 'ops:preflight.sh': { ok: false, reasons: ['STOP is set'] } } })
+  assert.equal(refused.calls.filter((c) => /state\.sh 'touch' /.test(c.prompt)).length, 0)
+})
+
+test('a heartbeat that finds its lock gone or another run\'s stops the run: nothing released or recorded (#0-251, review round 1)', async () => {
+  for (const [reason, stageWant] of [['the lock is held by run run-2', 'pick'], ['no lock', 'pick']]) {
+    const { outcome, calls } = await run({ answers: { 'ops:state.sh': ({ prompt }) => {
+      if (/state\.sh 'touch' /.test(prompt)) return { touched: false, reason }
+      const m = prompt.match(/state\.sh 'branch' '([^']+)'/); return m ? { branch: m[1] } : {}
+    } } })
+    assert.equal(outcome.outcome, 'FAILED', reason)
+    assert.match(outcome.reason, new RegExp(`the run lost its lock \\(${reason}\\)`))
+    assert.deepEqual(stated(calls), [], `${reason}: no unlock, no record: the lock is not this run's`)
+    assert.ok(!keys(calls).includes('shipper') && !keys(calls).includes('picker'), `${reason}: stopped at its first stage`)
+    assert.deepEqual(notified(calls), [`'stopped' 'lock-lost' '${stageWant}' '-'`], reason)
+  }
+  // A heartbeat with no answer (factory-ops failed) proves nothing: logged, the run goes on.
+  const { outcome, logs } = await run({ answers: { 'ops:state.sh': ({ prompt }) => {
+    if (/state\.sh 'touch' /.test(prompt)) return null
+    const m = prompt.match(/state\.sh 'branch' '([^']+)'/); return m ? { branch: m[1] } : {}
+  } } })
+  assert.equal(outcome.outcome, 'SHIPPED')
+  assert.ok(logs.some((l) => l === 'heartbeat: the lock was not refreshed: no answer'), logs.join(' | '))
 })
 
 test('failSafe: no lock held releases nothing; an item started is recorded; a stop that fails still ends (#0-213)', async () => {
@@ -652,7 +710,7 @@ test('failSafe: no lock held releases nothing; an item started is recorded; a st
   const started = await h.failSafe(new Error('boom'))
   assert.equal(started.outcome, 'BLOCKED')
   assert.equal(started.item, '#0-5')
-  assert.deepEqual(stated(h.calls), ["'record' 'blocked' '0-5' '-' 'preflight'"])
+  assert.deepEqual(stated(h.calls), ["'record' 'blocked' '0-5' '-' 'preflight' 'unknown'"])
   assert.equal(h.held.lock, false)
   assert.deepEqual(notified(h.calls), ["'blocked' '0-5' 'preflight' '-'"])
 
@@ -662,7 +720,7 @@ test('failSafe: no lock held releases nothing; an item started is recorded; a st
   const failed = await h.failSafe(new Error('boom'), async () => { throw new Error('the stop broke') })
   assert.deepEqual(failed, { outcome: 'FAILED', agentCalls: 0,
     reason: 'the run stopped on an error: boom; stopping the item failed too: the stop broke' })
-  assert.deepEqual(stated(h.calls), ["'unlock'"])
+  assert.deepEqual(stated(h.calls), ["'unlock' 'unknown'"])
   assert.ok(keys(h.calls).includes('ops:return-to-main.sh'))
   assert.deepEqual(notified(h.calls), ["'stopped' 'error' 'preflight' '-'"])
 
@@ -714,7 +772,7 @@ test('a resume switches in code: resume-item.sh before the picker, on resume onl
   // A picker that fails on a resume without args.item is recorded against the branch's item, not lost (review of #0-215).
   const failed = await run({ args: { branch: 'fix/0-1-an-item' }, answers: { picker: { none: false, failed: true, reason: 'gh refused' } } })
   assert.equal(failed.outcome.outcome, 'BLOCKED'); assert.equal(failed.outcome.item, '#0-1')
-  assert.ok(stateCalls(failed.calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick'"), stateCalls(failed.calls).join(' | '))
+  assert.ok(stateCalls(failed.calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(failed.calls).join(' | '))
 })
 
 test("a resume's arguments are checked before anything moves; a refused switch stops the item at pick (#0-215)", async () => {
@@ -743,7 +801,7 @@ test("a resume's arguments are checked before anything moves; a refused switch s
     const label = JSON.stringify(answer)
     assert.equal(outcome.outcome, 'BLOCKED', label); assert.equal(outcome.item, '#0-1', label)
     assert.match(outcome.reason, /^could not resume #0-1 on fix\/0-1-an-item/, label); assert.match(outcome.reason, why, label)
-    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick'"), stateCalls(calls).join(' | '))
+    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
     assert.ok(!keys(calls).includes('picker') && !keys(calls).includes('shipper'), label)
     assert.ok(keys(calls).includes('ops:return-to-main.sh') && keys(calls).includes('ops:notify.sh'), label)
   }
@@ -763,7 +821,7 @@ test('a start that fails stops the item at pick, recorded and notified, with no 
     const label = JSON.stringify(answer)
     assert.equal(outcome.outcome, 'BLOCKED', label); assert.equal(outcome.item, '#0-1', label)
     assert.match(outcome.reason, /^could not start #0-1 on fix\/0-1-an-item/, label); assert.match(outcome.reason, why, label)
-    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick'"), stateCalls(calls).join(' | '))
+    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
     assert.ok(!stateCalls(calls).some((s) => s.includes("'branch'")), `${label}: no branch recorded in the lock`)
     assert.ok(!keys(calls).includes('shipper') && !keys(calls).includes('architect'), label)
     assert.ok(keys(calls).includes('ops:return-to-main.sh') && keys(calls).includes('ops:notify.sh'), label)
@@ -2081,4 +2139,75 @@ test('the two audits\' as() are one text: a fix to one reaches the other (review
     return m[0]
   }
   assert.equal(asOf(DOCS_AUDIT), asOf(AUDIT), "docs-audit.js's as() is audit.js's")
+  assert.equal(asOf(UNLOCK), asOf(AUDIT), "factory-unlock.js's as() is audit.js's (backlog #0-251)")
+})
+
+// ---------------------------------------------------------------- /factory-unlock (backlog #0-251)
+
+const UNLOCK = readFileSync(join(dirname(FILE), 'factory-unlock.js'), 'utf8')
+const LOCKED_BY = (run) => ({ 'ops:state.sh': ({ prompt }) => {
+  if (/state\.sh 'lock'$/.test(prompt)) return { locked: true, runId: run, branch: 'fix/0-1-x', minutesSinceHeartbeat: 95 }
+  const m = /state\.sh 'unlock' '([^']+)'$/.exec(prompt)
+  if (m) return m[1] === run ? { unlocked: true } : { unlocked: false, reason: `the lock is held by run ${run}` }
+  throw new Error(`unexpected: ${prompt}`)
+} })
+
+test('factory-unlock: no word shows the lock, its run id releases it, any other id or none releases nothing (#0-251)', async () => {
+  const shown = await runOf(UNLOCK, '', LOCKED_BY('20261202-101500'))
+  assert.deepEqual({ ...shown.outcome, next: undefined }, { outcome: 'LOCKED', runId: '20261202-101500', branch: 'fix/0-1-x',
+    minutesSinceHeartbeat: 95, next: undefined })
+  assert.match(shown.outcome.next, /check|\/workflows/)
+  assert.match(shown.outcome.next, /\/factory-unlock 20261202-101500$/)
+  assert.deepEqual(shown.calls.map((c) => c.prompt), ["Run exactly: scripts/factory/state.sh 'lock'"])
+  assert.equal((await runOf(UNLOCK, {}, LOCKED_BY('R1'))).outcome.outcome, 'LOCKED', 'the object form, no run id')
+
+  const none = await runOf(UNLOCK, '', { 'ops:state.sh': { locked: false } })
+  assert.deepEqual(none.outcome, { outcome: 'NOT_LOCKED' })
+
+  const released = await runOf(UNLOCK, '20261202-101500', LOCKED_BY('20261202-101500'))
+  assert.deepEqual(released.outcome, { outcome: 'UNLOCKED', runId: '20261202-101500' })
+  assert.deepEqual(released.calls.map((c) => c.prompt), ["Run exactly: scripts/factory/state.sh 'unlock' '20261202-101500'"])
+  assert.equal((await runOf(UNLOCK, { runId: 'R1' }, LOCKED_BY('R1'))).outcome.outcome, 'UNLOCKED', 'the object form')
+
+  const refused = await runOf(UNLOCK, 'R2', LOCKED_BY('R1'))
+  assert.deepEqual(refused.outcome, { outcome: 'REFUSED', runId: 'R2', reason: 'the lock is held by run R1' })
+
+  const failed = await runOf(UNLOCK, '', { 'ops:state.sh': () => { throw new Error('max turns reached') } })
+  assert.equal(failed.outcome.outcome, 'FAILED')
+  assert.deepEqual(failed.outcome.noAnswer, ['lock: max turns reached'])
+})
+
+test('factory-unlock: a word that is not a run id, or two, starts nothing (#0-251)', async () => {
+  for (const args of ['a b', "x';rm -rf .;'", '../x', 'x'.repeat(65), { runId: 5 }, { runId: '' }, null]) {
+    const { outcome, calls } = await runOf(UNLOCK, args, LOCKED_BY('R1'))
+    if (args === null) { assert.equal(outcome.outcome, 'LOCKED', 'null args: as no word'); continue }
+    assert.equal(outcome.outcome, 'NOT_STARTED', JSON.stringify(args))
+    assert.equal(calls.length, 0, `nothing runs on ${JSON.stringify(args)}`)
+  }
+})
+
+test('factory-unlock: its factory script answers are typed, its helpers are backlog-autopilot.js\'s (#0-251)', async () => {
+  const text = (src, name) => {
+    const m = new RegExp(`^const ${name} = [\\s\\S]*?(?=\\n(?:const |\\/\\/|$))`, 'm').exec(src)
+    assert.ok(m, `${name} is defined`)
+    return m[0].replace(/\s+/g, ' ')
+  }
+  for (const name of ['ERROR_FIELDS', 'answerOf', 'failureOf']) assert.equal(text(UNLOCK, name), text(SRC, name), `factory-unlock.js's ${name}`)
+  assert.equal(UNLOCK.match(/\bas\(\s*['"`]factory-ops['"`]/g)?.length, 1, "as('factory-ops', …) only inside ops()")
+  const sites = opsSchemaArgs(UNLOCK)
+  assert.equal(sites.length, 2)
+  const at = UNLOCK.indexOf('\nconst RUN_ID = ')
+  const schemas = await evaluate(`${strip(UNLOCK.slice(0, at))}\nreturn { STATE_LOCK, STATE_UNLOCKED }`, { args: {}, agent: fakeAgent({}).agent, logs: [] })
+  for (const s of sites) {
+    assert.match(s.schema, /^[A-Z_]+$/)
+    assert.equal(schemas[s.schema].additionalProperties, false, `${s.schema} is closed`)
+  }
+  // What state.sh prints for each, as its tests show (test-factory-state.sh): accepted by the schema read with.
+  for (const answer of [{ locked: false }, { locked: true, runId: 'R1', branch: 'fix/0-1-x', minutesSinceHeartbeat: 3 },
+    { locked: true, runId: 'R1', branch: null, minutesSinceHeartbeat: 0 }, { locked: true, runId: 'R1', error: 'cannot read the time of the lock' }]) {
+    assert.ok(conforms(answer, schemas.STATE_LOCK), JSON.stringify(answer))
+  }
+  for (const answer of [{ unlocked: true }, { unlocked: false, reason: 'the lock is held by run R1' }]) {
+    assert.ok(conforms(answer, schemas.STATE_UNLOCKED), JSON.stringify(answer))
+  }
 })

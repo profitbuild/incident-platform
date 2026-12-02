@@ -46,8 +46,9 @@ one_call_per_agent() {
     root=$(git rev-parse --show-toplevel 2>/dev/null) || block "cannot find the repository, so the call cannot be counted"
     dir="$root/.ai/runs/ops-calls"
     mkdir -p "$dir" || block "cannot create $dir, so the call cannot be counted"
-    # Marks of runs that ended: a day is longer than any run (FACTORY_LOCK_HOURS, 3 by default). A failed prune
-    # leaves old marks, which refuse nothing a new agent_id asks.
+    # Marks of factory-ops runs that ended: each mark is one agent's, used for its one call (seconds), so a day is far
+    # longer than any mark is needed, however long the autopilot's run (its lock is refreshed since #0-251, so the run
+    # itself can outlast FACTORY_LOCK_HOURS). A failed prune leaves old marks, which refuse nothing a new agent_id asks.
     find "$dir" -maxdepth 1 -type l -mmin +1440 -delete 2>/dev/null || true
     mark="$dir/$agent"
     # Review round 1: a mark that is a directory, or a link to one, must not be entered: plain `ln -s` creates the

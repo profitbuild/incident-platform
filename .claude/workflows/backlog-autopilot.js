@@ -172,7 +172,8 @@ const answerOf = (fields) => ({ type: 'object', additionalProperties: false, pro
 // Why a factory script's answer is not its own: factory-ops' error, or _common.sh's failure; null when neither.
 const failureOf = (a) => a?.error ?? (Array.isArray(a?.reasons) && a.reasons.length ? a.reasons.join('; ') : null)
 const STATE_BRANCH = answerOf({ branch: { type: 'string' } })
-const STATE_UNLOCKED = answerOf({ unlocked: { type: 'boolean' } })
+const STATE_UNLOCKED = answerOf({ unlocked: { type: 'boolean' }, reason: { type: 'string' } })
+const STATE_TOUCHED = answerOf({ touched: { type: 'boolean' }, reason: { type: 'string' } })   // backlog #0-251
 const ISOLATION_RECORD = answerOf({ agentType: { type: ['string', 'null'] }, reason: { type: 'string' } })
 // `record` prints the whole state file (_common.sh writes it; state-reset.sh sets lastAudit, a time). Its history
 // (up to 200 entries) is unread here: typed loosely, so one entry the agent copies wrong does not fail the last call
@@ -304,9 +305,30 @@ async function notify(event, detail, stage, url) {
 // The phase the run is in, recorded with a BLOCKED item so the audit sees where the pipeline stopped it
 // (.ai/rules/audit.md, "Stop stage"). Fixed (backlog #0-122): the state history held only "blocked", with no stage.
 let stage = 'preflight'
-function enterPhase(name) {
+async function enterPhase(name) {
   stage = name.toLowerCase()
   phase(name)
+  await heartbeat()
+}
+
+// The run's heartbeat (backlog #0-251): `.ai/runs/LOCK` turns stale FACTORY_LOCK_HOURS after its mtime, and it was
+// written once, at the start, so a live run longer than that could be taken over by another session's preflight. The
+// workflow's code runs only between agents, so it refreshes the lock there: at every phase, review round and test-gate
+// attempt; the window then counts from the run's last stage, and a dead run's lock still turns stale. Only once the
+// lock is held, and never before the isolation check (isolation.sh takes only a probe record newer than the lock): the
+// first one comes at Pick.
+// A lock that is gone or another run's (review round 1 of #0-251: taken over, or released with /factory-unlock) stops
+// the run: it no longer holds the lock its hooks read (the run's branch, the base commit), and going on would end in a
+// record or unlock of a lock not its own. It is no longer held, so the error boundary releases nothing, records nothing
+// and sends `stopped lock-lost`. A heartbeat with no answer (factory-ops failed) proves nothing: logged, the run goes on.
+async function heartbeat() {
+  if (!held.lock) return
+  const t = await ops('state.sh', ['touch', runId], STATE_TOUCHED, 'heartbeat')
+  if (t?.touched === true) return
+  const why = String(t?.reason ?? failureOf(t) ?? 'no answer').slice(0, 200)
+  if (t?.touched !== false) { log(`heartbeat: the lock was not refreshed: ${why}`); return }
+  held.lock = false
+  throw Object.assign(new Error(`the run lost its lock (${why}): stopped, nothing released or recorded`), { lockLost: true })
 }
 // A PR URL as a state.sh argument: one q() would refuse becomes "-", so the record (lock release, breaker
 // count) is never lost to an odd URL (backlog #0-122, review round 1).
@@ -380,6 +402,7 @@ function valid(v) {
 // Test gate: run, let the implementer fix a fixable failure up to MAX_TEST_FIXES times.
 async function testGate(item, round) {
   for (let attempt = 0; attempt <= MAX_TEST_FIXES; attempt++) {
+    await heartbeat()
     const t = await ops('run-tests.sh', [item.id, `${round}-${attempt}`, base.ref], TESTS, `tests r${round}`)
     if (!t) return { ok: false, reason: 'test gate returned no result' }
     if (!['pass', 'fixable', 'stop'].includes(t.status)) return { ok: false, reason: `test gate gave no status: ${String(failureOf(t) ?? 'no reason given').slice(0, 300)}` }
@@ -429,6 +452,7 @@ async function pathGate(previousSha) {
 }
 
 async function reviewRound(item, round, dimensions, mergeBase, previousSha, previous, gateArtifact) {
+  await heartbeat()
   const answers = await runAll(dimensions.map((dim) => () => as(`review-${dim}`, [
     `Autopilot review. Item ${item.itemId} ("${item.title}"), branch ${item.branch}.`,
     `mergeBase: ${mergeBase}. round: ${round}.`,
@@ -526,10 +550,14 @@ let IMPL_TYPE = 'implementer'
 
 // Every `state.sh unlock` and `record` releases the lock (record ends the item). Marked released even when the call
 // fails: it was tried once, as before #0-213; the error boundary must not try it again on a lock this run may no longer
-// hold.
+// hold. Backlog #0-251 (review round 1): each names this run, so state.sh removes only this run's lock: a run whose lock
+// was taken over, or released by the owner, never removes the run that holds it now (`record` takes the run id after
+// its stage, "-" for none).
 async function release(argv, schema) {
+  const own = argv[0] === 'unlock' ? ['unlock', runId]
+    : [...argv, ...Array(Math.max(0, 5 - argv.length)).fill('-'), runId]
   try {
-    return await ops('state.sh', argv, schema, 'state')
+    return await ops('state.sh', own, schema, 'state')
   } finally {
     held.lock = false
   }
@@ -560,7 +588,7 @@ async function failSafe(e, stop = stopItem) {
   const reason = `the run stopped on an error: ${why}`
   log(reason)
   if (!held.lock) {
-    await attempt('notify', () => notify('stopped', 'error', stage))
+    await attempt('notify', () => notify('stopped', e?.lockLost ? 'lock-lost' : 'error', stage))
     return { outcome: 'FAILED', reason, agentCalls: calls }
   }
   try {
@@ -581,7 +609,7 @@ async function main() {
   // Words the script cannot read are no run: refused before the preflight, so nothing is locked, moved or notified.
   if (!params) return { outcome: 'NOT_STARTED', reasons: [`${WORDS.length} words: ${USAGE}`] }
 
-  enterPhase('Preflight')
+  await enterPhase('Preflight')
   const pre = await ops('preflight.sh', [], PREFLIGHT, 'preflight')
   if (!pre) {
     await notify('stopped', 'preflight')
@@ -627,7 +655,7 @@ async function main() {
   let next = null
   let resumeId = null            // on resume, the item the owner's branch names (backlog #0-215)
   let plannedModules = null      // the architect's prediction of the modules the change reaches
-  enterPhase('Pick')
+  await enterPhase('Pick')
   if (!params.branch) {
     // The choice is code: next-item.sh reads the queue, the backlog and the locks on the base commit.
     const wanted = params.item ? String(params.item).replace(/^#/, '') : null
@@ -758,7 +786,7 @@ async function main() {
   record.implementer = IMPL_TYPE
 
   if (!params.branch) {
-    enterPhase('Plan')
+    await enterPhase('Plan')
     const plan = await as('architect', [
       `Plan item ${item.itemId} ("${item.title}") on branch ${item.branch}. Work dir ${item.workDir}. Risk ${item.risk}, complexity ${item.complexity}.`,
       `Acceptance criteria:\n${(item.acceptanceCriteria ?? []).join('\n')}`,
@@ -769,7 +797,7 @@ async function main() {
     record.plannedRules = (plan.rules ?? []).map((r) => r.id).filter(Boolean)
     plannedModules = plan.modules ?? null
 
-    enterPhase('Implement')
+    await enterPhase('Implement')
     const impl = await as(IMPL_TYPE, [
       `Mode: implement. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, work dir ${item.workDir}.`,
       `Plan (also in progress.md): ${JSON.stringify(plan.plan)}`,
@@ -801,7 +829,7 @@ async function main() {
     }
   }
 
-  enterPhase('Review')
+  await enterPhase('Review')
   let previousSha = null
   let lastHead = null           // HEAD the panel last reviewed
   let previous = {}            // dimension -> blocking findings of the previous round
@@ -885,7 +913,7 @@ async function main() {
   }
   if (!approved) return stopItem(item, `review did not converge in ${MAX_ROUNDS} rounds${lastIds?.includes('ver-') ? ' (a claim of the panel was refuted by the verifier)' : ''}`)
 
-  enterPhase('Acceptance')
+  await enterPhase('Acceptance')
   let acc = await as('acceptance-reviewer', [
     `Autopilot acceptance. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, mergeBase ${mergeBase}, base ref ${base.ref}.`,
     `Risk: ${item.risk}. The test gate's artifact of this HEAD: ${lastGate?.artifact}.`,
@@ -928,7 +956,7 @@ async function main() {
   const riskHigh = !isLow(item.risk) || (next !== null && !isLow(next.risk))
   if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(item, `acceptance NEEDS_HUMAN: ${acc.reason}`, 'needs-human')
 
-  enterPhase('Ship')
+  await enterPhase('Ship')
   const merge = !SHADOW && !riskHigh && acc.verdict === 'ACCEPT'
   const shipped = await as('shipper', [
     `Mode: ship. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, run ${runId}.`,

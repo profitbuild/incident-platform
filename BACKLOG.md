@@ -150,7 +150,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-243](#0-243-two-parsers-read-the-devcontainers-allow-list) | Two parsers read the devcontainer's allow-list | ci | Low | Open |
 | [0-244](#0-244-no-review-rule-covers-the-build-vms-own-allow-list) | No review rule covers the build VM's own allow-list | security | Low | Open |
 | [0-246](#0-246-service-classes-below-60-coverage-found-with-0-57) | Service classes below 60% coverage, found with #0-57 | tech-debt | Low | Open |
-| [0-251](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | A live run's lock turns stale after a fixed three hours | ci | Low | Open |
 | [0-254](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | A resumed item that ships keeps its draft PR's "(BLOCKED)" title | ci | Low | Open |
 | [0-255](#0-255-an-approval-re-runs-the-whole-factory-guards-job) | An approval re-runs the whole Factory guards job | ci | Low | Open |
 | [0-256](#0-256-a-pr-description-opens-with-the-list-of-changes-not-the-problem) | A PR description opens with the list of changes, not the problem | ci | Low | Open |
@@ -3400,34 +3399,6 @@ Javadoc (`domain/SlackWorkspace.java:36-38`) says "backlog #0-25 exists only bec
 auth-service's `SlackWorkspace` is next changed, the comment should say it carries `@Version` as a row several places
 change over time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). The same words in
 `V17__create_slack_workspaces.sql` stay: a migration on `main` is never edited.
-
-### 0-251. A live run's lock turns stale after a fixed three hours
-
-**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
-dispatcher's lock per task, which a live run renews, #0-261); was Open. Found by the review of #0-250 (round 2,
-architecture; owner, 2026-11-16).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-250
-**Touches:** factory (scripts/factory/preflight.sh, scripts/factory/state.sh, .claude/workflows/, .github/scripts/
-tests: owner-only), docs (docs/ai-factory.md, ADR-0052 "Consequences")
-
-**Problem.** `preflight.sh` writes `.ai/runs/LOCK` once, when a run starts, and a later preflight treats it as stale
-once its mtime is older than `FACTORY_LOCK_HOURS` (default 3): nothing touches it while the run works
-(`state.sh branch` rewrites it once, early). The window is a guess about how long a run takes, and nothing ties it
-to the limits that bound that. Since #0-250 every Bash call of the autopilot may wait 30 minutes instead of 2 (10 at
-most before), so a run with a few hung commands across the implementer, the gate and the panel's rounds can pass three
-hours while it is still working, and a second session's preflight would take the lock over it: two runs on one
-checkout. Unlikely today (one session at a time, started by the owner), but nothing refuses it.
-
-**Approach (to decide at /ready).** Either the workflow refreshes the lock at each stage (`state.sh touch`, a factory-ops
-call between stages, so a lock older than the window means a run that stopped), or the window is derived from the
-limits (stages × rounds × the Bash ceiling) and checked against them, or both. A refreshed lock keeps the 3 hours
-meaningful and needs no arithmetic; a derived window needs none of the workflow's calls.
-
-AC1. A run that is still working is never taken over by another session's preflight, whatever its length within the
-factory's limits; a test shows it.
-AC2. A lock left by a run that stopped still turns stale and is taken over, as now.
-AC3. `docs/ai-factory.md` and ADR-0052 "Consequences" say what makes a lock stale.
-
 
 ### 0-254. A resumed item that ships keeps its draft PR's "(BLOCKED)" title
 
