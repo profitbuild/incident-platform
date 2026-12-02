@@ -47,7 +47,7 @@ case "$cmd" in
     "auth status") exit 0 ;;
     "api user") printf '%s\n' "${GH_LOGIN-bot}" ;;
     "issue list"|"pr list") echo '[]' | jq -r "$jq_expr" ;;
-    "label list") jq -n '[{name:"autopilot"},{name:"shadow"},{name:"blocked"},{name:"risk-high"},{name:"autopilot-stop"}]' | jq -r "$jq_expr" ;;
+    "label list") jq -n '[{name:"autopilot"},{name:"shadow"},{name:"blocked"},{name:"risk-high"},{name:"needs-decision"},{name:"autopilot-stop"}]' | jq -r "$jq_expr" ;;
     "run list") printf '%s' "$RUNS" | jq --arg b "$branch" --arg e "$event" --argjson n "$limit" \
                     '[.[] | select(($b == "" or .headBranch == $b) and ($e == "" or .event == $e))] | .[:$n]' | jq -r "$jq_expr" ;;
     *) echo "gh stub: unexpected '$cmd'" >&2; exit 1 ;;

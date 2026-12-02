@@ -916,7 +916,7 @@ async function main() {
   await enterPhase('Acceptance')
   let acc = await as('acceptance-reviewer', [
     `Autopilot acceptance. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, mergeBase ${mergeBase}, base ref ${base.ref}.`,
-    `Risk: ${item.risk}. The test gate's artifact of this HEAD: ${lastGate?.artifact}.`,
+    `The test gate's artifact of this HEAD: ${lastGate?.artifact}.`,
     `Answer with the acceptance JSON only.`,
   ].join('\n'), { schema: ACCEPT })
   if (!acc) return stopItem(item, 'acceptance-reviewer gave no answer')
@@ -955,12 +955,20 @@ async function main() {
   // Anything but an explicit "low" — in the backlog on main (next-item.sh) and in the picker's answer — is high.
   const riskHigh = !isLow(item.risk) || (next !== null && !isLow(next.risk))
   if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(item, `acceptance NEEDS_HUMAN: ${acc.reason}`, 'needs-human')
+  // Backlog #0-227 (the owner's option B): a risk-high item's acceptance NEEDS_HUMAN still ships, as before (the owner
+  // merges every risk-high PR), but as a decision, not a review: since #0-220 such a NEEDS_HUMAN names a real question
+  // (Risk decides no verdict, .ai/rules/acceptance.md), and it went out as `pr-ready` with the question in the collapsed
+  // record. The PR carries `needs-decision` and opens with the question (ship-record), and the push is `needs-human`:
+  // merge to accept it as is, or push a change to the branch (an autopilot resume of a shipped PR is #0-334). The
+  // acceptance prompt no longer names the Risk.
+  const needsDecision = acc.verdict === 'NEEDS_HUMAN' && riskHigh
+  if (needsDecision) record.decision = String(acc.reason ?? 'acceptance gave no reason')
 
   await enterPhase('Ship')
   const merge = !SHADOW && !riskHigh && acc.verdict === 'ACCEPT'
   const shipped = await as('shipper', [
     `Mode: ship. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, run ${runId}.`,
-    `shadow: ${SHADOW}. risk-high: ${riskHigh}. merge: ${merge}.`,
+    `shadow: ${SHADOW}. risk-high: ${riskHigh}. merge: ${merge}. needs-decision: ${needsDecision}.`,
     `Review record (JSON, put it in the PR as the ship-record skill says): ${JSON.stringify(record)}`,
   ].join('\n'), { schema: SHIP })
   if (!shipped || !shipped.prUrl) return stopItem(item, `shipper failed: ${shipped?.error ?? 'no answer'}`)
@@ -972,13 +980,13 @@ async function main() {
   }
 
   await release(['record', 'shipped', item.id, prArg(shipped.prUrl)], STATE_RECORDED)
-  await notify(SHADOW || riskHigh ? 'pr-ready' : 'pr-auto-merge', String(shipped.prNumber ?? item.id), '-', shipped.prUrl)
+  await notify(needsDecision ? 'needs-human' : SHADOW || riskHigh ? 'pr-ready' : 'pr-auto-merge', String(shipped.prNumber ?? item.id), '-', shipped.prUrl)
   // Follow-ups wait for the owner's /ready; tell the owner they exist.
   const followUps = (shipped.followUpsCreated ?? []).map((f) => String(f).replace(/^#/, '')).filter((f) => /^0-\d+$/.test(f))
   for (const f of followUps) await notify('follow-up-proposed', f)
 
   return {
-    outcome: 'SHIPPED', item: item.itemId, pr: shipped.prUrl, mode: SHADOW ? 'shadow' : riskHigh ? 'risk-high' : 'auto-merge',
+    outcome: 'SHIPPED', item: item.itemId, pr: shipped.prUrl, mode: needsDecision ? 'needs-decision' : SHADOW ? 'shadow' : riskHigh ? 'risk-high' : 'auto-merge',
     rounds: record.rounds.length, agentCalls: calls, nonBlocking: record.nonBlocking.length,
     picked: record.source, followUps: followUps.map((f) => `#${f}`), scope: record.scope,
   }

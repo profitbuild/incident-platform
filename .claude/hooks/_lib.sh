@@ -337,7 +337,7 @@ git_grep_unsafe() {
 # short-flag cluster and comma lists, and bash joins quoted pieces (`"hu"man:x`). The command is split as bash
 # splits it (shell_words), which refuses any expansion: a label or a label flag from a variable cannot be checked.
 # `gh issue edit` sets labels on a PR too (a PR is an issue to GitHub) and is checked the same way.
-GH_LABELS_ALLOWED='autopilot shadow blocked risk-high'   # the labels .claude/agents/shipper.md sets (test-hooks.sh checks it)
+GH_LABELS_ALLOWED='autopilot shadow blocked risk-high needs-decision'   # the labels .claude/agents/shipper.md sets (test-hooks.sh checks it)
 # Removing is narrower: the shipper only ever removes `blocked`. Removing `autopilot` would take a PR out of the audit's
 # data (it lists PRs by that label); removing a human:* label would erase the owner's word (review round 2).
 GH_LABELS_REMOVABLE='blocked'

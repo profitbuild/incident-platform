@@ -137,7 +137,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-224](#0-224-no-reviewer-is-told-to-read-the-log-pipelines-rules-when-a-change-touches-docker) | No reviewer is told to read the log pipeline's rules when a change touches `docker/` | ci | Low | Open |
 | [0-225](#0-225-the-autopilot-allows-the-grep-and-glob-tools-and-no-secret-rule-or-hook-names-them) | The autopilot allows the Grep and Glob tools, and no secret rule or hook names them | security | Low | Blocked (superseded, ADR-0055) |
 | [0-226](#0-226-a-resumed-run-records-no-scope) | A resumed run records no scope | ci | Low | Blocked (superseded, ADR-0055) |
-| [0-227](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | A risk-high item's real `NEEDS_HUMAN` ships as a PR instead of stopping | ci | Low | Open |
 | [0-228](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not` | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-229](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | ingestion's Redis dedup and rate limits are tested only against mocks | tech-debt | Low | Open |
 | [0-230](#0-230-renovate-rebases-every-open-pr-on-every-merge-58-of-the-actions-minutes) | Renovate rebases every open PR on every merge: 58% of the Actions minutes | ci | Medium | Open |
@@ -205,6 +204,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
 | [0-332](#0-332-the-autopilot-is-written-for-this-repository-alone) | The autopilot is written for this repository alone | design | Medium | Open |
 | [0-333](#0-333-the-autopilot-has-no-gate-and-no-review-rules-for-a-frontend) | The autopilot has no gate and no review rules for a frontend | design | Medium | Open |
+| [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Medium | Open |
 | [0-324](#0-324-incident-platform-validation-errors-redact-secrets-by-a-list-of-name-fragments-not-tied-to-the-dtos) | incident-platform: validation errors redact secrets by a list of name fragments, not tied to the DTOs | security | Low | Open |
 | [0-133](#0-133-incidentresolvedevent-carries-no-openedat) | `IncidentResolvedEvent` carries no `openedAt` | tech-debt | Low | Open |
 | [0-134](#0-134-diff-cover-is-installed-by-version-without-hashes) | `diff-cover` is installed by version, without hashes | ci | Low | Open |
@@ -2966,32 +2966,6 @@ was skipped, not that it predicted nothing.
 
 ---
 
-### 0-227. A risk-high item's real `NEEDS_HUMAN` ships as a PR instead of stopping
-
-**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 6a (ADR-0055, 2026-11-13); was Open. From the review of #0-220 (architecture, round 1, 2026-11-12).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-220
-**Touches:** factory (.claude/workflows/backlog-autopilot.js, .github/scripts/test-autopilot-workflow.mjs), docs (docs/ai-factory.md)
-
-**Problem.** `backlog-autopilot.js:815` stops an item on an acceptance `NEEDS_HUMAN` only when it is not risk-high
-(`if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(...)`). The exemption existed because
-`.ai/rules/acceptance.md` made every `Risk: high` item `NEEDS_HUMAN`; #0-220 removed that reason, so a `NEEDS_HUMAN`
-on a risk-high item now names a real one (an ambiguous criterion, a decision the item does not make, scope creep), and
-the item still ships as a PR where a low-risk one stops BLOCKED. Nothing is lost (the owner merges every risk-high PR
-and its acceptance JSON holds the reason), but the asymmetry's reason is gone and nothing records why it stays. The
-acceptance prompt (`:777`) also still passes `Risk: ${item.risk}`, which acceptance.md now says decides no verdict;
-`docs/ai-factory.md:31` describes the exemption ("NEEDS_HUMAN → BLOCKED (risk-high: owner merges)").
-
-**Approach (to decide).** Drop `&& !riskHigh` (a risk-high item with a real reason stops as any other, draft PR with
-the reason), or keep it with a comment saying why the owner's merge is enough; either way the prompt stops naming the
-Risk, and the docs line follows.
-
-**Acceptance criteria.**
-AC1. An acceptance `NEEDS_HUMAN` on a risk-high item is handled as decided, and `test-autopilot-workflow.mjs` shows it
-on a risk-high and a low-risk item.
-AC2. The acceptance prompt does not name the item's Risk; `docs/ai-factory.md` describes what the workflow does.
-
----
-
 ### 0-228. A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not`
 
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. Found while implementing #0-220 (2026-11-12), on PR #581.
@@ -5160,3 +5134,33 @@ AC3. The review rules are split into the shared ones and a profile's; a frontend
 AC4. One frontend item of the new product goes through the whole run, recorded; `/seed-bugs` gains at least one
      frontend pattern.
 
+---
+
+### 0-334. A shipped `needs-decision` PR cannot be resumed by the autopilot
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the review of #0-227 (architecture, round 1, 2026-12-02;
+the owner asked for it as its own item).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-227
+**Touches:** factory (scripts/factory/resume-item.sh, .claude/workflows/backlog-autopilot.js, .claude/agents/shipper.md,
+.claude/skills/ship-record/SKILL.md, .claude/hooks/_lib.sh's removable labels, their tests under .github/scripts/ and
+.claude/hooks/: owner-only), docs (docs/ai-factory.md, ADR-0051)
+
+**Problem.** Since #0-227 a risk-high item whose acceptance answers `NEEDS_HUMAN` ships as a ready PR labelled
+`needs-decision`, with the question on top. The owner can merge it or push a change by hand, but not answer it through
+the autopilot from the phone: `/backlog-autopilot #0-N <branch>` cannot resume it.
+- The shipper's `ship` mode removes `.ai/work/<item>`, and `resume-item.sh` refuses a branch without
+  `.ai/work/<item>/progress.md`: the resume stops BLOCKED and counts toward the breaker.
+- A resume has no argument for the owner's answer (only `item`, `branch`, `acceptUnverifiable`).
+- The shipper's step 5 handles no PR or a draft one, not a ready PR; and it can remove only `blocked`, so
+  `needs-decision` stays on the PR once the question is settled.
+
+**Approach (to decide at /research).** A resume of a shipped branch: its work record kept or rebuilt for it, the
+owner's answer as an argument that reaches the implementer and acceptance, the shipper updating a ready PR, and
+`needs-decision` removable. Or the owner's answer as a PR comment the next run reads (text from outside, so a guard
+decides whose comment counts).
+
+**Acceptance criteria (draft).**
+AC1. `/backlog-autopilot #0-N <branch>` with the owner's answer resumes a shipped `needs-decision` PR: the change goes
+     onto that PR, acceptance runs again, and the label goes when acceptance accepts.
+AC2. The answer is the owner's only (it comes from the owner's command, or from a comment whose author is checked).
+AC3. Tests in the workflow's and the scripts' tests show it; docs and ADR-0051 say it.

@@ -42,7 +42,7 @@ pull request of this repository under the owner's account.
 | 2 | #0-213 | an exception ends the workflow with an outcome (so a continuous session never stops silently) |
 | 3 | #0-253 | a resume of a branch whose factory scripts are older than `main` stops on `main`: lock released, the fix named |
 | 4 | #0-251 | a live run's lock does not turn stale after a fixed three hours |
-| 5 | #0-227 | a risk-high item's real `NEEDS_HUMAN` stops instead of shipping (#0-326 stops on it) |
+| 5 | #0-227 | a risk-high item's real `NEEDS_HUMAN` ships as a decision (`needs-decision`, a `needs-human` push) instead of as `pr-ready` (#0-326 waits on it) |
 | 6 | #0-326 | the wait for the merge with no model turn, `main` updated, the branch removed, the next item; the stops |
 
 **Exit:** three items in a row on one session: each PR pushed to the phone, merged there, and the next started with

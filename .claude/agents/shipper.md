@@ -49,6 +49,7 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
 - `git commit -m "chore(factory): close backlog #0-25" --trailer "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"`
 - `git push -u origin fix/0-25-notification-queue-version`
 - `gh pr create --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow`
+- `gh pr create --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow --label risk-high --label needs-decision`
 - `gh pr create --draft --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label blocked`
 - `gh pr edit 123 --body-file .ai/runs/0-25/pr-body.md --remove-label blocked --add-label autopilot`
 - `gh pr edit 123 --add-label blocked`
@@ -87,9 +88,10 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
 4. Commit: `chore(factory): close backlog #<item>`. Push: `git push -u origin <branch>`.
 5. Write the PR body (preloaded `ship-record` skill) to `.ai/runs/<item>/pr-body.md` (gitignored). If no PR
    exists: `gh pr create --base main --head <branch> --title "<conventional subject>" --body-file <file>
-   --label autopilot` (add `--label shadow` in shadow mode, `--label risk-high` for a `Risk: high` item).
-   If a draft PR exists: `gh pr edit <number> --body-file <file> --remove-label blocked --add-label
-   autopilot` (plus `shadow` / `risk-high` as above), then `gh pr ready <number>`. Never create labels; the
+   --label autopilot` (add `--label shadow` in shadow mode, `--label risk-high` for a `Risk: high` item, and
+   `--label needs-decision` when your task says `needs-decision: true`: acceptance left a question the owner answers,
+   backlog #0-227). If a draft PR exists: `gh pr edit <number> --body-file <file> --remove-label blocked --add-label
+   autopilot` (plus `shadow` / `risk-high` / `needs-decision` as above), then `gh pr ready <number>`. Never create labels; the
    preflight refuses to start while one is missing.
 6. Replace both `PR #pending` in `BACKLOG-DONE.md` (the row and the moved section's status) with the PR number,
    commit `chore(factory): record PR for backlog #<item>`, `git push -u origin <branch>`.
