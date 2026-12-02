@@ -40,7 +40,7 @@ pull request of this repository under the owner's account.
 |---|---|---|
 | 1 | #0-328 | notifications for every outcome, a priority, a tag and the PR's link on each push, the phone routine written |
 | 2 | #0-213 | an exception ends the workflow with an outcome (so a continuous session never stops silently) |
-| 3 | #0-253 | a run stopped by the scripts' guard frees its lock |
+| 3 | #0-253 | a resume of a branch whose factory scripts are older than `main` stops on `main`: lock released, the fix named |
 | 4 | #0-251 | a live run's lock does not turn stale after a fixed three hours |
 | 5 | #0-227 | a risk-high item's real `NEEDS_HUMAN` stops instead of shipping (#0-326 stops on it) |
 | 6 | #0-326 | the wait for the merge with no model turn, `main` updated, the branch removed, the next item; the stops |

@@ -2,7 +2,7 @@
 # ============================================================
 # Tests for scripts/factory/resume-item.sh (backlog #0-215), in a temporary repository: a run resumes on the item's
 # existing branch, and every refusal (a bad argument, a tree that is not a clean main at the base, a branch that does
-# not exist or that no run started) leaves the tree on a clean main.
+# not exist or that no run started, one whose scripts/factory is not the base's, #0-253) leaves the tree on a clean main.
 # Run: .github/scripts/test-resume-item.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
 set -uo pipefail
@@ -78,6 +78,30 @@ if [ "$(jq -c . <<<"$out")" = "$(jq -nc --arg h "$started" '{ok: true, branch: "
    && [ "$(git rev-parse --abbrev-ref HEAD)" = fix/0-25-queue-version ] && [ -z "$(git status --porcelain --untracked-files=all)" ]; then
     ok "the run's branch: switched, item and head answered"
 else fail "the run's branch: got $out (on $(git rev-parse --abbrev-ref HEAD))"; fi
+
+echo "resume-item: a branch whose factory scripts are not the base's (backlog #0-253)"
+# A branch an earlier run started, then main changes a factory script: the branch's copy is the old one.
+git switch -q -c fix/0-28-stale-scripts
+mkdir -p .ai/work/0-28 && printf '# #0-28 x\n' > .ai/work/0-28/progress.md
+git add -A && git commit -qm start-0-28
+git switch -q main
+printf '# a newer factory script\n' > scripts/factory/newer.sh
+git add -A && git commit -qm newer-script
+moved=$(git rev-parse HEAD)
+out=$(run "$moved" fix/0-28-stale-scripts)
+if [ "$(jq -r .ok <<<"$out")" = false ] \
+   && jq -e '.reasons[0] | contains("scripts/factory differs from the base commit") and contains("merge main into it, then resume")' <<<"$out" >/dev/null \
+   && [ "$(git rev-parse --abbrev-ref HEAD)" = main ] && [ "$(git rev-parse HEAD)" = "$moved" ] \
+   && [ -z "$(git status --porcelain --untracked-files=all)" ]; then
+    ok "a branch with the old factory scripts: refused before the switch, naming the fix, the tree a clean main"
+else fail "a branch with the old factory scripts: got $out (on $(git rev-parse --abbrev-ref HEAD))"; fi
+# The fix the reason names: main merged into the branch, then the resume goes through.
+git switch -q fix/0-28-stale-scripts && git merge -q --no-edit main && git switch -q main
+out=$(run "$moved" fix/0-28-stale-scripts)
+if [ "$(jq -r .ok <<<"$out")" = true ] && [ "$(git rev-parse --abbrev-ref HEAD)" = fix/0-28-stale-scripts ]; then
+    ok "the same branch with main merged into it: resumed"
+else fail "the same branch with main merged into it: got $out (on $(git rev-parse --abbrev-ref HEAD))"; fi
+git switch -q main
 
 if [ "$failures" -gt 0 ]; then echo "$failures resume-item test(s) failed."; exit 1; fi
 echo "All resume-item tests passed."

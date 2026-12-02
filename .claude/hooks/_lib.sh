@@ -599,6 +599,8 @@ run_branch() {
 
 # The factory's own scripts must be exactly what the base branch has: the item branch is untrusted code,
 # and a gate that the branch can rewrite is no gate. Prints a reason and returns 1 when they differ.
+# Its twin: scripts/factory/resume-item.sh makes the same comparison on a branch before it is checked out (backlog
+# #0-253, so a resume never switches to a branch this guard would refuse): change both together.
 factory_scripts_intact() {
     local base; base=$(base_ref)
     git rev-parse --verify --quiet "$base" >/dev/null 2>&1 || { echo "base ref $base not found"; return 1; }

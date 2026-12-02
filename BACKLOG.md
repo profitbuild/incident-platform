@@ -151,7 +151,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-244](#0-244-no-review-rule-covers-the-build-vms-own-allow-list) | No review rule covers the build VM's own allow-list | security | Low | Open |
 | [0-246](#0-246-service-classes-below-60-coverage-found-with-0-57) | Service classes below 60% coverage, found with #0-57 | tech-debt | Low | Open |
 | [0-251](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | A live run's lock turns stale after a fixed three hours | ci | Low | Open |
-| [0-253](#0-253-a-run-stopped-by-the-factory-scripts-guard-keeps-its-lock) | A run stopped by the factory-scripts guard keeps its lock | ci | Medium | Open |
 | [0-254](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | A resumed item that ships keeps its draft PR's "(BLOCKED)" title | ci | Low | Open |
 | [0-255](#0-255-an-approval-re-runs-the-whole-factory-guards-job) | An approval re-runs the whole Factory guards job | ci | Low | Open |
 | [0-256](#0-256-a-pr-description-opens-with-the-list-of-changes-not-the-problem) | A PR description opens with the list of changes, not the problem | ci | Low | Open |
@@ -3428,33 +3427,6 @@ AC1. A run that is still working is never taken over by another session's prefli
 factory's limits; a test shows it.
 AC2. A lock left by a run that stopped still turns stale and is taken over, as now.
 AC3. `docs/ai-factory.md` and ADR-0052 "Consequences" say what makes a lock stale.
-
-
-### 0-253. A run stopped by the factory-scripts guard keeps its lock
-
-**Type:** ci · **Priority:** Medium · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
-dispatcher, a script outside the agents' hooks, releases the lock, #0-261); was Open. Found by run wf_24c48844-aa4 in
-the build VM (owner, 2026-11-16). Until then: `docs/ai-factory.md` "Troubleshooting" (merge `main` into the branch,
-`scripts/factory/state.sh unlock`).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/workflows/backlog-autopilot.js, .claude/hooks/guard-factory-scripts.sh,
-scripts/factory/: owner-only), docs (docs/ai-factory.md "Troubleshooting")
-
-**Problem.** The resumed #0-58 ran on a branch whose base predated #0-250's `preflight.sh`, so
-`guard-factory-scripts.sh` refused factory-ops' scripts after the switch to it ("factory scripts were changed on this
-branch"), its `state.sh unlock` among them (the session showed "4 actions not run · permission denied"). The run ended
-with nothing pushed and left `.ai/runs/LOCK` (`20261116-171355`), so the next preflight refused "another run holds the
-lock" until the owner ran `scripts/factory/state.sh unlock` by hand. The cleanup of a stopped run goes through the very
-guard that stopped it.
-
-**Approach (to decide at /ready).** Either the workflow returns to `main` before it unlocks a run stopped there (the
-guard compares the working tree with the base, and `main` is the base), or `unlock` and `return-to-main.sh` are the
-guard's allowed exceptions, or the resume refuses up front a branch whose `scripts/factory/` differs from the base,
-naming the fix (`docs/ai-factory.md` "Troubleshooting": merge `main` into it), before anything is switched.
-
-AC1. A run stopped because the branch's factory scripts differ from the base releases its lock and says why.
-AC2. A resume of such a branch says what to do before it changes anything.
-AC3. A test shows each.
 
 
 ### 0-254. A resumed item that ships keeps its draft PR's "(BLOCKED)" title
