@@ -104,6 +104,11 @@ jobs:
       - name: Cleanup after merge script tests
         run: .github/scripts/test-cleanup-merged.sh
 
+      # The continuous session waits for the owner's merge in a background script, with no model turn
+      # (.claude/scripts/wait-merge.sh, backlog #0-326).
+      - name: Wait for merge script tests
+        run: .github/scripts/test-wait-merge.sh
+
       # The seed branch of /seed-bugs starts from main, never the merged commit, and is checked after the seeder
       # (seed-branch.sh, seed-check.sh; backlog #0-173, ADR-0044); nothing on it names the run, the defect is folded
       # into the change, and a run's row goes to the gitignored .ai/runs/ (seed-fold.sh, seed-record.sh; #0-177); the plant

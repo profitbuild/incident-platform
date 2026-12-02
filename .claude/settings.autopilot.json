@@ -14,6 +14,7 @@
       "Workflow(seed-bugs)",
       "Workflow(factory-unlock)",
       "Bash(./mvnw *)",
+      "Bash(.claude/scripts/wait-merge.sh *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -278,6 +279,6 @@
     "FACTORY_AUDIT_EVERY": "10",
     "FACTORY_MAX_BLOCKED": "2",
     "FACTORY_MAX_MERGES_PER_DAY": "5",
-    "FACTORY_SETTINGS_SHA256": "ae974f2422e05be00677658eaabe48a17d925e219916fd9a6df3966393eac122"
+    "FACTORY_SETTINGS_SHA256": "2386ab5ab41e88574b95732f3ff687d2d0e4f792c1e4dcfc6f2d4d24af7c4760"
   }
 }

@@ -194,6 +194,7 @@ then is that rule, not a case, unless its acceptance reason names another.
 | `ready` | `/ready`, `ready-checker`, the owner | the item's text and criteria; the `/ready` PR and its "Ready check" |
 | `queue` | `/plan-backlog`, planner | `.ai/plan/queue.md` and its PR |
 | `pick` | `next-item.sh`, `check-queue.sh`, `cleanup-merged.sh` (#0-326), picker, `start-item.sh`, `resume-item.sh` | the run's start; the gates' refusals |
+| `wait` | `.claude/scripts/wait-merge.sh`, `/autopilot-continuous` (#0-326) | between runs of a continuous session: its stops (`stopped pr-closed`, `wait-timeout`, `wait-error`, `item-limit`) reach ntfy only, not a PR or the state; they decide nothing about an item already shipped |
 | `plan` | architect | `.ai/work/<item>/progress.md` (the plan line, the rules listed), a Proposed ADR |
 | `implement` | implementer | the diff, `handoff.md`, the self-check, the test gate |
 | `review` | the panel, the verifier | the verdicts and rounds in the PR, its "Unverified claims" |

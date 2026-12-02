@@ -4974,7 +4974,10 @@ AC2. The plugin's version is pinned the way the root POM pins its other plugins,
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-328, #0-213, #0-227
 **Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/settings.autopilot.json`, `scripts/factory/`
 (new scripts for the wait and the cleanup), their tests under `.github/scripts/`, `.github/workflows/factory-guards.yml`,
-`.ai/rules/audit.md`'s stage table: owner-only), docs (`docs/ai-factory.md` "Running it", "The owner's routine")
+`.ai/rules/audit.md`'s stage table, `.claude/scripts/wait-merge.sh`, `.claude/skills/autopilot-continuous/`,
+`.github/scripts/check-agent-commands.rb`'s SAFE_PREFIXES, `.claude/hooks/guard-factory-scripts.sh` and its tests:
+owner-only), ADR-0066 point 2,
+docs (`docs/ai-factory.md` "Running it", "The owner's routine", `.ai/context/migration/interim.md` phase 1's record)
 
 **Problem.** ADR-0066 makes `/backlog-autopilot` the factory, on the owner's subscription. It does one item per
 invocation: after `pr-ready` nothing waits for the merge, updates `main`, removes the branch or takes the next item,
@@ -4995,10 +4998,18 @@ so the owner restarts it by hand after each merge.
   starts (`-branch-left` when GitHub left it on origin; `no-pick` when the pick is then refused); a refused cleanup
   stops at the pick, and every argument is checked before it (review round 1). Usable by hand from the phone. AC1's
   cleanup and push part.
-- **PR 2, not done:** the wait in a background script with no agent call (`.claude/scripts/wait-merge.sh`, outside
-  `scripts/factory*`, which the guard refuses to the main session), the continuous skill that starts
-  `/backlog-autopilot after <pr>` on `MERGED` and stops on anything else, its allow rule (a new settings hash), AC2,
-  AC3.
+- **PR 2, done:** `.claude/scripts/wait-merge.sh <pr> [--last]` (outside `scripts/factory*`, which the guard refuses
+  to the main session; polls `gh pr view` in a background shell, no agent call; pushes `stopped pr-closed`,
+  `wait-timeout`, `wait-error`, or `item-limit` after the last merge); the skill `/autopilot-continuous [max items] [after <pr>]`
+  (the session's loop: the workflow, the wait, `after <pr>` on `MERGED`, a stop on anything else; never merges);
+  `Bash(.claude/scripts/wait-merge.sh *)` allowed (a new settings hash); docs; phase 1's record in `interim.md`.
+- **Review round 1:** a `needs-decision` PR (#0-227) is waited for like any PR, the owner's decision, with ADR-0066
+  point 2 amended to say so; the wait is the main session's alone (guard-factory-scripts.sh refuses it to every
+  agent); a killed wait still pushes `stopped wait-error`; `/autopilot-continuous … after <pr>` starts after a merge,
+  so the last PR of a session stopped at its limit is cleaned up by the next one.
+- **AC2's scope, as built:** the stops are the workflow's outcomes and the wait script's states, each tested
+  (`test-autopilot-workflow.mjs`, `test-wait-merge.sh`); the loop between them is the skill's instructions to the
+  session, which no fake agent can run: the first real run checks it (phase 1's exit).
 
 **Acceptance criteria.**
 AC1. After a PR the wait spends no agent call. On `MERGED`, `main` is updated fast-forward only, the branch is gone

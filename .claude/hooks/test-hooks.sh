@@ -393,6 +393,11 @@ expect 2 "base from LOCK older than the script" "$FS" -- "$(ops_call factory-ops
 (cd "$WORK/repo" && echo "R1 $(git rev-parse HEAD)" > .ai/runs/LOCK && git branch -f main HEAD~1)
 expect 0 "base from LOCK, main moved back"  "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
 (cd "$WORK/repo" && git branch -f main feat/x && rm .ai/runs/LOCK)
+# Backlog #0-326: the continuous session's wait is the main session's alone.
+expect 0 "the main session runs the wait"           "$FS" -- "$(ops_call '' '.claude/scripts/wait-merge.sh 719')"
+for who in implementer implementer-light shipper factory-ops review-general picker; do
+    expect 2 "$who runs the wait"                   "$FS" -- "$(ops_call "$who" '.claude/scripts/wait-merge.sh 719 --last')"
+done
 # Backlog #0-131: only factory-ops runs them; the lock (and the run's branch in it) moves through these scripts.
 for who in implementer implementer-light shipper picker review-general ''; do
     for run in "scripts/factory/state.sh branch feat/0-131-owners-work" "./scripts/factory/state.sh unlock" "scripts/factory/preflight.sh" \

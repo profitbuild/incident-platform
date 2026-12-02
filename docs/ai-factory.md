@@ -270,6 +270,21 @@ Workflow tool as its `args`. `/audit <since> <date> [target]
 One item per run. The session settings make it `dontAsk`: everything not allowed is refused, nobody is
 asked. `/workflows` shows progress; `p` pauses, `x` stops.
 
+**A continuous session** (backlog #0-326, ADR-0066 point 2): `/autopilot-continuous [max items] [after <pr>]`
+(default 5, at most 25; `after <pr>` when the last merged PR's branch is still to clean up, as after a session that
+stopped at its limit) runs `/backlog-autopilot`; after each shipped PR it starts `.claude/scripts/wait-merge.sh <pr>` in a background
+shell and ends its turn, so the hours until your merge cost no agent call and no model turn; on the merge it runs
+`/backlog-autopilot after <pr>` (the merged branch removed, a `merged … (next-0-N)` push, the next item). It stops,
+with a push, on anything else: BLOCKED or a stop that needs you (`needs-human` on a draft), `NOTHING_TO_DO`, a refused preflight (the breaker, an audit
+due, the merge limit), a PR closed without a merge (`stopped pr-closed`), no merge within `FACTORY_WAIT_HOURS` (12;
+`stopped wait-timeout`), `gh` failing or the wait killed (`stopped wait-error`), or the item limit reached (`stopped
+item-limit`, after the last merge: its branch is cleaned up by the next session's `after <pr>`). A risk-high PR
+labelled `needs-decision` (#0-227, pushed as `needs-human`) is waited for like any PR: merging it is your answer. The
+item limit is counted by the session; the preflight's daily merge limit (`FACTORY_MAX_MERGES_PER_DAY`) bounds it in
+code. Only the main session runs the wait (guard-factory-scripts.sh refuses it to every agent). It never merges. To stop it after the current item, open an issue labelled `autopilot-stop` (from
+GitHub Mobile): the next preflight refuses and pushes `stopped preflight`. The loop between the steps is the
+session's (the skill's instructions); every step is code: the workflow, the wait script, the preflight.
+
 The preflight refuses a run started any other way, before the first agent (backlog #0-194, ADR-0052), and names
 what it missed:
 - **not in the devcontainer**: `FACTORY_DEVCONTAINER` (its `containerEnv`) is not `1`;
@@ -353,7 +368,7 @@ subscription. Three apps on the phone, each with one job:
   | 4 | `pr-ready <pr>` | review and merge it (GitHub Mobile) |
   | 4 | `blocked <item> <stage>` | read the draft: fix, split or resume later (`blocked run <stage>`: no item had started, the reason is in the session) |
   | 4 | `ship-error <pr>` | the PR exists but its shipping step failed: finish it by hand |
-  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it; or the cleanup after `after <pr>` was refused, #0-326: its reason is in the session); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session); `lock-lost` (the run's heartbeat found its lock gone or another run's, #0-251: it stopped without releasing or recording anything) |
+  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it; or the cleanup after `after <pr>` was refused, #0-326: its reason is in the session); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session); a continuous session's (#0-326, each with the PR's link): `pr-closed` (closed without a merge), `wait-timeout` (no merge within 12 hours), `wait-error` (`gh` failing, or the wait killed), `item-limit` (its last item merged); `lock-lost` (the run's heartbeat found its lock gone or another run's, #0-251: it stopped without releasing or recording anything) |
   | 2 | `pr-auto-merge`, `follow-up-proposed`, `merged <pr> (next-0-N)` | for information (`merged`: a run started with `after <pr>` cleaned up and names the next item, `nothing`, or `no-pick` when the pick was then refused; `-branch-left` when GitHub left the branch on origin: delete it) |
 
   Let priority 5 break through "do not disturb" in the phone's ntfy settings if decisions should reach you at once.
@@ -362,9 +377,9 @@ subscription. Three apps on the phone, each with one job:
   GitHub Mobile's settings if one push per PR is enough.
 - **The Claude app, Code tab**, for answers: start the session with `claude --settings .claude/settings.autopilot.json
   --remote-control` (or `/remote-control` in it); from the phone, resume a BLOCKED item (`/backlog-autopilot #0-N
-  <branch>`) or start the next one: after you merged a PR, `/backlog-autopilot after <pr>` cleans up its branch and
-  takes the next item (#0-326; its PR 2 will start it on its own once the merge is seen). Remote Control needs the
-  session to keep running, so keep the Mac awake
+  <branch>`) or start the next one. `/autopilot-continuous` starts the next item on its own once you merge
+  (#0-326, "Running it"); by hand, after you merged a PR, `/backlog-autopilot after <pr>` cleans up its branch and
+  takes the next item. Remote Control needs the session to keep running, so keep the Mac awake
   (`caffeinate -dis` in a terminal, or the energy settings) while the factory works.
 - **A run that died** (the Mac asleep, the session gone, a workflow stopped with `x`) leaves `.ai/runs/LOCK`, and every
   start refuses "another run holds the lock" (backlog #0-251). A live run refreshes its lock at every stage, the window
@@ -420,7 +435,7 @@ history (for a BLOCKED item also its draft PR and the phase that stopped it, whi
 | When | What | Time |
 |---|---|---|
 | per new item | `/ready #0-N`: confirm criteria, risk, complexity, Touches; merge the backlog change | 5 min |
-| from the phone, when ntfy pushes | `pr-ready`: review and merge in GitHub Mobile, label it `human:*`; `needs-human` or `blocked`: read the draft, answer or resume through Remote Control ("From the phone" above) | 2–10 min |
+| from the phone, when ntfy pushes | `pr-ready`: review and merge in GitHub Mobile, label it `human:*` (a continuous session takes the next item on its own); `needs-human` or `blocked`: read the draft, answer or resume through Remote Control ("From the phone" above); `stopped …`: start `/autopilot-continuous` again once the cause is gone | 2–10 min |
 | per follow-up | a PR created `proposed` items: `/ready` the ones you want next, delete or re-plan the others | 5 min |
 | when the queue is done, or every ~10 items | `/plan-backlog`, edit, merge | 15–20 min |
 | daily, in shadow mode | review and merge the autopilot's PRs; **label each one** `human:*` from your own account (see below) | 10–20 min |

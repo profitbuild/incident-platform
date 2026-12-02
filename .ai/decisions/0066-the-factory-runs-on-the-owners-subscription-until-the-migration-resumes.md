@@ -2,7 +2,9 @@
 
 - **Status:** Accepted (2026-11-30, by the owner, after two review rounds); amended the same day by the owner (point 5:
   the interim path is designed for itself, not for the migration); point 2 amended by #0-328 (2026-12-01, the owner: a
-  BLOCKED draft mentions no one, ntfy's push carries its link); amends ADR-0063 (its order: what is left of M2,
+  BLOCKED draft mentions no one, ntfy's push carries its link), and by #0-227 and #0-326 (2026-12-02, the owner: a
+  risk-high item's acceptance `NEEDS_HUMAN` ships labelled `needs-decision`, and a continuous session waits for its
+  merge as for any PR); amends ADR-0063 (its order: what is left of M2,
   and M3 on, wait) and ADR-0055 (while paused, neither its rules nor ADR-0063's bind the interim path); keeps
   ADR-0055's target
 - **Backlog:** #0-326 (the continuous autopilot), #0-327 (`/ready`'s output), #0-328 (the notifications); the whole plan, in phases, in
@@ -62,7 +64,9 @@
      next item.
 
    It stops, and tells the owner, on any of these:
-   - BLOCKED, `NEEDS_HUMAN`, or a PR closed without a merge;
+   - BLOCKED, `NEEDS_HUMAN` (a risk-high item's acceptance `NEEDS_HUMAN` excepted: it ships labelled `needs-decision`
+     with the question on top, pushed as `needs-human`, and the session waits for its merge, the owner's answer;
+     #0-227, #0-326), or a PR closed without a merge;
    - `NOTHING_TO_DO`, or the breaker;
    - the session's item limit, or the owner's stop flag;
    - a wait past its limit.
