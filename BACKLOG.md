@@ -4973,8 +4973,8 @@ AC2. The plugin's version is pinned the way the root POM pins its other plugins,
 `.ai/context/migration/interim.md`).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-328, #0-213, #0-227
 **Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/settings.autopilot.json`, `scripts/factory/`
-(new scripts for the wait and the cleanup), their tests under `.github/scripts/`: owner-only), docs
-(`docs/ai-factory.md` "Running it", "The owner's routine")
+(new scripts for the wait and the cleanup), their tests under `.github/scripts/`, `.github/workflows/factory-guards.yml`,
+`.ai/rules/audit.md`'s stage table: owner-only), docs (`docs/ai-factory.md` "Running it", "The owner's routine")
 
 **Problem.** ADR-0066 makes `/backlog-autopilot` the factory, on the owner's subscription. It does one item per
 invocation: after `pr-ready` nothing waits for the merge, updates `main`, removes the branch or takes the next item,
@@ -4986,6 +4986,19 @@ so the owner restarts it by hand after each merge.
 - on `MERGED`, a script switches to `main`, pulls fast-forward only, deletes the branch and checks it is gone from
   `origin` (CLAUDE.md "Delete the branch after every merge"), then the workflow picks the next item;
 - the merge going on and each stop send their `notify.sh` event (#0-328's channel).
+
+**Progress** (the owner's option A of `/research 0-326`, 2026-12-02, in two PRs):
+- **PR 1, done:** `scripts/factory/cleanup-merged.sh` and `/backlog-autopilot after <pr>`. After the preflight, the
+  merged PR's local item branch goes (only a MERGED PR's item branch, only when the PR holds its commits: `-D`, since a
+  squash merge leaves the branch's commits off main), origin is checked (a branch GitHub left is reported, not deleted:
+  the bot pushes only its run's branch), and one `merged <pr> (next-0-N | nothing)` push names the next item before it
+  starts (`-branch-left` when GitHub left it on origin; `no-pick` when the pick is then refused); a refused cleanup
+  stops at the pick, and every argument is checked before it (review round 1). Usable by hand from the phone. AC1's
+  cleanup and push part.
+- **PR 2, not done:** the wait in a background script with no agent call (`.claude/scripts/wait-merge.sh`, outside
+  `scripts/factory*`, which the guard refuses to the main session), the continuous skill that starts
+  `/backlog-autopilot after <pr>` on `MERGED` and stops on anything else, its allow rule (a new settings hash), AC2,
+  AC3.
 
 **Acceptance criteria.**
 AC1. After a PR the wait spends no agent call. On `MERGED`, `main` is updated fast-forward only, the branch is gone

@@ -250,11 +250,16 @@ claude --settings .claude/settings.autopilot.json
 > /backlog-autopilot                                   # next ready item, shadow mode
 > /backlog-autopilot #0-25                             # a specific item
 > /backlog-autopilot #0-25 refactor/0-25-…             # resume after you resolved a BLOCKED item
+> /backlog-autopilot after 718                         # the next item, after you merged PR 718 (#0-326)
 ```
 
 Claude Code hands a workflow the words typed after its command as one string; each workflow reads them in a fixed
 order and checks them as it checks the object's fields (backlog #0-175, as `/seed-bugs` since #0-174). A count it
-cannot read starts nothing, with the usage. `/backlog-autopilot` takes no word, `#0-N`, or `#0-N <branch>`;
+cannot read starts nothing, with the usage. `/backlog-autopilot` takes no word, `#0-N`, `#0-N <branch>`, or `after
+<pr>` (backlog #0-326: after the preflight, `cleanup-merged.sh` removes the merged PR's local item branch, only a
+MERGED PR's, only when the PR holds its commits, and checks GitHub removed it from origin; a branch left there is
+reported, not deleted; then one `merged <pr> (next-0-N)` push before the item starts; a refused cleanup stops the run
+at the pick; not with a branch);
 `shadow`, `maxRounds`, `localReview` and `acceptUnverifiable` are object fields only: a word that follows the
 command is never one of them, so ask the session in a plain message to run the workflow with the object
 (`{"item": "#0-25", "branch": "refactor/0-25-…", "acceptUnverifiable": ["ver-1a2b3c4d"]}`), which it passes to the
@@ -348,8 +353,8 @@ subscription. Three apps on the phone, each with one job:
   | 4 | `pr-ready <pr>` | review and merge it (GitHub Mobile) |
   | 4 | `blocked <item> <stage>` | read the draft: fix, split or resume later (`blocked run <stage>`: no item had started, the reason is in the session) |
   | 4 | `ship-error <pr>` | the PR exists but its shipping step failed: finish it by hand |
-  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session); `lock-lost` (the run's heartbeat found its lock gone or another run's, #0-251: it stopped without releasing or recording anything) |
-  | 2 | `pr-auto-merge`, `follow-up-proposed` | for information |
+  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it; or the cleanup after `after <pr>` was refused, #0-326: its reason is in the session); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session); `lock-lost` (the run's heartbeat found its lock gone or another run's, #0-251: it stopped without releasing or recording anything) |
+  | 2 | `pr-auto-merge`, `follow-up-proposed`, `merged <pr> (next-0-N)` | for information (`merged`: a run started with `after <pr>` cleaned up and names the next item, `nothing`, or `no-pick` when the pick was then refused; `-branch-left` when GitHub left the branch on origin: delete it) |
 
   Let priority 5 break through "do not disturb" in the phone's ntfy settings if decisions should reach you at once.
 - **GitHub Mobile, signed in with your own account**, for the merge and the `human:*` labels: both must be yours (the
@@ -357,7 +362,9 @@ subscription. Three apps on the phone, each with one job:
   GitHub Mobile's settings if one push per PR is enough.
 - **The Claude app, Code tab**, for answers: start the session with `claude --settings .claude/settings.autopilot.json
   --remote-control` (or `/remote-control` in it); from the phone, resume a BLOCKED item (`/backlog-autopilot #0-N
-  <branch>`) or start the next one. Remote Control needs the session to keep running, so keep the Mac awake
+  <branch>`) or start the next one: after you merged a PR, `/backlog-autopilot after <pr>` cleans up its branch and
+  takes the next item (#0-326; its PR 2 will start it on its own once the merge is seen). Remote Control needs the
+  session to keep running, so keep the Mac awake
   (`caffeinate -dis` in a terminal, or the energy settings) while the factory works.
 - **A run that died** (the Mac asleep, the session gone, a workflow stopped with `x`) leaves `.ai/runs/LOCK`, and every
   start refuses "another run holds the lock" (backlog #0-251). A live run refreshes its lock at every stage, the window

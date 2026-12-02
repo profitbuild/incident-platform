@@ -124,6 +124,9 @@ const DEFAULTS = {
     const m = prompt.match(/start-item\.sh '[0-9a-f]{40}' '(0-\d+)' '([^']+)'/)
     return m ? { ok: true, branch: m[2], workDir: `.ai/work/${m[1]}`, head: SHA('d') } : { ok: false, reasons: ['usage'] }
   },
+  // cleanup-merged.sh <pr> answers the merged PR's branch it removed (backlog #0-326).
+  'ops:cleanup-merged.sh': ({ prompt }) => ({ ok: true, pr: Number(prompt.match(/'(\d+)'$/)[1]), branch: 'fix/0-9-merged',
+    item: '0-9', deletedLocal: true, remoteLeft: false }),
   // resume-item.sh <base> <branch> answers the branch it switched to and its item (backlog #0-215).
   'ops:resume-item.sh': ({ prompt }) => {
     const m = prompt.match(/resume-item\.sh '[0-9a-f]{40}' '([a-z]+\/(0-\d+)-[^']+)'/)
@@ -435,7 +438,7 @@ test('`/backlog-autopilot #0-N [<branch>]` passes one string, read as the item a
   for (const words of ['#0-1 fix/0-1-an-item extra', '#0-1 fix/0-1-an-item ver-00000001', 'a b c d']) {
     const { outcome, calls } = await run({ args: words })
     assert.equal(outcome.outcome, 'NOT_STARTED', words)
-    assert.match(outcome.reasons[0], /^\d+ words: pass no words \(the next item\), "#0-N" \(that item\) or "#0-N <branch>"/, words)
+    assert.match(outcome.reasons[0], /^\d+ words: pass no words \(the next item\), "#0-N" \(that item\), "#0-N <branch>" \(resume it on its branch\) or "after <pr>"/, words)
     assert.equal(calls.length, 0, `nothing runs on ${JSON.stringify(words)}`)
   }
   // shadow, maxRounds and acceptUnverifiable stay object fields: a run from words is in shadow mode, with three rounds.
@@ -694,6 +697,64 @@ test('a heartbeat that finds its lock gone or another run\'s stops the run: noth
   } } })
   assert.equal(outcome.outcome, 'SHIPPED')
   assert.ok(logs.some((l) => l === 'heartbeat: the lock was not refreshed: no answer'), logs.join(' | '))
+})
+
+// ---------------------------------------------------------------- after a merge (backlog #0-326, PR 1)
+
+test('`after <pr>`: the merged branch is cleaned up after the isolation check, then one push names the next item', async () => {
+  for (const args of ['after 718', { after: 718 }, { after: '718' }]) {
+    const { outcome, calls } = await run({ args })
+    assert.equal(outcome.outcome, 'SHIPPED', JSON.stringify(args))
+    assert.deepEqual(outcome.cleanup, { pr: 718, branch: 'fix/0-9-merged', deletedLocal: true, remoteLeft: false })
+    const at = (key) => calls.findIndex((c) => c.key === key)
+    assert.ok(calls[at('ops:cleanup-merged.sh')].prompt.endsWith("cleanup-merged.sh '718'"))
+    assert.ok(at('ops:isolation.sh') < at('ops:cleanup-merged.sh') && at('ops:cleanup-merged.sh') < at('ops:next-item.sh'),
+      'after the isolation check, before the pick')
+    assert.deepEqual(notified(calls)[0], "'merged' '718' 'next-0-1' '-'", 'the first push, before the item starts')
+    assert.ok(calls.findIndex((c) => c.key === 'ops:notify.sh') < at('ops:start-item.sh'))
+  }
+  // With nothing to do next: the merge is seen, then the queue says it is done.
+  const empty = await run({ args: 'after 718', answers: { 'ops:next-item.sh': { ok: true, item: null, eligible: false, reason: 'the queue is done' } } })
+  assert.equal(empty.outcome.outcome, 'NOTHING_TO_DO')
+  assert.deepEqual(notified(empty.calls), ["'merged' '718' 'nothing' '-'", "'stopped' 'nothing-to-do' '-' '-'"])
+  // Without `after`: no cleanup, no merged push.
+  const plain = await run()
+  assert.ok(!keys(plain.calls).includes('ops:cleanup-merged.sh'))
+  assert.ok(!notified(plain.calls).some((n) => n.startsWith("'merged'")))
+})
+
+test('`after <pr>`: a refused cleanup stops the run at the pick; a malformed one or one with a branch starts nothing', async () => {
+  for (const answer of [{ ok: false, reasons: ['pull request 718 is OPEN, not MERGED: nothing removed'] }, null]) {
+    const { outcome, calls } = await run({ args: 'after 718', answers: { 'ops:cleanup-merged.sh': answer } })
+    assert.equal(outcome.outcome, 'NOT_STARTED')
+    assert.match(outcome.reasons[0], /^could not clean up after pull request 718: /)
+    assert.ok(!keys(calls).includes('ops:next-item.sh') && !keys(calls).includes('picker'), 'no item is taken')
+    assert.deepEqual(stated(calls), ["'unlock' 'run-1'"])
+    assert.deepEqual(notified(calls), ["'stopped' 'pick' '-' '-'"])
+  }
+  for (const args of ['after x', 'after 7;rm', { after: '12345678' }, { after: 718, branch: 'fix/0-1-an-item' }]) {
+    const { outcome, calls } = await run({ args })
+    assert.equal(outcome.outcome, 'NOT_STARTED', JSON.stringify(args))
+    assert.equal(calls.length, 0, `nothing runs on ${JSON.stringify(args)}`)
+  }
+})
+
+test('`after <pr>` (review round 1): a branch left on origin reaches the push; a refused pick still says the merge was seen; arguments before the cleanup', async () => {
+  const left = await run({ args: 'after 718', answers: { 'ops:cleanup-merged.sh': { ok: true, pr: 718, branch: 'fix/0-9-merged',
+    item: '0-9', deletedLocal: true, remoteLeft: true } } })
+  assert.equal(left.outcome.outcome, 'SHIPPED')
+  assert.equal(left.outcome.cleanup.remoteLeft, true)
+  assert.equal(notified(left.calls)[0], "'merged' '718' 'next-0-1-branch-left' '-'")
+  // next-item refuses after the cleanup: the merge is announced, then the pick stop.
+  const refused = await run({ args: 'after 718', answers: { 'ops:next-item.sh': { ok: false, reasons: ['no queue'] } } })
+  assert.equal(refused.outcome.outcome, 'NOT_STARTED')
+  assert.deepEqual(notified(refused.calls), ["'merged' '718' 'no-pick' '-'", "'stopped' 'pick' '-' '-'"])
+  // An argument refused at the pick never reaches the cleanup: a refused start changes nothing.
+  for (const args of [{ after: 718, item: 'bad' }, { after: 718, acceptUnverifiable: ['ver-00000001'] }]) {
+    const { outcome, calls } = await run({ args })
+    assert.equal(outcome.outcome, 'NOT_STARTED', JSON.stringify(args))
+    assert.ok(!keys(calls).includes('ops:cleanup-merged.sh'), `${JSON.stringify(args)}: no cleanup`)
+  }
 })
 
 test('failSafe: no lock held releases nothing; an item started is recorded; a stop that fails still ends (#0-213)', async () => {
@@ -2008,7 +2069,7 @@ test('the jq key scan reads nested objects, strings and interpolations as a scri
 test('every key a factory script prints is in the schema its workflow reads it with (#0-175, PR 2)', async () => {
   // A closed schema refuses an answer with a key it does not name: a field added to a script and not to the schema
   // would stop every run. So the keys are read from the scripts' own jq objects, not from examples written here.
-  const auto = await schemasNamed(['PREFLIGHT', 'TESTS', 'PATHS', 'NEXT', 'STARTED', 'RESUMED', 'BACK_TO_MAIN', 'ISOLATION_RECORD'])
+  const auto = await schemasNamed(['PREFLIGHT', 'TESTS', 'PATHS', 'NEXT', 'STARTED', 'RESUMED', 'BACK_TO_MAIN', 'ISOLATION_RECORD', 'CLEANED'])
   const { AUDIT_DATA } = await auditSchemas(['AUDIT_DATA'])
   const script = (name) => readFileSync(join(dirname(FILE), '../../scripts/factory', name), 'utf8')
   for (const [name, anchors, schema, label] of [
@@ -2017,6 +2078,7 @@ test('every key a factory script prints is in the schema its workflow reads it w
     ['start-item.sh', ['ok'], auto.STARTED, 'STARTED'], ['resume-item.sh', ['ok'], auto.RESUMED, 'RESUMED'],
     ['return-to-main.sh', ['onMain'], auto.BACK_TO_MAIN, 'BACK_TO_MAIN'], ['audit-data.sh', ['file'], AUDIT_DATA, 'AUDIT_DATA'],
     ['isolation.sh', ['agentType', 'error'], auto.ISOLATION_RECORD, 'ISOLATION_RECORD'],   // backlog #0-252, review round 2
+    ['cleanup-merged.sh', ['ok'], auto.CLEANED, 'CLEANED'],   // backlog #0-326
   ]) {
     const printed = jqObjectKeys(script(name), anchors)
     assert.ok(printed.size >= 3, `${name}: the scan found ${printed.size} keys: it no longer reads the script`)
