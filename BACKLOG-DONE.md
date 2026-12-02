@@ -184,6 +184,7 @@ resolvable.
 | 0-213 | An exception ends the autopilot and the audits with an outcome: `failSafe()` stops by what the run holds (the lock: BLOCKED through `stopItem`; none: FAILED, `stopped error`), never throws, `release()` for every unlock and record; the audits' `as()` catches a throwing agent (`noAnswer`); a preflight with no base commit releases its lock; details in [the section](#0-213-an-exception-ends-the-autopilot-and-the-audit-workflows-with-no-outcome) | PR #715 |
 | 0-253 | A resume refuses a branch whose `scripts/factory/` is not the base's before the switch (`resume-item.sh`), so the stop runs on `main`: lock released, notified, the fix named (merge `main` into the branch); ADR-0051 point 1 amended; details in [the section](#0-253-a-run-stopped-by-the-factory-scripts-guard-keeps-its-lock) | PR #716 |
 | 0-251 | The run refreshes its lock at every stage (`state.sh touch <run id>`), so it turns stale 3 hours after the last one; a lost lock stops the run without releasing (`stopped lock-lost`); every own release names the run; `/factory-unlock [<run id>]` shows and releases a dead run's lock; details in [the section](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | PR #717 |
+| 0-227 | A risk-high item's acceptance `NEEDS_HUMAN` ships as a decision: the PR labelled `needs-decision`, opening with the question (quoted) and the owner's options, pushed as `needs-human`; the acceptance prompt names no Risk; a resume of such a PR is #0-334; details in [the section](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | PR #718 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5540,3 +5541,39 @@ AC5. `docs/ai-factory.md` and ADR-0052 "Consequences" say what makes a lock stal
 AC6. (review round 1) A heartbeat that finds the lock gone or another run's stops the run without releasing or
      recording anything (`stopped lock-lost`); every release of a run's own lock names its run (`unlock <run id>`,
      `record … <run id>`), so it never removes another run's; a test shows each.
+
+### 0-227. A risk-high item's real `NEEDS_HUMAN` ships as a PR instead of stopping
+
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #718 (2026-12-02). Was Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 1 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 6a (ADR-0055, 2026-11-13); was Open. From the review of #0-220 (architecture, round 1, 2026-11-12).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** #0-220
+**Touches:** factory (.claude/workflows/backlog-autopilot.js, .claude/agents/shipper.md,
+.claude/skills/ship-record/SKILL.md, .claude/hooks/_lib.sh's label list, scripts/factory/preflight.sh's label list,
+.github/scripts/test-autopilot-workflow.mjs, .github/scripts/test-preflight.sh, .claude/hooks/test-hooks.sh: owner-only),
+docs (docs/ai-factory.md, README "Infrastructure Hardening", .ai/context/migration/interim.md); the owner creates the
+`needs-decision` label
+
+**Problem.** `backlog-autopilot.js:815` stops an item on an acceptance `NEEDS_HUMAN` only when it is not risk-high
+(`if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(...)`). The exemption existed because
+`.ai/rules/acceptance.md` made every `Risk: high` item `NEEDS_HUMAN`; #0-220 removed that reason, so a `NEEDS_HUMAN`
+on a risk-high item now names a real one (an ambiguous criterion, a decision the item does not make, scope creep), and
+the item still ships as a PR where a low-risk one stops BLOCKED. Nothing is lost (the owner merges every risk-high PR
+and its acceptance JSON holds the reason), but the asymmetry's reason is gone and nothing records why it stays. The
+acceptance prompt (`:777`) also still passes `Risk: ${item.risk}`, which acceptance.md now says decides no verdict;
+`docs/ai-factory.md:31` describes the exemption ("NEEDS_HUMAN → BLOCKED (risk-high: owner merges)").
+
+**Approach (to decide).** Drop `&& !riskHigh` (a risk-high item with a real reason stops as any other, draft PR with
+the reason), or keep it with a comment saying why the owner's merge is enough; either way the prompt stops naming the
+Risk, and the docs line follows.
+
+**Acceptance criteria.** (the owner's option B of `/research 0-227`, 2026-12-02: it still ships, as a decision. The
+item moves to Done in the PR as any shipped one: merging it is the owner's "accepted as is"; a change is the owner's
+push to the branch, since an autopilot resume of a shipped PR does not work yet: #0-334, review round 1.)
+AC1. A risk-high item's acceptance `NEEDS_HUMAN` ships with `needs-decision: true` for the shipper: the PR is labelled
+     `needs-decision` and opens with `## Decision needed` (acceptance's reason, quoted as an agent's words, and what
+     merging, pushing a change and closing mean); the push is `needs-human <pr>` with its link, not `pr-ready`; the outcome's mode is `needs-decision`.
+AC2. A low-risk item's `NEEDS_HUMAN` still stops; a risk-high item accepted still ships as `pr-ready`.
+AC3. The acceptance prompt does not name the item's Risk.
+AC4. The hook's allowed labels and the preflight's required ones include `needs-decision` (test-hooks.sh keeps them in
+     step with shipper.md); `test-autopilot-workflow.mjs` shows AC1 to AC3.
+AC5. `docs/ai-factory.md` describes it (the flow line, the phone's `needs-human` row, Setup's labels); README
+     "Infrastructure Hardening" lists `needs-decision` among the labels the guard allows (review round 1).
