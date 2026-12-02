@@ -110,6 +110,8 @@ expect 0 "read the adapter"              "$P" -- "$(bash_call 'cat .factory/adap
 # add or remove only the shipper's own labels, on both commands that set them, in every form gh accepts.
 expect 0 "shipper creates a labelled PR"        "$P" -- "$(bash_call 'gh pr create --draft --base main --head fix/0-1-x --label autopilot --label blocked --body-file /tmp/b')"
 expect 0 "shipper relabels a PR"                "$P" -- "$(bash_call 'gh pr edit 12 --body-file /tmp/b --remove-label blocked --add-label autopilot,shadow,risk-high')"
+expect 0 "shipper labels a PR needs-decision"   "$P" -- "$(bash_call 'gh pr create --base main --head fix/0-1-x --label autopilot --label shadow --label risk-high --label needs-decision --body-file /tmp/b')"   # backlog #0-227
+expect 2 "shipper removes needs-decision"       "$P" -- "$(bash_call 'gh pr edit 12 --remove-label needs-decision')"   # only blocked is removable
 expect 0 "edit a PR body only"                  "$P" -- "$(bash_call 'gh pr edit 12 --body-file /tmp/b')"
 expect 0 "view a PR"                            "$P" -- "$(bash_call 'gh pr view 12 --json labels')"
 expect 0 "a commit message naming the command"  "$P" -- "$(bash_call 'git commit -m "docs: gh pr edit --add-label human:agree is refused"')"

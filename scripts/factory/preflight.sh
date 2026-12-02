@@ -202,7 +202,7 @@ if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
     if ! is_int "$stops"; then add "could not list autopilot-stop issues"
     elif [ "$stops" -gt 0 ]; then add "$stops open issue(s) labelled autopilot-stop"; fi
     labels=$(gh label list --limit 200 --json name --jq '.[].name' 2>/dev/null || echo "")
-    for l in autopilot shadow blocked risk-high autopilot-stop; do
+    for l in autopilot shadow blocked risk-high needs-decision autopilot-stop; do
         grep -qx "$l" <<<"$labels" || add "label '$l' does not exist (backlog #0-113)"
     done
     # Fixed (backlog #0-148): `--branch` matches a run's head branch, a name a pull request's author

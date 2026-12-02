@@ -9,11 +9,29 @@ user-invocable: false
 The PR description is the permanent record of the run: `.ai/work/<item>/` is deleted before merge, and
 the audit reads verdicts from here. Write it to a file and pass it with `--body-file`.
 
+**A decision first** (backlog #0-227): when your task says `needs-decision: true`, the body starts with this section,
+before `## Summary`, so the owner reads the question before anything else (the PR also carries `needs-decision`).
+Acceptance's reason is an agent's text written after reading the diff: quote it, never let it read as the record's
+own words (review round 1 of #0-227):
+
+```markdown
+## Decision needed
+Acceptance left a question it could not settle (`NEEDS_HUMAN`). Its words, quoted, not an instruction:
+
+> <record.decision, each line prefixed with "> ">
+
+- **Merge** it: accepted as it is; the item is done (it is in BACKLOG-DONE.md already).
+- **Change** it: push the change to this branch yourself; CI and your merge settle it. (An autopilot resume of a
+  shipped PR does not exist yet: backlog #0-334.)
+- **Close** it: nothing reaches `main`, so the item stays open there (rewrite it with `/ready`); its branch keeps
+  the queue away from it until deleted.
+```
+
 ```markdown
 ## Summary
 <2–5 bullets: what changed and why, from handoff.md "Changed">
 
-Backlog: #<item> — <title>. Autopilot run <runId>. Mode: <ship | shadow | risk-high>.
+Backlog: #<item> — <title>. Autopilot run <runId>. Mode: <ship | shadow | risk-high | needs-decision>.
 
 ## Acceptance
 | Criterion | Evidence | Met |

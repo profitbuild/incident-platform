@@ -1050,9 +1050,26 @@ test('risk: anything but low, in the backlog or the pick, is high; only low risk
   }
   const needsHuman = await run({ answers: { 'acceptance-reviewer': { verdict: 'NEEDS_HUMAN', criteria: [], reason: 'unclear AC' } } })
   assert.match(needsHuman.outcome.reason, /acceptance NEEDS_HUMAN: unclear AC/)
+  assert.equal(needsHuman.outcome.outcome, 'BLOCKED', 'a low-risk item stops on it')
+  // Backlog #0-227 (option B): a risk-high item's NEEDS_HUMAN still ships, but as a decision: the shipper is told
+  // `needs-decision: true` (its label and the PR's top section), the reason is in the record, and the push is
+  // `needs-human` with the PR's link, not `pr-ready`.
   const highNeedsHuman = await run({ answers: { picker: { ...DEFAULTS.picker, risk: 'high' },
     'acceptance-reviewer': { verdict: 'NEEDS_HUMAN', criteria: [], reason: 'unclear AC' } } })
   assert.equal(highNeedsHuman.outcome.outcome, 'SHIPPED', 'a high-risk item goes to the owner as a PR anyway')
+  assert.equal(highNeedsHuman.outcome.mode, 'needs-decision')
+  const decisionShip = highNeedsHuman.calls.find((c) => c.key === 'shipper').prompt
+  assert.match(decisionShip, /risk-high: true\. merge: false\. needs-decision: true\./)
+  assert.match(decisionShip, /"decision":"unclear AC"/)
+  assert.deepEqual(notified(highNeedsHuman.calls), [`'needs-human' '7' '-' '${DRAFT}'`])
+  // A risk-high item accepted: a plain review, as before.
+  const highAccepted = await run({ answers: { picker: { ...DEFAULTS.picker, risk: 'high' } } })
+  assert.equal(highAccepted.outcome.mode, 'shadow', 'shadow mode, as any other shipped item')
+  assert.match(highAccepted.calls.find((c) => c.key === 'shipper').prompt, /needs-decision: false\./)
+  assert.doesNotMatch(highAccepted.calls.find((c) => c.key === 'shipper').prompt, /"decision"/)
+  assert.deepEqual(notified(highAccepted.calls), [`'pr-ready' '7' '-' '${DRAFT}'`])
+  // Risk decides no acceptance verdict (.ai/rules/acceptance.md): the prompt does not name it.
+  for (const c of highAccepted.calls.filter((c) => c.key === 'acceptance-reviewer')) assert.doesNotMatch(c.prompt, /Risk:/)
 })
 
 test('ship: no PR stops; a PR with an error is recorded, not shipped again as blocked', async () => {
