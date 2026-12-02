@@ -15,7 +15,8 @@
 #   of #0-328, security). With no origin of github.com, no link is ever kept.
 # - Each event has a priority (ntfy 1-5) and a tag, by how much it needs the owner: needs-human 5 (only the owner can
 #   unblock it); blocked, pr-ready, ship-error 4 (the factory waits for the owner); stopped and any other event 3 (the
-#   session ended, an audit report); pr-auto-merge, follow-up-proposed 2 (for information).
+#   session ended, an audit report); pr-auto-merge, follow-up-proposed, merged 2 (for information; merged: the
+#   merge was seen and the next item named, `merged <pr> next-0-N`, backlog #0-326).
 #
 # No-op unless FACTORY_NTFY_TOPIC is set (a long random topic name; anyone who knows it can read it). FACTORY_NTFY_SERVER
 # names the server, with no default since backlog #0-283: the devcontainer's firewall opens only the server the image was
@@ -34,7 +35,7 @@ case $event in
     blocked)                            priority=4; tags=no_entry ;;
     pr-ready)                           priority=4; tags=white_check_mark ;;
     ship-error)                         priority=4; tags=warning ;;
-    pr-auto-merge | follow-up-proposed) priority=2; tags=information_source ;;
+    pr-auto-merge | follow-up-proposed | merged) priority=2; tags=information_source ;;
     *)                                  priority=3; tags=stop_sign ;;
 esac
 headers=(-H "Title: Autopilot: $event" -H "Priority: $priority" -H "Tags: $tags")

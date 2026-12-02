@@ -59,9 +59,10 @@ const WORDS = typeof args === 'string' ? args.trim().split(/\s+/).filter(Boolean
 const params = !WORDS ? (args ?? {})
   : WORDS.length === 0 ? {}
   : WORDS.length === 1 ? { item: WORDS[0] }
+  : WORDS.length === 2 && WORDS[0] === 'after' ? { after: WORDS[1] }      // backlog #0-326: `after <pr>`
   : WORDS.length === 2 ? { item: WORDS[0], branch: WORDS[1] }
   : null
-const USAGE = 'pass no words (the next item), "#0-N" (that item) or "#0-N <branch>" (resume it on its branch), or args { item, branch, … }'
+const USAGE = 'pass no words (the next item), "#0-N" (that item), "#0-N <branch>" (resume it on its branch) or "after <pr>" (the next item, once the merged PR\'s branch is cleaned up), or args { item, branch, after, … }'
 const SHADOW = params?.shadow !== false
 const MAX_ROUNDS = Math.min(Math.max(params?.maxRounds ?? 3, 1), 3)
 const MAX_TEST_FIXES = 2          // fix-tests attempts per gate before the item is BLOCKED
@@ -185,6 +186,8 @@ const BACK_TO_MAIN = answerOf({ onMain: { type: 'boolean' }, left: { type: 'stri
 const NOTIFIED = answerOf({ sent: { type: 'boolean' }, reason: { type: 'string' } })
 const STARTED = answerOf({ branch: { type: 'string' }, workDir: { type: 'string' }, head: { type: 'string' } })
 const RESUMED = answerOf({ branch: { type: 'string' }, item: { type: 'string' }, head: { type: 'string' } })
+const CLEANED = answerOf({ pr: { type: 'number' }, branch: { type: 'string' }, item: { type: 'string' },
+  deletedLocal: { type: 'boolean' }, remoteLeft: { type: 'boolean' } })   // cleanup-merged.sh, backlog #0-326
 // `result` is the local model's answer: `claude -p --output-format json`'s text, or its whole output if it has none.
 const LOCAL_REVIEW = answerOf({ ran: { type: 'boolean' }, model: { type: 'string' }, result: { type: ['string', 'object'] },
   reason: { type: 'string' } })
@@ -608,6 +611,14 @@ async function failSafe(e, stop = stopItem) {
 async function main() {
   // Words the script cannot read are no run: refused before the preflight, so nothing is locked, moved or notified.
   if (!params) return { outcome: 'NOT_STARTED', reasons: [`${WORDS.length} words: ${USAGE}`] }
+  // Backlog #0-326: `after <pr>` starts the next item once the merged PR's branch is cleaned up. A number only, and not
+  // with a branch: a resume is of the owner's branch, not of the queue after a merge. Refused before the preflight.
+  if (params.after !== undefined && !/^[0-9]{1,7}$/.test(String(params.after))) {
+    return { outcome: 'NOT_STARTED', reasons: [`after must be a pull request number, got ${String(params.after).slice(0, 40)}: ${USAGE}`] }
+  }
+  if (params.after !== undefined && params.branch !== undefined) {
+    return { outcome: 'NOT_STARTED', reasons: [`after and branch do not go together: a resume is of its branch, not of the queue after a merge: ${USAGE}`] }
+  }
 
   await enterPhase('Preflight')
   const pre = await ops('preflight.sh', [], PREFLIGHT, 'preflight')
@@ -656,24 +667,46 @@ async function main() {
   let resumeId = null            // on resume, the item the owner's branch names (backlog #0-215)
   let plannedModules = null      // the architect's prediction of the modules the change reaches
   await enterPhase('Pick')
+  // Backlog #0-326: after the owner merged the last PR, its branch goes (cleanup-merged.sh: only a MERGED PR's item
+  // branch, only when the PR holds its commits), on the fast-forwarded main the preflight left, once every argument is
+  // checked (review round 1: a refused start changes nothing) and before the pick. A refusal stops the run at the pick,
+  // as a refused next-item does; a branch GitHub left on origin is only reported, in the push too (`-branch-left`).
+  // `after` never comes with `branch` (refused before the preflight), so it is read on this path only.
+  let cleanedUp = null
+  const mergedSeen = async (what) => {
+    if (cleanedUp) await notify('merged', String(cleanedUp.pr), `${what}${cleanedUp.remoteLeft ? '-branch-left' : ''}`)
+  }
+  // A pick refused after the cleanup still says the merge was seen (review round 1), then stops as before.
+  const pickRefused = async (reasons) => { await mergedSeen('no-pick'); return notStarted(reasons) }
   if (!params.branch) {
     // The choice is code: next-item.sh reads the queue, the backlog and the locks on the base commit.
     const wanted = params.item ? String(params.item).replace(/^#/, '') : null
     if (params.acceptUnverifiable !== undefined) return notStarted(['acceptUnverifiable needs branch: the owner accepts claims of a draft PR they read'])
     if (wanted !== null && !/^0-\d+$/.test(wanted)) return notStarted([`the item must look like #0-25, got ${String(params.item).slice(0, 40)}`])
+    if (params.after !== undefined) {
+      const c = await ops('cleanup-merged.sh', [String(params.after)], CLEANED, 'cleanup')
+      if (!c || c.ok !== true || typeof c.branch !== 'string') {
+        return notStarted([`could not clean up after pull request ${params.after}: ${String(failureOf(c) ?? 'no answer').slice(0, 300)}`])
+      }
+      cleanedUp = { pr: Number(params.after), branch: c.branch, deletedLocal: c.deletedLocal === true, remoteLeft: c.remoteLeft === true }
+      log(`after #${params.after}: ${c.branch} ${cleanedUp.deletedLocal ? 'deleted' : 'already gone'} locally${cleanedUp.remoteLeft ? ', still on origin (GitHub did not delete it: the owner deletes it)' : ''}`)
+    }
     next = await ops('next-item.sh', wanted ? [base.sha, wanted] : [base.sha], NEXT, 'next item')
-    if (!next) return notStarted(['next-item returned no result'])
+    if (!next) return pickRefused(['next-item returned no result'])
     if (next.ok !== true) {
       // next-item.sh's own reasons as it gave them, as the preflight's; failureOf only for an answer that is not its own.
-      return notStarted(Array.isArray(next.reasons) && next.reasons.length ? next.reasons : [failureOf(next) ?? 'next-item refused without a reason'])
+      return pickRefused(Array.isArray(next.reasons) && next.reasons.length ? next.reasons : [failureOf(next) ?? 'next-item refused without a reason'])
     }
     if (!next.item || next.eligible === false) {
+      await mergedSeen('nothing')
       const skipped = (next.skipped ?? []).map((s) => `${s.item}: ${s.why}`).join('; ')
       return notStarted([`${next.reason ?? 'nothing can start'}${skipped ? ` (${skipped})` : ''}`], 'NOTHING_TO_DO')
     }
-    if (!/^#0-\d+$/.test(next.item)) return notStarted([`next-item returned a malformed item: ${String(next.item).slice(0, 40)}`])
-    if (!PREFIX.test(String(next.branchPrefix ?? ''))) return notStarted([`next-item returned no branch prefix for ${next.item}: ${String(next.branchPrefix).slice(0, 40)}`])
+    if (!/^#0-\d+$/.test(next.item)) return pickRefused([`next-item returned a malformed item: ${String(next.item).slice(0, 40)}`])
+    if (!PREFIX.test(String(next.branchPrefix ?? ''))) return pickRefused([`next-item returned no branch prefix for ${next.item}: ${String(next.branchPrefix).slice(0, 40)}`])
     record.source = next.source === 'queue' ? `queue row ${next.position}` : next.source === 'follow-up' ? `follow-up of #${next.followUpOf}` : next.source
+    // One push: the merge was seen, and which item comes next (backlog #0-326), before the item starts.
+    await mergedSeen(`next-${next.item.replace(/^#/, '')}`)
     log(`next item ${next.item} (${record.source})`)
   }
   if (params.branch) {
@@ -989,6 +1022,7 @@ async function main() {
     outcome: 'SHIPPED', item: item.itemId, pr: shipped.prUrl, mode: needsDecision ? 'needs-decision' : SHADOW ? 'shadow' : riskHigh ? 'risk-high' : 'auto-merge',
     rounds: record.rounds.length, agentCalls: calls, nonBlocking: record.nonBlocking.length,
     picked: record.source, followUps: followUps.map((f) => `#${f}`), scope: record.scope,
+    ...(cleanedUp ? { cleanup: cleanedUp } : {}),
   }
 }
 

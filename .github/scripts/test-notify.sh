@@ -85,6 +85,7 @@ expect_priority ship-error         4 warning
 expect_priority stopped            3 stop_sign
 expect_priority audit-report       3 stop_sign
 expect_priority pr-auto-merge      2 information_source
+expect_priority merged             2 information_source   # backlog #0-326
 expect_priority follow-up-proposed 2 information_source
 
 echo "notify.sh: the link (backlog #0-328)"
