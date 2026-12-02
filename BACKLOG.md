@@ -3436,9 +3436,10 @@ AC3. `docs/ai-factory.md` and ADR-0052 "Consequences" say what makes a lock stal
 dispatcher, a script outside the agents' hooks, releases the lock, #0-261); was Open. Found by run wf_24c48844-aa4 in
 the build VM (owner, 2026-11-16). Until then: `docs/ai-factory.md` "Troubleshooting" (merge `main` into the branch,
 `scripts/factory/state.sh unlock`).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/workflows/backlog-autopilot.js, .claude/hooks/guard-factory-scripts.sh,
-scripts/factory/: owner-only), docs (docs/ai-factory.md "Troubleshooting")
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** factory (scripts/factory/resume-item.sh, .github/scripts/test-resume-item.sh,
+.github/scripts/test-autopilot-workflow.mjs, a comment in .claude/hooks/_lib.sh: owner-only), docs (docs/ai-factory.md
+"Troubleshooting", ADR-0051 point 1, .ai/context/migration/interim.md phase 1)
 
 **Problem.** The resumed #0-58 ran on a branch whose base predated #0-250's `preflight.sh`, so
 `guard-factory-scripts.sh` refused factory-ops' scripts after the switch to it ("factory scripts were changed on this
@@ -3452,10 +3453,19 @@ guard compares the working tree with the base, and `main` is the base), or `unlo
 guard's allowed exceptions, or the resume refuses up front a branch whose `scripts/factory/` differs from the base,
 naming the fix (`docs/ai-factory.md` "Troubleshooting": merge `main` into it), before anything is switched.
 
-AC1. A run stopped because the branch's factory scripts differ from the base releases its lock and says why.
-AC2. A resume of such a branch says what to do before it changes anything.
-AC3. A test shows each.
-
+**Acceptance criteria.** (the owner's option A of `/research 0-253`, 2026-12-02: refuse before the switch. The item's
+first approach cannot work: `return-to-main.sh` is behind the same guard. Guard exceptions would run the branch's own
+copies of the cleanup scripts, what the guard exists to stop.)
+AC1. `resume-item.sh` refuses a branch whose `scripts/factory/` differs from the base commit before it switches, with a
+     reason that says what to do (merge `main` into the branch); the workflow's stop then runs on `main`, where the
+     guard lets it through: recorded blocked at `pick`, the lock released, notified.
+AC2. The refusal changes nothing: the tree stays a clean `main` at the base commit, the branch as it was.
+AC3. `test-resume-item.sh` shows the refusal and the resume once `main` is merged into the branch;
+     `test-autopilot-workflow.mjs` shows the stop of such a refusal.
+AC4. `docs/ai-factory.md` "Troubleshooting" names the refusal and its fix.
+Left on purpose: scripts diverging after a run started (an agent cannot write `scripts/factory/`: Edit and Write are
+denied, #0-167 is the shell's gap); its lock turns stale after `FACTORY_LOCK_HOURS`, which #0-251 must keep
+recoverable for a run that died.
 
 ### 0-254. A resumed item that ships keeps its draft PR's "(BLOCKED)" title
 

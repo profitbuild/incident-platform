@@ -15,6 +15,12 @@
 # while it reads text an outsider can write (PR titles); a guard of its own could only check the branch's shape, never
 # that it is the branch the owner gave (args.branch). The switch has one right result, so it is code, as the start of
 # an item is (start-item.sh, #0-209), and the picker's Bash is read-only (readonly-bash.sh --picker).
+# Fixed (backlog #0-253): a branch whose scripts/factory differs from the base (made before main changed them) was
+# switched to, and guard-factory-scripts.sh then refused every factory script of the run, its cleanup included
+# (`state.sh unlock` and `record`, `return-to-main.sh`, `notify.sh`): the run ended with the lock held, the tree on the
+# branch and no notification (run wf_24c48844-aa4). The cleanup cannot go back to main first, as return-to-main.sh is
+# behind the same guard, so the branch is refused here, before the switch: the tree stays on main, where the workflow's
+# stop releases the lock and tells the owner, and the reason says what to do (merge main into the branch).
 # Run by the backlog-autopilot workflow through factory-ops, before the picker, in resume mode only.
 # Tested by .github/scripts/test-resume-item.sh.
 # ============================================================
@@ -34,6 +40,11 @@ why=$(clean_main_at "$base") || refuse "$why"
 git show-ref --verify --quiet "refs/heads/$branch" || refuse "no local branch $branch to resume"
 git cat-file -e "refs/heads/$branch:.ai/work/$item/progress.md" 2>/dev/null \
     || refuse "the branch $branch holds no .ai/work/$item/progress.md: not a branch an autopilot run started"
+# The guard's own comparison (factory_scripts_intact), on the branch before it is checked out. Exit 1 is a difference;
+# any other failure refuses too (fail closed).
+git diff --quiet "$base" "refs/heads/$branch" -- scripts/factory 2>/dev/null; rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || refuse "cannot compare scripts/factory of $branch with the base commit"
+[ "$rc" -eq 0 ] || refuse "the branch $branch's scripts/factory differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"
 
 git switch --quiet "$branch" 2>/dev/null || refuse "cannot switch to the branch $branch"
 head=$(git rev-parse HEAD) || refuse "cannot read the head of $branch"

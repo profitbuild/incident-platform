@@ -1,6 +1,7 @@
 # ADR-0051: An autopilot item starts and resumes in code; the picker only reads
 
-- **Status:** Proposed
+- **Status:** Proposed; point 1 amended by #0-253 (2026-12-02, the owner: the resume also refuses a branch whose
+  `scripts/factory/` differs from the base)
 - **Backlog:** #0-215 (records #0-209's decision too, which had no ADR)
 - **Date:** 2026-11-10
 - **Author:** human (owner's decision on the options of #0-215, option B, drafted in an interactive session)
@@ -23,7 +24,9 @@ branch's shape: the hook does not know `args.branch`, so another item's branch w
 1. Every step of a run that has one right result and changes the tree is a factory script the workflow runs, never
    an agent's command: the start (`start-item.sh <base> <item> <branch> <run>`, #0-209) and the switch of a resumed
    run (`resume-item.sh <base> <branch>`, #0-215: a clean `main` at the base, a branch named `<type>/0-<n>-<slug>`
-   that exists locally and holds `.ai/work/0-<n>/progress.md`; the item is the one the branch names). A refusal
+   that exists locally and holds `.ai/work/0-<n>/progress.md`, and since #0-253 whose `scripts/factory/` is the base's,
+   or guard-factory-scripts.sh would refuse every factory script after the switch, the run's unlock included; the
+   item is the one the branch names). A refusal
    changes nothing, or undoes what it made, and the workflow stops the item at `pick`, recorded and notified.
 2. The workflow checks a resume's arguments before anything moves: a `branch` that is not an item's, or an `item`
    that is not the branch's, is `NOT_STARTED`.

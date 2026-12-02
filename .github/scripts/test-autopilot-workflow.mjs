@@ -729,6 +729,10 @@ test("a resume's arguments are checked before anything moves; a refused switch s
   }
   for (const [answer, why] of [
     [{ ok: false, reasons: ['no local branch fix/0-1-an-item to resume'] }, /: no local branch fix\/0-1-an-item to resume$/],
+    // Backlog #0-253: a branch whose factory scripts are older than the base is refused before the switch, so the stop
+    // runs on main, where guard-factory-scripts.sh lets the unlock, the return and the notification through.
+    [{ ok: false, reasons: ["the branch fix/0-1-an-item's scripts/factory differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"] },
+      /: the branch fix\/0-1-an-item's scripts\/factory differs from the base commit, .*: merge main into it, then resume$/],
     [{ error: 'resume-item.sh: Permission denied', exitCode: 126 }, /: resume-item\.sh: Permission denied$/],
     [{ ok: true, branch: 'fix/0-1-other', item: '0-1', head: SHA('d') }, /: no answer$/],
     [{ ok: true, branch: 'fix/0-1-an-item', item: '0-2', head: SHA('d') }, /: no answer$/],
