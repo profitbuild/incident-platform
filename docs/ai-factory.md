@@ -6,7 +6,7 @@ The map of files and who may write them is in `.ai/README.md`; this document is 
 ## In one picture
 
 ```
-next-item.sh (code: ready follow-up → approved queue .ai/plan/queue.md, strictly in order → priority) → picker
+next-item.sh (code: ready follow-up → ready High bug → approved queue .ai/plan/queue.md, strictly in order → priority) → picker
   (checks the item, names the branch's slug; its prefix is the item's Type, from next-item.sh)
   → start-item.sh (code: the branch from the base commit, .ai/work/<item> from the template, the status, one commit)
     (on resume: resume-item.sh switches to the owner's branch before the picker, which only reads)
@@ -328,10 +328,19 @@ anything moves.
 `BACKLOG-DONE.md` and `.ai/plan/queue.md` on the run's base commit and the open PRs, and takes, in order:
 
 1. a `ready` **follow-up** whose parent is done — work an item showed was needed runs right after it;
-2. the **approved queue**, strictly in order: its first row that is not done, if it can start (ready,
+2. a `ready` **bug of Priority `High`**, the first in the table's order that can start — a bug you found while
+   testing goes before the queue: `/ready` it with Priority `High` and merge that, and the next run takes it
+   (ADR-0066 point 3, backlog #0-329). Only a bug and only High: anything else waits for its queue row;
+3. the **approved queue**, strictly in order: its first row that is not done, if it can start (ready,
    its status Open, dependencies done, no open PR or branch). If it cannot, nothing starts — in shadow mode the autopilot
    waits for your merge of the previous item, so every item is built on code you have reviewed;
-3. without a queue file, `ready` items by **priority**.
+4. without a queue file, `ready` items by **priority**.
+
+A High bug does not wait for that merge: a `/backlog-autopilot` started while a queue row's PR is open takes a ready
+High bug next to it, and two High bugs can be open at once. Each starts from `main`, so each is built on reviewed
+code, but their PRs can conflict. A continuous session (`/autopilot-continuous`) waits for every merge anyway. A High
+bug that cannot start (a dependency open, a branch or PR holding it) is passed over and named: in the run's log, or
+in the reason of a run that starts nothing.
 
 An item whose `**Touches:**` names a path of `.ai/rules/protected-paths.md` (the one list of what no
 agent writes) never starts, whatever its Risk, and `check-queue.sh` refuses to queue it: it could only end
@@ -625,7 +634,7 @@ file as the local VM (`provision.sh`, taken as cloud-init user-data, ADR-0056), 
 | `BLOCKED: picker failed: …` | a command of the picker was refused or failed (#0-206), not an empty queue: the reason quotes it. The picker creates no branch since #0-209; were one named anyway, the reason says so (`next-item.sh` skips the item while that branch exists: delete it, or resume it with `branch`). On resume the item is the one the branch names, so the stop is recorded against it |
 | `BLOCKED: could not resume #0-N on <branch>: …` | `resume-item.sh` refused to switch to the branch (#0-215): the reason quotes it (a tree that is not a clean main at the base commit, no local branch of that name, a branch holding no `.ai/work/0-N/progress.md`, a branch whose `scripts/factory/` differs from the base: #0-253, before it the switch went through and the guard then refused the run's unlock, so the lock stayed; merge `main` into the branch, or GitHub Mobile's "Update branch" on its draft (the merge, not the rebase: a pushed draft's history is not rewritten) and then `git fetch origin <branch>:<branch>` on `main`, and resume). It changes nothing: the tree stays on main and the branch as it was. `…: no answer` means factory-ops ended without the script's answer: check `git status -sb` |
 | `BLOCKED: could not start #0-N on <branch>: …` | `start-item.sh` refused to start the item (#0-209): the reason quotes it (a tree that is not a clean main at the base commit, a branch or `.ai/work/<item>` that exists, an item not `ready` or not `Open` on the base commit). It leaves no branch and no work directory behind, so once the cause is gone the next run can take the item again; if its own cleanup failed, the reason names the branch left. `could not start …: no answer` is the exception: factory-ops ended without the script's answer (killed, out of turns), and a branch it may have made is left: check `git branch --list '*/0-N-*'` |
-| `NOTHING_TO_DO` | the reason names the next queue row and why it cannot start: not `ready` on main, a dependency not done, a path the autopilot may not write ("make it human-only or split it"), or an open PR/branch (a lock — usually the previous item waiting for your merge). "The approved queue is done" → `/plan-backlog` |
+| `NOTHING_TO_DO` | the reason names the next queue row and why it cannot start: not `ready` on main, a dependency not done, a path the autopilot may not write ("make it human-only or split it"), or an open PR/branch (a lock — usually the previous item waiting for your merge). It also names each ready High bug that was passed over, and why (backlog #0-329). "The approved queue is done" → `/plan-backlog` |
 | `NOT_STARTED: the queue on main is invalid` | a merged change broke `.ai/plan/queue.md` (e.g. an item it lists was removed); `scripts/factory/check-queue.sh` names the rows — fix them or re-plan |
 | a hook blocks a legitimate command | read the hook's message; the hooks are tested by `.claude/hooks/test-hooks.sh` — fix the hook and its test together |
 | an agent spends its turns on refused calls (`dontAsk`) | it composed a command its definition does not name (a pipe to cut output, `cat`, `sed -i`, an absolute path): the definition's "How commands run here" and its marked command list name the allowed forms, and Factory guards (`check-agent-commands.rb`, #0-207) checks each against the hooks and the allow rules; add a form the agent really needs to the list; if no rule matches it, a new allow rule in `settings.autopilot.json` is the owner's change (an Owner-only file, judged by FAC-S03), never a session's |

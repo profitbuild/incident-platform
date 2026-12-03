@@ -60,6 +60,11 @@ part the scripts read is the table between the markers; everything else is for t
 Hard rule, checked by code: every `**Depends on:**` that is not done is queued **before** the item that
 needs it. Then, in this order of weight:
 
+(Outside the queue, in code: a ready follow-up of a done item, then a ready bug of Priority `High`, is taken **before**
+the next queue row, `next-item.sh`. The High-bug lane is the owner's, for a bug found while testing (ADR-0066 point 3,
+backlog #0-329): narrow on purpose, a bug and High, nothing else. So a High bug need not be queued, and queueing one
+changes nothing.)
+
 1. **Unblockers and guards first**: an item others depend on, or one that makes later items safer — a
    test, a CI check, an ArchUnit rule (#0-108), mutation testing (#0-112) — goes before the items it
    protects. A deterministic check pays off on every item after it.
@@ -117,7 +122,7 @@ Work that an item shows is needed, but that is not part of the item:
 - At most 3 follow-ups per item. More means the item was scoped wrong: the implementer stops the item
   instead (BLOCKED, "mis-scoped: <split>").
 - A follow-up runs only after the owner approves it: `/ready #0-N` (and the merge of that change). Once
-  `ready`, and once its parent is done, it is taken **before** the next queue row (`next-item.sh`), so it
+  `ready`, and once its parent is done, it is taken **before** a High bug and the next queue row (`next-item.sh`), so it
   runs right after the item it came from, without a new plan.
 
 ## When to re-plan

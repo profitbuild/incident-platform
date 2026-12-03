@@ -38,7 +38,7 @@ cat > BACKLOG.md <<EOF
 
 | # | Title | Type | Priority | Status |
 |---|---|---|---|---|
-| [0-1](#0-1-a) | One | bug | High | Open |
+| [0-1](#0-1-a) | One | bug | Medium | Open |
 | [0-2](#0-2-b) | Two | bug | Medium | Open |
 | [0-3](#0-3-c) | Three | tech-debt | Low | Open |
 | [0-4](#0-4-d) | Four | tech-debt | Medium | Open |
@@ -61,7 +61,7 @@ cat > BACKLOG.md <<EOF
 
 ### 0-1. One
 
-**Type:** bug · **Priority:** High · **Status:** Open
+**Type:** bug · **Priority:** Medium · **Status:** Open
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** incident-service (incident.fsm)
 
@@ -176,6 +176,27 @@ cat > BACKLOG-DONE.md <<'EOF'
 | 0-9 | Nine | PR #1 |
 EOF
 
+# with_lane [all|no-bug]: adds the High-bug lane's items (backlog #0-329) to the BACKLOG.md that backlog() wrote, in
+# this table order: 0-22 a High bug waiting for the open #0-4, 0-20 and 0-21 two High bugs that can start, 0-23 a ready
+# tech-debt of Priority High (no-bug: 0-23 alone). 0-1 is a Medium bug, so no other test meets the lane.
+lane_item() {  # lane_item <n> <type> <depends on>: its table row on stdout, its section appended to $WORK/sections
+    echo "| [0-$1](#0-$1-x) | Item $1 | $2 | High | Open |"
+    { printf '\n### 0-%s. Item %s\n\n**Type:** %s · **Priority:** High · **Status:** Open\n' "$1" "$1" "$2"
+      printf '**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** %s\n' "$3"
+      printf '**Touches:** incident-service\n'; } >> "$WORK/sections"
+}
+with_lane() {
+    local rows
+    : > "$WORK/sections"
+    if [ "${1:-all}" = all ]; then
+        rows=$(lane_item 22 bug '#0-4'; lane_item 20 bug '—'; lane_item 21 bug '—'; lane_item 23 tech-debt '—')
+    else
+        rows=$(lane_item 23 tech-debt '—')
+    fi
+    ROWS=$rows awk '{ print } /^\| \[0-19\]/ { print ENVIRON["ROWS"] }' BACKLOG.md > BACKLOG.tmp \
+        && mv BACKLOG.tmp BACKLOG.md && cat "$WORK/sections" >> BACKLOG.md
+}
+
 queue() {     # queue <item> ...   (rows in this order)
     { echo '# Execution queue'; echo; echo '<!-- queue:start -->'
       echo '| # | Item | Why here |'; echo '|---|---|---|'
@@ -251,6 +272,27 @@ queue 0-9; base=$(commit q3)
 expect_jq "queue done: no fallback"             "$($NI "$base")" '.ok and .item == null and (.reason | test("plan-backlog"))'
 backlog ready; queue 0-3; base=$(commit followup)
 expect_jq "a ready follow-up of a done parent goes first" "$($NI "$base")" '.ok and .item == "#0-8" and .source == "follow-up" and .followUpOf == "0-9"'
+
+echo "the High-bug lane (backlog #0-329)"
+with_lane; base=$(commit followup-and-lane)
+expect_jq "a ready follow-up goes before a High bug" "$($NI "$base")" '.ok and .item == "#0-8" and .source == "follow-up"'
+backlog proposed; with_lane; queue 0-3; base=$(commit lane)
+expect_jq "a High bug goes before the queue, the first that can start" "$($NI "$base")" \
+    '.ok and .item == "#0-20" and .source == "high-bug" and .type == "bug" and .branchPrefix == "fix" and .position == null'
+expect_jq "a High bug passed over is named in skipped" "$($NI "$base")" \
+    '.skipped == [{item: "#0-22", why: "waits for #0-4"}]'
+echo "fix/0-20-twenty" > "$WORK/open-prs"
+expect_jq "a High bug with an open PR is passed over" "$($NI "$base")" '.ok and .item == "#0-21" and .source == "high-bug"'
+printf 'fix/0-20-twenty\nfix/0-21-twenty-one\n' > "$WORK/open-prs"
+expect_jq "no High bug can start: the queue goes on, each named" "$($NI "$base")" \
+    '.ok and .item == "#0-3" and .source == "queue" and .position == 1 and ([.skipped[].item] | sort) == ["#0-20", "#0-21", "#0-22"]'
+: > "$WORK/open-prs"
+rm .ai/plan/queue.md; base=$(commit lane-noqueue)
+expect_jq "no queue: a High bug before another High item" "$($NI "$base")" '.ok and .item == "#0-20" and .source == "high-bug"'
+backlog proposed; with_lane no-bug; queue 0-3; base=$(commit lane-nobug)
+expect_jq "a High tech-debt and a Medium bug stay in the queue" "$($NI "$base")" '.ok and .item == "#0-3" and .source == "queue"'
+rm .ai/plan/queue.md; base=$(commit lane-nobug-noqueue)
+expect_jq "no queue, no High bug: priority as before" "$($NI "$base")" '.ok and .item == "#0-23" and .source == "priority"'
 backlog proposed; queue 0-2; base=$(commit badqueue)
 expect_jq "invalid queue on the base: no start" "$($NI "$base")" '(.ok | not) and (.reasons[0] | test("invalid"))'
 queue 0-3; base=$(commit q4); touch "$WORK/gh-fails"

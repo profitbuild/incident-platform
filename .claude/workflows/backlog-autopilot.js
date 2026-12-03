@@ -8,8 +8,8 @@ export const meta = {
 // Backlog autopilot — one item per run. Run it in an autopilot session:
 //   claude --settings .claude/settings.autopilot.json      then   /backlog-autopilot
 // Which item: decided in code by scripts/factory/next-item.sh — a ready follow-up of a done item first,
-// then the approved queue (.ai/plan/queue.md), strictly row by row, or priority order while there is no
-// queue. One item at a time; the autopilot never runs two.
+// then a ready bug of Priority High (backlog #0-329), then the approved queue (.ai/plan/queue.md), strictly
+// row by row, or priority order while there is no queue. One item at a time; the autopilot never runs two.
 // Rules: the implementer always reads the core rule files (general, architecture, security); the
 // architect's plan selects the rules of the other files that apply; after implementing, a rule file the
 // diff calls for (changed-paths.sh "ruleFiles") from which the plan listed no rule triggers a self-check
@@ -704,10 +704,16 @@ async function main() {
     }
     if (!/^#0-\d+$/.test(next.item)) return pickRefused([`next-item returned a malformed item: ${String(next.item).slice(0, 40)}`])
     if (!PREFIX.test(String(next.branchPrefix ?? ''))) return pickRefused([`next-item returned no branch prefix for ${next.item}: ${String(next.branchPrefix).slice(0, 40)}`])
-    record.source = next.source === 'queue' ? `queue row ${next.position}` : next.source === 'follow-up' ? `follow-up of #${next.followUpOf}` : next.source
+    // Backlog #0-329: a High bug comes before the approved queue; the record says so (the PR's "Picked:", the audit).
+    record.source = next.source === 'queue' ? `queue row ${next.position}`
+      : next.source === 'follow-up' ? `follow-up of #${next.followUpOf}`
+      : next.source === 'high-bug' ? 'High bug (before the queue)' : next.source
     // One push: the merge was seen, and which item comes next (backlog #0-326), before the item starts.
     await mergedSeen(`next-${next.item.replace(/^#/, '')}`)
-    log(`next item ${next.item} (${record.source})`)
+    // Backlog #0-329, review round 1: a High bug passed over (it cannot start) is named, so an urgent bug never waits
+    // in silence; a run that starts nothing has it in its NOTHING_TO_DO reason above.
+    const passedOver = (next.skipped ?? []).map((s) => `${s.item}: ${s.why}`).join('; ')
+    log(`next item ${next.item} (${record.source})${passedOver ? `; passed over: ${passedOver}` : ''}`)
   }
   if (params.branch) {
     const accepted = params.acceptUnverifiable

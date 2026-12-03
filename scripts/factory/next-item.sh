@@ -15,11 +15,16 @@
 # Order of choice:
 #   1. follow-up: a ready item with `**Follow-up of:** #P` whose parent P is done — work that a finished
 #      item showed was needed runs right after it (.ai/rules/planning.md, "Follow-ups");
-#   2. queue: when .ai/plan/queue.md exists on the base, its first row that is not done — strictly in
+#   2. High bug: a ready item of Type `bug` and Priority `High`, the first in table order that can start — a bug the
+#      owner found while testing goes before the approved queue, or before priority without a queue file (ADR-0066
+#      point 3, backlog #0-329: it waited for the end of a week's queue). Narrow on purpose, as an expedite lane is:
+#      a bug and High, nothing else; it passes every gate the others do (why() below), and one that cannot start
+#      does not stop the choice, as a follow-up's does not;
+#   3. queue: when .ai/plan/queue.md exists on the base, its first row that is not done — strictly in
 #      order: when that row cannot start (not ready, a dependency open, waiting for the owner's merge),
 #      nothing starts. The queue must pass check-queue.sh, or nothing starts. An exhausted queue means
 #      "run /plan-backlog", not a fallback: the owner approved that order and no other;
-#   3. priority (no queue file): ready items by priority (High, Medium, Low), then table order.
+#   4. priority (no queue file): ready items by priority (High, Medium, Low), then table order.
 #
 # Output: {"ok", "reasons", "item": "#0-N"|null, "source", "eligible", "reason", "touches", "modules",
 #          "followUpOf", "position", "risk", "complexity", "type", "branchPrefix", "skipped": [{"item", "why"}]}
@@ -98,22 +103,30 @@ jq -n --argjson items "$backlog" --argjson 'done' "$done_ids" --argjson q "$queu
             reason: "#\($want) cannot start: \($w)", skipped: [{item: ("#" + $want), why: $w}]} end
   else
     ([$items[] | select(.followUpOf != null and isDone(.followUpOf) and why(.id) == null)] | sort_by(.order) | first) as $fu
-    | if $fu != null then pick($fu.id; "follow-up"; null) + {skipped: []}
+    | ([$items[] | select(.type == "bug" and (.priority | ascii_downcase) == "high" and why(.id) == null)]
+       | sort_by(.order) | first) as $hb
+    # Review round 1 of #0-329: a ready High bug that cannot start is passed over, but named in the skipped list of
+    # every answer (the log of the run, or the reason of a run that starts nothing): an urgent bug never waits unseen.
+    # (No apostrophe in this comment: the jq program is a single-quoted shell string.)
+    | ([$items[] | select(.type == "bug" and (.priority | ascii_downcase) == "high" and .autopilot == "ready")
+        | select(why(.id) != null) | {item: ("#" + .id), why: why(.id)}]) as $hbSkipped
+    | if $fu != null then pick($fu.id; "follow-up"; null) + {skipped: $hbSkipped}
+      elif $hb != null then pick($hb.id; "high-bug"; null) + {skipped: $hbSkipped}
       elif $present then
         ($q.rows | map(select(.item != "" and (isDone(.item) | not))) | first) as $head
         | if $head == null then
             {ok: true, reasons: [], item: null, source: "queue", eligible: false,
-             reason: "the approved queue is done: run /plan-backlog for the next one", skipped: []}
-          elif why($head.item) == null then pick($head.item; "queue"; ($head.index + 1)) + {skipped: []}
+             reason: "the approved queue is done: run /plan-backlog for the next one", skipped: $hbSkipped}
+          elif why($head.item) == null then pick($head.item; "queue"; ($head.index + 1)) + {skipped: $hbSkipped}
           else
             {ok: true, reasons: [], item: null, source: "queue", eligible: false,
              reason: "the next queue row, #\($head.item) (row \($head.index + 1)), cannot start: \(why($head.item))",
-             skipped: [{item: ("#" + $head.item), why: why($head.item)}]}
+             skipped: ([{item: ("#" + $head.item), why: why($head.item)}] + $hbSkipped)}
           end
       else
         ([$items[] | select(why(.id) == null)] | sort_by([(.priority | rank), .order]) | first) as $p
-        | if $p != null then pick($p.id; "priority"; null) + {skipped: []}
+        | if $p != null then pick($p.id; "priority"; null) + {skipped: $hbSkipped}
           else {ok: true, reasons: [], item: null, source: "priority", eligible: false,
-                reason: "no item is ready on main with its dependencies done and no lock", skipped: []} end
+                reason: "no item is ready on main with its dependencies done and no lock", skipped: $hbSkipped} end
       end
   end'

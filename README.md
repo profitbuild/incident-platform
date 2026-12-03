@@ -506,7 +506,7 @@ security boundary, so every rule that matters is also enforced outside the model
   dropping its deny or hook entry fails too.
 - **The next item is chosen by code** (`scripts/factory/next-item.sh`), from the files on the run's base
   commit: only `ready` items, dependencies done, no open PR or branch, in the order of the owner-approved
-  queue. An item whose `**Touches:**` names a protected path (or a bare `ci`) never starts and cannot be
+  queue, after a ready follow-up and a ready High bug (backlog #0-329). An item whose `**Touches:**` names a protected path (or a bare `ci`) never starts and cannot be
   queued, whatever its Risk: the autopilot could only stop it at the implementer (#0-42's run, draft PR
   #477; backlog #0-122). Follow-ups an agent proposes enter as `proposed` and run only after the owner's
   `/ready`.

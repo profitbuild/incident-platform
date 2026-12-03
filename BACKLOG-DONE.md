@@ -189,6 +189,7 @@ resolvable.
 | 0-229 | Three Testcontainers tests on compose's `redis:8-alpine` for ingestion-service's Redis-backed classes (`DeduplicationService`: duplicate within the TTL, not after it, tenant isolation, `releaseDedupKey`; `RateLimitingService`: tenant and IP buckets refuse call N+1 and refill, rejection counters; `AuthFailureRateLimiter`: block after `capacity` failures, refill, per-IP isolation), the `ProxyManager` built through `RedisRateLimitConfig`; the mock-based tests and all production code unchanged; details in [the section](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | PR #730 |
 | 0-34 | `ServiceTokenProvider` registers Micrometer `cache.*` meters for its per-tenant token cache (`cache="service-token"`: hits, misses counted once per minted token, puts, evictions, size, and `cache.puts.skipped` for tokens returned uncached when the cache is full) through a `CacheMeterBinder`; the `MeterRegistry` is a new constructor parameter, no new bean; purpose tokens stay out; details in [the section](#0-34-servicetokenprovider-cache-has-no-metrics) | PR #731 |
 | 0-133 | `IncidentResolvedEvent` carries `Instant openedAt` as its last, nullable component; `publishResolved` sets it to the incident's exact `createdAt`; postmortem-service uses it when present and not null (`hasNonNull`) and keeps `resolvedAt - durationMinutes` for older records, an explicit JSON null included; stale Javadoc rewritten; ADR-0067 (Proposed); details in [the section](#0-133-incidentresolvedevent-carries-no-openedat) | PR #732 |
+| 0-329 | A ready `bug` of Priority `High` is taken after a ready follow-up and before the approved queue (or before priority without a queue file), the first in table order that can start; one that cannot start is passed over and named in `skipped` (the run's log, the `NOTHING_TO_DO` reason); recorded in the PR as "High bug (before the queue)"; ADR-0066 point 3 done; details in [the section](#0-329-a-high-bug-found-in-the-evening-waits-for-the-end-of-the-approved-queue) | PR #734 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5752,3 +5753,22 @@ AC4. An event with an explicit JSON `null` for `openedAt` takes the fallback, no
      `has("openedAt")` is true for a `NullNode`); a test pins it.
 AC5. `./mvnw verify` passes for all seven modules, as `shared` changed.
 AC6. `IncidentEventConsumer`'s (postmortem) Javadoc and comment no longer say the event carries no `openedAt`.
+
+---
+
+### 0-329. A High bug found in the evening waits for the end of the approved queue
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #734 (2026-12-03) (ADR-0066 point 3, 2026-11-30; phase 2 of
+`.ai/context/migration/interim.md`).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`scripts/factory/next-item.sh`, its tests under `.github/scripts/`: owner-only), rules
+(`.ai/rules/planning.md`, the order of the pick: owner-only), docs (`docs/ai-factory.md` "Running it", its "Which item")
+
+**Problem.** `next-item.sh` picks a ready follow-up, then the approved queue strictly in order, and priority only when
+there is no queue file. A bug the owner finds while testing in the evening, made ready with Priority `High`, waits
+for the queue's 25 items (ADR-0066, the owner's week).
+
+**Acceptance criteria.**
+AC1. A ready `bug` of Priority `High` is picked before the approved queue (or, with no queue file, before priority),
+     after a ready follow-up; two of them in the table's order (`next-item.sh` tests).
+AC2. `.ai/rules/planning.md` and `docs/ai-factory.md` state the order.
