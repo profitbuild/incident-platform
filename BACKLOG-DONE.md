@@ -186,6 +186,7 @@ resolvable.
 | 0-251 | The run refreshes its lock at every stage (`state.sh touch <run id>`), so it turns stale 3 hours after the last one; a lost lock stops the run without releasing (`stopped lock-lost`); every own release names the run; `/factory-unlock [<run id>]` shows and releases a dead run's lock; details in [the section](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | PR #717 |
 | 0-227 | A risk-high item's acceptance `NEEDS_HUMAN` ships as a decision: the PR labelled `needs-decision`, opening with the question (quoted) and the owner's options, pushed as `needs-human`; the acceptance prompt names no Risk; a resume of such a PR is #0-334; details in [the section](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | PR #718 |
 | 0-326 | A continuous autopilot session: `after <pr>` cleans up the merged branch and names the next item (`cleanup-merged.sh`); `/autopilot-continuous` waits for each merge in a background script with no model turn (`wait-merge.sh`, the main session's alone) and stops with a push on anything else; ADR-0066 point 2 amended; details in [the section](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | PRs #719, #720 |
+| 0-229 | Three Testcontainers tests on compose's `redis:8-alpine` for ingestion-service's Redis-backed classes (`DeduplicationService`: duplicate within the TTL, not after it, tenant isolation, `releaseDedupKey`; `RateLimitingService`: tenant and IP buckets refuse call N+1 and refill, rejection counters; `AuthFailureRateLimiter`: block after `capacity` failures, refill, per-IP isolation), the `ProxyManager` built through `RedisRateLimitConfig`; the mock-based tests and all production code unchanged; details in [the section](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | PR #pending |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5632,3 +5633,41 @@ AC2. A run stops after BLOCKED, `NEEDS_HUMAN`, `NOTHING_TO_DO`, the breaker, the
      owner's stop flag read before each pick, and never merges (tests of the workflow with a fake agent).
 AC3. `docs/ai-factory.md` "Running it" says how a continuous session starts, what stops it, and how the owner stops
      it after the current item.
+
+---
+
+### 0-229. ingestion's Redis dedup and rate limits are tested only against mocks
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-03). From the review of the Redis 7 → 8 move (architecture,
+2026-11-12).
+**Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
+**Touches:** ingestion-service (com.incidentplatform.ingestion.service, com.incidentplatform.ingestion.ratelimit; src/test only)
+
+**Problem.** ingestion-service keeps its alert deduplication (`DeduplicationService`, `setIfAbsent` with a TTL) and its
+bucket4j rate limits (`RateLimitingService`, `AuthFailureRateLimiter`) in Redis, but `DeduplicationServiceTest` and
+`RateLimitingServiceTest` mock the Redis template: no test runs them against a real Redis. Only auth-service's
+`MfaResetRateLimiterTest` and `PlatformRateLimiterTest` start a Redis (Testcontainers). So a Redis major (8 since
+2026-11-12, #0-71) or a bucket4j/Lettuce upgrade that changed `SET … NX EX` or the buckets' Lua scripts would pass
+CI for ingestion and show only in the compose smoke test, if a request reached the path there.
+
+**Approach.** A Testcontainers test per Redis-backed class, on the image compose runs (`redis:8-alpine`), as
+auth-service's two do: a duplicate within the TTL is refused and accepted after it, and a bucket refuses past its
+limit and refills.
+
+**Acceptance criteria.**
+AC1. A `DeduplicationService` test against a real Redis of compose's image (`redis:8-alpine`): `isDuplicate` is false
+     for a new alert and true for the same `tenantId` and `fingerprint` within the TTL, false again once the TTL has
+     expired; the same fingerprint under another tenant is not a duplicate.
+AC2. Against the same Redis, `releaseDedupKey` makes the next `isDuplicate` of that alert false.
+AC3. A `RateLimitingService` test against the same Redis: with a small tenant capacity the first N calls are permitted
+     and call N+1 is `tenantLimited`; the IP bucket the same way (`ipLimited`); after the refill period a call is
+     permitted again; `rate_limit.tenant.rejected` and `rate_limit.ip.rejected` increase.
+AC4. An `AuthFailureRateLimiter` test against the same Redis: `isBlocked` is false until `recordFailure` has been
+     called `capacity` times and true after; false again after the refill period; one IP's failures do not block
+     another IP.
+AC5. The tests build the `ProxyManager` as `RedisRateLimitConfig.rateLimitProxyManager` does
+     (`LettuceBasedProxyManager`, `basedOnTimeForRefillingBucketUpToMax`), through `RedisRateLimitConfig` itself where
+     it can be, so the production Lua scripts run.
+AC6. The mock-based tests stay (they cover the fail-open paths through the circuit-breaker proxy, which the real-Redis
+     tests, calling the methods directly, do not claim). The waits use a short TTL or refill period (1 to 2 s) and a
+     bounded wait loop, with no new dependency in a `pom.xml`. `./mvnw verify -pl ingestion-service -am` passes.
