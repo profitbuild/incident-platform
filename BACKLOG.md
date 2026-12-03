@@ -138,7 +138,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-225](#0-225-the-autopilot-allows-the-grep-and-glob-tools-and-no-secret-rule-or-hook-names-them) | The autopilot allows the Grep and Glob tools, and no secret rule or hook names them | security | Low | Blocked (superseded, ADR-0055) |
 | [0-226](#0-226-a-resumed-run-records-no-scope) | A resumed run records no scope | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-228](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not` | ci | Low | Blocked (superseded, ADR-0055) |
-| [0-229](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | ingestion's Redis dedup and rate limits are tested only against mocks | tech-debt | Low | Open |
 | [0-230](#0-230-renovate-rebases-every-open-pr-on-every-merge-58-of-the-actions-minutes) | Renovate rebases every open PR on every merge: 58% of the Actions minutes | ci | Medium | Open |
 | [0-231](#0-231-a-new-push-to-a-pull-request-does-not-cancel-its-running-ci) | A new push to a pull request does not cancel its running CI | ci | Low | Open |
 | [0-232](#0-232-no-check-keeps-the-concurrency-block-of-the-pull-request-workflows) | No check keeps the concurrency block of the pull request workflows | ci | Low | Open |
@@ -3023,44 +3022,6 @@ signal (`scope:unreadable`) instead of a fragment of a word.
 AC1. A BLOCKED draft with no measured scope records `Scope: not-measured`.
 AC2. `test-audit-data.sh` shows a PR body with `Scope: not measured.` and one with an unknown category: neither yields
 `scope:not` or a category the scope table (`audit.md`) does not name.
-
----
-
-### 0-229. ingestion's Redis dedup and rate limits are tested only against mocks
-
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. From the review of the Redis 7 → 8 move (architecture,
-2026-11-12).
-**Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
-**Touches:** ingestion-service (com.incidentplatform.ingestion.service, com.incidentplatform.ingestion.ratelimit; src/test only)
-
-**Problem.** ingestion-service keeps its alert deduplication (`DeduplicationService`, `setIfAbsent` with a TTL) and its
-bucket4j rate limits (`RateLimitingService`, `AuthFailureRateLimiter`) in Redis, but `DeduplicationServiceTest` and
-`RateLimitingServiceTest` mock the Redis template: no test runs them against a real Redis. Only auth-service's
-`MfaResetRateLimiterTest` and `PlatformRateLimiterTest` start a Redis (Testcontainers). So a Redis major (8 since
-2026-11-12, #0-71) or a bucket4j/Lettuce upgrade that changed `SET … NX EX` or the buckets' Lua scripts would pass
-CI for ingestion and show only in the compose smoke test, if a request reached the path there.
-
-**Approach.** A Testcontainers test per Redis-backed class, on the image compose runs (`redis:8-alpine`), as
-auth-service's two do: a duplicate within the TTL is refused and accepted after it, and a bucket refuses past its
-limit and refills.
-
-**Acceptance criteria.**
-AC1. A `DeduplicationService` test against a real Redis of compose's image (`redis:8-alpine`): `isDuplicate` is false
-     for a new alert and true for the same `tenantId` and `fingerprint` within the TTL, false again once the TTL has
-     expired; the same fingerprint under another tenant is not a duplicate.
-AC2. Against the same Redis, `releaseDedupKey` makes the next `isDuplicate` of that alert false.
-AC3. A `RateLimitingService` test against the same Redis: with a small tenant capacity the first N calls are permitted
-     and call N+1 is `tenantLimited`; the IP bucket the same way (`ipLimited`); after the refill period a call is
-     permitted again; `rate_limit.tenant.rejected` and `rate_limit.ip.rejected` increase.
-AC4. An `AuthFailureRateLimiter` test against the same Redis: `isBlocked` is false until `recordFailure` has been
-     called `capacity` times and true after; false again after the refill period; one IP's failures do not block
-     another IP.
-AC5. The tests build the `ProxyManager` as `RedisRateLimitConfig.rateLimitProxyManager` does
-     (`LettuceBasedProxyManager`, `basedOnTimeForRefillingBucketUpToMax`), through `RedisRateLimitConfig` itself where
-     it can be, so the production Lua scripts run.
-AC6. The mock-based tests stay (they cover the fail-open paths through the circuit-breaker proxy, which the real-Redis
-     tests, calling the methods directly, do not claim). The waits use a short TTL or refill period (1 to 2 s) and a
-     bounded wait loop, with no new dependency in a `pom.xml`. `./mvnw verify -pl ingestion-service -am` passes.
 
 ---
 
