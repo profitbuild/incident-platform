@@ -44,7 +44,10 @@ Every workflow under `.github/workflows/` declares its own `permissions:` at wor
 Every `uses:` is pinned to a full commit SHA with its tag in a comment (`owner/action@<sha> # vX.Y.Z`; backlog #0-60), and every `actions/checkout` sets `persist-credentials: false`. The repository setting `sha_pinning_required` is on (since 2026-09-29, after the #0-60 PR merged and `main`'s run was green), so a workflow with a tag-pinned `uses:` fails to start — current state in README "Infrastructure Hardening", how to resolve a SHA in ADR-0020 (`.ai/decisions/`).
 
 Factory guards (`.github/workflows/factory-guards.yml`, a required check) runs on every pull request, Markdown-only
-ones too, so a check of Markdown belongs there, not in build-and-test. `check-rule-claims.rb` (backlog #0-184) reads
+ones too, so a check of Markdown belongs there, not in build-and-test. Its heaviest test scripts run at once in one
+step, "Factory script tests (parallel)" (`run-parallel.sh`, one per processor, each in a group of its own; backlog
+#0-339): a new test script of more than a few seconds goes on that step's list, while a structural check stays a step
+of its own, so a red step names it. Not as separate jobs: each would have to be a required check of its own. `check-rule-claims.rb` (backlog #0-184) reads
 the review rule files and `.ai/audit/benchmark/patterns.md` against the workflows and the ruleset of `main`: an
 "Enforced by" label must name a script that a step of a required job runs on a pull request (a step or job whose
 `if:` leaves pull requests out or that continues on error, and the "Changes that need the owner" step, do not
