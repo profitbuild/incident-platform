@@ -194,6 +194,7 @@ resolvable.
 | 0-254 | The shipper titles a BLOCKED item's draft PR with the item's conventional subject (one rule for both modes: type from the branch prefix, scope the module, the rest from the item's title), never "(BLOCKED)" — the label, the draft status and the body say it is blocked — and sets the title again when a resumed item ships (`gh pr edit --title … --body-file …`); both command forms in its `commands:` list; details in [the section](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | PR #736 |
 | 0-338 | The agent command check tests run only the hooks each case needs (`check-agent-commands.rb --hooks-for <agents>|none`; every other rule still covers every form; the repository's hooks run whole in the step after them): the step went from 82 s to 7 s in ci-local.sh (360 s on the runner before); a push still runs them all, the backstop for an input missing from the selector's list; details in [the section](#0-338-factory-guards-agent-command-check-tests-take-six-minutes) | PR #737 |
 | 0-339 | Factory guards runs its ten heaviest test scripts in one step, one per processor (`run-parallel.sh`, report in order, fail closed; structural checks stay steps); details in [the section](#0-339-factory-guards-runs-its-forty-steps-one-after-another) | PR #738 |
+| 0-341 | build-and-test skips its Maven steps on a pull request that changes nothing the build reads (`needs-maven.sh`, a fail-closed skip-list; structural checks always run; smoke test only with `maven`; ADR-0068); AC1 measured on the first factory-only PR after it; details in [the section](#0-341-build-test--coverage-runs-maven-on-a-pull-request-that-changes-nothing-maven-reads) | PR #739 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5898,3 +5899,35 @@ AC1. Factory guards' wall time on a pull request that changes `.claude/` is unde
 AC2. `ci-local.sh --job factory-guards` runs all of it and reports each step as today.
 AC3. The ruleset's required check is unchanged; `run-parallel.sh` reports each script in the order given and fails
      when one fails, shown by `test-run-parallel.sh`.
+
+---
+
+### 0-341. Build, Test & Coverage runs Maven on a pull request that changes nothing Maven reads
+
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #739 (2026-12-03). Measured 2026-12-03: PR #738 (`.github/` and Markdown only)
+ran the job for 372 s, 325 s of it `mvn verify` of all nine modules; #737 the same (378 s).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** ci (.github/workflows/ci.yml, .github/scripts/needs-maven.sh, .github/scripts/test-needs-maven.sh: owner-only), .ai/context/infrastructure.md, .ai/decisions/0068 (new ADR), README.md (CI jobs 1, 2, 4)
+
+**Problem.** build-and-test is skipped only on a pull request that changes Markdown alone (detect-changes' `code`).
+Any other file runs the whole Maven build: compile, `verify` of every module (~5.5 min), the jar check and the
+coverage gates. Most pull requests now are the factory's (`.claude/`, `.ai/`, `scripts/factory/`, `.github/scripts/`,
+other workflows), which no Maven module, POM or this job's Maven steps read: each pays ~6 minutes of the slowest
+required check, and the Actions minutes (#0-230), for nothing it tests. The autopilot's gate already knows the
+difference (`run-tests.sh`: "no Maven module changed: nothing to build").
+
+**Approach (decided 2026-12-03, option A of the analysis).** detect-changes gets an output `maven`, from a script
+that classifies the pull request's changed files (`git diff --name-only` of the merge commit against its first
+parent), fail closed: a file needs Maven unless it is Markdown or under a path known not to be read by the build
+(`.claude/`, `.ai/`, `docs/`, `scripts/factory*/`, `.devcontainer/`, `.factory/`, `.github/` except `ci.yml`, the
+composite actions and the scripts of this job's Maven steps). Docker and k8s files need it too, since the smoke test
+packages the jars. build-and-test still runs on every non-Markdown change, so its structural checks keep running; only
+its Maven steps (Java, caches, compile, `verify`, the jar check, the uploads, the coverage gates) are gated on
+`maven`. A push to `main`, and a detect-changes that did not succeed, run everything, as now.
+
+**Acceptance criteria (draft).**
+AC1. A pull request that changes only factory files (like #738) runs build-and-test's structural checks and no Maven
+     step, and the job takes under a minute on the runner (its time recorded in the PR).
+AC2. A file the script does not know, a module's file, a POM, `.mvn/`, `ci.yml`, a composite action, `docker/` or
+     `k8s/` runs the full build; the script's own cases (run before it in detect-changes) show each.
+AC3. Every push to `main` still runs the full build, and the smoke test never runs without the jars.
