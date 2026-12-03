@@ -34,6 +34,26 @@ it from today's old path to the owner's week, in phases, each with its exit.
 **Exit:** a test notification on the phone, a message from the phone reaches the session, and GitHub Mobile opens a
 pull request of this repository under the owner's account.
 
+**Record (2026-12-03, the owner, guided in an interactive session):**
+- **Done, the exit shown:**
+  - ntfy: the phone's app subscribed to a long random topic on `https://ntfy.sh` (an open-source app on iOS and
+    Android, priorities and the PR's link as #0-328 needs; a server of our own only if the public one stops being
+    enough, as only identifiers travel); `FACTORY_NTFY_TOPIC` and `FACTORY_NTFY_SERVER` in the host's `~/.zshrc`; the
+    devcontainer recreated from that shell (`devcontainer up --workspace-folder . --remove-existing-container`: both
+    are the container's environment and the server is the firewall's host, so they need a new container, not a
+    restart); `scripts/factory/notify.sh test 0` answered `{"sent":true}` and the push reached the phone;
+  - in the container: `claude` at the version of `.devcontainer/claude-code.pin` (2.1.328), `gh` signed in as the bot;
+  - GitHub Mobile under the owner's account opened PR #720;
+  - Remote Control: the session started with `claude --settings .claude/settings.autopilot.json --remote-control`;
+    `/factory-unlock` sent from the Claude app's Code tab answered `NOT_LOCKED` on the phone;
+  - `caffeinate -dis` on the host while the factory works.
+- **The whole path, after phase 1's code:** `/autopilot-continuous 1` sent from the phone pushed `stopped
+  nothing-to-do` (no item `ready` yet): the skill, the workflow, the preflight, ntfy and Remote Control together.
+- **Found on the way:** the first try stopped at the preflight on a dirty tree, the owner's uncommitted migration notes
+  in this checkout; committed (PR #721), as the factory runs from this checkout and needs it clean.
+- **Not done:** nothing of phase 0. Phase 1's exit needs items `ready` in an approved queue first (`/ready`,
+  `/plan-backlog`).
+
 ## Phase 1: continuous runs (the owner's weekday, without the priority lane)
 
 | Order | Item | What |
