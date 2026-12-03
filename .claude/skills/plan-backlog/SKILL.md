@@ -22,7 +22,9 @@ The owner approves the queue by merging it; until then nothing changes for the a
    changed in `BACKLOG.md` is an error: revert it and say so).
 7. Ask the owner to approve, or to change the order, Touches or dependencies. Apply exactly the changes
    asked for, run `check-queue.sh` again, show the table again. Repeat until the owner approves.
-8. Commit: `git add .ai/plan/queue.md BACKLOG.md`, `git commit -m "docs(plan): execution queue <date>"`.
-   Then give the commands to publish it (CLAUDE.md "Working style"):
-   `git push -u origin plan/<date>` and `gh pr create --base main --title "docs(plan): execution queue <date>" --body "<the table>"`.
+8. Once the owner approves, stop with the next step named: `/review <digits>` (the owner's review skill,
+   `.claude/skills/review`, on the uncommitted diff of the branch; propose the digits with one line why), then
+   `/myship`; never commit, push or open the PR yourself, nor offer to (the owner, 2026-12-03). `/myship` stays on
+   the `plan/<date>` branch of step 2, runs no tests (no module changed), stages `.ai/plan/queue.md BACKLOG.md`,
+   commits `docs(plan): execution queue <date>` and opens the PR of that title with the table as its body.
    The queue takes effect for the autopilot when the PR is merged.

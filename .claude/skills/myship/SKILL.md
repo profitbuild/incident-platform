@@ -40,6 +40,13 @@ unfinished or untested, stop and say so instead of finishing it here.
    `test/`, `chore/`, `perf/`, `build/`, `ci/`, `style/`) and a short
    kebab-case name, based on the changed files and the description above.
    Create and switch to the branch with `git checkout -b`.
+   A change made by `/ready` or `/plan-backlog` (only `BACKLOG.md`, or `.ai/plan/queue.md` with it) touches no Maven
+   module, so step 2 runs nothing; it takes the branch, the commit message and the PR body that skill's last steps
+   name (`docs/backlog-ready-0-N` with its "Ready check"; for a queue, the `plan/<date>` branch it is already on, with
+   the table copied from `.ai/plan/queue.md`), and its PR moves no backlog item (step 7). The "Ready check" (the
+   checker's verdicts and the owner's answers) lives only in `/ready`'s conversation: when it is not in this one (a
+   new session, a summary that dropped it), stop and ask the owner for it; never open the PR without it, nor write it
+   from memory (the pipeline audit reads it, `.ai/rules/audit.md`).
 
 4. **Commit.** Stage only the changes relevant to this piece of work (check
    `git status`/`git diff` — don't blindly `git add -A`). Commit using
@@ -54,7 +61,7 @@ unfinished or untested, stop and say so instead of finishing it here.
     - `--base main --head <branch>`
     - a title matching the commit's subject line
     - a body with `## Summary` (bullet points of what changed and why), a note
-      that tests pass for the affected module(s), and if relevant
+      that tests pass for the affected module(s), or that no module changed (step 3), and if relevant
       `## Notes for reviewers` (anything that could look like a mistake but
       isn't, discrepancies with docs, etc.)
 

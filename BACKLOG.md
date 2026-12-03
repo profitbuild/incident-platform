@@ -204,6 +204,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-332](#0-332-the-autopilot-is-written-for-this-repository-alone) | The autopilot is written for this repository alone | design | Medium | Open |
 | [0-333](#0-333-the-autopilot-has-no-gate-and-no-review-rules-for-a-frontend) | The autopilot has no gate and no review rules for a frontend | design | Medium | Open |
 | [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Medium | Open |
+| [0-335](#0-335-backlogsh-silently-drops-a-wrapped-touches-line) | `_backlog.sh` silently drops a wrapped `**Touches:**` line | ci | Medium | Open |
 | [0-324](#0-324-incident-platform-validation-errors-redact-secrets-by-a-list-of-name-fragments-not-tied-to-the-dtos) | incident-platform: validation errors redact secrets by a list of name fragments, not tied to the DTOs | security | Low | Open |
 | [0-133](#0-133-incidentresolvedevent-carries-no-openedat) | `IncidentResolvedEvent` carries no `openedAt` | tech-debt | Low | Open |
 | [0-134](#0-134-diff-cover-is-installed-by-version-without-hashes) | `diff-cover` is installed by version, without hashes | ci | Low | Open |
@@ -5184,3 +5185,31 @@ AC1. `/backlog-autopilot #0-N <branch>` with the owner's answer resumes a shippe
      onto that PR, acceptance runs again, and the label goes when acceptance accepts.
 AC2. The answer is the owner's only (it comes from the owner's command, or from a comment whose author is checked).
 AC3. Tests in the workflow's and the scripts' tests show it; docs and ADR-0051 say it.
+
+---
+
+### 0-335. `_backlog.sh` silently drops a wrapped `**Touches:**` line
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the review of the skills' handoff to `/myship`
+(architecture, round 1, 2026-12-03).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** factory (scripts/factory/_backlog.sh, .github/scripts/test-queue.sh: owner-only)
+
+**Problem.** `_backlog.sh` (`:86`) takes an item's `**Touches:**` from the one line that starts with it; a value wrapped
+onto the next line is dropped without a word. From what is left it derives `modules` (the scope measured) and
+`protected` (the owner-only paths the item names, which keep it from the autopilot: `check-queue.sh`, the picker). So
+a wrapped line can hide an owner-only path from that gate, and the item would look like one the autopilot may write.
+It happened on 2026-12-03: `/ready` wrapped #0-229's and #0-133's lines; #0-229's failed `check-queue.sh` (an unknown
+module), #0-133's silently lost postmortem-service. #726 joined those two lines, and the `/ready` skill now asks for
+one line, but nothing checks it. The `**Autopilot:**` line (Risk, Depends on) is read the same way.
+
+**Approach.** Fail closed: a line right after `**Touches:**` or `**Autopilot:**` that continues it (not blank, not a
+new `**Field:**` or paragraph) makes the item invalid, reported by `check-queue.sh` and refused by the picker, rather
+than read as a shorter value. Or read the continuation into the value; failing is simpler and keeps the one-line
+format the skills ask for.
+
+**Acceptance criteria (draft).**
+AC1. An item whose `**Touches:**` or `**Autopilot:**` line continues on the next line is reported invalid by
+     `check-queue.sh`, naming the item and the field.
+AC2. An owner-only path on such a continuation can no longer reach the autopilot as writable.
+AC3. `.github/scripts/test-queue.sh` shows both, and a one-line value still passes.
