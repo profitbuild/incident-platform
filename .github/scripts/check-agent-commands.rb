@@ -37,7 +37,16 @@
 # What it does not see: Claude Code's own permission check beyond the families above (only a session in dontAsk
 # shows it, by hand: #0-207's AC1), and whether the prose of a definition asks for a command its list leaves out
 # (a reviewer's to judge: the list must hold every form the definition names).
-# Usage: ruby check-agent-commands.rb [<repository root>] (Factory guards, after its tests, run-agent-command-tests.sh).
+# Usage: ruby check-agent-commands.rb [<repository root>] [--hooks-for <agent>[,<agent>…] | --hooks-for none]
+# (Factory guards, after its tests, run-agent-command-tests.sh, which run it on a changed copy of .claude/ per case).
+#
+# --hooks-for (backlog #0-338): rule 3 runs the hooks only for the agents named (a lead takes its ALSO_FOR followers),
+# or for none. Every other rule still covers every form and every agent: they start no process. The hooks are what
+# costs: 55 forms through 11 session hooks and the agent's own, ~770 processes a run, ~20 s on the runner; the 50 cases
+# of test-agent-commands.sh each change one agent's list, one settings rule or the structure, and ran all of them (50 ×
+# 770 processes, six of Factory guards' ten minutes, 2026-12-03). A case names the agents whose hooks its expected
+# failure needs. An agent with no list, or the flag without a value, fails (fail closed); without the flag every hook
+# runs, as the step "Agent commands run in an autopilot session" runs it on the repository.
 # Runs on the Ruby of .ruby-version (ADR-0040).
 # ============================================================
 require 'fileutils'
@@ -46,7 +55,17 @@ require 'open3'
 require 'tmpdir'
 require 'yaml'
 
-ROOT = File.expand_path(ARGV[0] || '.')
+args = ARGV.dup
+HOOKS_FOR = if (i = args.index('--hooks-for'))
+              value = args[i + 1]
+              abort('check-agent-commands.rb: --hooks-for needs <agent>[,<agent>…] or none') if value.nil? || value.strip.empty? || value.start_with?('--')
+              args.slice!(i, 2)
+              names = value == 'none' ? [] : value.split(',').map(&:strip).reject(&:empty?).uniq
+              abort('check-agent-commands.rb: --hooks-for names no agent (an empty list is not none)') if value != 'none' && names.empty?
+              names
+            end
+abort("check-agent-commands.rb: unknown arguments: #{args.drop(1).join(' ')}") if args.size > 1
+ROOT = File.expand_path(args[0] || '.')
 AGENTS_DIR = File.join(ROOT, '.claude', 'agents')
 SETTINGS = %w[settings.json settings.autopilot.json].map { |f| File.join(ROOT, '.claude', f) }.freeze
 
@@ -235,6 +254,16 @@ ALSO_FOR.each do |lead, names|
   end
 end
 
+# --hooks-for names agents that have a list (or follow one); a name that has none would make the case pass unchecked.
+(HOOKS_FOR || []).each do |name|
+  next if lists.key?(name) || followers.include?(name)
+  fail!("--hooks-for names #{name}, which has no command list and follows none: nothing would run its hooks")
+end
+hooks_run_for = lambda do |agent|
+  next true if HOOKS_FOR.nil?
+  HOOKS_FOR.include?(agent) || ALSO_FOR.any? { |lead, names| names.include?(agent) && HOOKS_FOR.include?(lead) }
+end
+
 # Rule 4 (backlog #0-235): the allow rules of both settings files, and the allow-listed tools of every skill an
 # autopilot agent preloads.
 rule_sources = SETTINGS.zip(settings).flat_map do |file, s|
@@ -281,6 +310,8 @@ Dir.mktmpdir('agent-commands') do |repo|
         fail!("#{where}: no allow rule of the two settings files matches it (dontAsk refuses it)") unless allow.any? { |r| rule_matches?(r, cmd) }
         hit = deny.find { |r| rule_matches?(r, cmd) }
         fail!("#{where}: the deny rule #{hit} matches it") if hit
+        next unless hooks_run_for.call(agent)
+
         input = JSON.generate({ 'agent_type' => agent, 'tool_name' => 'Bash', 'tool_input' => { 'command' => cmd } })
         (session_hooks + (own_hooks[agent] || [])).each do |hook|
           status, out = run_hook(hook, input, repo)
@@ -292,7 +323,7 @@ Dir.mktmpdir('agent-commands') do |repo|
 end
 
 if @failures.empty?
-  puts "Agent commands: #{checked} command form(s) of #{lists.size} definition(s) (#{lists.keys.sort.join(', ')}) pass their hooks and an allow rule of the two settings files, no deny rule, none of a refused family; #{EXEMPT.size} agent(s) with Bash exempt with a reason; of #{rule_sources.count { |r, _| r == 'Bash' || r.start_with?('Bash(') }} Bash allow rule(s), #{EXEMPT_RULES.size} exempt with a reason and none of the others runs a program that removes a path it does not name."
+  puts "Agent commands: #{checked} command form(s) of #{lists.size} definition(s) (#{lists.keys.sort.join(', ')}) pass their hooks and an allow rule of the two settings files, no deny rule, none of a refused family; #{EXEMPT.size} agent(s) with Bash exempt with a reason; of #{rule_sources.count { |r, _| r == 'Bash' || r.start_with?('Bash(') }} Bash allow rule(s), #{EXEMPT_RULES.size} exempt with a reason and none of the others runs a program that removes a path it does not name.#{if HOOKS_FOR.nil? then '' elsif HOOKS_FOR.empty? then ' Hooks run for no agent (--hooks-for none).' else " Hooks run for #{HOOKS_FOR.join(', ')} only (--hooks-for)." end}"
 else
   @failures.each { |f| puts "::error::#{f}" }
   exit 1

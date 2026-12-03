@@ -32,17 +32,26 @@ fresh() {
     mkdir -p "$root" && cp -Rp "$SRC/.claude" "$root/"
     rm -f "$root/.claude/settings.local.json"
 }
-# expect <0|1> <name> [<text the output must contain>] — starts the check on $root in the background and records what
-# it must give; report reads every case in order once all have ended. Each case has its own root, which nothing changes
-# after expect, so the cases run in parallel: one run of the check takes seconds (every hook for every listed form),
-# and run one after another the cases took three minutes of Factory guards (#0-207, review round 1).
+# expect <0|1> <name> [<text the output must contain>] [<hooks>] — starts the check on $root in the background and
+# records what it must give; report reads every case in order once all have ended. <hooks> is what the check's
+# --hooks-for gets (backlog #0-338): the agents whose hooks the case's expected failure needs, `all` for every hook
+# (no flag), and `none` when left out — every rule but the hooks still covers every form, and the hooks are 770
+# processes a run. A case that expects a hook's refusal and names no agent gets exit 0 and fails loudly; the
+# repository's own hooks run whole in the step after these tests ("Agent commands run in an autopilot session", on
+# every event), so no case here runs them all. Each case has its own root, which nothing changes after expect, so the
+# cases run in parallel: one run of the check took seconds with every hook for every listed form (fewer since
+# --hooks-for), and run one after another the cases took three minutes of Factory guards (#0-207, review round 1).
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 case_roots=(); case_wants=(); case_names=(); case_texts=()
 expect() {
+    local hooks=${4:-none} flag=()
+    [ "$hooks" = all ] || flag=(--hooks-for "$hooks")
     case_roots+=("$root"); case_wants+=("$1"); case_names+=("$2"); case_texts+=("${3:-}")
     # bash 3.2 (macOS) has no `wait -n`: poll for a free slot.
     while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 0.2; done
-    ( ruby "$CHECK" "$root" >"$root.out" 2>&1; echo "$?" >"$root.rc" ) &
+    # ${flag[@]+…}: an empty array under `set -u` is an unbound variable to bash 3.2 (macOS), which ci-local's and the
+    # owner's runs may use.
+    ( ruby "$CHECK" "$root" ${flag[@]+"${flag[@]}"} >"$root.out" 2>&1; echo "$?" >"$root.rc" ) &
 }
 report() {
     local i want name text out rc
@@ -68,6 +77,8 @@ listed() {
 
 echo "check-agent-commands (backlog #0-207 AC4)"
 fresh
+# none, not all (backlog #0-338): the step after these tests, "Agent commands run in an autopilot session", runs every
+# hook on the repository on every event, so this case checks the rest and leaves the hooks to it.
 expect 0 "the repository's own definitions pass"
 listed picker '- `cp -r .ai/work/_template .ai/work/0-25`'
 expect 1 "a recursive cp (the third case)"          "a recursive cp"
@@ -97,11 +108,11 @@ expect 1 "no allow rule (sed)"                      "no allow rule of the two se
 listed shipper '- `git push -u origin main`'
 expect 1 "a deny rule"                              "the deny rule Bash(git push -u origin main*) matches it"
 listed shipper '- `git push -u origin fix/0-26-another-item`'
-expect 1 "a session hook: another branch than the lock's" "refused by guard-git-push.sh"
+expect 1 "a session hook: another branch than the lock's" "refused by guard-git-push.sh" shipper
 listed implementer '- `./mvnw test -pl shared -DskipTests`'
-expect 1 "a session hook: skipped verification"     "refused by guard-tests.sh"
+expect 1 "a session hook: skipped verification"     "refused by guard-tests.sh" implementer
 listed defect-seeder '- `git commit -m "x"`'
-expect 1 "the agent's frontmatter hook: the seeder commits" "refused by readonly-bash.sh"
+expect 1 "the agent's frontmatter hook: the seeder commits" "refused by readonly-bash.sh" defect-seeder
 listed implementer '- `cat BACKLOG.md`'
 expect 1 "implementer-light is checked with implementer's list" "(implementer-light): cat BACKLOG.md"
 listed picker 'git status'
@@ -133,7 +144,13 @@ AGENT_FILE="$root/.claude/agents/implementer-light.md" ruby -e '
   f = ENV.fetch("AGENT_FILE"); s = File.read(f, encoding: "UTF-8")
   s.sub!("foreground-bash.sh\"", "readonly-bash.sh\"") or abort "no hook in #{f}"
   File.write(f, s)'
-expect 1 "implementer-light is checked with its own frontmatter hooks" "(implementer-light): ./mvnw -q test"
+expect 1 "implementer-light is checked with its own frontmatter hooks" "(implementer-light): ./mvnw -q test" implementer
+fresh
+AGENT_FILE="$root/.claude/agents/implementer-light.md" ruby -e '
+  f = ENV.fetch("AGENT_FILE"); s = File.read(f, encoding: "UTF-8")
+  s.sub!("foreground-bash.sh\"", "readonly-bash.sh\"") or abort "no hook in #{f}"
+  File.write(f, s)'
+expect 1 "--hooks-for a follower alone runs its hooks" "(implementer-light): ./mvnw -q test" implementer-light
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/(<!-- commands:start -->\n).*?(<!-- commands:end -->)/m, "\\1\\2") or abort; File.write(f, s)' \
     "$root/.claude/agents/picker.md"
@@ -203,6 +220,28 @@ AGENT_FILE="$root/.claude/agents/shipper.md" ruby -e '
   s.sub!("  - ship-record\n", "  - ship-record\n  - no-such-skill\n") or abort "no skills in #{f}"
   File.write(f, s)'
 expect 1 "a preloaded skill that does not exist"    "shipper preloads the skill no-such-skill"
+
+# --hooks-for (backlog #0-338): the filter narrows rule 3 only, a name with no list fails, and the summary says it.
+fresh
+expect 0 "--hooks-for picker: the summary names it"  "Hooks run for picker only (--hooks-for)" picker
+fresh
+expect 0 "--hooks-for none: the summary names it"    "Hooks run for no agent (--hooks-for none)" none
+fresh
+expect 1 "--hooks-for an agent with no list fails"   "--hooks-for names review-general, which has no command list" review-general
+fresh
+expect 1 "--hooks-for an unknown agent fails"        "--hooks-for names nobody, which has no command list" nobody
+listed shipper '- `git push -u origin fix/0-26-another-item`'
+expect 0 "--hooks-for leaves out a hook's refusal of another agent" "Hooks run for picker only" picker
+listed implementer '- `cat BACKLOG.md`'
+expect 1 "--hooks-for none still runs the allow rules on every form" "no allow rule of the two settings files matches it" none
+
+# Its arguments (review round 1 of #0-338): a flag without a value, a value that is a flag, an argument too many.
+for args in "--hooks-for" "--hooks-for --hooks-for" "--hooks-for picker extra" "--hooks-for ,"; do
+    # shellcheck disable=SC2086 # the words of $args are the arguments, split on purpose
+    out=$(ruby "$CHECK" "$SRC" $args 2>&1); rc=$?
+    if [ "$rc" -ne 0 ] && grep -qE 'needs <agent>|unknown arguments|names no agent' <<<"$out"; then echo "  ok: refused: $args"
+    else echo "::error::refused: $args: exit $rc ($out)"; failures=$((failures+1)); fi
+done
 
 report
 if [ "$failures" -gt 0 ]; then echo "$failures agent command check test(s) failed."; exit 1; fi
