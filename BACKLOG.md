@@ -1911,6 +1911,9 @@ AC3. `docs/ai-factory.md` and README "Infrastructure Hardening" describe the bou
 ### 0-133. `IncidentResolvedEvent` carries no `openedAt`
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open (found while fixing #0-119, 2026-10-15)
+**Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** shared (com.incidentplatform.shared.events), incident-service (com.incidentplatform.incident.service),
+postmortem-service (com.incidentplatform.postmortem.kafka)
 
 **Problem.** postmortem-service needs when the incident opened (the `postmortems` row, the Gemini prompt),
 but the event has only `durationMinutes` (whole minutes, `Duration.toMinutes()` of `createdAt` to
@@ -1923,6 +1926,20 @@ time `IncidentEventPublisher` built the event, not the incident's `resolvedAt`. 
 it in `publishResolved`; postmortem-service keeps the derived value as the fallback for events already
 in the topic or the outbox. A change to `shared` changes all seven services (CLAUDE.md); check every
 consumer of the record (none of them should need more than recompiling).
+
+**Acceptance criteria.** (Risk high: a field added to a Kafka event another service reads; additive. `occurredAt`
+staying the time the event was built, not `resolvedAt`, is out of scope.)
+AC1. `IncidentResolvedEvent` has an `Instant openedAt` component, the record's last; a `shared` test
+     (`IncidentEventTest`) builds the event with it and reads it back.
+AC2. `IncidentEventPublisher.publishResolved` sets `openedAt` to `incident.getCreatedAt()` in the staged outbox
+     payload; `IncidentEventPublisherTest` asserts the payload's `openedAt` equals that `createdAt` to the instant, not
+     rounded to minutes (a fixture `createdAt` with seconds).
+AC3. postmortem-service uses the event's `openedAt` when present and keeps `resolvedAt - durationMinutes` when it is
+     absent (events already in the topic or the outbox); a test shows each.
+AC4. An event with an explicit JSON `null` for `openedAt` takes the fallback, not the dead-letter path (today
+     `has("openedAt")` is true for a `NullNode`); a test pins it.
+AC5. `./mvnw verify` passes for all seven modules, as `shared` changed.
+AC6. `IncidentEventConsumer`'s (postmortem) Javadoc and comment no longer say the event carries no `openedAt`.
 
 ---
 
