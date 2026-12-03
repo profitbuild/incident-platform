@@ -48,11 +48,12 @@ jobs:
   # ──────────────────────────────────────────────────────────
   # Job 1: Build, test and coverage
   #
-  # Runs in full or not at all — every service depends on `shared`, so
-  # there's no safe way to skip modules here. Not at all only on a pull
-  # request that changes Markdown alone (`code` from detect-changes, see
-  # the job's own comment); on every other PR and on every push to main
-  # it builds and tests everything.
+  # Its Maven build runs in full or not at all — every service depends on
+  # `shared`, so there's no safe way to skip modules here. The job is
+  # skipped on a pull request that changes Markdown alone (`code` from
+  # detect-changes, see the job's own comment); its Maven steps on one that
+  # changes nothing the build reads (`maven`, backlog #0-341), where only
+  # its structural checks run. Every push to main builds and tests everything.
   # ──────────────────────────────────────────────────────────
   build-and-test:
     name: Build, Test & Coverage
@@ -66,6 +67,14 @@ jobs:
     # and whenever detect-changes did not succeed, so a failure there cannot skip the build silently.
     needs: detect-changes
     if: ${{ !cancelled() && (github.event_name == 'push' || needs.detect-changes.result != 'success' || needs.detect-changes.outputs.code == 'true') }}
+    # Backlog #0-341: the Maven steps below (Java, the caches, compile, `verify`, the jar check, the uploads, the
+    # coverage gates) run only when the pull request changes something the build reads (detect-changes' `maven`,
+    # from .github/scripts/needs-maven.sh, fail closed). The factory's pull requests (.claude/, .ai/, scripts/factory/,
+    # .github/scripts/) paid ~6 minutes of `verify` for nothing it tests (PR #738: 372 s); the structural checks
+    # still run on every one, since they read files of any kind. Every push to main, a detect-changes that did not
+    # succeed, and an answer that is not `false` run the whole build.
+    env:
+      MAVEN: ${{ github.event_name == 'push' || needs.detect-changes.result != 'success' || needs.detect-changes.outputs.maven != 'false' }}
 
     steps:
       - name: Checkout code
@@ -135,6 +144,7 @@ jobs:
           ruby .github/scripts/check-maven-caches.rb
 
       - name: Set up Java 21
+        if: env.MAVEN == 'true'
         uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           java-version: '21'
@@ -146,6 +156,7 @@ jobs:
       # paths and keys; snyk.yml and owasp-dependency-check.yml call the same
       # one. Why each is cached the way it is: the action's own comments.
       - name: Restore the Maven caches
+        if: env.MAVEN == 'true'
         id: maven-caches
         uses: ./.github/actions/restore-maven-caches
 
@@ -157,6 +168,7 @@ jobs:
       # checked by the run that saved it). The checker's own cases (offline)
       # run every time, so a broken checker cannot pass.
       - name: The Maven distribution is the released one
+        if: env.MAVEN == 'true'
         run: |
           .github/scripts/test-maven-wrapper-sum.sh
           if [ "$WRAPPER_CACHE_HIT" != true ]; then
@@ -171,6 +183,7 @@ jobs:
       # each service and in `shared` (nested in every service jar); "No jar
       # holds a local config" below fails if any jar packaged one.
       - name: Plant a local config the jars must leave out
+        if: env.MAVEN == 'true'
         run: |
           for dockerfile in */Dockerfile; do
             set -- "$@" "${dockerfile%/Dockerfile}"
@@ -184,9 +197,11 @@ jobs:
           done
 
       - name: Compile project
+        if: env.MAVEN == 'true'
         run: ./mvnw clean compile -DskipTests --no-transfer-progress
 
       - name: Run tests with coverage
+        if: env.MAVEN == 'true'
         run: |
           ./mvnw verify \
             -pl shared,service-parent,auth-service,ingestion-service,incident-service,notification-service,escalation-service,postmortem-service,oncall-service \
@@ -195,6 +210,7 @@ jobs:
       # The ninth structural rule (.ai/context/infrastructure.md). The
       # checker's own cases run first, so a broken checker cannot pass.
       - name: No jar holds a local config
+        if: env.MAVEN == 'true'
         run: |
           .github/scripts/test-no-local-config-in-jars.sh
           .github/scripts/check-no-local-config-in-jars.sh
@@ -209,9 +225,10 @@ jobs:
       # compressing about 800 MB again only costs time. Uploaded only when the
       # smoke test will run: the same condition as that job's `if:` (keep the
       # two equal), so a pull request it skips (one that changes only
-      # .github/scripts/, say) sends no 800 MB nobody downloads.
+      # .github/scripts/, say) sends no 800 MB nobody downloads. That condition
+      # holds only with `maven` true (backlog #0-341), so the jars exist.
       - name: Upload service jars
-        if: github.event_name == 'push' || (needs.detect-changes.outputs.code == 'true' && (needs.detect-changes.outputs.infra == 'true' || needs.detect-changes.outputs.services != '[]'))
+        if: github.event_name == 'push' || (needs.detect-changes.outputs.code == 'true' && needs.detect-changes.outputs.maven == 'true' && (needs.detect-changes.outputs.infra == 'true' || needs.detect-changes.outputs.services != '[]'))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: service-jars
@@ -236,7 +253,7 @@ jobs:
 
       - name: Upload Jacoco coverage reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && env.MAVEN == 'true'
         with:
           name: jacoco-reports
           path: |
@@ -253,7 +270,7 @@ jobs:
 
       - name: Upload test results
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && env.MAVEN == 'true'
         with:
           name: test-results
           path: |
@@ -278,7 +295,7 @@ jobs:
       # action's continue-on-error.
       - name: Coverage report to job summary
         uses: madrapps/jacoco-report@e51ce1f46f7f8b5331593f935e59cbaf44b84920 # v1.8.0
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && env.MAVEN == 'true'
         with:
           paths: |
             ${{ github.workspace }}/shared/target/site/jacoco/jacoco.xml,
@@ -305,13 +322,13 @@ jobs:
       # per file in the log and the job summary. A missing report fails the
       # step — that is how a detached JaCoCo agent went unnoticed before.
       - name: Set up Python for diff-cover
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && env.MAVEN == 'true'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.13'
 
       - name: Enforce coverage of changed lines
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && env.MAVEN == 'true'
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
@@ -347,6 +364,10 @@ jobs:
   # - `infra` (boolean): did anything change that could plausibly break
   #   the docker-compose-smoke-test job (job 4)? Gates whether that
   #   expensive job runs on a PR at all.
+  # - `maven` (boolean, pull requests only): does the change touch anything
+  #   the Maven build reads (backlog #0-341)? false skips build-and-test's
+  #   Maven steps and the smoke test, which needs its jars. Every `infra`
+  #   path is one of them.
   # ──────────────────────────────────────────────────────────
   detect-changes:
     name: Detect Changes
@@ -361,11 +382,15 @@ jobs:
       services: ${{ steps.compute.outputs.services }}
       infra: ${{ steps.filter.outputs.infra }}
       code: ${{ steps.code.outputs.code }}
+      maven: ${{ steps.maven.outputs.maven }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # On a pull request, the merge commit and its first parent, the base it is merged into: the "Does the
+          # change need Maven" step diffs the two (backlog #0-341). A string, as in build-and-test's checkout.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '2' || '1' }}
 
       # `code`: does the change touch anything but Markdown? A step of its own because
       # `predicate-quantifier: every` (a file counts only if it matches every pattern, here "anything" and
@@ -405,9 +430,15 @@ jobs:
               - 'postmortem-service/**'
             oncall-service:
               - 'oncall-service/**'
+            # Every path here needs Maven too (needs-maven.sh): the smoke test packages build-and-test's jars,
+            # and runs only with `maven` true. test-needs-maven.sh reads this list and fails on a pattern
+            # whose example path the script would skip, or on a pattern with a wildcard and no example there
+            # (backlog #0-341).
             infra:
               - 'docker/**'
-              - '**/Dockerfile'
+              # The services' images, the only ones the smoke test builds (backlog #0-341: not
+              # .devcontainer/Dockerfile, which the build does not read).
+              - '*-service/Dockerfile'
               - 'k8s/**'
               - '**/src/main/resources/application*.yml'
               - 'pom.xml'
@@ -436,6 +467,19 @@ jobs:
             FILTERED=$(echo "$CHANGES" | jq -c --argjson all "$ALL" '[.[] | select(. as $x | $all | index($x))]')
             echo "services=$FILTERED" >> "$GITHUB_OUTPUT"
           fi
+
+      # Backlog #0-341: does the pull request change anything the Maven build reads? The files of the merge commit
+      # against the base it is merged into (renames as a delete and an add, so both names count), classified by
+      # needs-maven.sh, fail closed; its own cases run first, so a broken classifier cannot answer. A failure here
+      # fails this job, and build-and-test then runs in full. A push to main needs no answer: it builds everything.
+      - name: Does the change need Maven
+        id: maven
+        if: github.event_name == 'pull_request'
+        run: |
+          .github/scripts/test-needs-maven.sh
+          files=$(git diff --name-only --no-renames HEAD^1 HEAD)
+          answer=$(printf '%s\n' "$files" | .github/scripts/needs-maven.sh)
+          echo "maven=$answer" >> "$GITHUB_OUTPUT"
 
   # ──────────────────────────────────────────────────────────
   # Job 3: Validate Kubernetes manifests
@@ -1307,10 +1351,14 @@ jobs:
     # README matches its `services` filter) has nothing to boot differently,
     # as build-and-test (job 1) concludes too; it no longer waits for this
     # job's 20 minutes.
+    # And `maven` (backlog #0-341): a pull request that changes nothing the
+    # build reads makes no jars to boot (build-and-test skips its Maven
+    # steps), so it skips this job too; a service's README next to a factory
+    # file would otherwise run it without its artifact.
     #
     # build-and-test's "Upload service jars" step has this same condition, so
     # the artifact exists exactly when this job runs: keep the two equal.
-    if: github.event_name == 'push' || (needs.detect-changes.outputs.code == 'true' && (needs.detect-changes.outputs.infra == 'true' || needs.detect-changes.outputs.services != '[]'))
+    if: github.event_name == 'push' || (needs.detect-changes.outputs.code == 'true' && needs.detect-changes.outputs.maven == 'true' && (needs.detect-changes.outputs.infra == 'true' || needs.detect-changes.outputs.services != '[]'))
     timeout-minutes: 20
     # docker-compose.yml requires both database passwords (backlog #0-78) and
     # Grafana's admin password (#0-94 step 2), and interpolates them for every

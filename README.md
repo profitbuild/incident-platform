@@ -1528,7 +1528,10 @@ preflight read every push's own run (#0-148).
 
 Runs on every push to `main`, and on every PR that changes more than Markdown (a PR touching only `.md`
 files — the backlog, `/ready`, runbooks — skips it, and the smoke test too: nothing the build, its tests or
-its check scripts read is Markdown; skipped at the job, so it still counts as passed for a required check):
+its check scripts read is Markdown; skipped at the job, so it still counts as passed for a required check).
+On a PR that changes nothing the build reads (the factory's `.claude/`, `.ai/`, `scripts/factory/`, most of
+`.github/`), only its structural checks run and every Maven step below is skipped: Detect Changes' `maven`,
+from `.github/scripts/needs-maven.sh`, fail closed (backlog #0-341, ADR-0068):
 
 ```
 Checkout → Java 21 setup (Temurin) → Restore the Maven caches → (on a miss of the distribution) Check its checksum → Compile → Run tests with JaCoCo → No jar holds a local config → Upload the service jars → (main) Save the Maven caches → Upload coverage reports → (PR) coverage summary → (PR) changed-lines coverage gate
@@ -1551,7 +1554,8 @@ Checkout → Java 21 setup (Temurin) → Restore the Maven caches → (on a miss
 A path filter (`dorny/paths-filter`) decides what the expensive downstream jobs must do:
 
 - **`services`** — which services changed. A change to `shared/**`, `service-parent/**` or the root `pom.xml` lists all 7, and so does every push to `main`. The smoke test (Job 4) runs when it is not empty. Until backlog #0-141 it was also the matrix of a job that built each changed service's image on its own runner; the smoke test builds all 7 from the same jars, so that job was removed.
-- **`infra`** — whether anything changed that could break the compose stack (`docker/**`, Dockerfiles, `.dockerignore`, `k8s/**`, `application*.yml`, the root `pom.xml` and each service's `pom.xml`).
+- **`infra`** — whether anything changed that could break the compose stack (`docker/**`, the services' Dockerfiles, `.dockerignore`, `k8s/**`, `application*.yml`, the root `pom.xml` and each service's `pom.xml`, `test-log-collection.sh`).
+- **`maven`** (pull requests only, backlog #0-341, ADR-0068) — whether the PR changes anything the Maven build reads: `needs-maven.sh` on the merge commit's files, after its own cases. A skip-list, fail closed: Markdown and the paths the build does not read (`.claude/`, `.ai/`, `docs/`, `scripts/factory*/`, `.devcontainer/`, `.factory/`, `.github/` except `ci.yml`, the composite actions, the Maven steps' scripts and `test-log-collection.sh`) skip, anything else builds. Every `infra` path and every script of a Maven step needs it (`test-needs-maven.sh` reads both from `ci.yml`).
 
 ### Job 3 — Validate Kubernetes Manifests
 
@@ -1559,7 +1563,7 @@ Always runs. Renders `k8s/base` and the `dev`, `staging` and `prod` overlays wit
 
 ### Job 4 — Docker Compose Smoke Test
 
-Builds the 7 images and boots them with PostgreSQL, Redis, Kafka and the log pipeline (docker-socket-proxy, Loki, Alloy) through `docker compose up`, curls each service's health endpoint, checks that auth-service's break-glass command still reaches `main` through the image's entrypoint (run without options, it must refuse with exit 1), checks the services' DB role, and checks that every service's lines reach Loki parsed (`.github/scripts/test-log-collection.sh`, backlog #0-94). Runs on every push to `main`, and on pull requests when `infra` changed or any service directory changed, unless the pull request changes Markdown only.
+Builds the 7 images and boots them with PostgreSQL, Redis, Kafka and the log pipeline (docker-socket-proxy, Loki, Alloy) through `docker compose up`, curls each service's health endpoint, checks that auth-service's break-glass command still reaches `main` through the image's entrypoint (run without options, it must refuse with exit 1), checks the services' DB role, and checks that every service's lines reach Loki parsed (`.github/scripts/test-log-collection.sh`, backlog #0-94). Runs on every push to `main`, and on pull requests when `infra` changed or any service directory changed, unless the pull request changes Markdown only or nothing the build reads (`maven`, backlog #0-341: it needs Job 1's jars).
 
 The one place in CI where images are built (backlog #0-141, ADR-0030), from Job 1's jars: the `service-jars` artifact is put back into each `<service>/target/`, and each Dockerfile only packages that jar, extracted into Spring Boot's layers (`jarmode=tools extract --layers`). So the job boots exactly what the tests ran against, and neither compiles nor downloads from Maven Central. It therefore starts once Job 1 is green, and does not run when Job 1 failed. The images are not pushed — no registry configured yet (next step: GitHub Container Registry, backlog #0-71; the image tested here is then the one to push).
 
