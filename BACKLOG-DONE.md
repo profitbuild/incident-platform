@@ -188,7 +188,7 @@ resolvable.
 | 0-326 | A continuous autopilot session: `after <pr>` cleans up the merged branch and names the next item (`cleanup-merged.sh`); `/autopilot-continuous` waits for each merge in a background script with no model turn (`wait-merge.sh`, the main session's alone) and stops with a push on anything else; ADR-0066 point 2 amended; details in [the section](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | PRs #719, #720 |
 | 0-229 | Three Testcontainers tests on compose's `redis:8-alpine` for ingestion-service's Redis-backed classes (`DeduplicationService`: duplicate within the TTL, not after it, tenant isolation, `releaseDedupKey`; `RateLimitingService`: tenant and IP buckets refuse call N+1 and refill, rejection counters; `AuthFailureRateLimiter`: block after `capacity` failures, refill, per-IP isolation), the `ProxyManager` built through `RedisRateLimitConfig`; the mock-based tests and all production code unchanged; details in [the section](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | PR #730 |
 | 0-34 | `ServiceTokenProvider` registers Micrometer `cache.*` meters for its per-tenant token cache (`cache="service-token"`: hits, misses counted once per minted token, puts, evictions, size, and `cache.puts.skipped` for tokens returned uncached when the cache is full) through a `CacheMeterBinder`; the `MeterRegistry` is a new constructor parameter, no new bean; purpose tokens stay out; details in [the section](#0-34-servicetokenprovider-cache-has-no-metrics) | PR #731 |
-| 0-133 | `IncidentResolvedEvent` carries `Instant openedAt` as its last, nullable component; `publishResolved` sets it to the incident's exact `createdAt`; postmortem-service uses it when present and not null (`hasNonNull`) and keeps `resolvedAt - durationMinutes` for older records, an explicit JSON null included; stale Javadoc rewritten; ADR-0067 (Proposed); details in [the section](#0-133-incidentresolvedevent-carries-no-openedat) | PR #pending |
+| 0-133 | `IncidentResolvedEvent` carries `Instant openedAt` as its last, nullable component; `publishResolved` sets it to the incident's exact `createdAt`; postmortem-service uses it when present and not null (`hasNonNull`) and keeps `resolvedAt - durationMinutes` for older records, an explicit JSON null included; stale Javadoc rewritten; ADR-0067 (Proposed); details in [the section](#0-133-incidentresolvedevent-carries-no-openedat) | PR #732 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5723,7 +5723,7 @@ AC6. The constructor takes the `MeterRegistry`; `ServiceTokenProviderTest` (its 
 
 ### 0-133. `IncidentResolvedEvent` carries no `openedAt`
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-03) (found while fixing #0-119, 2026-10-15)
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #732 (2026-12-03) (found while fixing #0-119, 2026-10-15)
 **Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** shared (com.incidentplatform.shared.events), incident-service (com.incidentplatform.incident.service), postmortem-service (com.incidentplatform.postmortem.kafka)
 
