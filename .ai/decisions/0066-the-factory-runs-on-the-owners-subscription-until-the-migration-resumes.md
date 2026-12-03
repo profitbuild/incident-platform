@@ -74,6 +74,7 @@
    It never merges: shadow mode stays.
 3. **A priority lane.** A ready item of Type `bug` and Priority `High` is picked before the approved queue. The order
    becomes: a ready follow-up, then a High bug, then the approved queue (or, with no queue file, priority).
+   Done by #0-329 (2026-12-03): `next-item.sh`'s source `high-bug`, recorded in the PR as "High bug (before the queue)".
 4. **Items fit for production** (#0-327). `/ready` asks for:
    - criteria a test can check;
    - the owner's manual check;

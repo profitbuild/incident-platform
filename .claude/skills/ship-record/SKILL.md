@@ -43,8 +43,8 @@ Backlog: #<item> — <title>. Autopilot run <runId>. Mode: <ship | shadow | risk
 Rounds: <n>. Tests: <PASS, modules, the totals of the last gate's artifact (`tests`/`failures`/`skipped`, read from `record.tests[].artifact`); the log and artifact paths are local-only>.
 Scope: <`scope.category`> — Touches <`scope.touches`> · plan <`scope.plan`> · diff <`scope.actual`>
 <· outside the plan: `scope.outsidePlan`, if any>. A measurement for the audit, not a verdict.
-Picked: <`source` from the record: queue row N | follow-up of #P | priority | manual>. Implementer:
-<`implementer`>. Rules planned: <`plannedRules`, ids>. Self-check: <`selfCheck` files, or "not needed">.
+Picked: <`source` from the record: queue row N | follow-up of #P | High bug (before the queue) | priority | manual>.
+Implementer: <`implementer`>. Rules planned: <`plannedRules`, ids>. Self-check: <`selfCheck` files, or "not needed">.
 
 <details><summary>Verdicts (JSON, one per reviewer and round)</summary>
 

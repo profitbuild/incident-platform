@@ -325,6 +325,20 @@ test('a good run ships in shadow mode, never merging', async () => {
   assert.ok(!keys(calls).includes('verifier'), 'no claim, no verifier')
 })
 
+test('where the item came from is recorded: a queue row, or a High bug before the queue (backlog #0-329)', async () => {
+  const queued = await run()
+  assert.equal(queued.outcome.picked, 'queue row 1')
+  const bug = await run({ answers: { 'ops:next-item.sh': { ...DEFAULTS['ops:next-item.sh'], source: 'high-bug', position: null } } })
+  assert.equal(bug.outcome.outcome, 'SHIPPED')
+  assert.equal(bug.outcome.picked, 'High bug (before the queue)')
+  assert.match(bug.calls.find((c) => c.key === 'picker').prompt, /chosen by next-item\.sh: High bug \(before the queue\)/)
+  // Review round 1: a High bug passed over is named in the run's log, not dropped.
+  const passed = await run({ answers: { 'ops:next-item.sh': { ...DEFAULTS['ops:next-item.sh'],
+    skipped: [{ item: '#0-22', why: 'waits for #0-4' }] } } })
+  assert.ok(passed.logs.some((l) => /next item #0-1 \(queue row 1\); passed over: #0-22: waits for #0-4/.test(String(l))),
+    'the passed-over High bug is in the log')
+})
+
 test('the panel is the five dimensions, plus migration and k8s when the paths call for them', async () => {
   const plain = await run()
   const panel = (calls) => calls.filter((c) => c.key.startsWith('review-')).map((c) => c.key).sort()
