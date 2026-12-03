@@ -69,7 +69,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-31](#0-31-auth-service-identityconfig-split-evaluated-and-deferred) | auth-service identity/config split — evaluated and deferred | design | Low | Open |
 | [0-32](#0-32-no-notification-channel-is-retried-after-a-failed-send) | No notification channel is retried after a failed send | design | Medium | Open |
 | [0-33](#0-33-unify-caching-on-caffeine-once-a-third-cache-appears) | Unify caching on Caffeine once a third cache appears | tech-debt | Low | Open |
-| [0-34](#0-34-servicetokenprovider-cache-has-no-metrics) | `ServiceTokenProvider` cache has no metrics | tech-debt | Low | Open |
 | [0-35](#0-35-slack-install-via-oauth-add-to-slack-brings-back-ack-via-slack) | Slack install via OAuth ("Add to Slack") brings back ACK via Slack | design | Medium | Open |
 | [0-36](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | Nothing checks entity `@Index` annotations against the real schema | tech-debt | Low | Open |
 | [0-37](#0-37-ingest-rate-limiter-answers-429-which-alertmanager-drops-without-retry) | Ingest rate limiter answers 429, which Alertmanager drops without retry | design | Medium | Open |
@@ -595,51 +594,6 @@ pays off. At that point introduce one Caffeine `CacheManager` and migrate both e
   MFA for a TTL after an admin enables it. One primary-key read.
 - `IncidentAckClient` (a write), `GeminiClientImpl` (unique input per postmortem).
 - Token revocation (`isRevoked`): already in Redis.
-
----
-
-### 0-34. `ServiceTokenProvider` cache has no metrics
-
-**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261203-073446
-**Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
-**Touches:** shared (com.incidentplatform.shared.security)
-
-**Problem.** `ServiceTokenProvider` (`shared`) caches one service token per (tenant, audience), bounded at
-`MAX_CACHED_TENANTS` = 1000. When the map is full of live entries it returns an *uncached* token, which means
-minting a new JWT on every service-to-service call for that tenant. Today the only signal is a WARN log.
-There is no hit rate, no size and no count of refused puts, so nobody can tell whether the cap is too small
-or the refresh buffer too long. Every service calls another one through this class, so it runs on every
-tenant's notification, escalation and ACK path.
-
-**Approach.** Same as `CachingSlackWorkspaceClient` (backlog #0-21): a `CacheMeterBinder` subclass reading
-`LongAdder`s, registered under `cache="service-token"`, so the meters use Micrometer's standard names
-(`cache.gets{result=hit|miss}`, `cache.puts`, `cache.evictions`, `cache.size`) plus `cache.puts.skipped`.
-A miss is a call that reaches `refreshAndGet`. Count it once per minted token, not per thread that waited on
-the monitor and then found a fresh token (those are hits). `ServiceTokenProvider` is a `@Component` in `shared`, so
-the `MeterRegistry` becomes one more constructor parameter. That touches every test that builds the class with
-`new`, and a change in `shared` rebuilds all 7 services, which is why it was not folded into #0-21.
-
-**Relation to #0-33.** If the move to Caffeine happens first, the standard meters come from
-`CaffeineCacheMetrics` and this item reduces to tagging the cache. The meter names are the same either way,
-so dashboards built on this item survive #0-33.
-
-**Acceptance criteria.**
-AC1. `ServiceTokenProvider` registers a `CacheMeterBinder` on the `MeterRegistry` with `cache="service-token"`,
-     after `AuthServiceTenantStatusProvider.Metrics`: `cache.gets{result=hit}`, `cache.gets{result=miss}`,
-     `cache.puts`, `cache.evictions`, `cache.size` and `cache.puts.skipped`, all of `tokensByTenant` only; the purpose
-     tokens' cache (`tokensByPurpose`, bounded by constants) stays out of them. A test with a `SimpleMeterRegistry`
-     finds each meter by its name and tag.
-AC2. A call that returns a valid cached token adds 1 to `result=hit`; the first call for a (tenant, audience) adds 1 to
-     `result=miss` and 1 to `cache.puts`.
-AC3. N threads waiting on the monitor for one expired key: after them `result=miss` rose by 1 and `result=hit` by N-1
-     (one miss per minted token: the counter sits at `generateServiceToken`, after the double check). A concurrency
-     test with a latch shows it.
-AC4. With `MAX_CACHED_TENANTS` live entries, a call for a new key returns a token, does not grow `cache.size`, adds 1
-     to `cache.puts.skipped` and nothing to `cache.puts`; the WARN log stays.
-AC5. Expired entries removed by the eviction (`removeIf`) are added to `cache.evictions`.
-AC6. The constructor takes the `MeterRegistry`; `ServiceTokenProviderTest` (its two `new` calls) and the Spring wiring
-     work with no new bean definition (every service has actuator's registry). `./mvnw verify` passes for all 7
-     services.
 
 ---
 

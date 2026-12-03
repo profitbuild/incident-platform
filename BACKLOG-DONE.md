@@ -187,6 +187,7 @@ resolvable.
 | 0-227 | A risk-high item's acceptance `NEEDS_HUMAN` ships as a decision: the PR labelled `needs-decision`, opening with the question (quoted) and the owner's options, pushed as `needs-human`; the acceptance prompt names no Risk; a resume of such a PR is #0-334; details in [the section](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | PR #718 |
 | 0-326 | A continuous autopilot session: `after <pr>` cleans up the merged branch and names the next item (`cleanup-merged.sh`); `/autopilot-continuous` waits for each merge in a background script with no model turn (`wait-merge.sh`, the main session's alone) and stops with a push on anything else; ADR-0066 point 2 amended; details in [the section](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | PRs #719, #720 |
 | 0-229 | Three Testcontainers tests on compose's `redis:8-alpine` for ingestion-service's Redis-backed classes (`DeduplicationService`: duplicate within the TTL, not after it, tenant isolation, `releaseDedupKey`; `RateLimitingService`: tenant and IP buckets refuse call N+1 and refill, rejection counters; `AuthFailureRateLimiter`: block after `capacity` failures, refill, per-IP isolation), the `ProxyManager` built through `RedisRateLimitConfig`; the mock-based tests and all production code unchanged; details in [the section](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | PR #730 |
+| 0-34 | `ServiceTokenProvider` registers Micrometer `cache.*` meters for its per-tenant token cache (`cache="service-token"`: hits, misses counted once per minted token, puts, evictions, size, and `cache.puts.skipped` for tokens returned uncached when the cache is full) through a `CacheMeterBinder`; the `MeterRegistry` is a new constructor parameter, no new bean; purpose tokens stay out; details in [the section](#0-34-servicetokenprovider-cache-has-no-metrics) | PR #pending |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5671,3 +5672,48 @@ AC5. The tests build the `ProxyManager` as `RedisRateLimitConfig.rateLimitProxyM
 AC6. The mock-based tests stay (they cover the fail-open paths through the circuit-breaker proxy, which the real-Redis
      tests, calling the methods directly, do not claim). The waits use a short TTL or refill period (1 to 2 s) and a
      bounded wait loop, with no new dependency in a `pom.xml`. `./mvnw verify -pl ingestion-service -am` passes.
+
+---
+
+### 0-34. `ServiceTokenProvider` cache has no metrics
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-03)
+**Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
+**Touches:** shared (com.incidentplatform.shared.security)
+
+**Problem.** `ServiceTokenProvider` (`shared`) caches one service token per (tenant, audience), bounded at
+`MAX_CACHED_TENANTS` = 1000. When the map is full of live entries it returns an *uncached* token, which means
+minting a new JWT on every service-to-service call for that tenant. Today the only signal is a WARN log.
+There is no hit rate, no size and no count of refused puts, so nobody can tell whether the cap is too small
+or the refresh buffer too long. Every service calls another one through this class, so it runs on every
+tenant's notification, escalation and ACK path.
+
+**Approach.** Same as `CachingSlackWorkspaceClient` (backlog #0-21): a `CacheMeterBinder` subclass reading
+`LongAdder`s, registered under `cache="service-token"`, so the meters use Micrometer's standard names
+(`cache.gets{result=hit|miss}`, `cache.puts`, `cache.evictions`, `cache.size`) plus `cache.puts.skipped`.
+A miss is a call that reaches `refreshAndGet`. Count it once per minted token, not per thread that waited on
+the monitor and then found a fresh token (those are hits). `ServiceTokenProvider` is a `@Component` in `shared`, so
+the `MeterRegistry` becomes one more constructor parameter. That touches every test that builds the class with
+`new`, and a change in `shared` rebuilds all 7 services, which is why it was not folded into #0-21.
+
+**Relation to #0-33.** If the move to Caffeine happens first, the standard meters come from
+`CaffeineCacheMetrics` and this item reduces to tagging the cache. The meter names are the same either way,
+so dashboards built on this item survive #0-33.
+
+**Acceptance criteria.**
+AC1. `ServiceTokenProvider` registers a `CacheMeterBinder` on the `MeterRegistry` with `cache="service-token"`,
+     after `AuthServiceTenantStatusProvider.Metrics`: `cache.gets{result=hit}`, `cache.gets{result=miss}`,
+     `cache.puts`, `cache.evictions`, `cache.size` and `cache.puts.skipped`, all of `tokensByTenant` only; the purpose
+     tokens' cache (`tokensByPurpose`, bounded by constants) stays out of them. A test with a `SimpleMeterRegistry`
+     finds each meter by its name and tag.
+AC2. A call that returns a valid cached token adds 1 to `result=hit`; the first call for a (tenant, audience) adds 1 to
+     `result=miss` and 1 to `cache.puts`.
+AC3. N threads waiting on the monitor for one expired key: after them `result=miss` rose by 1 and `result=hit` by N-1
+     (one miss per minted token: the counter sits at `generateServiceToken`, after the double check). A concurrency
+     test with a latch shows it.
+AC4. With `MAX_CACHED_TENANTS` live entries, a call for a new key returns a token, does not grow `cache.size`, adds 1
+     to `cache.puts.skipped` and nothing to `cache.puts`; the WARN log stays.
+AC5. Expired entries removed by the eviction (`removeIf`) are added to `cache.evictions`.
+AC6. The constructor takes the `MeterRegistry`; `ServiceTokenProviderTest` (its two `new` calls) and the Spring wiring
+     work with no new bean definition (every service has actuator's registry). `./mvnw verify` passes for all 7
+     services.
