@@ -191,6 +191,7 @@ resolvable.
 | 0-133 | `IncidentResolvedEvent` carries `Instant openedAt` as its last, nullable component; `publishResolved` sets it to the incident's exact `createdAt`; postmortem-service uses it when present and not null (`hasNonNull`) and keeps `resolvedAt - durationMinutes` for older records, an explicit JSON null included; stale Javadoc rewritten; ADR-0067 (Proposed); details in [the section](#0-133-incidentresolvedevent-carries-no-openedat) | PR #732 |
 | 0-329 | A ready `bug` of Priority `High` is taken after a ready follow-up and before the approved queue (or before priority without a queue file), the first in table order that can start; one that cannot start is passed over and named in `skipped` (the run's log, the `NOTHING_TO_DO` reason); recorded in the PR as "High bug (before the queue)"; ADR-0066 point 3 done; details in [the section](#0-329-a-high-bug-found-in-the-evening-waits-for-the-end-of-the-approved-queue) | PR #734 |
 | 0-327 | `/ready` writes items the owner can check: an `**Owner's check.**` paragraph (never an AC; the autopilot's PR shows it under `## Owner's check`), a defect's `**Reproduction.**` (steps, expected, evidence with no tenant data, no exploit steps for a security defect) with a regression test as AC1, and the impact (backend, React frontend, API, migration; a frontend item waits for #0-333); `ready.md` points 9–11; shown on #0-4, #0-15 and a React draft; details in [the section](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | PR #735 |
+| 0-254 | The shipper titles a BLOCKED item's draft PR with the item's conventional subject (one rule for both modes: type from the branch prefix, scope the module, the rest from the item's title), never "(BLOCKED)" — the label, the draft status and the body say it is blocked — and sets the title again when a resumed item ships (`gh pr edit --title … --body-file …`); both command forms in its `commands:` list; details in [the section](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | PR #736 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5798,3 +5799,29 @@ AC2. A `bug` item has its reproduction, expected behaviour and evidence (a log l
      and a regression test as AC1.
 AC3. The draft names the backend/frontend split, and the API and migration impact, in Touches or the criteria.
 AC4. Shown on three sample items (a feature, a production bug, a frontend change), recorded in the PR.
+
+---
+
+### 0-254. A resumed item that ships keeps its draft PR's "(BLOCKED)" title
+
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #736 (2026-12-03) (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 2 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
+dispatcher opens and titles the PR); was Open. Found by run wf_207ec85e-4ad (#0-58, PR #639; owner, 2026-11-16).
+Until then the owner retitles a resumed draft by hand.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (.claude/agents/shipper.md: owner-only)
+
+**Problem.** A BLOCKED item gets a draft PR (`shipper.md`, "Blocked", step 3), whose title the definition does not
+state: #0-58's draft was titled "test(shared): cover GlobalExceptionHandler and UnauthorizedEntryPoint (BLOCKED)".
+When the resumed item ships, step 5 reuses the draft with `gh pr edit <number> --body-file <file> --remove-label
+blocked --add-label autopilot` and `gh pr ready <number>`, and sets no title, so PR #639 went ready for review, and
+would have merged, titled "(BLOCKED)"; the owner retitled it by hand. The title becomes the merge commit's subject
+line on `main`.
+
+**Approach.** Step 5 sets the conventional subject on a reused draft too (`gh pr edit <number> --title "<subject>"
+--body-file …`, the form `gh pr create` already takes), and step 3 names the draft's title (the same subject; the
+`blocked` label and the body's first line say it is blocked, not the title). The definition's `commands:` list
+holds the new form, which `check-agent-commands.rb` runs (ADR-0050).
+
+AC1. A resumed item that ships has its PR titled with the conventional subject, not the draft's.
+AC2. A BLOCKED item's draft PR is titled with the conventional subject; the label and the body say it is blocked.
+AC3. The new command form is in `shipper.md`'s `commands:` list and passes `check-agent-commands.rb`.

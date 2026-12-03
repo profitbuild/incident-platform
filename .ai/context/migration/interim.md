@@ -140,6 +140,17 @@ no hand at the Mac; a stop pushed with its reason.
 - **Not done:** a mechanical warning when a ready item lacks the paragraphs (`check-queue.sh`): kept for after the week,
   if the audit shows them missing; the issue form for bugs is #0-331; the frontend's gate and rules are #0-333.
 
+**Record of #0-254 (2026-12-03, PR #736; interactive: `/research`, plan, two review rounds, the owner's merge):**
+- **Done:** the shipper titles a BLOCKED item's draft PR with the item's conventional subject, never "(BLOCKED)": the
+  `blocked` label, the draft status and the body's first line say it is blocked (as `needs-decision` does, #0-227);
+  and when a resumed item ships it sets the title again (`gh pr edit <n> --title … --body-file …`), so a draft opened
+  before still loses its "(BLOCKED)". The command form is in the shipper's `commands:` list, run by
+  `check-agent-commands.rb`. Why: the title is the merge commit's message on `main` (the subject of a squash merge,
+  the body under "Merge pull request #n" of the owner's `--merge`); #0-58's PR #639 went ready for review titled
+  "(BLOCKED)" and was retitled by hand.
+- **Not done:** a check in code of the shipped title (the workflow reading it back): only if an audit shows the
+  shipper going back to "(BLOCKED)". Phase 2's items are all done with this one; its exit is the owner's week.
+
 **Exit:** one week run as the goal says. Recorded here: items done, the stops and why, the subscription's use per
 day, and a High bug fixed before the queue.
 

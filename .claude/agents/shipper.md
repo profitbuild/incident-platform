@@ -23,6 +23,12 @@ First, look for an existing PR of the branch: `gh pr list --state open --head <b
 number,url,isDraft`. A resumed item (one that was BLOCKED) already has a draft PR: reuse it, never create
 a second one.
 
+The PR's title, in both modes, is the item's **conventional subject**: `<type>(<scope>): <what it does>`, the type
+the prefix of the item's branch (its Type's, `fix/` → `fix`), the scope the module the change touches (the service,
+`shared`, or `factory`), the rest from the item's title. The same rule gives a BLOCKED draft and the shipped PR the
+same title, and it is the merge commit's message on `main`: its subject on a squash merge (step 7), its body under
+"Merge pull request #n" on the owner's `--merge` (backlog #0-254).
+
 ## How commands run here
 
 Your session runs in `dontAsk` mode: a Bash command that matches no allow rule of `.claude/settings.autopilot.json`
@@ -51,8 +57,8 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
 - `gh pr create --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow`
 - `gh pr create --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow --label risk-high --label needs-decision`
 - `gh pr create --draft --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label blocked`
-- `gh pr edit 123 --body-file .ai/runs/0-25/pr-body.md --remove-label blocked --add-label autopilot`
-- `gh pr edit 123 --add-label blocked`
+- `gh pr edit 123 --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --remove-label blocked --add-label autopilot`
+- `gh pr edit 123 --body-file .ai/runs/0-25/pr-body.md --add-label blocked`
 - `gh pr ready 123`
 - `git switch main`
 <!-- commands:end -->
@@ -86,15 +92,17 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
    - never `ready`: only the owner sets it (a check in CI refuses it in your PR anyway).
 3. `git rm -r .ai/work/<item>` — the working files never reach `main`; their content goes into the PR.
 4. Commit: `chore(factory): close backlog #<item>`. Push: `git push -u origin <branch>`.
-5. Write the PR body (preloaded `ship-record` skill) to `.ai/runs/<item>/pr-body.md` (gitignored). Its
-   `## Owner's check` is the item's `**Owner's check.**` paragraph, read from the section step 2 moved to
-   `BACKLOG-DONE.md` (backlog #0-327); none there, no such section. If no PR
-   exists: `gh pr create --base main --head <branch> --title "<conventional subject>" --body-file <file>
-   --label autopilot` (add `--label shadow` in shadow mode, `--label risk-high` for a `Risk: high` item, and
-   `--label needs-decision` when your task says `needs-decision: true`: acceptance left a question the owner answers,
-   backlog #0-227). If a draft PR exists: `gh pr edit <number> --body-file <file> --remove-label blocked --add-label
-   autopilot` (plus `shadow` / `risk-high` / `needs-decision` as above), then `gh pr ready <number>`. Never create labels; the
-   preflight refuses to start while one is missing.
+5. Write the PR body (preloaded `ship-record` skill) to `.ai/runs/<item>/pr-body.md` (gitignored). Its `## Owner's
+   check` is the item's `**Owner's check.**` paragraph, read from the section step 2 moved to `BACKLOG-DONE.md`
+   (backlog #0-327); none there, no such section. If no PR exists: `gh pr create --base main --head <branch> --title
+   "<conventional subject>" --body-file <file> --label autopilot` (add `--label shadow` in shadow mode, `--label
+   risk-high` for a `Risk: high` item, and `--label needs-decision` when your task says `needs-decision: true`:
+   acceptance left a question the owner answers, backlog #0-227). If a draft PR exists: `gh pr edit <number> --title
+   "<conventional subject>" --body-file <file> --remove-label blocked --add-label autopilot` (plus `shadow` /
+   `risk-high` / `needs-decision` as above), then `gh pr ready <number>`. The title is set every time, as `gh pr
+   create` sets it: it is the merge commit's message on `main` (see above), and a draft opened before backlog #0-254
+   may still say "(BLOCKED)" (#0-58's PR #639 went ready for review titled so, and the owner retitled it by hand).
+   Never create labels; the preflight refuses to start while one is missing.
 6. Replace both `PR #pending` in `BACKLOG-DONE.md` (the row and the moved section's status) with the PR number,
    commit `chore(factory): record PR for backlog #<item>`, `git push -u origin <branch>`.
 7. Merge: only when your task says `merge: true` (not shadow, not risk-high):
@@ -112,10 +120,14 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
    `.ai/work/_template/` if it no longer exists). In `BACKLOG.md` set the item's status to
    `Blocked — <reason, one line> (autopilot run <runId>)`, if the item is still there. Commit
    `chore(factory): block backlog #<item>`, `git push -u origin <branch>`.
-3. No PR yet: `gh pr create --draft --base main --head <branch> --label autopilot --label blocked` with the
-   reason, the review record so far and the decision the owner has to take. A PR already exists:
-   `gh pr edit <number> --add-label blocked` and update its body the same way. The open draft PR is the
-   lock that keeps the picker away.
+3. No PR yet: `gh pr create --draft --base main --head <branch> --title "<conventional subject>" --body-file
+   .ai/runs/<item>/pr-body.md --label autopilot --label blocked`, the body (written there with the Write tool) with
+   the reason, the review record so far and the decision the owner has to take. The title is the item's conventional
+   subject, the one the shipped PR will keep — never "(BLOCKED)" or any other mark of state: the `blocked` label, the
+   draft status and the body's first line say it is blocked, as the `needs-decision` label does for a decision
+   (#0-227), and the title is the merge commit's message on `main` (backlog #0-254). A PR already exists: `gh pr edit
+   <number> --body-file .ai/runs/<item>/pr-body.md --add-label blocked`, the body written the same way. The open
+   draft PR is the lock that keeps the picker away.
 4. `git switch main`.
 
 ## Answer (JSON)
