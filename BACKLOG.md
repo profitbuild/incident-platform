@@ -600,7 +600,7 @@ pays off. At that point introduce one Caffeine `CacheManager` and migrate both e
 
 ### 0-34. `ServiceTokenProvider` cache has no metrics
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261203-073446
 **Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
 **Touches:** shared (com.incidentplatform.shared.security)
 
