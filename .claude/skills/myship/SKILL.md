@@ -1,6 +1,6 @@
 ---
 name: myship
-description: Run tests for the changed modules, and only if they pass, create a branch, commit, push, and open a PR following this repo's CLAUDE.md conventions
+description: Run tests for the changed modules, and only if they pass, commit on the change's branch (creating one only when the change is still on main), push, and open a PR following this repo's CLAUDE.md conventions
 argument-hint: [short description of the change]
 disable-model-invocation: true
 allowed-tools: Bash(git checkout -b *) Bash(git add *) Bash(git commit *) Bash(git push *) Bash(git status *) Bash(git diff *) Bash(./mvnw test *) Bash(gh pr create *)
@@ -36,17 +36,22 @@ unfinished or untested, stop and say so instead of finishing it here.
       failing test to make this step pass.
     - If tests pass: continue to step 3.
 
-3. **Branch.** Pick the right prefix (`fix/`, `feat/`, `refactor/`, `docs/`,
+3. **Branch.** A change starts on its own branch (CLAUDE.md "Working style", branch first): when the current branch
+   is not `main`, stay on it, and stop and ask if its name does not fit the change, or if it is stale: run
+   `git fetch origin main`, then stop when `origin/main` is not an ancestor of it (`git merge-base --is-ancestor
+   origin/main HEAD` fails: it started from an old `main`, or `main` moved since) or when its upstream is gone from
+   origin (`git ls-remote --heads origin <branch>` prints nothing although it was pushed: merged and deleted), so a
+   stale branch is never pushed again (review of the branch-first change, round 1). Only a change still on `main`
+   gets one here: pick the right prefix (`fix/`, `feat/`, `refactor/`, `docs/`,
    `test/`, `chore/`, `perf/`, `build/`, `ci/`, `style/`) and a short
    kebab-case name, based on the changed files and the description above.
    Create and switch to the branch with `git checkout -b`.
    A change made by `/ready` or `/plan-backlog` (only `BACKLOG.md`, or `.ai/plan/queue.md` with it) touches no Maven
-   module, so step 2 runs nothing; it takes the branch, the commit message and the PR body that skill's last steps
-   name (`docs/backlog-ready-0-N` with its "Ready check"; for a queue, the `plan/<date>` branch it is already on, with
-   the table copied from `.ai/plan/queue.md`), and its PR moves no backlog item (step 7). The "Ready check" (the
-   checker's verdicts and the owner's answers) lives only in `/ready`'s conversation: when it is not in this one (a
-   new session, a summary that dropped it), stop and ask the owner for it; never open the PR without it, nor write it
-   from memory (the pipeline audit reads it, `.ai/rules/audit.md`).
+   module, so step 2 runs nothing; it is already on the branch that skill created (`docs/backlog-ready-0-N`,
+   `plan/<date>`), takes the commit message and the PR body that skill's last steps name, and its PR moves no backlog
+   item (step 7). The PR body's `## Ready check` is the item's `**Ready check.**` paragraph, copied; a queue's table
+   comes from `.ai/plan/queue.md`. An item readied without that paragraph: stop and ask the owner; never open the PR
+   without it, nor write it from memory (the pipeline audit reads it, `.ai/rules/audit.md`).
 
 4. **Commit.** Stage only the changes relevant to this piece of work (check
    `git status`/`git diff` — don't blindly `git add -A`). Commit using
