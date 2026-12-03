@@ -2992,7 +2992,9 @@ AC2. `test-audit-data.sh` shows a PR body with `Scope: not measured.` and one wi
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open. From the review of the Redis 7 → 8 move (architecture,
 2026-11-12).
-**Touches:** ingestion-service
+**Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
+**Touches:** ingestion-service (com.incidentplatform.ingestion.service, com.incidentplatform.ingestion.ratelimit;
+src/test only)
 
 **Problem.** ingestion-service keeps its alert deduplication (`DeduplicationService`, `setIfAbsent` with a TTL) and its
 bucket4j rate limits (`RateLimitingService`, `AuthFailureRateLimiter`) in Redis, but `DeduplicationServiceTest` and
@@ -3006,8 +3008,22 @@ auth-service's two do: a duplicate within the TTL is refused and accepted after 
 limit and refills.
 
 **Acceptance criteria.**
-AC1. `DeduplicationService` and each bucket4j rate limiter of ingestion-service have a test against a real Redis of
-compose's image, showing the behaviour above.
+AC1. A `DeduplicationService` test against a real Redis of compose's image (`redis:8-alpine`): `isDuplicate` is false
+     for a new alert and true for the same `tenantId` and `fingerprint` within the TTL, false again once the TTL has
+     expired; the same fingerprint under another tenant is not a duplicate.
+AC2. Against the same Redis, `releaseDedupKey` makes the next `isDuplicate` of that alert false.
+AC3. A `RateLimitingService` test against the same Redis: with a small tenant capacity the first N calls are permitted
+     and call N+1 is `tenantLimited`; the IP bucket the same way (`ipLimited`); after the refill period a call is
+     permitted again; `rate_limit.tenant.rejected` and `rate_limit.ip.rejected` increase.
+AC4. An `AuthFailureRateLimiter` test against the same Redis: `isBlocked` is false until `recordFailure` has been
+     called `capacity` times and true after; false again after the refill period; one IP's failures do not block
+     another IP.
+AC5. The tests build the `ProxyManager` as `RedisRateLimitConfig.rateLimitProxyManager` does
+     (`LettuceBasedProxyManager`, `basedOnTimeForRefillingBucketUpToMax`), through `RedisRateLimitConfig` itself where
+     it can be, so the production Lua scripts run.
+AC6. The mock-based tests stay (they cover the fail-open paths through the circuit-breaker proxy, which the real-Redis
+     tests, calling the methods directly, do not claim). The waits use a short TTL or refill period (1 to 2 s) and a
+     bounded wait loop, with no new dependency in a `pom.xml`. `./mvnw verify -pl ingestion-service -am` passes.
 
 ---
 
