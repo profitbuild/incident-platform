@@ -119,7 +119,7 @@ no hand at the Mac; a stop pushed with its reason.
 | 9 | #0-254 | a resumed item that ships loses its draft's "(BLOCKED)" title |
 | — | the owner | a Sunday of `/ready` and `/plan-backlog`, then the week; the subscription's use measured with `/usage` each day |
 
-**Record of #0-329 (2026-12-03, interactive: `/research`, plan, two review rounds, the owner's merge):**
+**Record of #0-329 (2026-12-03, PR #734; interactive: `/research`, plan, two review rounds, the owner's merge):**
 - **Done:** `next-item.sh` takes a ready `bug` of Priority `High` after a ready follow-up and before the approved queue
   (before priority without a queue file), the first in table order that can start; one that cannot start does not
   stop the choice (the follow-up lane's shape, in the same file). Its source `high-bug` is recorded as "High bug
@@ -128,7 +128,7 @@ no hand at the Mac; a stop pushed with its reason.
   ship record and ADR-0066 point 3 say the order. Why: a bug found in the evening waited for a week's queue.
 - **Not done:** the bug item's own contents (reproduction, regression test as AC1): #0-327, next.
 
-**Record of #0-327 (2026-12-03, interactive: `/research`, plan, two review rounds, the owner's merge):**
+**Record of #0-327 (2026-12-03, PR #735; interactive: `/research`, plan, two review rounds, the owner's merge):**
 - **Done:** `.ai/rules/ready.md` points 9–11 and the `ready-checker`'s points 10–12: an `**Owner's check.**` paragraph
   (never an AC: `acceptance.md` takes no step by hand as evidence; the autopilot's PR shows it under `## Owner's
   check`, before `## Summary`), a defect's `**Reproduction.**` paragraph (a `bug`, or a `security` defect with no

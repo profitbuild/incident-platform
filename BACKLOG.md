@@ -195,7 +195,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-321](#0-321-nothing-holds-the-vms-contract-files-to-what-the-pinned-factory-reads) | Nothing holds the VM's contract files to what the pinned `factory` reads | ci | Low | Open |
 | [0-322](#0-322-nothing-tells-the-owner-a-newer-claude-code-is-out-and-a-bump-is-hours-of-hand-work) | Nothing tells the owner a newer Claude Code is out, and a bump is hours of hand work | design | Medium | Open |
 | [0-325](#0-325-incident-platform-nothing-stops-a-new-tolowercase-or-touppercase-without-a-locale) | incident-platform: nothing stops a new `toLowerCase()` or `toUpperCase()` without a locale | ci | Low | Open |
-| [0-327](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | `/ready` drafts items an implementer can finish, but not ones the owner can check in production | ci | Medium | Open |
 | [0-330](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | The autopilot pushes and opens pull requests with the bot's classic PAT | security | Medium | Open |
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
 | [0-332](#0-332-the-autopilot-is-written-for-this-repository-alone) | The autopilot is written for this repository alone | design | Medium | Open |
@@ -4898,29 +4897,6 @@ be a new module. A new build plugin is a supply-chain change (`review-k8s`, the 
 AC1. `./mvnw verify` fails on a call of `toLowerCase()` or `toUpperCase()` without a locale in any module's main
 code, shown on a throwaway branch or by a test of the configuration.
 AC2. The plugin's version is pinned the way the root POM pins its other plugins, and Renovate tracks it.
-
-### 0-327. `/ready` drafts items an implementer can finish, but not ones the owner can check in production
-
-**Type:** ci · **Priority:** Medium · **Status:** Open (ADR-0066 point 4, 2026-11-30).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`.claude/skills/ready/`, `.claude/agents/ready-checker.md`: owner-only), rules
-(`.ai/rules/ready.md`: owner-only)
-
-**Problem.** The owner's week (ADR-0066) passes about 25 items a week through `/ready`, features and bugs found in
-production, backend and frontend, and checks the result by hand in the evening. `/ready` checks the definition of
-ready (numbered criteria, risk, complexity, dependencies, Touches). It does not ask for:
-- how the owner checks the change by hand;
-- for a bug: its reproduction and evidence, and a regression test;
-- which side (backend, frontend) changes, and the API or migration impact.
-
-So an item can be ready for the implementer and still leave the owner guessing what to test.
-
-**Acceptance criteria.**
-AC1. Every item `/ready` drafts has criteria a test can check, and one line of the owner's manual check.
-AC2. A `bug` item has its reproduction, expected behaviour and evidence (a log line, a screenshot's description),
-     and a regression test as AC1.
-AC3. The draft names the backend/frontend split, and the API and migration impact, in Touches or the criteria.
-AC4. Shown on three sample items (a feature, a production bug, a frontend change), recorded in the PR.
 
 ### 0-330. The autopilot pushes and opens pull requests with the bot's classic PAT
 
