@@ -105,13 +105,20 @@ import java.util.UUID;
  * stays valid: incident-service sends whole minutes, so an incident resolved
  * within a minute has a duration of 0.
  *
- * <p>{@code IncidentResolvedEvent} carries no {@code openedAt}, so the
- * opening is always derived. It used to be {@code Instant.now() - duration},
+ * <p>The opening used to be derived as {@code Instant.now() - duration},
  * anchored to when this consumer read the record: outbox relay delay,
  * consumer lag or a dead-letter replay moved the opening forward, and the
- * timeline handed to Gemini disagreed with the duration. It is now
- * {@code resolvedAt - duration}, still in whole minutes (up to 59 s early
- * or late); the exact time in the event is backlog #0-133.
+ * timeline handed to Gemini disagreed with the duration. #0-119 made the
+ * fallback {@code resolvedAt - duration}, in whole minutes (up to 59 s early
+ * or late).
+ *
+ * <h2>Changed (backlog #0-133): the exact opening comes in the event</h2>
+ * incident-service sends {@code openedAt} (the incident's {@code createdAt})
+ * since #0-133, and this consumer uses it when it is present and not
+ * {@code null}. Otherwise it falls back to {@code resolvedAt - duration} in
+ * whole minutes: records written before #0-133 (outbox rows, the topic, a
+ * dead-letter replay) have no {@code openedAt}, and an explicit JSON
+ * {@code null} is read as absent, not as a malformed value (ADR-0067).
  *
  * <p>A malformed {@code occurredAt} or {@code openedAt} is a named poison
  * pill too: it used to reach the generic catch below, which dead-letters
@@ -246,9 +253,12 @@ public class IncidentEventConsumer {
                 ? parseInstant(event, "occurredAt")
                 : Instant.now();
 
-        // Backlog #0-119: counted back from the resolution, not from now. The
-        // producer sends no openedAt today (#0-133); the branch is for when it does.
-        final Instant openedAt = event.has("openedAt")
+        // The producer sends openedAt since backlog #0-133. The fallback, counted
+        // back from the resolution and not from now (#0-119), stays for records
+        // written before it (outbox, topic, dead-letter replay) and for an
+        // explicit null, which has(...) would hand to parseInstant as a poison
+        // pill: hence hasNonNull (ADR-0067).
+        final Instant openedAt = event.hasNonNull("openedAt")
                 ? parseInstant(event, "openedAt")
                 : resolvedAt.minus(Duration.ofMinutes(durationMinutes));
 

@@ -566,10 +566,10 @@ class IncidentEventConsumerTest {
     }
 
     /**
-     * A resolved event shaped like the one incident-service sends: no
-     * {@code openedAt} ({@code IncidentResolvedEvent} has none, backlog
-     * #0-133), and {@code durationMinutes} given as raw JSON so a test can
-     * omit it ({@code null}) or send it malformed.
+     * A resolved event shaped like one incident-service wrote before backlog
+     * #0-133: no {@code openedAt} (still read from the outbox, the topic or a
+     * dead-letter replay), and {@code durationMinutes} given as raw JSON so a
+     * test can omit it ({@code null}) or send it malformed.
      */
     private String producerShapedResolvedEvent(String rawDuration, Instant occurredAt) {
         final String duration = rawDuration == null
@@ -713,6 +713,37 @@ class IncidentEventConsumerTest {
             then(persistenceService).should().createGeneratingRecord(
                     eq(INCIDENT_ID), eq(TENANT_ID), any(), eq(Severity.CRITICAL),
                     eq(openedAt), eq(RESOLVED_AT), eq(47));
+        }
+
+        /**
+         * Backlog #0-133 (AC4): an explicit JSON {@code null} for
+         * {@code openedAt} is read as absent and takes the fallback; with
+         * {@code has("openedAt")} it reached {@code Instant.parse("null")} and
+         * was dead-lettered.
+         */
+        @Test
+        @DisplayName("takes the resolvedAt - durationMinutes fallback for an explicit null openedAt")
+        void takesFallbackForExplicitNullOpenedAt() {
+            final String payload = String.format("""
+                    {
+                      "incidentId": "%s",
+                      "tenantId": "%s",
+                      "title": "High CPU on prod-server-1",
+                      "severity": "CRITICAL",
+                      "durationMinutes": 45,
+                      "openedAt": null,
+                      "occurredAt": "%s"
+                    }""", INCIDENT_ID, TENANT_ID, RESOLVED_AT);
+            final ConsumerRecord<String, String> record = buildRecord(payload, TENANT_ID,
+                    IncidentEventTypes.INCIDENT_RESOLVED);
+
+            consumer.consumeIncidentEvent(record, acknowledgment);
+
+            then(persistenceService).should().createGeneratingRecord(
+                    eq(INCIDENT_ID), eq(TENANT_ID), any(), eq(Severity.CRITICAL),
+                    eq(RESOLVED_AT.minus(Duration.ofMinutes(45))), eq(RESOLVED_AT), eq(45));
+            then(acknowledgment).should().acknowledge();
+            then(deadLetterPublisher).shouldHaveNoInteractions();
         }
     }
 }

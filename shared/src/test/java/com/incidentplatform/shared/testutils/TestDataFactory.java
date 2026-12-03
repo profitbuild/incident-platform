@@ -168,7 +168,8 @@ public final class TestDataFactory {
                 "High CPU usage on prod-server-1",
                 Severity.CRITICAL,
                 Instant.now(),
-                TEST_TEAM_ID
+                TEST_TEAM_ID,
+                Instant.now().minusSeconds(45L * 60)
         );
     }
 

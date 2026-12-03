@@ -50,13 +50,39 @@ class IncidentEventTest {
         final IncidentResolvedEvent event = new IncidentResolvedEvent(
                 INCIDENT_ID, TENANT_ID, USER_ID,
                 "prometheus:highcpu:prod-1",
-                45L, "Restarted the service", "High CPU usage on prod-server-1", Severity.CRITICAL, Instant.now(), TEAM_ID
+                45L, "Restarted the service", "High CPU usage on prod-server-1", Severity.CRITICAL, Instant.now(), TEAM_ID,
+                null
         );
 
         assertThat(event.durationMinutes()).isEqualTo(45L);
         assertThat(event.resolution()).isEqualTo("Restarted the service");
         assertThat(event.resolvedBy()).isEqualTo(USER_ID);
         assertThat(event.severity()).isEqualTo(Severity.CRITICAL);
+    }
+
+    /**
+     * Backlog #0-133: the event carries when the incident opened, to the
+     * instant, as its last component; a null stays null (no default, ADR-0067).
+     */
+    @Test
+    @DisplayName("IncidentResolvedEvent carries openedAt as given, and null without a default")
+    void resolvedEventCarriesOpenedAt() {
+        final Instant openedAt = Instant.parse("2026-10-01T09:12:34.567Z");
+        final IncidentResolvedEvent event = new IncidentResolvedEvent(
+                INCIDENT_ID, TENANT_ID, USER_ID,
+                "prometheus:highcpu:prod-1",
+                47L, null, "High CPU usage on prod-server-1", Severity.CRITICAL,
+                Instant.parse("2026-10-01T10:00:00Z"), TEAM_ID, openedAt
+        );
+        final IncidentResolvedEvent withoutOpenedAt = new IncidentResolvedEvent(
+                INCIDENT_ID, TENANT_ID, USER_ID,
+                "prometheus:highcpu:prod-1",
+                47L, null, "High CPU usage on prod-server-1", Severity.CRITICAL,
+                Instant.parse("2026-10-01T10:00:00Z"), TEAM_ID, null
+        );
+
+        assertThat(event.openedAt()).isEqualTo(openedAt);
+        assertThat(withoutOpenedAt.openedAt()).isNull();
     }
 
     @Test
@@ -95,7 +121,7 @@ class IncidentEventTest {
         final IncidentEvent resolved = new IncidentResolvedEvent(
                 INCIDENT_ID, TENANT_ID, USER_ID,
                 "prometheus:test:prod-1",
-                30L, null, "title", Severity.HIGH, Instant.now(), TEAM_ID);
+                30L, null, "title", Severity.HIGH, Instant.now(), TEAM_ID, null);
         final IncidentEvent escalated = new IncidentEscalatedEvent(
                 INCIDENT_ID, TENANT_ID, USER_ID,
                 1, Severity.HIGH, "title", Instant.now(), TEAM_ID);

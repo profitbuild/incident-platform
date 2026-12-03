@@ -8,6 +8,7 @@ import com.incidentplatform.incident.domain.IncidentEventOutboxStatus;
 import com.incidentplatform.incident.repository.IncidentEventOutboxRepository;
 import com.incidentplatform.shared.domain.Severity;
 import com.incidentplatform.shared.events.IncidentEventTypes;
+import com.incidentplatform.shared.events.IncidentResolvedEvent;
 import com.incidentplatform.shared.events.SourceType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -16,6 +17,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -113,6 +115,31 @@ class IncidentEventPublisherTest {
 
         assertThat(captor.getValue().getEventType())
                 .isEqualTo(IncidentEventTypes.INCIDENT_RESOLVED);
+    }
+
+    /**
+     * Backlog #0-133: the staged resolved event carries the incident's
+     * {@code createdAt} as {@code openedAt}, to the instant. The fixture has
+     * seconds and a fraction, so a value rounded to minutes (or counted back
+     * from the duration) would not be equal. The payload is read back with
+     * the same mapper that wrote it.
+     */
+    @Test
+    @DisplayName("publishResolved carries the incident's createdAt as openedAt, to the instant")
+    void publishResolvedCarriesOpenedAtToTheInstant() throws Exception {
+        final Instant createdAt = Instant.parse("2026-10-01T09:12:34.567Z");
+        final Incident incident = buildIncident();
+        ReflectionTestUtils.setField(incident, "createdAt", createdAt);
+
+        publisher.publishResolved(incident, UUID.randomUUID());
+
+        final ArgumentCaptor<IncidentEventOutbox> captor =
+                ArgumentCaptor.forClass(IncidentEventOutbox.class);
+        then(outboxRepository).should().save(captor.capture());
+
+        final IncidentResolvedEvent staged = objectMapper.readValue(
+                captor.getValue().getPayload(), IncidentResolvedEvent.class);
+        assertThat(staged.openedAt()).isEqualTo(createdAt);
     }
 
     @Test
