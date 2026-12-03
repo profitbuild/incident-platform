@@ -15,14 +15,15 @@ run is decided here.
    and ask which one; don't guess.
 2. Invoke the `ready-checker` agent on the item. Show its report as it is.
 3. Ask the owner, in one message, to confirm or correct: the acceptance criteria (`AC1.` …), `Risk`, `Complexity`,
-   `Depends on`, `Touches`, and whether the item is `ready`, `not-ready` or `human-only`. Never choose `ready` on the
-   owner's behalf; an unanswered question means `not-ready`. If a criterion or Touches needs a path the autopilot may
-   not write (`ready.md` point 3, the checker's point 8), say so in that message: `ready` is then not an option —
-   only `human-only` or a split. `Risk: high` does not make it one. Answer every question the checker raised; when
-   the answer is "no" (a file it says must change, a criterion it proposes), give the reason in the item's `**Ready
-   check.**` paragraph (step 6). Backlog #0-125: in `/ready #0-124` the checker asked whether README "Infrastructure
-   Hardening" had to change, the answer was "no" without checking CLAUDE.md "Security inventory", and the implementer
-   then had to add it outside Touches.
+   `Depends on`, `Touches`, the owner's check, for a bug its reproduction (the checker's points 10–12, `ready.md`
+   points 9–11; backlog #0-327), and whether the item is `ready`, `not-ready` or `human-only`. Never choose `ready`
+   on the owner's behalf; an unanswered question means `not-ready`. If a criterion or Touches needs a path the
+   autopilot may not write (`ready.md` point 3, the checker's point 8), say so in that message: `ready` is then not
+   an option — only `human-only` or a split. `Risk: high` does not make it one. Answer every question the checker
+   raised; when the answer is "no" (a file it says must change, a criterion it proposes), give the reason in the
+   item's `**Ready check.**` paragraph (step 6). Backlog #0-125: in `/ready #0-124` the checker asked whether README
+   "Infrastructure Hardening" had to change, the answer was "no" without checking CLAUDE.md "Security inventory", and
+   the implementer then had to add it outside Touches.
 4. Only after the owner answers: create the item's branch from that `main`, `git switch -c docs/backlog-ready-0-N`
    (exactly that name, no `#`, one item per branch; CLAUDE.md "Working style", branch first), and edit that item in
    `BACKLOG.md` there — the `**Autopilot:**` line under the Type/Priority/Status line (replace it if it exists, e.g.
@@ -30,8 +31,11 @@ run is decided here.
    long (`_backlog.sh` reads only the line that starts with `**Touches:**`: wrapped, #0-229's failed `check-queue.sh`
    and #0-133's silently lost postmortem-service, fixed in #726; the parser itself is #0-335), and an `**Acceptance
    criteria.**` block with the numbered criteria (keep the existing prose `**Acceptance.**` paragraph; a follow-up's
-   draft criteria are replaced by the confirmed ones), and at the end of its section a `**Ready check.**` paragraph
-   (step 6). Touch nothing else in the file.
+   draft criteria are replaced by the confirmed ones), and at the end of its section, in this order: a
+   `**Reproduction.**` paragraph for a bug (its steps, `Expected:`, `Evidence:` with no tenant data, `ready.md` point
+   10), an `**Owner's check.**` paragraph (`ready.md` point 9: never an `AC`; the shipper puts it in the autopilot's
+   PR after `## Decision needed`, if any, and before `## Summary`), and a `**Ready check.**` paragraph (step 6). The
+   impact (`ready.md` point 11) goes into Touches or the criteria. Touch nothing else in the file.
 5. Show the owner the item's diff, and stop there with the next step named: `/review <digits>`
    (the owner's review skill, `.claude/skills/review`, on this uncommitted diff; propose the digits with one line why,
    e.g. `/review 16`), then `/myship`, which commits on this branch and opens the PR; never commit, push or open the

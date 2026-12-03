@@ -51,6 +51,27 @@ clarify in round 3 should have been clarified before the picker ever saw it.
    that creates knowledge not inferable from the source, or a decision, writes `.ai/context/` or an ADR in
    `.ai/decisions/` (CLAUDE.md "`.ai/`") — list `root (.ai/context/…)` and give it a criterion.
    Fixed (backlog #0-125): `/ready #0-124` left it out, and the run recorded `backlog-estimate-off` (PR #482).
+9. **The owner's check**: a `**Owner's check.**` paragraph at the end of the item's section, before its `**Ready
+   check.**`, one or two lines — how the owner checks the change by hand once it is merged (where to click or which
+   call to make, and what to see). It is never an acceptance criterion: a step someone does by hand is no evidence
+   (`acceptance.md`), and acceptance judges only the numbered criteria, which this paragraph is not; the shipper puts
+   it in the PR, after `## Decision needed` (if any) and before `## Summary`, where the owner reviews from the phone.
+10. **A defect says how it shows**: an item of Type `bug`, or of Type `security` that fixes a defect, has a
+   `**Reproduction.**` paragraph with the steps, an `Expected:` line and an `Evidence:` line (a log line, a status
+   code, a screenshot described in words), and `AC1.` is a regression test that fails without the fix (GEN-06). This
+   repository is public and `BACKLOG.md` stays in its history, so:
+   - the evidence carries **no tenant data**: no tenant id, e-mail address, alert text, payload or token; replace each
+     by a placeholder (`<tenant>`, `<email>`);
+   - a `security` defect's reproduction names the class of the problem and the behaviour expected, never the steps of
+     an exploit (the details stay with the owner), and its `AC1.` names the refused behaviour, not a recipe.
+11. **The impact named**, in `**Touches:**` or the criteria: the backend modules and, when the change reaches a
+   screen, the frontend (React: the screens or components, the endpoints they call); the API (an endpoint or an
+   event, or none) and the migration (`V<n>` of which service, or none). An API or migration change is weighed by
+   point 3. A frontend change cannot run in the autopilot yet — no frontend module, test gate or review rules
+   (backlog #0-333) — so such an item is `not-ready` with `**Depends on:** #0-333` until that is done.
+
+Points 9–11 (backlog #0-327, ADR-0066 point 4): the owner checks about 25 items a week by hand, features and bugs
+found in production; an item ready for the implementer still left the owner guessing what to test.
 
 ## Not ready, on purpose
 

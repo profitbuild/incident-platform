@@ -128,6 +128,18 @@ no hand at the Mac; a stop pushed with its reason.
   ship record and ADR-0066 point 3 say the order. Why: a bug found in the evening waited for a week's queue.
 - **Not done:** the bug item's own contents (reproduction, regression test as AC1): #0-327, next.
 
+**Record of #0-327 (2026-12-03, interactive: `/research`, plan, two review rounds, the owner's merge):**
+- **Done:** `.ai/rules/ready.md` points 9–11 and the `ready-checker`'s points 10–12: an `**Owner's check.**` paragraph
+  (never an AC: `acceptance.md` takes no step by hand as evidence; the autopilot's PR shows it under `## Owner's
+  check`, before `## Summary`), a defect's `**Reproduction.**` paragraph (a `bug`, or a `security` defect with no
+  exploit steps; `Expected:`, `Evidence:` with no tenant data — the repository is public) with a regression test as
+  `AC1.`, and the impact (backend, React frontend, API, migration). A frontend item is drafted the same way and stays
+  `not-ready`, `Depends on: #0-333`, until the factory has a frontend gate and review rules. Shown on three samples
+  (#0-4, the bug #0-15, a drafted React screen), recorded in the PR. Why: the owner checks about 25 items a week by
+  hand, and an item ready for the implementer left the owner guessing what to test.
+- **Not done:** a mechanical warning when a ready item lacks the paragraphs (`check-queue.sh`): kept for after the week,
+  if the audit shows them missing; the issue form for bugs is #0-331; the frontend's gate and rules are #0-333.
+
 **Exit:** one week run as the goal says. Recorded here: items done, the stops and why, the subscription's use per
 day, and a High bug fixed before the queue.
 
