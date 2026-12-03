@@ -170,6 +170,9 @@ jobs:
       # Backlog #0-241: this job's longest step (265 s of ~7 min), so a pull request that changes none of its inputs
       # skips it; the inputs, and why it fails closed, are in run-agent-command-tests.sh. The check itself, on the
       # repository as it is, runs on every event below ("Agent commands run in an autopilot session").
+      # Backlog #0-338: it had grown to 360 s of ~10 min; each case now runs the hooks only for the agents its expected
+      # failure needs (check-agent-commands.rb --hooks-for). A push to main still runs it, the backstop for an input
+      # missing from the selector's list.
       - name: Agent command check tests
         run: .github/scripts/run-agent-command-tests.sh
 

@@ -192,6 +192,7 @@ resolvable.
 | 0-329 | A ready `bug` of Priority `High` is taken after a ready follow-up and before the approved queue (or before priority without a queue file), the first in table order that can start; one that cannot start is passed over and named in `skipped` (the run's log, the `NOTHING_TO_DO` reason); recorded in the PR as "High bug (before the queue)"; ADR-0066 point 3 done; details in [the section](#0-329-a-high-bug-found-in-the-evening-waits-for-the-end-of-the-approved-queue) | PR #734 |
 | 0-327 | `/ready` writes items the owner can check: an `**Owner's check.**` paragraph (never an AC; the autopilot's PR shows it under `## Owner's check`), a defect's `**Reproduction.**` (steps, expected, evidence with no tenant data, no exploit steps for a security defect) with a regression test as AC1, and the impact (backend, React frontend, API, migration; a frontend item waits for #0-333); `ready.md` points 9–11; shown on #0-4, #0-15 and a React draft; details in [the section](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | PR #735 |
 | 0-254 | The shipper titles a BLOCKED item's draft PR with the item's conventional subject (one rule for both modes: type from the branch prefix, scope the module, the rest from the item's title), never "(BLOCKED)" — the label, the draft status and the body say it is blocked — and sets the title again when a resumed item ships (`gh pr edit --title … --body-file …`); both command forms in its `commands:` list; details in [the section](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | PR #736 |
+| 0-338 | The agent command check tests run only the hooks each case needs (`check-agent-commands.rb --hooks-for <agents>|none`; every other rule still covers every form; the repository's hooks run whole in the step after them): the step went from 82 s to 7 s in ci-local.sh (360 s on the runner before); a push still runs them all, the backstop for an input missing from the selector's list; details in [the section](#0-338-factory-guards-agent-command-check-tests-take-six-minutes) | PR #737 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5825,3 +5826,44 @@ holds the new form, which `check-agent-commands.rb` runs (ADR-0050).
 AC1. A resumed item that ships has its PR titled with the conventional subject, not the draft's.
 AC2. A BLOCKED item's draft PR is titled with the conventional subject; the label and the body say it is blocked.
 AC3. The new command form is in `shipper.md`'s `commands:` list and passes `check-agent-commands.rb`.
+
+---
+
+### 0-338. Factory guards' agent command check tests take six minutes
+
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #737 (2026-12-03). Measured 2026-12-03 (runs of PRs #733–#736 and their pushes).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
+**Touches:** ci (.github/scripts/check-agent-commands.rb, .github/scripts/test-agent-commands.sh, .github/workflows/factory-guards.yml: owner-only), root (.ai/decisions/0050-…, .ai/decisions/README.md)
+
+**Problem.** Factory guards took ~10 minutes on every pull request that changes `.claude/` or `scripts/factory/` (run
+47176511022: 599 s) and 7–10 minutes on every push to `main`, against ~3 minutes when the step "Agent command check
+tests" is skipped. That step alone took 360–364 s, up from 265 s when #0-241 made pull requests skip it.
+- `test-agent-commands.sh` has 50 cases. Each copies `.claude/`, changes one thing and runs the whole
+  `check-agent-commands.rb`: 55 command forms (shipper 15, implementer 15, implementer-light 15 through ALSO_FOR,
+  picker 5, defect-seeder 5), each through 11 session hooks and the agent's own, about 770 hook processes per run
+  (~20 s on the runner, 25 s on the owner's Mac). 50 × 770 ≈ 38,000 processes on 4 cores.
+- A case changes one agent's list (`listed`), or a settings rule (`allowing`, rule 4, which runs no hook at all), or
+  the structure (EXEMPT, ALSO_FOR, a list's form), yet every case runs all 55 forms. The repository's own forms are
+  already checked whole by the case "the repository's own definitions pass" and by the step "Agent commands run in an
+  autopilot session" on every event.
+- `run-agent-command-tests.sh` (#0-241) skips the tests on a pull request that changes none of their inputs, but runs
+  them on every push to `main`, so a merge of docs or service code still costs six minutes of Actions.
+- Each new hook or command form multiplies the time by 50.
+
+**Approach.** (A) `check-agent-commands.rb --hooks-for <agent>[,<agent>]` runs rule 3's hooks for those agents only
+(a lead takes its ALSO_FOR followers), and `--hooks-for none` for none; every other rule (the refused families, the
+allow and deny rules, the structure, rule 4) still covers every form. An agent with no list, or the flag without a
+value, fails the check (fail closed); without the flag nothing changes. Each case of `test-agent-commands.sh` names the
+agents its expected failure needs; the repository's own hooks run whole in the step "Agent commands run in an autopilot
+session", on every event, so no case repeats them. (B, considered at
+review and dropped) `run-agent-command-tests.sh` applying its input list to a push too: with (A) a push costs about a
+minute, and the push is the one backstop for an input missing from the selector's list.
+
+**Acceptance criteria (draft).**
+AC1. `check-agent-commands.rb --hooks-for picker` runs the hooks of picker's forms only and says so in its summary;
+     `--hooks-for` with an agent that has no list, or with no value, fails; without the flag the output and the result
+     are as before.
+AC2. Each case of `test-agent-commands.sh` keeps its expected exit and text with the hooks it names, and the step
+     "Agent command check tests" takes under two minutes on the runner (a run's step time, recorded in the PR).
+AC3. The step "Agent commands run in an autopilot session" (the check on the repository, whole) is unchanged, and a
+     push to `main` still runs the tests.

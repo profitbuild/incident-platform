@@ -3,7 +3,8 @@
 # Runs test-agent-commands.sh unless a pull request changes none of its inputs (backlog #0-241).
 #
 # Why: the tests are Factory guards' longest step, 265 of its ~7 minutes (run 43577025809, PR #628): 50 cases, each a
-# whole run of check-agent-commands.rb that starts every hook for each command form of the agents' lists. Only a
+# whole run of check-agent-commands.rb that starts every hook for each command form of the agents' lists (since #0-338
+# each case runs only the hooks its expected failure needs, `--hooks-for`: ~11 s instead of ~82 in ci-local.sh). Only a
 # change to what the tests read can change their answer, and most pull requests change none of it. The check itself
 # (the step "Agent commands run in an autopilot session", on the repository as it is) runs on every event: only its
 # tests are skipped.

@@ -217,6 +217,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Blocked (superseded, ADR-0055) |
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
+| [0-339](#0-339-factory-guards-runs-its-forty-steps-one-after-another) | Factory guards runs its forty steps one after another | ci | Medium | Open |
 
 ---
 
@@ -5076,3 +5077,30 @@ dead-letters a record because an added field is absent.
 **Acceptance criteria (draft).**
 AC1. `architecture.md` has the rule, citing ADR-0067, with a check and an example of each violation.
 AC2. The rule's id is in the review procedure's rule list wherever the other ARC ids are listed.
+
+---
+
+### 0-339. Factory guards runs its forty steps one after another
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. Measured 2026-12-03 (run 47176511022, PR #736), after #0-338.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-338
+**Touches:** ci (.github/workflows/factory-guards.yml, .github/scripts/ci-local.sh and its tests, .github/repository-settings/ only if the required check's name changes: owner-only)
+
+**Problem.** Without the agent command check tests, Factory guards' steps took ~229 s in a row on one of the runner's
+four cores: Hook tests 33 s, Preflight 25 s, Protected path check 23 s, Test gate 22 s, the agent command check on the
+repository 20 s, then some thirty steps of 0–12 s. With #0-338's ~50 s for the tests, a pull request that changes the
+factory waits about five minutes for the job, the slowest of its required checks once the change holds no Java.
+
+**Approach (to decide at /research).** (a) Shards: the steps split into two or three jobs that run at once, and a job
+named "Factory guards" that `needs:` them with `if: always()` and fails when any of them did not succeed, so the
+ruleset's required check keeps its name; each shard repeats checkout and the Ruby and Node setup (~10 s), and
+`ci-local.sh --job factory-guards` runs every shard. (b) One job whose test scripts run in parallel from one step (four
+at a time, each log in a `::group::`, a table of times and results): no job or ruleset change, one big step in
+GitHub's view. Balance the shards by the steps' measured times; keep the structural checks (protected paths, hook
+entries, rule claims, the queue) where a reader looks for them.
+
+**Acceptance criteria (draft).**
+AC1. Factory guards' wall time on a pull request that changes `.claude/` is under 2.5 minutes (a run's time, recorded
+     in the PR), every step still runs on the same events as before, and a failing step fails the required check.
+AC2. `ci-local.sh --job factory-guards` runs all of it and reports each step as today.
+AC3. The ruleset's required check is unchanged, or changed through `.github/repository-settings/` in the same PR.

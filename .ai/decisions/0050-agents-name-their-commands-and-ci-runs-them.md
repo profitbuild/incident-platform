@@ -71,3 +71,11 @@ The precedent for a check that keeps the agents' definitions and the settings co
   input almost always edits the check or its tests, which are inputs themselves, and the push to `main` runs the
   tests whatever changed, so a miss shows within one merge. If a second Factory guards step needs the same, the
   selector becomes one shared helper, not a copy.
+- **Amended (backlog #0-338, 2026-12-03): the tests run only the hooks each case needs.** They had grown to 360 s of
+  the job's ~10 minutes: 50 cases each ran every hook for every form (~770 processes). `check-agent-commands.rb
+  --hooks-for <agents>|none` runs rule 3's hooks for those agents only (a lead takes its ALSO_FOR followers); every
+  other rule still covers every form, and an agent with no list, or the flag without a value, fails. Each case names
+  the agents its expected failure needs (`none` by default); the check on the repository, whole, is unchanged and
+  runs every hook on every event, so no case repeats it. Considered and not done: skipping the tests on a push that
+  changes none of their inputs too. With the narrowed cases a push costs about a minute, and the push is the one
+  backstop for an input missing from the selector's list, which a pull request would skip untested.
