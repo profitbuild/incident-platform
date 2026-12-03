@@ -204,7 +204,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Medium | Open |
 | [0-335](#0-335-backlogsh-silently-drops-a-wrapped-touches-line) | `_backlog.sh` silently drops a wrapped `**Touches:**` line | ci | Medium | Open |
 | [0-324](#0-324-incident-platform-validation-errors-redact-secrets-by-a-list-of-name-fragments-not-tied-to-the-dtos) | incident-platform: validation errors redact secrets by a list of name fragments, not tied to the DTOs | security | Low | Open |
-| [0-133](#0-133-incidentresolvedevent-carries-no-openedat) | `IncidentResolvedEvent` carries no `openedAt` | tech-debt | Low | Open |
 | [0-134](#0-134-diff-cover-is-installed-by-version-without-hashes) | `diff-cover` is installed by version, without hashes | ci | Low | Open |
 | [0-135](#0-135-kubectl-in-ci-is-downloaded-unverified) | kubectl in CI is downloaded unverified | ci | Low | Open |
 | [0-136](#0-136-the-security-review-rules-have-no-rule-for-the-ci-supply-chain) | The security review rules have no rule for the CI supply chain | docs | Low | Open |
@@ -1860,40 +1859,6 @@ outside the allow-list, directly or through any container it can start.
 AC2. The Testcontainers tests still run in the autopilot's test gate (B, C), or the gate's reduced scope
 is documented and CI covers the rest (A).
 AC3. `docs/ai-factory.md` and README "Infrastructure Hardening" describe the boundary as it is.
-
----
-
-### 0-133. `IncidentResolvedEvent` carries no `openedAt`
-
-**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261203-080509 (found while fixing #0-119, 2026-10-15)
-**Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
-**Touches:** shared (com.incidentplatform.shared.events), incident-service (com.incidentplatform.incident.service), postmortem-service (com.incidentplatform.postmortem.kafka)
-
-**Problem.** postmortem-service needs when the incident opened (the `postmortems` row, the Gemini prompt),
-but the event has only `durationMinutes` (whole minutes, `Duration.toMinutes()` of `createdAt` to
-`resolvedAt` in incident-service) and `occurredAt`. Since #0-119 the consumer derives
-`openedAt = occurredAt - durationMinutes`, so the opening is off by up to 59 s, and `occurredAt` is the
-time `IncidentEventPublisher` built the event, not the incident's `resolvedAt`. The consumer's
-`openedAt` branch exists, but no producer fills it.
-
-**Approach.** Add `openedAt` (the incident's `createdAt`) to `IncidentResolvedEvent` in `shared` and set
-it in `publishResolved`; postmortem-service keeps the derived value as the fallback for events already
-in the topic or the outbox. A change to `shared` changes all seven services (CLAUDE.md); check every
-consumer of the record (none of them should need more than recompiling).
-
-**Acceptance criteria.** (Risk high: a field added to a Kafka event another service reads; additive. `occurredAt`
-staying the time the event was built, not `resolvedAt`, is out of scope.)
-AC1. `IncidentResolvedEvent` has an `Instant openedAt` component, the record's last; a `shared` test
-     (`IncidentEventTest`) builds the event with it and reads it back.
-AC2. `IncidentEventPublisher.publishResolved` sets `openedAt` to `incident.getCreatedAt()` in the staged outbox
-     payload; `IncidentEventPublisherTest` asserts the payload's `openedAt` equals that `createdAt` to the instant, not
-     rounded to minutes (a fixture `createdAt` with seconds).
-AC3. postmortem-service uses the event's `openedAt` when present and keeps `resolvedAt - durationMinutes` when it is
-     absent (events already in the topic or the outbox); a test shows each.
-AC4. An event with an explicit JSON `null` for `openedAt` takes the fallback, not the dead-letter path (today
-     `has("openedAt")` is true for a `NullNode`); a test pins it.
-AC5. `./mvnw verify` passes for all seven modules, as `shared` changed.
-AC6. `IncidentEventConsumer`'s (postmortem) Javadoc and comment no longer say the event carries no `openedAt`.
 
 ---
 
