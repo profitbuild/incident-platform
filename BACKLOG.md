@@ -3027,7 +3027,7 @@ AC2. `test-audit-data.sh` shows a PR body with `Scope: not measured.` and one wi
 
 ### 0-229. ingestion's Redis dedup and rate limits are tested only against mocks
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. From the review of the Redis 7 → 8 move (architecture,
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261203-071021. From the review of the Redis 7 → 8 move (architecture,
 2026-11-12).
 **Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
 **Touches:** ingestion-service (com.incidentplatform.ingestion.service, com.incidentplatform.ingestion.ratelimit; src/test only)
