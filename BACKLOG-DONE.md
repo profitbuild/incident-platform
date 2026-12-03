@@ -193,6 +193,7 @@ resolvable.
 | 0-327 | `/ready` writes items the owner can check: an `**Owner's check.**` paragraph (never an AC; the autopilot's PR shows it under `## Owner's check`), a defect's `**Reproduction.**` (steps, expected, evidence with no tenant data, no exploit steps for a security defect) with a regression test as AC1, and the impact (backend, React frontend, API, migration; a frontend item waits for #0-333); `ready.md` points 9–11; shown on #0-4, #0-15 and a React draft; details in [the section](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | PR #735 |
 | 0-254 | The shipper titles a BLOCKED item's draft PR with the item's conventional subject (one rule for both modes: type from the branch prefix, scope the module, the rest from the item's title), never "(BLOCKED)" — the label, the draft status and the body say it is blocked — and sets the title again when a resumed item ships (`gh pr edit --title … --body-file …`); both command forms in its `commands:` list; details in [the section](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | PR #736 |
 | 0-338 | The agent command check tests run only the hooks each case needs (`check-agent-commands.rb --hooks-for <agents>|none`; every other rule still covers every form; the repository's hooks run whole in the step after them): the step went from 82 s to 7 s in ci-local.sh (360 s on the runner before); a push still runs them all, the backstop for an input missing from the selector's list; details in [the section](#0-338-factory-guards-agent-command-check-tests-take-six-minutes) | PR #737 |
+| 0-339 | Factory guards runs its ten heaviest test scripts in one step, one per processor (`run-parallel.sh`, report in order, fail closed; structural checks stay steps); details in [the section](#0-339-factory-guards-runs-its-forty-steps-one-after-another) | PR #738 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5867,3 +5868,33 @@ AC2. Each case of `test-agent-commands.sh` keeps its expected exit and text with
      "Agent command check tests" takes under two minutes on the runner (a run's step time, recorded in the PR).
 AC3. The step "Agent commands run in an autopilot session" (the check on the repository, whole) is unchanged, and a
      push to `main` still runs the tests.
+
+---
+
+### 0-339. Factory guards runs its forty steps one after another
+
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #738 (2026-12-03). Measured 2026-12-03 (run 47176511022, PR #736), after #0-338.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-338
+**Touches:** ci (.github/workflows/factory-guards.yml, .github/scripts/run-parallel.sh, .github/scripts/test-run-parallel.sh: owner-only), root (.ai/context/infrastructure.md "CI gotchas")
+
+**Problem.** Without the agent command check tests, Factory guards' steps took ~229 s in a row on one of the runner's
+four cores: Hook tests 33 s, Preflight 25 s, Protected path check 23 s, Test gate 22 s, the agent command check on the
+repository 20 s, then some thirty steps of 0–12 s. With #0-338's ~50 s for the tests, a pull request that changes the
+factory waits about five minutes for the job, the slowest of its required checks once the change holds no Java.
+
+**Approach (decided at /research, 2026-12-03).** The heaviest test scripts (Hook, Preflight, Test gate, Protected path,
+the agent command check, Web access, Audit data, Rule claims, Hook entry, Seed branch: 8–33 s each) run at once in one
+step through a runner (`run-parallel.sh`: one per processor, each script's output in a group of its own in a fixed order
+with its time and result, a table at the end, fail closed on a missing script). The structural checks and the small
+tests stay steps of their own. Rejected: shards as other jobs with a job named "Factory guards" that needs them —
+`repository-settings.rb` refuses a job no ruleset requires and a required job that needs another (it reports
+"skipped" when one fails, which passes), so each shard would be a new required check of main's ruleset, with a fragile
+rename, for the same time saved; one step for every script, which would hide which structural check failed; a larger
+runner, which costs.
+
+**Acceptance criteria (draft).**
+AC1. Factory guards' wall time on a pull request that changes `.claude/` is under 2.5 minutes (a run's time, recorded
+     in the PR), every step still runs on the same events as before, and a failing step fails the required check.
+AC2. `ci-local.sh --job factory-guards` runs all of it and reports each step as today.
+AC3. The ruleset's required check is unchanged; `run-parallel.sh` reports each script in the order given and fails
+     when one fails, shown by `test-run-parallel.sh`.
