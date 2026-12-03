@@ -3372,8 +3372,8 @@ The owner reads a PR to judge whether it does what the item asked, at review now
 
 **Approach.** The first sentence states the problem as the item's "Problem" puts it, the second the solution in one
 or two sentences, then a "Proof:" line (the acceptance map, and `factory/proof` once #0-263 exists), then the
-sections as today. Done together with #0-254 (the title), in one PR. From ADR-0055 stage 4 the template moves to the
-dispatcher.
+sections as today. It edits the same files as #0-254 (the title, done on its own in 2026-12-03's phase 2). From
+ADR-0055 stage 4 the template moves to the dispatcher.
 
 AC1. A shipped PR's description opens with the problem, then the solution, then the proof line.
 AC2. Three PRs in a row in that format need no correction of their description by the owner.
