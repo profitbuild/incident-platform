@@ -20,16 +20,21 @@ run is decided here.
    it proposes), give the reason in the PR's "Ready check" section (step 6). Backlog #0-125: in `/ready #0-124`
    the checker asked whether README "Infrastructure Hardening" had to change, the answer was "no" without
    checking CLAUDE.md "Security inventory", and the implementer then had to add it outside Touches.
-4. Only after the owner answers: edit that item in `BACKLOG.md` — the `**Autopilot:**` line under the
-   Type/Priority/Status line (replace it if it exists, e.g. a follow-up's `proposed`; keep its
-   `**Follow-up of:**`), the `**Touches:**` line under it, and an `**Acceptance criteria.**` block with the
-   numbered criteria (keep the existing prose `**Acceptance.**` paragraph; a follow-up's draft criteria
-   are replaced by the confirmed ones). Touch nothing else in the file.
-5. Give the git commands to commit it on a `docs/backlog-ready-<item>` branch (CLAUDE.md "Working style":
-   commands ready to paste). `ready` takes effect for the picker only once it is on `main`. One item per branch,
-   named exactly `docs/backlog-ready-0-N` (no `#`). The pipeline audit finds an item's `/ready` PR, and its "Ready
-   check", by the item sections its merge changed (`scripts/factory/audit-data.sh`, backlog #0-121, #0-220), and by
-   that name only when the merge is not in its history.
+4. Only after the owner answers: edit that item in `BACKLOG.md`, on `main` (no branch: `/myship` creates it) — the
+   `**Autopilot:**` line under the Type/Priority/Status line (replace it if it exists, e.g. a follow-up's `proposed`;
+   keep its `**Follow-up of:**`), the `**Touches:**` line under it, on one line however long (`_backlog.sh` reads
+   only the line that starts with `**Touches:**`: wrapped, #0-229's failed `check-queue.sh` and #0-133's silently
+   lost postmortem-service, fixed in #726; the parser itself is #0-335), and an `**Acceptance criteria.**` block with
+   the numbered criteria (keep the existing prose `**Acceptance.**` paragraph; a follow-up's draft criteria are
+   replaced by the confirmed ones). Touch nothing else in the file.
+5. Show the owner the item's diff, and stop there with the next step named: `/review <digits>`
+   (the owner's review skill, `.claude/skills/review`, on this uncommitted diff; propose the digits with one line why,
+   e.g. `/review 16`), then `/myship`, which creates the branch, commits and opens the PR; never commit, push or
+   open the PR yourself, nor offer to (the owner, 2026-12-03). `/myship` runs no tests (no module changed), commits
+   `docs(backlog): ready #0-N for the autopilot` on a branch named exactly `docs/backlog-ready-0-N` (no `#`), one item
+   per branch. `ready` takes effect for the picker only once it is on `main`. The pipeline audit finds an item's
+   `/ready` PR, and its "Ready check", by the item sections its merge changed (`scripts/factory/audit-data.sh`,
+   backlog #0-121, #0-220), and by that name only when the merge is not in its history.
 6. The PR description carries a short **Ready check** section: the checker's verdict per `ready.md` point,
    its recommendation, and what the owner decided differently. The checker's report lives only in the
    conversation; this section is what the pipeline audit reads to tell whether a problem found later began
