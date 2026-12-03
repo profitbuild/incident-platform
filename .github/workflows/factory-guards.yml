@@ -20,6 +20,7 @@
 # that the build VM's copy of the devcontainer's allow-list equals it both ways (backlog #0-116, check-allowlists.sh),
 # and the tests of the limits of factory's slice that provision.sh derives (backlog #0-315, ADR-0057 as amended).
 # And the tests of the devcontainer's Claude Code installer (backlog #0-249, ADR-0065).
+# Its heaviest test scripts run at once, one per processor, in one step (run-parallel.sh, backlog #0-339).
 #
 # A required check of main (its ruleset, .github/repository-settings/rulesets/main.json, backlog #0-113,
 # ADR-0034). On its own it binds nobody who can change check-factory-guards.sh, since a pull request runs its
@@ -74,8 +75,40 @@ jobs:
       - name: Set up Node
         uses: ./.github/actions/setup-node
 
-      - name: Hook tests
-        run: .claude/hooks/test-hooks.sh
+      # Backlog #0-339: the job's heaviest test scripts (6–33 s each, 173 s of its ~256 s of steps one after another
+      # on one of the runner's four cores, run 47188374963 of PR #737) run at once, one per processor (four on this
+      # runner), through run-parallel.sh; each one's output in a group of its own, in this order, with its time and
+      # result, and a table at the end. Only test scripts, independent of each other and each in its own mktemp: the
+      # structural checks below stay steps of their own, so a red step still names the check that failed. Not shards
+      # (other jobs): repository-settings.rb refuses a job no ruleset requires and a required job that needs another,
+      # so each shard would be a new required check of main's ruleset. A new heavy test script goes on this list. Of
+      # the scripts here:
+      # - run-agent-command-tests.sh, backlog #0-241: this job's longest step (265 s of ~7 min), so a pull request that
+      #   changes none of its inputs skips it; the inputs, and why it fails closed, are in run-agent-command-tests.sh.
+      #   The check itself, on the repository as it is, runs on every event below ("Agent commands run in an autopilot
+      #   session"). Backlog #0-338: it had grown to 360 s of ~10 min; each case now runs the hooks only for the agents
+      #   its expected failure needs (check-agent-commands.rb --hooks-for). A push to main still runs it, the backstop
+      #   for an input missing from the selector's list.
+      # - test-seed-branch.sh: the seed branch of /seed-bugs starts from main, never the merged commit, and is checked
+      #   after the seeder (seed-branch.sh, seed-check.sh; backlog #0-173, ADR-0044); nothing on it names the run, the
+      #   defect is folded into the change, and a run's row goes to the gitignored .ai/runs/ (seed-fold.sh,
+      #   seed-record.sh; #0-177); the plant is compiled before the panel (seed-compile.sh, #0-181).
+      - name: Factory script tests (parallel)
+        run: >-
+          .github/scripts/run-parallel.sh
+          .claude/hooks/test-hooks.sh
+          .github/scripts/test-preflight.sh
+          .github/scripts/test-run-tests.sh
+          .github/scripts/test-protected-paths.sh
+          .github/scripts/run-agent-command-tests.sh
+          .github/scripts/test-web-access.sh
+          .github/scripts/test-audit-data.sh
+          .github/scripts/test-rule-claims.sh
+          .github/scripts/test-hook-entries.sh
+          .github/scripts/test-seed-branch.sh
+
+      - name: Parallel runner tests
+        run: .github/scripts/test-run-parallel.sh
 
       - name: Guard check tests
         run: .github/scripts/test-factory-guards.sh
@@ -109,13 +142,6 @@ jobs:
       - name: Wait for merge script tests
         run: .github/scripts/test-wait-merge.sh
 
-      # The seed branch of /seed-bugs starts from main, never the merged commit, and is checked after the seeder
-      # (seed-branch.sh, seed-check.sh; backlog #0-173, ADR-0044); nothing on it names the run, the defect is folded
-      # into the change, and a run's row goes to the gitignored .ai/runs/ (seed-fold.sh, seed-record.sh; #0-177); the plant
-      # is compiled before the panel (seed-compile.sh, #0-181).
-      - name: Seed branch script tests
-        run: .github/scripts/test-seed-branch.sh
-
       # What told a /seed-bugs run's reviewers it was a measure, read from their transcripts before its rows land: a
       # relayed command, a read of the merged change, a read of the answer key (scripts/factory-admin/seed-scan.sh,
       # backlog #0-179, ADR-0044 decision 6); an aid to the owner's reading, refusing a transcript shape it does not know.
@@ -134,47 +160,17 @@ jobs:
       - name: Factory PR fetch tests
         run: .github/scripts/test-fetch-factory-pr.sh
 
-      - name: Preflight tests
-        run: .github/scripts/test-preflight.sh
-
       # settings.autopilot.json carries the hash of the session's settings (itself without that field, and
       # settings.json; env.FACTORY_SETTINGS_SHA256), which the preflight compares with the session's env: a change to
       # either file that leaves the field stale fails here, naming the value to put in (backlog #0-194, ADR-0052).
       - name: Autopilot settings carry their hash
         run: .github/scripts/check-settings-hash.sh
 
-      - name: Test gate tests
-        run: .github/scripts/test-run-tests.sh
-
-      - name: Protected path check tests
-        run: .github/scripts/test-protected-paths.sh
-
-      - name: Audit data tests
-        run: .github/scripts/test-audit-data.sh
-
       - name: Owner login tests
         run: .github/scripts/test-owner-login.sh
 
       - name: Escape marker check tests
         run: .github/scripts/test-escape-markers.sh
-
-      - name: Web access check tests
-        run: .github/scripts/test-web-access.sh
-
-      - name: Hook entry check tests
-        run: .github/scripts/test-hook-entries.sh
-
-      - name: Rule claims check tests
-        run: .github/scripts/test-rule-claims.sh
-
-      # Backlog #0-241: this job's longest step (265 s of ~7 min), so a pull request that changes none of its inputs
-      # skips it; the inputs, and why it fails closed, are in run-agent-command-tests.sh. The check itself, on the
-      # repository as it is, runs on every event below ("Agent commands run in an autopilot session").
-      # Backlog #0-338: it had grown to 360 s of ~10 min; each case now runs the hooks only for the agents its expected
-      # failure needs (check-agent-commands.rb --hooks-for). A push to main still runs it, the backstop for an input
-      # missing from the selector's list.
-      - name: Agent command check tests
-        run: .github/scripts/run-agent-command-tests.sh
 
       - name: Agent command test selector tests
         run: .github/scripts/test-run-agent-command-tests.sh

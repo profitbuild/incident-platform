@@ -532,7 +532,8 @@ security boundary, so every rule that matters is also enforced outside the model
   arguments, or one whose hook has no row in the fail-closed table, and a file that repeats a key. The field needs
   Claude Code 2.1.295 or newer (an older one ignores it silently, spike of 2026-10-25): the autopilot's preflight
   refuses any version but `.devcontainer/claude-code.pin`'s, a pin no lower than 2.1.295 (#0-249, ADR-0065).
-  Hook tests: `.claude/hooks/test-hooks.sh`, with every hook in a fail-closed table (a hook without a row fails Factory guards).
+  Hook tests: `.claude/hooks/test-hooks.sh` (in Factory guards' parallel step, #0-339), with every hook in a
+  fail-closed table (a hook without a row fails Factory guards).
 - **Least privilege per agent**: reviewers, the architect, the auditors and the autopilot's picker run read-only Bash allow-lists
   and write scopes (`.claude/hooks/readonly-bash.sh`, `write-scope.sh`), in two layers: the agent's frontmatter and
   a twin in both settings files keyed on its `agent_type` (`--agent`), since Claude Code does not promise frontmatter

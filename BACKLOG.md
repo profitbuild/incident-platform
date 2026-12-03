@@ -217,7 +217,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Blocked (superseded, ADR-0055) |
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
-| [0-339](#0-339-factory-guards-runs-its-forty-steps-one-after-another) | Factory guards runs its forty steps one after another | ci | Medium | Open |
+| [0-340](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | Nothing checks that every test script runs in Factory guards | ci | Low | Open |
 
 ---
 
@@ -5080,27 +5080,25 @@ AC2. The rule's id is in the review procedure's rule list wherever the other ARC
 
 ---
 
-### 0-339. Factory guards runs its forty steps one after another
+### 0-340. Nothing checks that every test script runs in Factory guards
 
-**Type:** ci · **Priority:** Medium · **Status:** Open. Measured 2026-12-03 (run 47176511022, PR #736), after #0-338.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-338
-**Touches:** ci (.github/workflows/factory-guards.yml, .github/scripts/ci-local.sh and its tests, .github/repository-settings/ only if the required check's name changes: owner-only)
+**Type:** ci · **Priority:** Low · **Status:** Open. From the architecture review of #0-339 (round 1, 2026-12-03: its
+`ruleGap`).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-339
+**Touches:** ci (.github/workflows/factory-guards.yml, a check script under .github/scripts and its test: owner-only)
 
-**Problem.** Without the agent command check tests, Factory guards' steps took ~229 s in a row on one of the runner's
-four cores: Hook tests 33 s, Preflight 25 s, Protected path check 23 s, Test gate 22 s, the agent command check on the
-repository 20 s, then some thirty steps of 0–12 s. With #0-338's ~50 s for the tests, a pull request that changes the
-factory waits about five minutes for the job, the slowest of its required checks once the change holds no Java.
+**Problem.** Factory guards runs the factory's test scripts by name: about twenty as steps of their own and, since
+#0-339, ten as the list of one step ("Factory script tests (parallel)"). Nothing compares those names with the test
+scripts that exist (`.github/scripts/test-*.sh`, `.claude/hooks/test-hooks.sh`). A new test script left off both, or
+one dropped from the list while a step is edited, passes every check untested, and its own green run locally says
+nothing about CI.
 
-**Approach (to decide at /research).** (a) Shards: the steps split into two or three jobs that run at once, and a job
-named "Factory guards" that `needs:` them with `if: always()` and fails when any of them did not succeed, so the
-ruleset's required check keeps its name; each shard repeats checkout and the Ruby and Node setup (~10 s), and
-`ci-local.sh --job factory-guards` runs every shard. (b) One job whose test scripts run in parallel from one step (four
-at a time, each log in a `::group::`, a table of times and results): no job or ruleset change, one big step in
-GitHub's view. Balance the shards by the steps' measured times; keep the structural checks (protected paths, hook
-entries, rule claims, the queue) where a reader looks for them.
+**Approach.** A check step: every tracked `.github/scripts/test-*.sh` (and `.claude/hooks/test-hooks.sh`) is named by
+a `run:` of Factory guards or Lint Workflows (one name per word of the step's command, so the parallel step's list
+counts), or by an exemption list with each one's reason (a test another test script runs, a test of a job of its own);
+a name in a `run:` with no file fails too. Its own cases first.
 
 **Acceptance criteria (draft).**
-AC1. Factory guards' wall time on a pull request that changes `.claude/` is under 2.5 minutes (a run's time, recorded
-     in the PR), every step still runs on the same events as before, and a failing step fails the required check.
-AC2. `ci-local.sh --job factory-guards` runs all of it and reports each step as today.
-AC3. The ruleset's required check is unchanged, or changed through `.github/repository-settings/` in the same PR.
+AC1. A test script that no step runs and no exemption names fails the check, naming it; one a step's list names passes.
+AC2. An exemption without its reason, or naming a script that does not exist, fails.
+AC3. Its test shows both, and the check runs in Factory guards on every event.
