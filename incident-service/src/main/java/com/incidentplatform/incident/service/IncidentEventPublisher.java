@@ -114,7 +114,10 @@ public class IncidentEventPublisher {
                 incident.getTitle(),
                 incident.getSeverity(),
                 Instant.now(),
-                incident.getTeamId()
+                incident.getTeamId(),
+                // Backlog #0-133: the exact opening, so postmortem-service
+                // no longer counts it back in whole minutes (ADR-0067).
+                incident.getCreatedAt()
         );
         stage(incident.getId(), incident.getTenantId(),
                 IncidentEventTypes.INCIDENT_RESOLVED, event);
