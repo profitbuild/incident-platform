@@ -147,7 +147,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-243](#0-243-two-parsers-read-the-devcontainers-allow-list) | Two parsers read the devcontainer's allow-list | ci | Low | Open |
 | [0-244](#0-244-no-review-rule-covers-the-build-vms-own-allow-list) | No review rule covers the build VM's own allow-list | security | Low | Open |
 | [0-246](#0-246-service-classes-below-60-coverage-found-with-0-57) | Service classes below 60% coverage, found with #0-57 | tech-debt | Low | Open |
-| [0-254](#0-254-a-resumed-item-that-ships-keeps-its-draft-prs-blocked-title) | A resumed item that ships keeps its draft PR's "(BLOCKED)" title | ci | Low | Open |
 | [0-255](#0-255-an-approval-re-runs-the-whole-factory-guards-job) | An approval re-runs the whole Factory guards job | ci | Low | Open |
 | [0-256](#0-256-a-pr-description-opens-with-the-list-of-changes-not-the-problem) | A PR description opens with the list of changes, not the problem | ci | Low | Open |
 | [0-257](#0-257-an-agent-takes-a-handoff-from-an-earlier-run-as-fact) | An agent takes a handoff from an earlier run as fact | ci | Medium | Open |
@@ -3304,31 +3303,6 @@ Javadoc (`domain/SlackWorkspace.java:36-38`) says "backlog #0-25 exists only bec
 auth-service's `SlackWorkspace` is next changed, the comment should say it carries `@Version` as a row several places
 change over time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). The same words in
 `V17__create_slack_workspaces.sql` stay: a migration on `main` is never edited.
-
-### 0-254. A resumed item that ships keeps its draft PR's "(BLOCKED)" title
-
-**Type:** ci · **Priority:** Low · **Status:** Open (unfrozen by ADR-0066, 2026-11-30: the interim path keeps the old autopilot running, and a continuous session meets this defect; phase 2 of `.ai/context/migration/interim.md`); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-17: the
-dispatcher opens and titles the PR); was Open. Found by run wf_207ec85e-4ad (#0-58, PR #639; owner, 2026-11-16).
-Until then the owner retitles a resumed draft by hand.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/agents/shipper.md: owner-only)
-
-**Problem.** A BLOCKED item gets a draft PR (`shipper.md`, "Blocked", step 3), whose title the definition does not
-state: #0-58's draft was titled "test(shared): cover GlobalExceptionHandler and UnauthorizedEntryPoint (BLOCKED)".
-When the resumed item ships, step 5 reuses the draft with `gh pr edit <number> --body-file <file> --remove-label
-blocked --add-label autopilot` and `gh pr ready <number>`, and sets no title, so PR #639 went ready for review, and
-would have merged, titled "(BLOCKED)"; the owner retitled it by hand. The title becomes the merge commit's subject
-line on `main`.
-
-**Approach.** Step 5 sets the conventional subject on a reused draft too (`gh pr edit <number> --title "<subject>"
---body-file …`, the form `gh pr create` already takes), and step 3 names the draft's title (the same subject; the
-`blocked` label and the body's first line say it is blocked, not the title). The definition's `commands:` list
-holds the new form, which `check-agent-commands.rb` runs (ADR-0050).
-
-AC1. A resumed item that ships has its PR titled with the conventional subject, not the draft's.
-AC2. A BLOCKED item's draft PR is titled with the conventional subject; the label and the body say it is blocked.
-AC3. The new command form is in `shipper.md`'s `commands:` list and passes `check-agent-commands.rb`.
-
 
 ### 0-255. An approval re-runs the whole Factory guards job
 

@@ -140,7 +140,7 @@ no hand at the Mac; a stop pushed with its reason.
 - **Not done:** a mechanical warning when a ready item lacks the paragraphs (`check-queue.sh`): kept for after the week,
   if the audit shows them missing; the issue form for bugs is #0-331; the frontend's gate and rules are #0-333.
 
-**Record of #0-254 (2026-12-03, interactive: `/research`, plan, two review rounds, the owner's merge):**
+**Record of #0-254 (2026-12-03, PR #736; interactive: `/research`, plan, two review rounds, the owner's merge):**
 - **Done:** the shipper titles a BLOCKED item's draft PR with the item's conventional subject, never "(BLOCKED)": the
   `blocked` label, the draft status and the body's first line say it is blocked (as `needs-decision` does, #0-227);
   and when a resumed item ships it sets the title again (`gh pr edit <n> --title … --body-file …`), so a draft opened
