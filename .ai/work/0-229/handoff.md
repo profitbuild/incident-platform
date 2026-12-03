@@ -1,33 +1,44 @@
-# Handoff: <item id>
+# Handoff: 0-229
 
 Facts only. No reasoning about why the change is good: reviewers judge it themselves. Updated by the
 implementer after every round.
 
 ## Changed
-- <file / endpoint / topic / migration / config key>: <what changed>
+- `ingestion-service/src/test/java/com/incidentplatform/ingestion/service/DeduplicationServiceRedisIntegrationTest.java`
+  (new): `DeduplicationService` on a Testcontainers `redis:8-alpine`, through a `LettuceConnectionFactory` +
+  `StringRedisTemplate`; 4 tests.
+- `ingestion-service/src/test/java/com/incidentplatform/ingestion/ratelimit/RateLimitingServiceRedisIntegrationTest.java`
+  (new): `RateLimitingService` on `redis:8-alpine`; the `ProxyManager` comes from `RedisRateLimitConfig`'s
+  `rateLimitRedisClient` / `rateLimitRedisConnection` / `rateLimitProxyManager`; 4 tests.
+- `ingestion-service/src/test/java/com/incidentplatform/ingestion/ratelimit/AuthFailureRateLimiterRedisIntegrationTest.java`
+  (new): `AuthFailureRateLimiter` on `redis:8-alpine`, same `RedisRateLimitConfig` wiring; 4 tests.
+- No file under `src/main`, no `pom.xml`, no existing test changed.
+- Waits use `org.awaitility.Awaitility.await().atMost(5 s).pollInterval(100 ms)`; Awaitility resolved on
+  ingestion's test classpath without a pom change (the test compile and run succeeded), so no hand-written poll helper.
+- Two deviations from the plan's step details:
+  - In `DeduplicationServiceRedisIntegrationTest`, only `notDuplicateOnceTtlExpired` uses the 1 s TTL. The duplicate,
+    tenant and release tests use a 5 min TTL, so a mark cannot expire between two calls.
+  - In `RateLimitingServiceRedisIntegrationTest`, the tenant tests use a fresh IP per call and the IP test a fresh
+    tenant per call, so only one bucket can run out in each test. The refill and other-tenant checks call from an IP
+    that has not called before.
 
 ## How to verify
-- `./mvnw test -pl <module> -Dtest=<Class>` — <what it shows>
+- `./mvnw -q test -pl ingestion-service -am -Dtest=DeduplicationServiceRedisIntegrationTest,RateLimitingServiceRedisIntegrationTest,AuthFailureRateLimiterRedisIntegrationTest`
+  (Docker running): 12 tests, 0 failures, as seen in the surefire reports of this round.
+- `./mvnw -q verify -pl ingestion-service -am`: ended without an error in this round (JaCoCo report written).
 
 ## Tests changed and why
-- (only if an existing test changed) <test>: <the acceptance criterion or requirement that changed it>
+- None.
 
 ## Deliberately out of scope
-- <thing>: <backlog item or reason>
+- The `@CircuitBreaker` fail-open paths (`isDuplicateFallback`, `releaseDedupKeyFallback`, `tryConsumeFallback`,
+  `isBlockedFallback`, `recordFailureFallback`): the new tests call the methods directly. These paths stay covered by
+  `DeduplicationServiceTest`, `RateLimitingServiceTest` and `AuthFailureRateLimiterTest` (AC6).
 
 ## Noticed, not touched
-- <defect elsewhere>: <file:line> — proposed backlog item: <one line>
+- None.
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (.ai/rules/planning.md, "Follow-ups"); at most 3.
-     The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
-     and leave the section empty when there is none. -->
-### <title, as a backlog item title>
-- Why: <what is missing and what fails or stays incomplete without it, 1–2 lines>
-- Touches: <module (packages), …>
-- Risk: <low|high> · Complexity: <low|medium|high>
-- Draft criteria:
-  - AC1. <observable, checkable by a test>
 
 ## Disputed
-- <finding id>: <reason, citing code or a rule>
+- None.
