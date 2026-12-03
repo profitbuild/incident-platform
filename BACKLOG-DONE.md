@@ -187,7 +187,7 @@ resolvable.
 | 0-227 | A risk-high item's acceptance `NEEDS_HUMAN` ships as a decision: the PR labelled `needs-decision`, opening with the question (quoted) and the owner's options, pushed as `needs-human`; the acceptance prompt names no Risk; a resume of such a PR is #0-334; details in [the section](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | PR #718 |
 | 0-326 | A continuous autopilot session: `after <pr>` cleans up the merged branch and names the next item (`cleanup-merged.sh`); `/autopilot-continuous` waits for each merge in a background script with no model turn (`wait-merge.sh`, the main session's alone) and stops with a push on anything else; ADR-0066 point 2 amended; details in [the section](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | PRs #719, #720 |
 | 0-229 | Three Testcontainers tests on compose's `redis:8-alpine` for ingestion-service's Redis-backed classes (`DeduplicationService`: duplicate within the TTL, not after it, tenant isolation, `releaseDedupKey`; `RateLimitingService`: tenant and IP buckets refuse call N+1 and refill, rejection counters; `AuthFailureRateLimiter`: block after `capacity` failures, refill, per-IP isolation), the `ProxyManager` built through `RedisRateLimitConfig`; the mock-based tests and all production code unchanged; details in [the section](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | PR #730 |
-| 0-34 | `ServiceTokenProvider` registers Micrometer `cache.*` meters for its per-tenant token cache (`cache="service-token"`: hits, misses counted once per minted token, puts, evictions, size, and `cache.puts.skipped` for tokens returned uncached when the cache is full) through a `CacheMeterBinder`; the `MeterRegistry` is a new constructor parameter, no new bean; purpose tokens stay out; details in [the section](#0-34-servicetokenprovider-cache-has-no-metrics) | PR #pending |
+| 0-34 | `ServiceTokenProvider` registers Micrometer `cache.*` meters for its per-tenant token cache (`cache="service-token"`: hits, misses counted once per minted token, puts, evictions, size, and `cache.puts.skipped` for tokens returned uncached when the cache is full) through a `CacheMeterBinder`; the `MeterRegistry` is a new constructor parameter, no new bean; purpose tokens stay out; details in [the section](#0-34-servicetokenprovider-cache-has-no-metrics) | PR #731 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5677,7 +5677,7 @@ AC6. The mock-based tests stay (they cover the fail-open paths through the circu
 
 ### 0-34. `ServiceTokenProvider` cache has no metrics
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-03)
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #731 (2026-12-03)
 **Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
 **Touches:** shared (com.incidentplatform.shared.security)
 
