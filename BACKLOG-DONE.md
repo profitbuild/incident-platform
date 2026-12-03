@@ -186,7 +186,7 @@ resolvable.
 | 0-251 | The run refreshes its lock at every stage (`state.sh touch <run id>`), so it turns stale 3 hours after the last one; a lost lock stops the run without releasing (`stopped lock-lost`); every own release names the run; `/factory-unlock [<run id>]` shows and releases a dead run's lock; details in [the section](#0-251-a-live-runs-lock-turns-stale-after-a-fixed-three-hours) | PR #717 |
 | 0-227 | A risk-high item's acceptance `NEEDS_HUMAN` ships as a decision: the PR labelled `needs-decision`, opening with the question (quoted) and the owner's options, pushed as `needs-human`; the acceptance prompt names no Risk; a resume of such a PR is #0-334; details in [the section](#0-227-a-risk-high-items-real-needs_human-ships-as-a-pr-instead-of-stopping) | PR #718 |
 | 0-326 | A continuous autopilot session: `after <pr>` cleans up the merged branch and names the next item (`cleanup-merged.sh`); `/autopilot-continuous` waits for each merge in a background script with no model turn (`wait-merge.sh`, the main session's alone) and stops with a push on anything else; ADR-0066 point 2 amended; details in [the section](#0-326-the-autopilot-ends-at-each-pull-request-and-never-goes-on-after-the-merge) | PRs #719, #720 |
-| 0-229 | Three Testcontainers tests on compose's `redis:8-alpine` for ingestion-service's Redis-backed classes (`DeduplicationService`: duplicate within the TTL, not after it, tenant isolation, `releaseDedupKey`; `RateLimitingService`: tenant and IP buckets refuse call N+1 and refill, rejection counters; `AuthFailureRateLimiter`: block after `capacity` failures, refill, per-IP isolation), the `ProxyManager` built through `RedisRateLimitConfig`; the mock-based tests and all production code unchanged; details in [the section](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | PR #pending |
+| 0-229 | Three Testcontainers tests on compose's `redis:8-alpine` for ingestion-service's Redis-backed classes (`DeduplicationService`: duplicate within the TTL, not after it, tenant isolation, `releaseDedupKey`; `RateLimitingService`: tenant and IP buckets refuse call N+1 and refill, rejection counters; `AuthFailureRateLimiter`: block after `capacity` failures, refill, per-IP isolation), the `ProxyManager` built through `RedisRateLimitConfig`; the mock-based tests and all production code unchanged; details in [the section](#0-229-ingestions-redis-dedup-and-rate-limits-are-tested-only-against-mocks) | PR #730 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5638,7 +5638,7 @@ AC3. `docs/ai-factory.md` "Running it" says how a continuous session starts, wha
 
 ### 0-229. ingestion's Redis dedup and rate limits are tested only against mocks
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-03). From the review of the Redis 7 → 8 move (architecture,
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #730 (2026-12-03). From the review of the Redis 7 → 8 move (architecture,
 2026-11-12).
 **Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
 **Touches:** ingestion-service (com.incidentplatform.ingestion.service, com.incidentplatform.ingestion.ratelimit; src/test only)
