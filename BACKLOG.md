@@ -221,6 +221,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-158](#0-158-spring-boot-35-is-out-of-open-source-support-decide-the-move-to-4x) | Spring Boot 3.5 is out of open-source support; decide the move to 4.x | design | High | Open |
 | [0-159](#0-159-security-version-overrides-in-the-root-pom-are-bumped-and-checked-by-hand) | Security version overrides in the root POM are bumped and checked by hand | ci | Medium | Open |
 | [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Blocked (superseded, ADR-0055) |
+| [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 
 ---
 
@@ -5213,3 +5214,30 @@ AC1. An item whose `**Touches:**` or `**Autopilot:**` line continues on the next
      `check-queue.sh`, naming the item and the field.
 AC2. An owner-only path on such a continuation can no longer reach the autopilot as writable.
 AC3. `.github/scripts/test-queue.sh` shows both, and a one-line value still passes.
+
+---
+
+### 0-336. `devcontainer up` prints the ntfy topic
+
+**Type:** security · **Priority:** Low · **Status:** Open. Found while moving the factory to a clone of its own
+(2026-12-03, the owner's phase 0 steps).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** factory (.devcontainer/devcontainer.json, scripts/factory/notify.sh, the devcontainer's checks and their tests under .github/scripts/: owner-only), docs (docs/ai-factory.md "Setup" 1 and 5)
+
+**Problem.** The topic is the ntfy channel's only secret: whoever knows it reads the factory's pushes and can send the
+owner false ones. `devcontainer.json` passes it as `containerEnv` (`FACTORY_NTFY_TOPIC: ${localEnv:…}`), and
+`devcontainer up` prints the whole `docker run` line, `-e FACTORY_NTFY_TOPIC=<topic>` with it; `docker inspect` shows it
+too. On 2026-12-03 that log was pasted into a session, and the topic was replaced. Today only a sentence in the runbook
+(`docs/ai-factory.md` "Setup" 1, "don't paste or share its log") guards it.
+
+**Approach.** Keep the topic out of the container's environment: a file outside the repository on the host (e.g.
+`~/.config/incident-platform/ntfy-topic`, mode 600), mounted read-only into the container, read by `notify.sh`;
+`FACTORY_NTFY_SERVER` can stay a variable (a host name, no secret). The devcontainer's checks accept the mount and
+refuse the variable coming back.
+
+**Acceptance criteria (draft).**
+AC1. `devcontainer up`'s output and `docker inspect` of the container hold no topic.
+AC2. `notify.sh` reads the topic from the mounted file, and answers `{"sent":false,…}` naming the missing file when it
+     is absent.
+AC3. A check refuses `FACTORY_NTFY_TOPIC` in `containerEnv`; tests show both; the runbook's "Setup" 5 says where the
+     file goes.

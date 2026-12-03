@@ -75,9 +75,17 @@ has no item yet: `.ai/context/migration.md`.
    choice ADR-0056 explains), and restrict *Settings →
    Resources → File sharing* to the directory that holds your projects — the container can reach the
    host's Docker (Testcontainers needs it), and whoever controls Docker can mount any shared directory.
+   Build it from a clone of its own (e.g. `incident-platform-autopilot` next to your working one), never from the
+   checkout you work in: the container mounts the folder it was built from, the autopilot switches branches there, and
+   its preflight refuses a tree that is dirty or not on `main`, so a session of yours in the same folder would stop
+   it, or be overwritten by it (2026-12-03, `.ai/context/migration/interim.md` phase 0). The logins below live in
+   named volumes, so they follow the container from clone to clone; stop the old clone's container first, as both
+   would share them.
    Without an IDE: `npm i -g @devcontainers/cli`, then `devcontainer up --workspace-folder .` and
    `devcontainer exec --workspace-folder . bash` (`.devcontainer/devcontainer-lock.json` pins the
-   docker-outside-of-docker feature by digest). Always enter with `devcontainer exec`: the container's
+   docker-outside-of-docker feature by digest). `devcontainer up` prints the container's environment, the ntfy
+   topic (step 5) with it, until backlog #0-336: don't paste or share its log; the last lines (`Firewall up: …`, the
+   `outcome`) are enough. Always enter with `devcontainer exec`: the container's
    main process runs as root, so a plain `docker exec` without `-u dev` lands as root. The firewall starts with the container and tests
    itself; `example.com` must be unreachable, and the start log ends with `Firewall up: … IPv6 closed`
    (or `not present`). If its setup fails, it blocks all traffic and says `FIREWALL SETUP FAILED`.

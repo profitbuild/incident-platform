@@ -53,6 +53,19 @@ pull request of this repository under the owner's account.
   in this checkout; committed (PR #721), as the factory runs from this checkout and needs it clean.
 - **Not done:** nothing of phase 0. Phase 1's exit needs items `ready` in an approved queue first (`/ready`,
   `/plan-backlog`).
+- **Changed the same day, after phase 0 (the owner's choice, guided):**
+  - **The factory moved to a clone of its own**, `~/ash/dev/projects/incident-platform-autopilot`: the devcontainer
+    is built from it and mounts it, and the owner's interactive sessions keep the working checkout. Why: both shared
+    one folder, so the owner's uncommitted work stopped the preflight (above), and the autopilot's branch switches
+    would land under an interactive session. Done: the old container stopped (not removed), the clone made at
+    `fc6c1efc`, the devcontainer built from it (`Firewall up`), `claude` 2.1.328, `gh` as the bot (the named volumes
+    carried both logins over), `notify.sh test 0` reached the phone, `/factory-unlock` from the phone answered
+    `NOT_LOCKED`. `docs/ai-factory.md` "Setup" 1 says to build from a clone of its own.
+  - **The ntfy topic was replaced**: `devcontainer up` prints the container's environment, the topic with it, and
+    that log was pasted into a session. A new random topic in `~/.zshrc` and the phone's app, the container
+    recreated. The runbook now says not to share that log.
+  - **Interactive work starts on its branch** (CLAUDE.md "Working style", branch first, PR #728), so the working
+    checkout's `main` stays equal to `origin/main`.
 
 ## Phase 1: continuous runs (the owner's weekday, without the priority lane)
 
