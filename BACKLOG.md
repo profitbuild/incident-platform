@@ -1912,8 +1912,7 @@ AC3. `docs/ai-factory.md` and README "Infrastructure Hardening" describe the bou
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open (found while fixing #0-119, 2026-10-15)
 **Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
-**Touches:** shared (com.incidentplatform.shared.events), incident-service (com.incidentplatform.incident.service),
-postmortem-service (com.incidentplatform.postmortem.kafka)
+**Touches:** shared (com.incidentplatform.shared.events), incident-service (com.incidentplatform.incident.service), postmortem-service (com.incidentplatform.postmortem.kafka)
 
 **Problem.** postmortem-service needs when the incident opened (the `postmortems` row, the Gemini prompt),
 but the event has only `durationMinutes` (whole minutes, `Duration.toMinutes()` of `createdAt` to
@@ -3030,8 +3029,7 @@ AC2. `test-audit-data.sh` shows a PR body with `Scope: not measured.` and one wi
 **Type:** tech-debt · **Priority:** Low · **Status:** Open. From the review of the Redis 7 → 8 move (architecture,
 2026-11-12).
 **Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
-**Touches:** ingestion-service (com.incidentplatform.ingestion.service, com.incidentplatform.ingestion.ratelimit;
-src/test only)
+**Touches:** ingestion-service (com.incidentplatform.ingestion.service, com.incidentplatform.ingestion.ratelimit; src/test only)
 
 **Problem.** ingestion-service keeps its alert deduplication (`DeduplicationService`, `setIfAbsent` with a TTL) and its
 bucket4j rate limits (`RateLimitingService`, `AuthFailureRateLimiter`) in Redis, but `DeduplicationServiceTest` and
