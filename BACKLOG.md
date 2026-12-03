@@ -1865,7 +1865,7 @@ AC3. `docs/ai-factory.md` and README "Infrastructure Hardening" describe the bou
 
 ### 0-133. `IncidentResolvedEvent` carries no `openedAt`
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open (found while fixing #0-119, 2026-10-15)
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261203-080509 (found while fixing #0-119, 2026-10-15)
 **Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** shared (com.incidentplatform.shared.events), incident-service (com.incidentplatform.incident.service), postmortem-service (com.incidentplatform.postmortem.kafka)
 
