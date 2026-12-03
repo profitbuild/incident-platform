@@ -600,6 +600,8 @@ pays off. At that point introduce one Caffeine `CacheManager` and migrate both e
 ### 0-34. `ServiceTokenProvider` cache has no metrics
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
+**Touches:** shared (com.incidentplatform.shared.security)
 
 **Problem.** `ServiceTokenProvider` (`shared`) caches one service token per (tenant, audience), bounded at
 `MAX_CACHED_TENANTS` = 1000. When the map is full of live entries it returns an *uncached* token, which means
@@ -619,6 +621,24 @@ the `MeterRegistry` becomes one more constructor parameter. That touches every t
 **Relation to #0-33.** If the move to Caffeine happens first, the standard meters come from
 `CaffeineCacheMetrics` and this item reduces to tagging the cache. The meter names are the same either way,
 so dashboards built on this item survive #0-33.
+
+**Acceptance criteria.**
+AC1. `ServiceTokenProvider` registers a `CacheMeterBinder` on the `MeterRegistry` with `cache="service-token"`,
+     after `AuthServiceTenantStatusProvider.Metrics`: `cache.gets{result=hit}`, `cache.gets{result=miss}`,
+     `cache.puts`, `cache.evictions`, `cache.size` and `cache.puts.skipped`, all of `tokensByTenant` only; the purpose
+     tokens' cache (`tokensByPurpose`, bounded by constants) stays out of them. A test with a `SimpleMeterRegistry`
+     finds each meter by its name and tag.
+AC2. A call that returns a valid cached token adds 1 to `result=hit`; the first call for a (tenant, audience) adds 1 to
+     `result=miss` and 1 to `cache.puts`.
+AC3. N threads waiting on the monitor for one expired key: after them `result=miss` rose by 1 and `result=hit` by N-1
+     (one miss per minted token: the counter sits at `generateServiceToken`, after the double check). A concurrency
+     test with a latch shows it.
+AC4. With `MAX_CACHED_TENANTS` live entries, a call for a new key returns a token, does not grow `cache.size`, adds 1
+     to `cache.puts.skipped` and nothing to `cache.puts`; the WARN log stays.
+AC5. Expired entries removed by the eviction (`removeIf`) are added to `cache.evictions`.
+AC6. The constructor takes the `MeterRegistry`; `ServiceTokenProviderTest` (its two `new` calls) and the Spring wiring
+     work with no new bean definition (every service has actuator's registry). `./mvnw verify` passes for all 7
+     services.
 
 ---
 
