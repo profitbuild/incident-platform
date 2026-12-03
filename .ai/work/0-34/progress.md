@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-34-service-token-cache-metrics`; base `b17bdee95172753b5159f6c615dbd7fb9051d214`
 NEXT: architect
+- [architect] plan: `ServiceTokenProvider` takes a `MeterRegistry`, counts hits/misses/puts/evictions/skipped puts of `tokensByTenant` in `LongAdder`s and binds a private `Metrics extends CacheMeterBinder` under `cache="service-token"`, copied from `AuthServiceTenantStatusProvider.Metrics`; miss counted after the double check, right before `generateServiceToken`; tests in `ServiceTokenProviderTest` (SimpleMeterRegistry, latch + BLOCKED-state concurrency test, ListAppender for the WARN); ADR: none; modules: shared; rules: GEN-01, GEN-03, GEN-07, GEN-08, GEN-20, GEN-24, GEN-30, GEN-32, ARC-02, ARC-03, SEC-01, SEC-31, PERF-20, PERF-31, DOC-11
+NEXT: implementer
