@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-229-ingestion-redis-real-tests`; base `fc6c1efcbd98ba0dab9db70d51750575d6ff69dc`
 NEXT: architect
+- [architect] plan: three new test classes on a Testcontainers `redis:8-alpine` (PlatformRateLimiterTest's pattern), `DeduplicationServiceRedisIntegrationTest`, `RateLimitingServiceRedisIntegrationTest`, `AuthFailureRateLimiterRedisIntegrationTest`; ProxyManager built through all three `RedisRateLimitConfig` bean methods from a `RedisProperties`; dedup on a plain `LettuceConnectionFactory` + `StringRedisTemplate`; waits by Awaitility (as DeadLetterPublisherKafkaIntegrationTest, via spring-kafka-test, no pom change) with 1-2 s TTL/refill; mock tests untouched, no production code; ADR: none; modules: ingestion-service; rules: GEN-01, GEN-03, GEN-05, GEN-07, GEN-08, GEN-20, GEN-22, GEN-24, ARC-02, SEC-50
+NEXT: implementer
