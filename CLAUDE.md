@@ -192,6 +192,9 @@ source. This part says where things are, not what they say. The task names the i
   `validate-on-migrate: false`, disabling a check, or a quick workaround to make
   something pass — fix the actual cause. If a proper fix is significantly more work
   than a shortcut, say so explicitly and let me decide, don't default to the easy path.
+- **Branch first.** A change starts on its own branch, created from a `main` that is clean and up to date with
+  `origin/main` (`git switch -c <prefix>/<name>`, the prefixes of "Conventions"), before the first edit; `main` stays
+  equal to `origin/main`. `/myship` ships the branch it finds; `/ready` and `/plan-backlog` create theirs (2026-12-03).
 - **Git commands ready to paste.** When a change is done, give me the exact
   `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
   per service as noted above — not just a description of what to do.
