@@ -196,7 +196,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-322](#0-322-nothing-tells-the-owner-a-newer-claude-code-is-out-and-a-bump-is-hours-of-hand-work) | Nothing tells the owner a newer Claude Code is out, and a bump is hours of hand work | design | Medium | Open |
 | [0-325](#0-325-incident-platform-nothing-stops-a-new-tolowercase-or-touppercase-without-a-locale) | incident-platform: nothing stops a new `toLowerCase()` or `toUpperCase()` without a locale | ci | Low | Open |
 | [0-327](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | `/ready` drafts items an implementer can finish, but not ones the owner can check in production | ci | Medium | Open |
-| [0-329](#0-329-a-high-bug-found-in-the-evening-waits-for-the-end-of-the-approved-queue) | A High bug found in the evening waits for the end of the approved queue | ci | High | Open |
 | [0-330](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | The autopilot pushes and opens pull requests with the bot's classic PAT | security | Medium | Open |
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
 | [0-332](#0-332-the-autopilot-is-written-for-this-repository-alone) | The autopilot is written for this repository alone | design | Medium | Open |
@@ -4899,23 +4898,6 @@ be a new module. A new build plugin is a supply-chain change (`review-k8s`, the 
 AC1. `./mvnw verify` fails on a call of `toLowerCase()` or `toUpperCase()` without a locale in any module's main
 code, shown on a throwaway branch or by a test of the configuration.
 AC2. The plugin's version is pinned the way the root POM pins its other plugins, and Renovate tracks it.
-
-### 0-329. A High bug found in the evening waits for the end of the approved queue
-
-**Type:** ci · **Priority:** High · **Status:** Open (ADR-0066 point 3, 2026-11-30; phase 2 of
-`.ai/context/migration/interim.md`).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`scripts/factory/next-item.sh`, its tests under `.github/scripts/`: owner-only), rules
-(`.ai/rules/planning.md`, the order of the pick: owner-only), docs (`docs/ai-factory.md` "Running it", its "Which item")
-
-**Problem.** `next-item.sh` picks a ready follow-up, then the approved queue strictly in order, and priority only when
-there is no queue file. A bug the owner finds while testing in the evening, made ready with Priority `High`, waits
-for the queue's 25 items (ADR-0066, the owner's week).
-
-**Acceptance criteria.**
-AC1. A ready `bug` of Priority `High` is picked before the approved queue (or, with no queue file, before priority),
-     after a ready follow-up; two of them in the table's order (`next-item.sh` tests).
-AC2. `.ai/rules/planning.md` and `docs/ai-factory.md` state the order.
 
 ### 0-327. `/ready` drafts items an implementer can finish, but not ones the owner can check in production
 
