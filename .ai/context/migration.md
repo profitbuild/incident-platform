@@ -68,6 +68,8 @@ Legend:
   #0-260, #0-307, #0-306's thresholds. The new product's foundation (N), led by the owner, runs from now on.
   incident-platform stays public always; on the host's 32 GB, two slots in a 16 GiB build VM, each slot limited, and
   M6's review VM balanced again when it comes (R4).
+- **Proposals to simplify the plan after M2 (2026-11-24, not decided):** `migration/simplifications.md`, for a
+  `/research` before M5.
 
 ## Done
 
