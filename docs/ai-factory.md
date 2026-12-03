@@ -409,6 +409,14 @@ subscription. Three apps on the phone, each with one job:
 
 ## Planning the order
 
+**Items you can check.** `/ready` writes each item for you as well as for the implementer (backlog #0-327,
+`.ai/rules/ready.md` points 9–11): an `**Owner's check.**` paragraph (what you try by hand once it is merged; the
+autopilot's PR has it under `## Owner's check`, after `## Decision needed` if any and before `## Summary`), for a bug
+(or a security defect) a `**Reproduction.**` paragraph (steps, expected, evidence with no tenant data, and for a
+security defect no exploit steps: the repository is public) and a regression test as `AC1.`, and the impact (backend,
+frontend, API, migration). A React frontend item is drafted the same way but stays `not-ready` until the factory has a
+frontend gate and review rules (#0-333).
+
 `/plan-backlog` (interactive, in your normal session) asks the `planner` agent for a queue: the items in
 order, a `**Touches:**` line per item (modules and packages it will change, found in the code), the
 reasoning per item, and what was left out and why. `scripts/factory/check-queue.sh` rejects an
@@ -451,7 +459,7 @@ history (for a BLOCKED item also its draft PR and the phase that stopped it, whi
 
 | When | What | Time |
 |---|---|---|
-| per new item | `/ready #0-N`: confirm criteria, risk, complexity, Touches; merge the backlog change | 5 min |
+| per new item | `/ready #0-N`: confirm criteria, risk, complexity, Touches, your check by hand, a bug's reproduction (no tenant data); merge the backlog change | 5 min |
 | from the phone, when ntfy pushes | `pr-ready`: review and merge in GitHub Mobile, label it `human:*` (a continuous session takes the next item on its own); `needs-human` or `blocked`: read the draft, answer or resume through Remote Control ("From the phone" above); `stopped …`: start `/autopilot-continuous` again once the cause is gone | 2–10 min |
 | per follow-up | a PR created `proposed` items: `/ready` the ones you want next, delete or re-plan the others | 5 min |
 | when the queue is done, or every ~10 items | `/plan-backlog`, edit, merge | 15–20 min |

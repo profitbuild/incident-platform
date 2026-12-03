@@ -86,7 +86,9 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
    - never `ready`: only the owner sets it (a check in CI refuses it in your PR anyway).
 3. `git rm -r .ai/work/<item>` — the working files never reach `main`; their content goes into the PR.
 4. Commit: `chore(factory): close backlog #<item>`. Push: `git push -u origin <branch>`.
-5. Write the PR body (preloaded `ship-record` skill) to `.ai/runs/<item>/pr-body.md` (gitignored). If no PR
+5. Write the PR body (preloaded `ship-record` skill) to `.ai/runs/<item>/pr-body.md` (gitignored). Its
+   `## Owner's check` is the item's `**Owner's check.**` paragraph, read from the section step 2 moved to
+   `BACKLOG-DONE.md` (backlog #0-327); none there, no such section. If no PR
    exists: `gh pr create --base main --head <branch> --title "<conventional subject>" --body-file <file>
    --label autopilot` (add `--label shadow` in shadow mode, `--label risk-high` for a `Risk: high` item, and
    `--label needs-decision` when your task says `needs-decision: true`: acceptance left a question the owner answers,

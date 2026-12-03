@@ -190,6 +190,7 @@ resolvable.
 | 0-34 | `ServiceTokenProvider` registers Micrometer `cache.*` meters for its per-tenant token cache (`cache="service-token"`: hits, misses counted once per minted token, puts, evictions, size, and `cache.puts.skipped` for tokens returned uncached when the cache is full) through a `CacheMeterBinder`; the `MeterRegistry` is a new constructor parameter, no new bean; purpose tokens stay out; details in [the section](#0-34-servicetokenprovider-cache-has-no-metrics) | PR #731 |
 | 0-133 | `IncidentResolvedEvent` carries `Instant openedAt` as its last, nullable component; `publishResolved` sets it to the incident's exact `createdAt`; postmortem-service uses it when present and not null (`hasNonNull`) and keeps `resolvedAt - durationMinutes` for older records, an explicit JSON null included; stale Javadoc rewritten; ADR-0067 (Proposed); details in [the section](#0-133-incidentresolvedevent-carries-no-openedat) | PR #732 |
 | 0-329 | A ready `bug` of Priority `High` is taken after a ready follow-up and before the approved queue (or before priority without a queue file), the first in table order that can start; one that cannot start is passed over and named in `skipped` (the run's log, the `NOTHING_TO_DO` reason); recorded in the PR as "High bug (before the queue)"; ADR-0066 point 3 done; details in [the section](#0-329-a-high-bug-found-in-the-evening-waits-for-the-end-of-the-approved-queue) | PR #734 |
+| 0-327 | `/ready` writes items the owner can check: an `**Owner's check.**` paragraph (never an AC; the autopilot's PR shows it under `## Owner's check`), a defect's `**Reproduction.**` (steps, expected, evidence with no tenant data, no exploit steps for a security defect) with a regression test as AC1, and the impact (backend, React frontend, API, migration; a frontend item waits for #0-333); `ready.md` points 9–11; shown on #0-4, #0-15 and a React draft; details in [the section](#0-327-ready-drafts-items-an-implementer-can-finish-but-not-ones-the-owner-can-check-in-production) | PR #735 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5772,3 +5773,28 @@ for the queue's 25 items (ADR-0066, the owner's week).
 AC1. A ready `bug` of Priority `High` is picked before the approved queue (or, with no queue file, before priority),
      after a ready follow-up; two of them in the table's order (`next-item.sh` tests).
 AC2. `.ai/rules/planning.md` and `docs/ai-factory.md` state the order.
+
+---
+
+### 0-327. `/ready` drafts items an implementer can finish, but not ones the owner can check in production
+
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #735 (2026-12-03) (ADR-0066 point 4, 2026-11-30).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.claude/skills/ready/`, `.claude/agents/ready-checker.md`: owner-only), rules
+(`.ai/rules/ready.md`: owner-only)
+
+**Problem.** The owner's week (ADR-0066) passes about 25 items a week through `/ready`, features and bugs found in
+production, backend and frontend, and checks the result by hand in the evening. `/ready` checks the definition of
+ready (numbered criteria, risk, complexity, dependencies, Touches). It does not ask for:
+- how the owner checks the change by hand;
+- for a bug: its reproduction and evidence, and a regression test;
+- which side (backend, frontend) changes, and the API or migration impact.
+
+So an item can be ready for the implementer and still leave the owner guessing what to test.
+
+**Acceptance criteria.**
+AC1. Every item `/ready` drafts has criteria a test can check, and one line of the owner's manual check.
+AC2. A `bug` item has its reproduction, expected behaviour and evidence (a log line, a screenshot's description),
+     and a regression test as AC1.
+AC3. The draft names the backend/frontend split, and the API and migration impact, in Touches or the criteria.
+AC4. Shown on three sample items (a feature, a production bug, a frontend change), recorded in the PR.

@@ -80,6 +80,9 @@
    - the owner's manual check;
    - for a bug: the reproduction, the expected behaviour, the evidence, and a regression test as AC1;
    - the backend/frontend split, with the API and migration impact.
+
+   Done by #0-327 (2026-12-03): `ready.md` points 9–11, the `**Owner's check.**` and `**Reproduction.**` paragraphs;
+   the owner's check is in the autopilot's PR before its summary.
 5. **The interim path is designed for itself** (amended 2026-11-30 by the owner). Each of its items is chosen and
    built for what makes the owner's week effective and productive: the simplest way that works on the old path. It
    need not follow the migration's plan, prepare anything for it, or keep its files apart from it. While the
