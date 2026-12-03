@@ -91,6 +91,25 @@ no hand at the Mac; a stop pushed with its reason.
   its resume of a shipped PR became #0-334; #0-326's loop between the steps is the session's instructions (a skill),
   every step being code.
 
+**Record (2026-12-03, the exit):**
+- **Done, the exit shown:** one `/autopilot-continuous 3` started from the phone, in the factory's own clone (phase 0's
+  record), ran the approved queue (#726) alone: #0-229 shipped as PR #730 (07:21Z), #0-34 as #731 (07:47Z), #0-133 as
+  #732 (08:18Z); each pushed `pr-ready`, was merged by the owner from the phone or with the merge command, and the next
+  started with no hand at the Mac; after the third merge `stopped item-limit` reached the phone. All three in shadow
+  mode, each through one review round. #732 was risk-high: the owner's merge, no `needs-decision` (acceptance
+  accepted it); its ADR-0067 is accepted (the owner, 2026-12-03).
+- **Found on the way, nothing in the code to change:**
+  - #730's `pr-ready` push did not show on the phone, though the run sent it (`{"sent":true}` at 07:21:31Z in its
+    factory-ops transcript); the owner's tests with and without the link arrived, and #731's `pr-ready` did: the phone's
+    side (a Focus mode), not the factory. If it happens again, a second channel is its own item.
+  - A red X on an autopilot PR with every check green: the owner's approval starts a Factory guards run that cancels
+    the one in progress on the same commit (#0-231's concurrency); the cancelled run turns GitHub's summary icon red,
+    the newest run is green and satisfies the required check. Factory guards never skips (no path filter).
+  - `merged <pr> next-0-N` is a priority-2 push: silent, in the app's list only, by design.
+- **Not done, and next:** the factory's clone still holds #0-133's local branch (a `--last` wait starts no run to clean
+  it): the next session starts with `/autopilot-continuous <n> after 732`. The queue now stops at #0-4 (not ready).
+  Phase 2 starts with #0-329. The review rule ADR-0067 lacks is #0-337 (the owner's).
+
 ## Phase 2: the first real week
 
 | Order | Item | What |

@@ -1,6 +1,6 @@
 # ADR-0067: A field added to an `incidents.lifecycle` event is nullable, last, and read with a fallback
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-03, by the owner, on merging #732, the PR that proposed it)
 - **Backlog:** #0-133
 - **Date:** 2026-12-03
 - **Author:** architect agent (autopilot run 20261203-080509)

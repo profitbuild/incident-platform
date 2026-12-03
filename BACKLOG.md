@@ -219,6 +219,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-159](#0-159-security-version-overrides-in-the-root-pom-are-bumped-and-checked-by-hand) | Security version overrides in the root POM are bumped and checked by hand | ci | Medium | Open |
 | [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Blocked (superseded, ADR-0055) |
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
+| [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 
 ---
 
@@ -5121,3 +5122,25 @@ AC2. `notify.sh` reads the topic from the mounted file, and answers `{"sent":fal
      is absent.
 AC3. A check refuses `FACTORY_NTFY_TOPIC` in `containerEnv`; tests show both; the runbook's "Setup" 5 says where the
      file goes.
+
+---
+
+### 0-337. No review rule names how an event contract may change
+
+**Type:** ci · **Priority:** Low · **Status:** Open. From the review of #0-133 (PR #732, architecture, round 1,
+2026-12-03: its `ruleGap`).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** factory (.ai/rules/review/architecture.md: owner-only)
+
+**Problem.** ADR-0067 (accepted 2026-12-03) decides how a field is added to an `incidents.lifecycle` event: the
+record's last component, nullable, filled by the producer, read by consumers with `hasNonNull` and a fallback for
+older records (outbox rows, the topic, dead-letter replays). `.ai/rules/review/architecture.md` has no rule that names
+it, so a reviewer can only point to the ADR (ARC-05), not block a change by a rule with its check: an added component
+that is not last, a consumer reading it with `has(...)`/`get(...)` without a null check, or a consumer that
+dead-letters a record because an added field is absent.
+
+**Approach.** An ARC rule that cites ADR-0067, with its "Check:" line naming those three violations as blocking.
+
+**Acceptance criteria (draft).**
+AC1. `architecture.md` has the rule, citing ADR-0067, with a check and an example of each violation.
+AC2. The rule's id is in the review procedure's rule list wherever the other ARC ids are listed.
