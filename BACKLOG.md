@@ -218,6 +218,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-340](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | Nothing checks that every test script runs in Factory guards | ci | Low | Open |
+| [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
 
 ---
 
@@ -5102,3 +5103,28 @@ a name in a `run:` with no file fails too. Its own cases first.
 AC1. A test script that no step runs and no exemption names fails the check, naming it; one a step's list names passes.
 AC2. An exemption without its reason, or naming a script that does not exist, fails.
 AC3. Its test shows both, and the check runs in Factory guards on every event.
+
+---
+
+### 0-342. Build, Test & Coverage builds the seven services one after another
+
+**Type:** ci · **Priority:** Low · **Status:** Open. Measured 2026-12-03 (PR #738's run): `verify` takes ~321 s as
+shared 58 s, then ingestion 30, incident 27, escalation 20, notification 41, postmortem 24, oncall 27, auth 94.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-341
+**Touches:** ci (.github/workflows/ci.yml: owner-only)
+
+**Problem.** The services depend on `shared` only, never on each other, yet Maven's reactor builds them one at a
+time, on one of the runner's four cores. Every pull request that changes Java, and every push to `main` (the smoke
+test waits for it), pays the sum instead of the longest.
+
+**Approach (draft).** A parallel reactor (`./mvnw -T 4 verify`): `shared` first, then the seven at once. Expected
+~150–200 s (shared + auth-service is 152 s, plus contention). To measure before trusting it, over several runs: memory
+(several Spring contexts and Postgres/Kafka/Redis containers at once on a 16 GB runner), time-sensitive tests
+(Awaitility) under load, interleaved logs, plugin thread safety. Not shards: each would be a required check of its own
+(#0-339's reason).
+
+**Acceptance criteria (draft).**
+AC1. `verify` of all modules takes under 3.5 minutes on the runner, measured over at least three runs with no new
+     flaky failure.
+AC2. JaCoCo's per-module check and the changed-lines gate read the same reports as before.
+
