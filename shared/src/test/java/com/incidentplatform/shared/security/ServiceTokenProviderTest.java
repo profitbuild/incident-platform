@@ -1,6 +1,12 @@
 package com.incidentplatform.shared.security;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
+import org.slf4j.LoggerFactory;
 import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -16,7 +22,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -40,6 +49,7 @@ class ServiceTokenProviderTest {
     private static final Duration SERVICE_TOKEN_TTL = Duration.ofHours(1);
     private static final String FAKE_TOKEN    = "eyJhbGciOiJIUzUxMiJ9.fake.token";
 
+    private SimpleMeterRegistry registry;
     private ServiceTokenProvider provider;
 
     @BeforeEach
@@ -47,7 +57,24 @@ class ServiceTokenProviderTest {
         // lenient: tests that never reach a refresh (e.g. argument validation)
         // do not read the TTL, and strict stubs would flag it as unnecessary
         lenient().when(jwtUtils.getServiceTokenTtl()).thenReturn(SERVICE_TOKEN_TTL);
-        provider = new ServiceTokenProvider(jwtUtils, SERVICE_NAME);
+        registry = new SimpleMeterRegistry();
+        provider = new ServiceTokenProvider(jwtUtils, SERVICE_NAME, registry);
+    }
+
+    /** A {@code cache.*} function counter of the tenant cache, found by name and tags. */
+    private double cacheCounter(String name, String... tags) {
+        return registry.get(name)
+                .tag("cache", ServiceTokenProvider.CACHE_NAME)
+                .tags(tags)
+                .functionCounter()
+                .count();
+    }
+
+    private double cacheSize() {
+        return registry.get("cache.size")
+                .tag("cache", ServiceTokenProvider.CACHE_NAME)
+                .gauge()
+                .value();
     }
 
     // ─── basic caching ────────────────────────────────────────────────────────
@@ -106,7 +133,7 @@ class ServiceTokenProviderTest {
             // ServiceTokenProvider reads it via getServiceTokenTtl().
             // This test verifies that caching still holds regardless of TTL value.
             final ServiceTokenProvider shortProvider =
-                    new ServiceTokenProvider(jwtUtils, SERVICE_NAME);
+                    new ServiceTokenProvider(jwtUtils, SERVICE_NAME, new SimpleMeterRegistry());
 
             given(jwtUtils.generateServiceToken(SERVICE_NAME, TENANT, AUD)).willReturn(FAKE_TOKEN);
 
@@ -373,6 +400,185 @@ class ServiceTokenProviderTest {
                     .isInstanceOf(IllegalArgumentException.class);
             assertThatThrownBy(() -> provider.getPurposeToken(PURPOSE, null))
                     .isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    // ─── cache metrics (backlog #0-34) ────────────────────────────────────────
+
+    @Nested
+    @DisplayName("cache metrics")
+    class Metrics {
+
+        @Test
+        @DisplayName("registers every cache.* meter under cache=service-token; purpose tokens count in none")
+        void registersEveryMeterUnderServiceTokenCache() {
+            given(jwtUtils.generatePurposeToken(anyString(), anyString(), anyString()))
+                    .willReturn(FAKE_TOKEN);
+
+            provider.getPurposeToken(TokenPurposes.API_KEY_INTROSPECTION, ServiceNames.AUTH_SERVICE);
+            provider.getPurposeToken(TokenPurposes.API_KEY_INTROSPECTION, ServiceNames.AUTH_SERVICE);
+
+            assertThat(cacheCounter("cache.gets", "result", "hit")).isZero();
+            assertThat(cacheCounter("cache.gets", "result", "miss")).isZero();
+            assertThat(cacheCounter("cache.puts")).isZero();
+            assertThat(cacheCounter("cache.evictions")).isZero();
+            assertThat(cacheCounter("cache.puts.skipped")).isZero();
+            assertThat(cacheSize()).isZero();
+        }
+
+        @Test
+        @DisplayName("first call is a miss and a put; a call for the cached token is a hit")
+        void countsHitAndMissAndPut() {
+            given(jwtUtils.generateServiceToken(SERVICE_NAME, TENANT, AUD)).willReturn(FAKE_TOKEN);
+
+            provider.getToken(TENANT, AUD);
+
+            assertThat(cacheCounter("cache.gets", "result", "miss")).isEqualTo(1.0);
+            assertThat(cacheCounter("cache.puts")).isEqualTo(1.0);
+            assertThat(cacheCounter("cache.gets", "result", "hit")).isZero();
+            assertThat(cacheSize()).isEqualTo(1.0);
+
+            provider.getToken(TENANT, AUD);
+
+            assertThat(cacheCounter("cache.gets", "result", "hit")).isEqualTo(1.0);
+            assertThat(cacheCounter("cache.gets", "result", "miss")).isEqualTo(1.0);
+            assertThat(cacheCounter("cache.puts")).isEqualTo(1.0);
+            assertThat(cacheSize()).isEqualTo(1.0);
+        }
+
+        @Test
+        @DisplayName("N threads waiting on the monitor for one expired key: one miss, N-1 hits")
+        void oneMissPerMintedTokenUnderContention() throws InterruptedException {
+            // 60 s is inside the 300 s refresh buffer: the warm-up token is expired at once;
+            // the token minted under contention lives an hour
+            given(jwtUtils.getServiceTokenTtl())
+                    .willReturn(Duration.ofSeconds(60), Duration.ofHours(1));
+            final CountDownLatch minting = new CountDownLatch(1);
+            final CountDownLatch release = new CountDownLatch(1);
+            final AtomicInteger mints = new AtomicInteger();
+            given(jwtUtils.generateServiceToken(SERVICE_NAME, TENANT, AUD)).willAnswer(invocation -> {
+                if (mints.incrementAndGet() == 1) {
+                    return "warm-up";
+                }
+                minting.countDown();
+                assertThat(release.await(5, TimeUnit.SECONDS)).isTrue();
+                return "fresh";
+            });
+
+            provider.getToken(TENANT, AUD);
+            final double hitsBefore = cacheCounter("cache.gets", "result", "hit");
+            final double missesBefore = cacheCounter("cache.gets", "result", "miss");
+
+            final int threadCount = 8;
+            final Set<String> tokens = ConcurrentHashMap.newKeySet();
+            final ConcurrentLinkedQueue<Throwable> failures = new ConcurrentLinkedQueue<>();
+            final List<Thread> threads = new ArrayList<>();
+            final Runnable call = () -> {
+                try {
+                    tokens.add(provider.getToken(TENANT, AUD));
+                } catch (Throwable e) {
+                    failures.add(e);
+                }
+            };
+
+            // the first thread takes the monitor and holds it inside generateServiceToken
+            final Thread minter = new Thread(call, "minter");
+            threads.add(minter);
+            minter.start();
+            assertThat(minting.await(5, TimeUnit.SECONDS)).isTrue();
+
+            // the others find the expired token and queue on the monitor
+            for (int i = 1; i < threadCount; i++) {
+                final Thread waiter = new Thread(call, "waiter-" + i);
+                threads.add(waiter);
+                waiter.start();
+            }
+            final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            for (Thread waiter : threads.subList(1, threads.size())) {
+                while (waiter.getState() != Thread.State.BLOCKED) {
+                    assertThat(System.nanoTime()).as("%s blocked on the monitor", waiter.getName())
+                            .isLessThan(deadline);
+                    Thread.yield();
+                }
+            }
+
+            release.countDown();
+            for (Thread thread : threads) {
+                thread.join(TimeUnit.SECONDS.toMillis(5));
+                assertThat(thread.isAlive()).as("%s finished", thread.getName()).isFalse();
+            }
+
+            assertThat(failures).isEmpty();
+            assertThat(tokens).containsExactly("fresh");
+            assertThat(cacheCounter("cache.gets", "result", "miss") - missesBefore).isEqualTo(1.0);
+            assertThat(cacheCounter("cache.gets", "result", "hit") - hitsBefore)
+                    .isEqualTo(threadCount - 1.0);
+            then(jwtUtils).should(times(2)).generateServiceToken(SERVICE_NAME, TENANT, AUD);
+        }
+
+        @Test
+        @DisplayName("a full cache of live tokens skips the put, keeps its size and logs the WARN")
+        void skippedPutWhenFullOfLiveEntries() {
+            given(jwtUtils.generateServiceToken(eq(SERVICE_NAME), anyString(), eq(AUD)))
+                    .willReturn(FAKE_TOKEN);
+            for (int i = 0; i < ServiceTokenProvider.MAX_CACHED_TENANTS; i++) {
+                provider.getToken("tenant-" + i, AUD);
+            }
+            final double putsBefore = cacheCounter("cache.puts");
+            assertThat(cacheSize()).isEqualTo(ServiceTokenProvider.MAX_CACHED_TENANTS);
+
+            final ListAppender<ILoggingEvent> logs = new ListAppender<>();
+            logs.start();
+            final Logger logger = (Logger) LoggerFactory.getLogger(ServiceTokenProvider.class);
+            logger.addAppender(logs);
+            try {
+                assertThat(provider.getToken("overflow", AUD)).isEqualTo(FAKE_TOKEN);
+            } finally {
+                logger.detachAppender(logs);
+                logs.stop();
+            }
+
+            assertThat(cacheSize()).isEqualTo(ServiceTokenProvider.MAX_CACHED_TENANTS);
+            assertThat(cacheCounter("cache.puts.skipped")).isEqualTo(1.0);
+            assertThat(cacheCounter("cache.puts")).isEqualTo(putsBefore);
+            assertThat(cacheCounter("cache.evictions")).isZero();
+            assertThat(logs.list)
+                    .filteredOn(event -> event.getLevel() == Level.WARN)
+                    .extracting(ILoggingEvent::getFormattedMessage)
+                    .singleElement()
+                    .asString()
+                    .startsWith("Service token cache full");
+        }
+
+        @Test
+        @DisplayName("expired tokens removed to make room are counted as evictions")
+        void expiredEntriesRemovedAreEvictions() {
+            final AtomicReference<Duration> ttl = new AtomicReference<>(Duration.ofHours(1));
+            given(jwtUtils.getServiceTokenTtl()).willAnswer(invocation -> ttl.get());
+            given(jwtUtils.generateServiceToken(eq(SERVICE_NAME), anyString(), eq(AUD)))
+                    .willReturn(FAKE_TOKEN);
+
+            final int live = 10;
+            final int expired = ServiceTokenProvider.MAX_CACHED_TENANTS - live;
+            for (int i = 0; i < live; i++) {
+                provider.getToken("live-" + i, AUD);
+            }
+            // 60 s is inside the 300 s refresh buffer: these are expired as soon as cached
+            ttl.set(Duration.ofSeconds(60));
+            for (int i = 0; i < expired; i++) {
+                provider.getToken("expired-" + i, AUD);
+            }
+            ttl.set(Duration.ofHours(1));
+            assertThat(cacheSize()).isEqualTo(ServiceTokenProvider.MAX_CACHED_TENANTS);
+            assertThat(cacheCounter("cache.evictions")).isZero();
+            final double putsBefore = cacheCounter("cache.puts");
+
+            provider.getToken("newcomer", AUD);
+
+            assertThat(cacheCounter("cache.evictions")).isEqualTo(expired);
+            assertThat(cacheSize()).isEqualTo(live + 1.0);
+            assertThat(cacheCounter("cache.puts")).isEqualTo(putsBefore + 1);
+            assertThat(cacheCounter("cache.puts.skipped")).isZero();
         }
     }
 }

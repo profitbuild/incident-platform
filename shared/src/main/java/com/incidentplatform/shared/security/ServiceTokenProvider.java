@@ -1,12 +1,18 @@
 package com.incidentplatform.shared.security;
 
+import io.micrometer.core.instrument.FunctionCounter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Tags;
+import io.micrometer.core.instrument.binder.cache.CacheMeterBinder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.LongAdder;
 
 /**
  * Provides cached JWT service tokens for inter-service authentication,
@@ -45,6 +51,30 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@link JwtUtils#requireValidServiceTenantId}). At {@value #MAX_CACHED_TENANTS} entries expired
  * tokens are evicted first; if the cache is still full, the token is
  * returned <em>uncached</em> — correct, just re-minted on the next call.
+ *
+ * <h2>Metrics (backlog #0-34)</h2>
+ * The tenant cache registers the standard Micrometer {@code cache.*} meters
+ * on the {@link MeterRegistry} the constructor takes (actuator's, in every
+ * service), under {@code cache="}{@value #CACHE_NAME}{@code "}, as
+ * {@code AuthServiceTenantStatusProvider} and {@code CachingSlackWorkspaceClient}
+ * do: {@code cache.gets{result=hit|miss}}, {@code cache.puts},
+ * {@code cache.evictions} (expired tokens removed to make room),
+ * {@code cache.size} and {@code cache.puts.skipped} (a token returned
+ * uncached because the cache was full of live tokens). Without them a cache
+ * stuck at {@value #MAX_CACHED_TENANTS}, re-minting on every call, showed
+ * only as a WARN line.
+ * <ul>
+ *   <li>A miss is one minted token: it is counted in {@link #refreshAndGet}
+ *       after the double check, right before {@code generateServiceToken}. A
+ *       thread that waited on the monitor and then found the token another
+ *       thread just minted is a hit, so N threads racing for one expired key
+ *       count one miss and N-1 hits.</li>
+ *   <li>Purpose tokens ({@link #getPurposeToken}) are left out: their map is
+ *       keyed by constants, bounded by construction, and never evicts.</li>
+ *   <li>No tenant or audience tag: the meters are platform-wide, and a tag
+ *       per tenant would grow without bound.</li>
+ * </ul>
+ * A generic cache (backlog #0-33) is expected to keep these names.
  */
 @Component
 public class ServiceTokenProvider {
@@ -56,6 +86,9 @@ public class ServiceTokenProvider {
 
     /** Upper bound on cached tenants — see the class Javadoc. */
     static final int MAX_CACHED_TENANTS = 1_000;
+
+    /** The {@code cache} tag of the tenant cache's meters — see the class Javadoc. */
+    static final String CACHE_NAME = "service-token";
 
     /** One cached token is valid for one tenant and one target service. */
     private record CacheKey(String tenantId, String audience) { }
@@ -90,11 +123,25 @@ public class ServiceTokenProvider {
     private final ConcurrentHashMap<PurposeKey, TokenHolder> tokensByPurpose =
             new ConcurrentHashMap<>();
 
+    /** Counters of {@link #tokensByTenant} only — see the class Javadoc, "Metrics". */
+    private final LongAdder hits = new LongAdder();
+    private final LongAdder misses = new LongAdder();
+    private final LongAdder puts = new LongAdder();
+    private final LongAdder evictions = new LongAdder();
+    private final LongAdder skippedPuts = new LongAdder();
+
+    /**
+     * @param meterRegistry where the tenant cache's {@code cache.*} meters are
+     *                      registered (backlog #0-34); actuator's registry in
+     *                      every service, so no bean definition is needed
+     */
     public ServiceTokenProvider(
             JwtUtils jwtUtils,
-            @Value("${spring.application.name:unknown-service}") String serviceName) {
+            @Value("${spring.application.name:unknown-service}") String serviceName,
+            MeterRegistry meterRegistry) {
         this.jwtUtils    = jwtUtils;
         this.serviceName = serviceName;
+        new Metrics(this).bindTo(Objects.requireNonNull(meterRegistry, "meterRegistry"));
     }
 
     /**
@@ -124,6 +171,7 @@ public class ServiceTokenProvider {
         final CacheKey key = new CacheKey(tenantId, audience);
         final TokenHolder current = tokensByTenant.get(key);
         if (current != null && current.isValid()) {
+            hits.increment();
             return current.token();
         }
         return refreshAndGet(key);
@@ -179,13 +227,19 @@ public class ServiceTokenProvider {
      * first thread actually generates a new token — subsequent threads that
      * were waiting at the monitor entry will find a valid token and return
      * immediately.
+     *
+     * <p>Such a waiting thread counts as a hit; the miss is counted only once
+     * the double check has failed, so one miss is one minted token (backlog
+     * #0-34). The counters are only incremented here, under the monitor.
      */
     private synchronized String refreshAndGet(CacheKey key) {
         final TokenHolder current = tokensByTenant.get(key);
         if (current != null && current.isValid()) {
+            hits.increment();
             return current.token();
         }
 
+        misses.increment();
         final String token = jwtUtils.generateServiceToken(
                 serviceName, key.tenantId(), key.audience());
         final Instant expiresAt = Instant.now()
@@ -193,13 +247,17 @@ public class ServiceTokenProvider {
 
         if (tokensByTenant.size() >= MAX_CACHED_TENANTS
                 && !tokensByTenant.containsKey(key)) {
+            final int before = tokensByTenant.size();
             tokensByTenant.values().removeIf(holder -> !holder.isValid());
+            evictions.add(Math.max(0, before - tokensByTenant.size()));
         }
 
         if (tokensByTenant.size() < MAX_CACHED_TENANTS
                 || tokensByTenant.containsKey(key)) {
             tokensByTenant.put(key, new TokenHolder(token, expiresAt));
+            puts.increment();
         } else {
+            skippedPuts.increment();
             log.warn("Service token cache full ({} entries) — returning an " +
                             "uncached token: service={}, audience={}, tenantId={}",
                     MAX_CACHED_TENANTS, serviceName, key.audience(), key.tenantId());
@@ -210,5 +268,54 @@ public class ServiceTokenProvider {
                 serviceName, key.audience(), key.tenantId(), expiresAt);
 
         return token;
+    }
+
+    /**
+     * The standard {@code cache.*} meters of {@link #tokensByTenant}, as
+     * {@code AuthServiceTenantStatusProvider} registers them (backlog #0-34).
+     */
+    private static final class Metrics extends CacheMeterBinder<ServiceTokenProvider> {
+
+        Metrics(ServiceTokenProvider cache) {
+            super(cache, CACHE_NAME, Tags.empty());
+        }
+
+        @Override
+        protected Long size() {
+            final ServiceTokenProvider cache = getCache();
+            return cache == null ? null : (long) cache.tokensByTenant.size();
+        }
+
+        @Override
+        protected long hitCount() {
+            final ServiceTokenProvider cache = getCache();
+            return cache == null ? 0 : cache.hits.sum();
+        }
+
+        @Override
+        protected Long missCount() {
+            final ServiceTokenProvider cache = getCache();
+            return cache == null ? null : cache.misses.sum();
+        }
+
+        @Override
+        protected Long evictionCount() {
+            final ServiceTokenProvider cache = getCache();
+            return cache == null ? null : cache.evictions.sum();
+        }
+
+        @Override
+        protected long putCount() {
+            final ServiceTokenProvider cache = getCache();
+            return cache == null ? 0 : cache.puts.sum();
+        }
+
+        @Override
+        protected void bindImplementationSpecificMetrics(MeterRegistry registry) {
+            FunctionCounter.builder("cache.puts.skipped", getCache(), cache -> cache.skippedPuts.sum())
+                    .tags(getTagsWithCacheName())
+                    .description("Service tokens returned uncached because the cache was full of live tokens")
+                    .register(registry);
+        }
     }
 }
