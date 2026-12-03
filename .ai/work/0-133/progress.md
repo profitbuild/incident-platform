@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-133-resolved-event-opened-at`; base `30ff32a0ebfc96d67e0feb470ce1533cf621128e`
 NEXT: architect
+- [architect] plan: append nullable `Instant openedAt` to `IncidentResolvedEvent`, set it from `incident.getCreatedAt()` in `publishResolved`, postmortem reads it with `hasNonNull` (JSON null = absent) and keeps `resolvedAt - durationMinutes` as fallback; tests in IncidentEventTest, IncidentEventPublisherTest (createdAt with seconds via ReflectionTestUtils), postmortem IncidentEventConsumerTest (explicit null); ADR: 0067 (Proposed); modules: shared, incident-service, postmortem-service; rules: GEN-01, GEN-02, GEN-03, GEN-07, GEN-08, GEN-20, GEN-24, ARC-02, ARC-03, ARC-05, ARC-24, SEC-04, SEC-22, SEC-31, PERF-12, DOC-11, DOC-10
+NEXT: implementer
