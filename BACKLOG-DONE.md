@@ -201,7 +201,7 @@ resolvable.
 | 0-46 | A personal API key carries no scope beyond its owner's role: each `ApiKeyScope` constant lists the roles that may hold it (`alerts:ingest` ADMIN/INGESTOR, `teams:write` ADMIN, the rest ADMIN/RESPONDER, any other role none); creation refuses the whole request with 403 before anything is stored, and `ApiKeyLookupServiceImpl` drops at use a stored scope the owner's current roles no longer allow (tenant keys unchanged); ADR-0071; README "Infrastructure Hardening" updated; details in [the section](#0-46-personal-api-keys-can-be-granted-scopes-their-owners-role-does-not-allow) | PR #747 |
 | 0-344 | Step 2 of the plugin migration: `.factory/autopilot.json` and its schema, `_config.sh` (`config_load` from the base commit, fail closed), the scripts read the branch prefixes, modules, labels, CI workflow and base branch from it, `check-autopilot-config.sh` in Factory guards, `plugins/autopilot/` Owner-only; live test #0-14 (PR #745, one round); details in [the section](#0-344-the-autopilot-reads-no-configuration-of-its-product) | PR #744 |
 | 0-345 | Step 3 of the plugin migration: the `spring-boot` profile (`plugins/autopilot/profiles/spring-boot/`: build, paths, compile, preflight, `profile.json` and its schema), the core stack-neutral (`dimensions`, `humanReasons`, `details`), `sharedModules`, `trustedPaths` + `plugins/autopilot/`; the guards moved to #0-346 (AC5); live test #0-46 (PR #747, one round); details in [the section](#0-345-the-autopilots-maven-gate-and-triggers-are-not-a-profile) | PR #746 |
-| 0-28 | An hourly ShedLock'd `NotificationScheduler.purgeTerminalQueueEntries` deletes SENT/FAILED `notification_queue` rows 30 days after `processed_at` and UNDELIVERABLE ones after 90 days, never PENDING, at most 1000 per run oldest first, count logged at INFO; retentions validated (7-day floor, UNDELIVERABLE not shorter); platform-wide native DELETE; no migration or index; ADR-0072; details in [the section](#0-28-notification_queue-rows-are-never-purged) | PR #pending |
+| 0-28 | An hourly ShedLock'd `NotificationScheduler.purgeTerminalQueueEntries` deletes SENT/FAILED `notification_queue` rows 30 days after `processed_at` and UNDELIVERABLE ones after 90 days, never PENDING, at most 1000 per run oldest first, count logged at INFO; retentions validated (7-day floor, UNDELIVERABLE not shorter); platform-wide native DELETE; no migration or index; ADR-0072; details in [the section](#0-28-notification_queue-rows-are-never-purged) | PR #749 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6178,7 +6178,7 @@ there). Record: `.ai/context/migration/plugin.md`, step 3.
 
 ### 0-28. `notification_queue` rows are never purged
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-04)
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #749 (2026-12-04)
 **Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
 **Touches:** notification-service (scheduler, repository, config; src/main/resources/application.yml; their tests)
 
