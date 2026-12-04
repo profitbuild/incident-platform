@@ -122,7 +122,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-202](#0-202-the-owner-and-the-bot-share-one-working-tree) | The owner and the bot share one working tree | design | Low | Open |
 | [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open (migration stage 4) |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
-| [0-210](#0-210-twenty-one-deny-rules-of-the-autopilot-settings-never-match) | Twenty-one deny rules of the autopilot settings never match | ci | Low | Blocked (superseded, ADR-0055) |
+| [0-210](#0-210-twenty-five-deny-rules-of-the-autopilot-settings-never-match) | Twenty-five deny rules of the autopilot settings never match | ci | Low | Open |
 | [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Open |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
@@ -2654,12 +2654,16 @@ test keeping its literal exempt set and its context (a new inter-module test dep
 and add a check that they are equal (a test or a Factory guard comparing the method bodies); (c) leave it, and record in
 ADR-0048 why. Whether the positive controls should agree on `isNotEqualTo(401)` alone is part of it.
 
-### 0-210. Twenty-one deny rules of the autopilot settings never match
+### 0-210. Twenty-five deny rules of the autopilot settings never match
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 6c (ADR-0055, 2026-11-13); was Open. Seen 2026-11-06 (#0-207's third case): every
-`claude --settings .claude/settings.autopilot.json` session prints these warnings at start.
+**Type:** ci · **Priority:** Low · **Status:** Open (unblocked by the owner, 2026-12-04: the guards are the plugin's
+since #0-346, ADR-0070, not stage 6c's dispatcher; was Blocked — superseded by migration stage 6c, ADR-0055,
+2026-11-13). Seen 2026-11-06 (#0-207's third case): every `claude --settings .claude/settings.autopilot.json` session
+prints these warnings at start.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/settings.autopilot.json, possibly .github/scripts/ for a check), root (BACKLOG.md)
+**Touches:** factory (.claude/settings.autopilot.json, .github/scripts/check-protected-paths.sh and
+test-protected-paths.sh, .ai/rules/protected-paths.md's "three copies" text: owner-only), root (BACKLOG.md, README.md
+"Infrastructure Hardening")
 
 **Problem.** Claude Code 2.1.295 warns that two deny rules can never match: `Bash(gh pr edit *human:*)` and
 `Bash(gh pr create *human:*)` mix `*` with the trailing `:*` prefix syntax, so they are matched as a literal prefix.
@@ -2677,13 +2681,23 @@ rules, not 4. The other fifteen are the protected paths and build files: `.ai/ru
 its `Edit(…)` twin in the same `deny` list (checked with jq against the file), so all of them are dead lines, not a
 hole; `.claude/settings.json` has no `Write(…)` deny. The title said six until then; it is 21.
 
+**Seen again, wider (2026-12-04, the first autopilot session after #0-346, Claude Code 2.1.328, the pinned version).**
+The two label rules and **23** `Write(…)` deny rules: the 19 above with `scripts/factory/**` gone (moved, #0-346 step
+4a.1), and `.factory/**`, `plugins/**`, `.ai/runs/ops-calls/**`, `.ai/runs/isolation/**` and
+`.ai/runs/plugin-hooks-live` added since. Each again has its `Edit(…)` twin. The title said 21 until then; it is 25.
+**AC2 needs the check first:** `check-protected-paths.sh` requires both an `Edit` and a `Write` deny for every entry of
+`protected-paths.md` (and fails a `Write(./…)` deny the list lacks), so today CI keeps the dead lines; it must require
+`Edit` alone, or `Edit` with no `Write`, in the same change.
+
 **Acceptance criteria (draft).**
 AC1. The two label rules have a form Claude Code matches (its warning names `Bash(gh pr edit *human*)`), checked by a
      refused `gh pr edit 1 --add-label human:agree` in a `dontAsk` session with the hook off, or are removed with the
      `$comment` saying the hook is the only line.
-AC2. The 19 `Write(path)` deny rules are removed, each with its `Edit(path)` twin left in place (or the `$comment` says
+AC2. The `Write(path)` deny rules (23 on 2026-12-04) are removed, each with its `Edit(path)` twin left in place (or the `$comment` says
      why they stay); a Factory guard, or a case of an existing one, fails a `Write(…)` deny rule without its
-     `Edit(…)` twin, so that removing the dead line can never leave a hole.
+     `Edit(…)` twin, so that removing the dead line can never leave a hole; `check-protected-paths.sh` (and its tests)
+     requires the `Edit(path)` deny for every entry of the list and no longer a `Write(path)` one, and
+     `protected-paths.md` says which copy that is.
 AC3. A session started with the settings prints no permission-rule warning; a Factory guard keeps it so if one can
      (whether Claude Code exposes the check outside a session is to find out).
 
@@ -4083,7 +4097,7 @@ zones do not, and are kept in step with three copies of the protected list.
 **Work.** `migration/m7.md`: the quality hooks' CI counterparts exist and are required (`Factory guards` rules 1, 2
 for a deleted or weakened test, rule 4 for an edited applied migration; `guard-tests.sh` guards skipped verification,
 which the dispatcher's own gate makes moot), recorded with a seeded case each (M7.1); then the boundary hooks and their allow rules go; the protected list's copies reduce to CODEOWNERS and the
-dispatcher's check. Closes #0-210, #0-211 and #0-214.
+dispatcher's check. Closes #0-211 and #0-214 (#0-210 too until the owner unblocked it, 2026-12-04).
 
 **Acceptance criteria.**
 AC1. A pull request of the dispatcher's that deletes or weakens a test, or edits an applied migration, fails `Factory
