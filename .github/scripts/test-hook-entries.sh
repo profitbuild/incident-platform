@@ -29,7 +29,7 @@ fresh() {
     n=$((n+1)); root="$WORK/case$n"
     mkdir -p "$root/plugins/autopilot" && cp -Rp "$SRC/.claude" "$root/"
     cp -Rp "$SRC/plugins/.claude-plugin" "$root/plugins/" && cp -Rp "$SRC/plugins/autopilot/hooks" "$root/plugins/autopilot/"
-    cp -Rp "$SRC/plugins/autopilot/.claude-plugin" "$root/plugins/autopilot/"
+    cp -Rp "$SRC/plugins/autopilot/.claude-plugin" "$root/plugins/autopilot/" && cp -Rp "$SRC/plugins/autopilot/profiles" "$root/plugins/autopilot/"
     rm -f "$root/.claude/settings.local.json"
 }
 # expect <0|1> <name> [<text the output must contain>] — runs the check on $root, in the C locale (Ruby then reads
@@ -79,8 +79,8 @@ fresh; hj_cmd "--agent architect --architect" 'sub("architect --architect"; "arc
 expect 1 "a ; in an --agent list (commas are allowed, shell syntax is not)" 'with plain arguments'
 fresh; hj_cmd "guard-tests.sh" 'sub("guard-tests"; "guard-nothing")'
 expect 1 "a hook that does not exist" 'plugins/autopilot/hooks/guard-nothing.sh does not exist'
-fresh; chmod -x "$root/plugins/autopilot/hooks/guard-migrations.sh"
-expect 1 "a hook that is not executable" 'guard-migrations.sh is not executable'
+fresh; chmod -x "$root/plugins/autopilot/hooks/guard-git-push.sh"
+expect 1 "a hook that is not executable" 'guard-git-push.sh is not executable'
 fresh; cp -p "$root/plugins/autopilot/hooks/guard-tests.sh" "$root/plugins/autopilot/hooks/new-guard.sh"
 jqi "$HJ" '.hooks.PreToolUse[0].hooks += [{type: "command", command: "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/new-guard.sh", onFailure: "block"}]'
 expect 1 "a hook without a row in FAILS_CLOSED" 'new-guard.sh has no row in FAILS_CLOSED'
@@ -181,15 +181,39 @@ fresh; cp "$root/.claude/agents/picker.md" "$root/.claude/agents/picker-copy.md"
 expect 1 "two definitions of one agent" 'are both the agent picker'
 
 echo "the required guards, one case each (backlog #0-164 AC4)"
-for cmd in plugin-probe.sh guard-migrations.sh guard-tests.sh guard-protected-bash.sh guard-git-push.sh guard-factory-scripts.sh \
+for cmd in plugin-probe.sh guard-tests.sh guard-protected-bash.sh guard-git-push.sh guard-factory-scripts.sh \
            isolation-probe.sh guard-write-in-repo.sh; do
     fresh; hj_drop "/hooks/$cmd"
     expect 1 "hooks.json without $cmd" "does not run $cmd on "
 done
+for kind in Bash Edit; do
+    fresh; hj_drop "/hooks/profile-hook.sh $kind"
+    expect 1 "hooks.json without profile-hook.sh $kind (backlog #0-346 AC5)" "does not run profile-hook.sh $kind on "
+done
+fresh; hj_cmd "/hooks/profile-hook.sh Edit" 'sub(" Edit$"; " Bash")'
+expect 1 "profile-hook.sh with the other kind on the Edit matcher" 'does not run profile-hook.sh Edit on '
 fresh; hj_cmd "/guard-tests.sh" '. + " --lenient"'
 expect 1 "a required guard with other arguments" 'does not run guard-tests.sh on Bash'
 fresh; jqi "$HJ" '(.hooks.PreToolUse[] | select(.matcher | test("Edit")) | .matcher) |= "Edit|Write"'
 expect 1 "a required guard moved to a narrower matcher" 'does not run guard-write-in-repo.sh on Edit|Write|MultiEdit|NotebookEdit'
+
+echo "the profiles' hooks (backlog #0-346 AC5)"
+PJ=plugins/autopilot/profiles/spring-boot/profile.json
+PH=plugins/autopilot/profiles/spring-boot/hooks
+fresh; jqi "$PJ" '.hooks.Bash += ["guard-nothing.sh"]'
+expect 1 "a profile hook that does not exist" 'names the hook guard-nothing.sh, which is not a file of'
+fresh; jqi "$PJ" '.hooks.Bash += ["../../../hooks/_lib.sh"]'
+expect 1 "a profile hook outside its hooks directory" 'names the hook ../../../hooks/_lib.sh'
+fresh; chmod -x "$root/$PH/guard-maven.sh"
+expect 1 "a profile hook that is not executable" 'guard-maven.sh is not executable'
+fresh; cp -p "$root/$PH/guard-maven.sh" "$root/$PH/guard-new.sh"; jqi "$PJ" '.hooks.Bash += ["guard-new.sh"]'
+expect 1 "a profile hook without a row in PROFILE_FAILS_CLOSED" 'guard-new.sh has no row in PROFILE_FAILS_CLOSED'
+fresh; cp -p "$root/$PH/guard-maven.sh" "$root/$PH/stray.sh"
+expect 1 "a file in a profile's hooks that no kind names" 'stray.sh is named by no kind'
+fresh; jqi "$PJ" '.hooks.Read = ["guard-maven.sh"]'
+expect 1 "a kind profile-hook.sh is never run for" 'hooks is not a map of Bash or Edit'
+fresh; jqi "$PJ" '.hooks.Bash = "guard-maven.sh"'
+expect 1 "a kind that is not a list" 'hooks is not a map of Bash or Edit'
 
 if [ "$failures" -gt 0 ]; then echo "$failures hook entry test(s) failed"; exit 1; fi
 echo "All hook entry tests passed."

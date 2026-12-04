@@ -238,7 +238,7 @@ fi
 [ "${FACTORY_SESSION:-}" = autopilot ] \
     || add "FACTORY_SESSION is not autopilot: start the session with claude --settings .claude/settings.autopilot.json (backlog #0-346)"
 [ "$hooks_live" = true ] \
-    || add "the plugin's hooks are not live in this session (no factory-ops hook let this preflight through): the session that installs the plugin runs without them; start a new session (backlog #0-346)"
+    || add "the plugin's hooks are not live in this session (no factory-ops hook let this preflight through): the session that installs the plugin may run without them; start a new session (backlog #0-346)"
 
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
     if [ "$config_ok" = true ]; then

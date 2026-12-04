@@ -510,22 +510,29 @@ security boundary, so every rule that matters is also enforced outside the model
   queued, whatever its Risk: the autopilot could only stop it at the implementer (#0-42's run, draft PR
   #477; backlog #0-122). Follow-ups an agent proposes enter as `proposed` and run only after the owner's
   `/ready`.
-- **Skipping verification is refused** in autopilot sessions (`guard-tests.sh`: `-DskipTests`, `--no-verify`,
-  `-fn`, `exec:` goals, another `settings.xml`, …), the test gate tests the committed HEAD of a clean tree (its
+- **Skipping verification is refused** in autopilot sessions (`guard-tests.sh`: `--no-verify`, `git commit -n`; the
+  stack's ways are the profile's, run by `profile-hook.sh`, backlog #0-346 AC5: the spring-boot profile's
+  `guard-maven.sh`, `-DskipTests`, `-fn`, `exec:` goals, another `settings.xml`, …), the test gate tests the committed HEAD of a clean tree (its
   `--working-tree` mode, which the manual `/review` uses on uncommitted changes, is refused while an autopilot
   run holds the lock) with
   its own Maven settings (the spring-boot profile's `plugins/autopilot/profiles/spring-boot/maven-settings.xml`,
   backlog #0-345; no `~/.mavenrc`, no `MAVEN_OPTS`: nothing an
   agent's code can write in the home directory decides what runs), the file tools of an autopilot session
-  write only inside the repository (`guard-write-in-repo.sh`), and applied Flyway migrations cannot be edited through the file tools in any session (`guard-migrations.sh`),
+  write only inside the repository (`guard-write-in-repo.sh`), and applied Flyway migrations cannot be edited through the file tools in any session (the spring-boot profile's
+  `guard-migrations.sh`, run by `profile-hook.sh`),
   except on a `/seed-bugs` run's `review/<8 hex>` branch with no autopilot lock, where the guard compares with the run's
   base, so a migration the merged change added can be edited there, in any session (backlog #0-172, ADR-0047).
   Every hook fails closed (backlog #0-162), because Claude Code runs a call after any exit status but 2: a helper
   (`_lib.sh`) that does not load, a crash (an `EXIT` trap turns any status but 0 and 2 into 2) and a JSON parser
-  that fails or empty input (`json_get`/`json_checked`) refuse the call. Two exceptions, both in
-  `guard-migrations.sh` and named in rule `FAC-S04`: without `jq` and `python3`, and with a base ref that does not
-  exist, it warns and lets the edit through so that the owner's sessions do not break (CI's edited-migration
-  check still compares with the PR's base). A hook
+  that fails or empty input (`json_get`/`json_checked`) refuse the call. Two exceptions, both of the profile's
+  hooks (`profile-hook.sh`, which runs `guard-migrations.sh`) and named in rule `FAC-S04` and ADR-0070's amendment:
+  without `jq`, and with a configuration on the base that cannot be read (a base ref that does not exist, a file
+  missing, malformed or refused by the validator), they warn and let the call through in the owner's session so that
+  it does not break or lock itself out (CI's edited-migration check still compares with the PR's base); the
+  autopilot's session refuses both, and a call in `dontAsk` mode counts as the autopilot's even without its
+  `FACTORY_SESSION` marker, decided before `jq` is needed (python3, or a raw match of the call). The hooks that read the product's configuration read it from the base, never the working tree
+  (`base_config`: the base branch in `guard-git-push.sh`, the verifier's domains in `webfetch-allowlist.sh`, the
+  profile in `profile-hook.sh`; backlog #0-346 step 4a.2b), and refuse when they cannot. A hook
   that cannot start at all (missing, not executable) or times out is caught by Claude Code itself: every hook entry,
   all in the plugin's `hooks.json` since #0-346 (no settings file or frontmatter carries one), says
   `"onFailure": "block"` (ADR-0039), and Factory guards
@@ -957,7 +964,7 @@ an agent's guard passes everything if Claude Code stops sending `agent_type` (th
 is gone since #0-346: a plugin's agent ignores it; the pinned Claude Code version is what holds it, ADR-0041 amended);
 a guard of the autopilot's own session tells the sessions apart by `FACTORY_SESSION` or `dontAsk`, so an autopilot
 session started without its settings file and in another mode would run without them (the preflight refuses it,
-#0-346); every guard is now one layer, the plugin's, so a session where it did not load (the one that installs it, one
+#0-346); every guard is now one layer, the plugin's, so a session where it did not load (the one that installs it may be one, one
 whose marketplace was declined) runs every agent unguarded: what holds it is a probe at each entry point that starts
 agents (`plugin-live.sh`, answered only when the plugin's `plugin-probe.sh` hook saw it: `/review`, `/accept`, `/ready`,
 `/plan-backlog`, `/audit`, `/docs-audit`, `/seed-bugs`; the autopilot's preflight reads the same record), each stopping

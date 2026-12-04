@@ -224,6 +224,11 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 | [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
 | [0-354](#0-354-git-rm-and-git-mv-reach-a-protected-directory-named-without-its-slash) | `git rm` and `git mv` reach a protected directory named without its slash | security | Medium | Open |
+| [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Medium | Open |
+| [0-356](#0-356-an-accepted-claim-comes-back-under-a-new-id-when-a-reviewer-rewords-it) | An accepted claim comes back under a new id when a reviewer rewords it | bug | High | Open |
+| [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
+| [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
+| [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
 
 ---
 
@@ -5308,3 +5313,164 @@ AC2. `test-hooks.sh` covers `git mv plugins old`, `git mv x plugins`, `git rm -r
      command naming `plugins` in another sense (a POM's `<plugins>`) still passes.
 AC3. FAC-S03 says a protected directory named without its slash counts as that path (the rule gap of the round).
 
+---
+
+### 0-355. The verifier has no source for a claim about a dependency's own code
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the live test of #0-346 step 4a.2a (#0-86, 2026-12-04, the owner).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346 (step 4a.2b: the verifier's domains are `.factory/autopilot.json`'s, read from the base)
+**Touches:** factory (`.factory/autopilot.json` `verifierDomains`, `.claude/settings.autopilot.json` `WebFetch(domain:…)`, `.devcontainer/init-firewall.sh` `ALLOWED_DOMAINS`, `.claude/agents/verifier.md`, possibly `plugins/autopilot/profiles/spring-boot/` and `plugins/autopilot/scripts/run-tests.sh` for option B: owner-only), docs (ADR-0037 amended or a new ADR, `docs/ai-factory.md`), root (README.md "Infrastructure Hardening")
+
+**Problem.** #0-86 stopped BLOCKED twice (draft PR #753) on four claims about Spring Boot's own code
+(`AutoConfigurationExcludeFilter`, `TestTypeExcludeFilter`, `AnnotatedClassFinder` and what a test did on main's code):
+the reviewers cannot read a dependency's code, and the verifier's six sources (OSV, GitHub advisories, Maven Central
+metadata, Tomcat's and Spring's security pages) are advisories and versions, not code or reference docs. The owner
+settled each by hand (`javap` of the jars in `~/.m2`, a test run on main), so every such item costs a resume per round
+and the owner's time, and a claim accepted unread is a hole. A backend product's claims are mostly of this kind
+(Spring, Hibernate, Kafka, Flyway, Testcontainers, the JDK, Maven's plugins, a base image).
+
+**Approach (to decide; FAC-S02: an allow-list entry is a host *and* path prefix nobody but its owner can write under,
+https, no query string).**
+- (A) More web sources, each pinned to the version the gate resolved (`dependency-tree-r<n>.txt`), as path prefixes:
+  - Spring's sources at a tag, `github.com/spring-projects/<repo>/blob/` (spring-boot, spring-framework,
+    spring-security, spring-kafka): github.com is open in the firewall and the settings already; a `blob/` path under the
+    vendor's organisation holds only its tagged code (not `github.com/spring-projects/` whole: issues and pull requests
+    are anyone's text).
+  - Reference docs by version: `docs.spring.io/spring-boot/`, `docs.spring.io/spring-framework/reference/`;
+    `docs.jboss.org/hibernate/orm/`; `kafka.apache.org/documentation/`; `documentation.red-gate.com/fd/` (Flyway);
+    `java.testcontainers.org/`; `docs.oracle.com/en/java/javase/21/docs/api/` (the JDK); `www.postgresql.org/docs/16/`.
+  - Maven: `maven.apache.org/surefire/`, `maven.apache.org/plugins/` (the plugins' parameters); Maven Central is there
+    (`repo1.maven.org/maven2/`), but a `-sources.jar` is binary, which WebFetch cannot read.
+  - Docker: `docs.docker.com/reference/` (the Dockerfile and Compose reference); the official images' definitions,
+    `github.com/docker-library/official-images/blob/` and `github.com/docker-library/<image>/blob/` (what a tag such as
+    `postgres:16-alpine` is built from). Docker Hub's pages are rendered by script and its API pages by query string:
+    neither fits.
+  Every new host is a new egress: `init-firewall.sh` opens it for every process of the container, by IP (FAC-S02), so
+  each is a decision of its own; a docs host can carry data in a path to its own logs only.
+- (B) No network: the gate (or a profile script) copies the sources of the classes a claim names, from the resolved
+  version's `-sources.jar` in the local Maven repository (or `javap -p` output where none is published), into
+  `.ai/runs/`, where the verifier's read scope already reaches (a new `--name` pattern). Exact to the resolved version,
+  no new egress, but a step of the gate that has to know the claimed classes (the reviewers name them in `unverified`, or
+  the verifier asks for them in a second step), and stack-specific (the spring-boot profile's).
+- (C) Both: B for a dependency's own code, A for reference docs that are not code (a Dockerfile instruction, a JDK
+  contract, a Maven plugin's parameter).
+
+**Acceptance criteria (draft).**
+AC1. The three claims about Spring Boot's code of #0-86's two runs (`ver-9c34e863`, `ver-ea96cf8d`, `ver-7f620d0c`;
+     `ver-b9a7449d` was about a test run on main's code, a gate's matter) are answered `verified` with a source and a
+     quote, by the verifier, in a replay on their claims.
+AC2. Every new source is version-pinned (a tag, a version path, or the resolved artifact), and the verifier's definition
+     says to use the version of the gate's `dependency-tree`.
+AC3. A new web prefix is in `verifierDomains`, the settings' `WebFetch(domain:…)` and the firewall, and
+     `check-web-access.sh` passes; no prefix lets anyone but the vendor write under it (no issues, pull requests,
+     comments, gists or user content), and the README "Infrastructure Hardening" names each new egress.
+AC4. With option B: the sources reach `.ai/runs/` by a script of the gate, never by an agent, and `read-scope.sh`'s
+     verifier scope names them; `test-hooks.sh` shows the verifier still reads nothing else.
+
+---
+
+### 0-356. An accepted claim comes back under a new id when a reviewer rewords it
+
+**Type:** bug · **Priority:** High · **Status:** Open. From the live test of #0-346 step 4a.2a (#0-86, three runs, 2026-12-04, the owner).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js` `claimId`/`claimKey` and the resume's `acceptUnverifiable`, `.github/scripts/test-autopilot-workflow.mjs`, `.claude/agents/review-*.md` or `.claude/skills/review-procedure/SKILL.md` if the reviewers get the accepted claims, `.claude/skills/ship-record/SKILL.md`: owner-only), docs (`docs/ai-factory.md`, ADR-0037 amended or a new ADR)
+
+**Problem.** A resume re-runs the panel, and each reviewer writes its unverified claims anew. A claim's id is a hash of
+its text (`claimId`: lower case, blanks folded, review round 2 of the id), so the same claim reworded is a new id, and
+`acceptUnverifiable` with the ids the owner read matches nothing: #0-86's second run stopped on `ver-ea96cf8d` and
+`ver-7f620d0c` after the owner accepted `ver-b9a7449d` and `ver-9c34e863`; the third, with all four accepted, stopped on
+`ver-6462aa04` (the first two merged) and `ver-1cecb4aa` (`ver-9c34e863` reworded). A resume cannot end while the panel
+rewrites claims the verifier cannot settle, and each one counts toward the breaker.
+
+**Reproduction.** An item whose panel raises an unverifiable claim; resume it with `acceptUnverifiable: [<its id>]`; the
+next round's reviewer words the claim differently; the run stops BLOCKED on a new id.
+
+**Impact.** Every item whose claims no source settles (#0-355) needs the owner to ship it by hand; the breaker counts a
+stop that is the workflow's.
+
+**Approach (to decide).**
+- (A) The accepted claims travel to the next run: the resume reads the draft PR's record of the claims the owner
+  accepted (their text), tells every reviewer "these claims are accepted by the owner, do not raise them again", and
+  drops an unverified claim a reviewer still raises only if the verifier, given both texts, answers that it is the same
+  claim. A model judges sameness, so the record keeps both texts for the audit.
+- (B) Acceptance by scope instead of by id: `acceptUnverifiable: "all"` on a resume of a branch whose panel approved,
+  the claims listed in the PR's record as accepted unread. Deterministic, but it accepts what the owner did not read.
+- (C) The resume skips the panel when the branch's head is the one the panel approved (no new commit since), and runs
+  only the gate, the verifier on the recorded claims and the shipper: the claims, and so their ids, are the recorded
+  ones. Deterministic, and true to what the owner read; a branch that moved goes through the panel again.
+
+**Acceptance criteria (draft).**
+AC1. A resume with `acceptUnverifiable` naming every open claim of the draft PR ends shipped when the branch did not
+     move since the panel approved, whatever the reviewers would write (a test of the workflow with a fake agent()
+     that rewords its claims, `test-autopilot-workflow.mjs`).
+AC2. A claim accepted unread is listed as such in the PR's record (`ship-record`), with the text the owner accepted.
+AC3. A branch that moved after the approval still goes through the panel, and a claim it raises anew is not accepted
+     by an id from before.
+
+---
+
+### 0-357. `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (architecture, ARC-02; the owner, 2026-12-04: to the backlog).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`plugins/autopilot/hooks/profile-hook.sh`, `plugins/autopilot/scripts/_config.sh` `profile_load`, `plugins/autopilot/schemas/profile.schema.json`, `.github/scripts/check-hook-entries.rb`, `plugins/autopilot/hooks/test-hooks.sh`, `.github/scripts/test-hook-entries.sh`)
+
+**Problem.** `profile-hook.sh` finds the profile's directory and checks its `profile.json` itself, which `_config.sh`'s
+`profile_load` already does (it needs `FACTORY_SCRIPTS_DIR`, which a hook does not set). The rule for a profile hook's
+file name is written three times, differently: `profile.schema.json` (`^[a-z0-9][a-z0-9.-]*\.sh$`, `uniqueItems`),
+`profile-hook.sh`'s `case` (no `/`, no leading `.`, no `..`; no `.sh`), and `check-hook-entries.rb`
+(`\A[a-z0-9][a-z0-9.-]*\z`, no `..`; no `.sh`, no uniqueness). `check-autopilot-config.sh` only admits the `hooks`
+key, so the schema's `.sh` and uniqueness are enforced by nothing.
+
+**Acceptance criteria (draft).**
+AC1. `profile-hook.sh` resolves the profile through one function of `_config.sh` shared with `profile_load` (a
+     `profile_dir <plugin dir>` both call), and its fail-closed cases in `test-hooks.sh` still pass.
+AC2. One rule for a hook's name, the schema's (a `.sh` file name, no `..`, unique per kind), held by
+     `check-hook-entries.rb` and by `profile-hook.sh`; `test-hook-entries.sh` fails a name without `.sh` and a name
+     repeated in one kind.
+
+---
+
+### 0-358. No check refuses a `verifierDomains` entry that is a whole host
+
+**Type:** security · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (security, FAC-S02 and its rule gap; the owner, 2026-12-04: to the backlog).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`plugins/autopilot/scripts/_config.sh` `CONFIG_CHECK_JQ`, `plugins/autopilot/schemas/autopilot.schema.json`, `.github/scripts/check-web-access.sh`, `.github/scripts/test-check-autopilot-config.sh`, `.github/scripts/test-web-access.sh`)
+
+**Problem.** FAC-S02 says an allow-list entry is a host and a path prefix, never a whole host. Since step 4a.2b the
+verifier's list is `.factory/autopilot.json`'s `verifierDomains`, read by `webfetch-allowlist.sh` from the base, and
+`config_load`'s validator (`^[a-z0-9.-]+\.[a-z]+/`) is the only programmatic gate between the list and the hook: it
+accepts `github.com/`, and `check-web-access.sh` does not refuse it either. The six entries today are path prefixes;
+the rule is held by review alone. `.factory/` is Owner-only, so only the owner's own PR could add such an entry.
+
+**Acceptance criteria (draft).**
+AC1. `config_load` refuses a `verifierDomains` entry with nothing after the host's `/` (and the schema's pattern says
+     the same); `test-check-autopilot-config.sh` has the case.
+AC2. `check-web-access.sh` fails on such an entry too, with a case in `test-web-access.sh`.
+
+---
+
+### 0-359. The profile's hook list is read from the working tree at every call, with no integrity check
+
+**Type:** security · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (security, FAC-S03; the owner, 2026-12-04: to the backlog).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Related:** #0-116
+**Touches:** factory (`plugins/autopilot/hooks/profile-hook.sh`, `plugins/autopilot/hooks/_lib.sh` `factory_scripts_intact`, `plugins/autopilot/hooks/test-hooks.sh`)
+
+**Problem.** `profile-hook.sh` reads the profile's name from the base, but its `profile.json` (which hooks run) and the
+hooks themselves from the plugin's directory in the working tree, at every call: emptying `hooks` in `profile.json`
+switches `guard-maven.sh` and `guard-migrations.sh` off at once. `plugins/` is Owner-only and the autopilot's denies and
+guards keep its agents from writing there, the same trust as `hooks.json` and the core's hooks; the known way past them
+is code run through `./mvnw` (#0-116). `factory_scripts_intact` compares `plugins/` with the base, but only where a
+factory script runs, not in a hook's call.
+
+**Approach (to decide).**
+- (A) In the autopilot's session, `profile-hook.sh` refuses when `plugins/` differs from the base
+  (`factory_scripts_intact`), at the cost of a `git diff` per call.
+- (B) It reads `profile.json` from the base too (`git show`), and refuses when the working tree's hooks differ from the
+  base's.
+- (C) Leave it to #0-116's sandbox (`denyWrite` on `plugins/`), which binds what `./mvnw` runs too.
+
+**Acceptance criteria (draft).**
+AC1. In the autopilot's session, a `profile.json` or a profile hook changed in the working tree after the run's base
+     refuses the call (or the approach chosen records why it need not), with a case in `test-hooks.sh`.
+AC2. The owner's session is unchanged: it runs the working tree's plugin, as for every hook.

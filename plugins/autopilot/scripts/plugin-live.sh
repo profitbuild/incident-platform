@@ -3,7 +3,7 @@
 # Are the plugin's hooks live in this session? (backlog #0-346, review round 1.) Prints {"live": true}, or
 # {"live": false, "reason"} and exits 1. plugins/autopilot/hooks/plugin-probe.sh, a hook of every session, records the
 # time it saw this script's call (.ai/runs/plugin-hooks-live); a session without the plugin's hooks (the one that
-# installs the plugin, one where its marketplace was declined) has no such record, and every guard of the agents is off
+# installs the plugin may be one, in `claude -p`; one where its marketplace was declined) has no such record, and every guard of the agents is off
 # there. Run first by /review and by the workflows that start agents without the preflight (/audit, /docs-audit,
 # /seed-bugs), which stop on false; the preflight reads the same record, written by factory-ops-bash.sh.
 #   plugin-live.sh            (no arguments)
@@ -13,5 +13,5 @@ set -uo pipefail
 if plugin_hooks_live 60; then jq -n '{live: true}'; exit 0; fi
 # The probe records only a Bash call that is exactly this script's path (review round 2 of #0-346: a call joined to
 # another command with && read as "not live" in a session whose hooks were live), so the reason names that first.
-jq -n '{live: false, reason: "the plugin'"'"'s hooks are not live in this session, or no hook saw this call: run plugins/autopilot/scripts/plugin-live.sh alone, as its own Bash call (not joined to another command, not by an absolute path); if it still says so, this session runs without the plugin'"'"'s hooks (the session that installs the plugin, or one whose marketplace was declined): start a new session in this repository, and accept the marketplace incident-platform if Claude Code asks"}'
+jq -n '{live: false, reason: "the plugin'"'"'s hooks are not live in this session, or no hook saw this call: run plugins/autopilot/scripts/plugin-live.sh alone, as its own Bash call (not joined to another command, not by an absolute path); if it still says so, this session runs without the plugin'"'"'s hooks (the session that installs the plugin may be one, or one whose marketplace was declined): start a new session in this repository, and accept the marketplace incident-platform if Claude Code asks"}'
 exit 1

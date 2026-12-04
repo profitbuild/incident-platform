@@ -7,8 +7,8 @@
 #   3. where .factory/adapter.json exists (the paused dispatcher's), its `queue`, `protectedPaths.file` and
 #      `gate.contract` equal the configuration's: one product, one queue and one protected list for both runners.
 #      The commands are not compared: the session runner's gate is its profile's, not a path (review round 1 of #0-332).
-#   4. the verifier's domains the configuration names are the allow-list webfetch-allowlist.sh holds (the hook reads its
-#      own copy until step 4a of .ai/context/migration/plugin.md; check-web-access.sh holds the other copies to it).
+#   4. (gone with backlog #0-346 step 4a.2b: webfetch-allowlist.sh reads the verifier's domains from the configuration
+#      itself, so there is no copy to compare; check-web-access.sh holds the settings and the firewall to it.)
 #   5. the configured profile is one the plugin holds (plugins/autopilot/profiles/<profile>/profile.json, backlog #0-345),
 #      held to plugins/autopilot/schemas/profile.schema.json's rules (no JSON Schema validator in a shell: the same rules,
 #      in jq, below): its name is its directory's, it names the four scripts the core runs and each is a file there, and
@@ -21,7 +21,6 @@ set -uo pipefail
 ROOT=$(cd "${1:-$(git rev-parse --show-toplevel 2>/dev/null)}" 2>/dev/null && pwd) || { echo "::error::no repository root"; exit 1; }
 cd "$ROOT" || exit 1
 SCHEMA=plugins/autopilot/schemas/autopilot.schema.json
-HOOK=plugins/autopilot/hooks/webfetch-allowlist.sh
 failures=0
 fail() { echo "::error::$*"; failures=$((failures + 1)); }
 
@@ -52,7 +51,7 @@ if [ -n "${AUTOPILOT_CONFIG:-}" ]; then
         def str: type == "string";
         if type != "object" then ["not a JSON object"] else
           (["name","description","scripts","dimensions"] - keys | map("missing field " + .))
-          + (keys - ["name","description","scripts","dimensions"] | map("unknown field " + .))
+          + (keys - ["name","description","scripts","dimensions","hooks"] | map("unknown field " + .))
           + (if .name != $p then ["its name is not " + $p] else [] end)
           + (if (.scripts | type) != "object" or ((.scripts | keys) != ["build","compile","paths","preflight"])
                 or ([.scripts[] | str and test("^[A-Za-z0-9._-]+\\.sh$")] | all | not)
@@ -71,12 +70,7 @@ if [ -n "${AUTOPILOT_CONFIG:-}" ]; then
             [ -f "plugins/autopilot/profiles/$profile/$s" ] || fail "$pjson names $s, which is not a file there"
         done < <(jq -r '.scripts[]' "$pjson")
     fi
-    hook_list=$(bash "$HOOK" --list 2>/dev/null | sort) || hook_list=""
-    [ -n "$hook_list" ] || fail "$HOOK --list printed no allow-list"
-    cfg_list=$(jq -r '.verifierDomains[]' <<<"$AUTOPILOT_CONFIG" | sort)
-    [ "$hook_list" = "$cfg_list" ] \
-        || fail "the verifier's domains differ: .factory/autopilot.json names $(tr '\n' ' ' <<<"$cfg_list"), $HOOK allows $(tr '\n' ' ' <<<"$hook_list")"
 fi
 
 if [ "$failures" -gt 0 ]; then echo "$failures autopilot configuration problem(s)"; exit 1; fi
-echo "The autopilot's configuration holds: valid, the schema's fields, equal to the adapter's shared fields and to the verifier's allow-list, its profile in the plugin."
+echo "The autopilot's configuration holds: valid, the schema's fields, equal to the adapter's shared fields, its profile in the plugin."

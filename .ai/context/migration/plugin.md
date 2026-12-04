@@ -212,7 +212,8 @@ review rounds):**
   (`agent(…, {agentType})`): the plugin's `hooks.json` covers both, and the frontmatter layer can go (ADR-0041 amended).
 - In `-p`, the project's `settings.json` alone did not register the marketplace; `extraKnownMarketplaces` in the
   `--settings` file did, and the plugin was enabled from the project's settings. The session that installs the plugin
-  runs **without** its hooks; they load from the next session.
+  runs **without** its hooks; they load from the next session. (In `-p`: the live test of 4a.2a found the
+  devcontainer's first interactive session with them, below.)
 
 **4a.2a, the hooks (2026-12-04; the owner: D1–D6 of the plan, after the spike):**
 - **Done:** `.claude/hooks/` moved to `plugins/autopilot/hooks/`, wired once in its `hooks.json` (the entries of both
@@ -236,6 +237,47 @@ review rounds):**
   base branch, `webfetch-allowlist`'s domains); the `--agent` keys of `hooks.json` are the agents' plain names and
   become `autopilot:<agent>` in step 4b, with the agents (ADR-0070 decision 6; review round 3); the record that the
   hooks are live tied to one call, and its one writer (#0-353); `git rm`/`git mv` of a protected directory (#0-354).
-- **Live test:** after the merge, a new autopilot session (the first one installs the plugin, and the preflight refuses
-  it: start a second), then `/backlog-autopilot #0-86`.
+- **Live test (2026-12-04, #0-86, run `20261204-175401`, Claude Code 2.1.328 in the devcontainer, after PR #751, merged
+  as `b2ebf393`):** the **first** interactive session after the merge already had the plugin's hooks (spike 4a.2.0's
+  "the installing session runs without them" held in `-p` only): the preflight passed on `factory-ops-bash.sh`'s record,
+  which a hook writes only where `FACTORY_SESSION` reached it; the isolation record (`-> review-general`) and the 17
+  marks of factory-ops' calls are the plugin's hooks' own. The run went through the plan (ADR-0073), the
+  implementation, the gate (auth-service, 1055 tests), five APPROVE and the verifier, and stopped BLOCKED on two claims
+  no source settled, a gate as designed (draft PR #753; the owner checked both: a `javap` of Spring Boot's
+  `AutoConfigurationExcludeFilter`, and the new test run on main's code, 154 tests, 1 failure, as the handoff said).
+  The session also printed #0-210's warnings (dead deny rules; unblocked by PR #752). The behaviour of 4a.2a holds.
+
+**4a.2b, the profile's guards and the configuration in the hooks (2026-12-04; the owner: D3 and D5 of 4a.2's plan; a
+failure mode and a source decided in the session):**
+- **Done:**
+  - AC5: the stack's guards are the spring-boot profile's (`plugins/autopilot/profiles/spring-boot/hooks/`):
+    `guard-maven.sh` (Maven's and Surefire's skips, `exec:`/`antrun:`/`groovy:`, another `settings.xml`, an extension
+    class path; they were `guard-tests.sh`'s) and `guard-migrations.sh` (moved). The core's `guard-tests.sh` keeps the
+    stack-neutral ones (`--no-verify`, `git commit -n`).
+  - `profile-hook.sh Bash|Edit`, wired in `hooks.json`, runs the hooks the configured profile's `profile.json` names
+    (`hooks`, in `profile.schema.json`). The profile is read from the configuration of the base (`base_config` in
+    `_lib.sh`, through `_config.sh`'s `config_load`, the one validator), at every call (the owner: not the working
+    tree). It fails closed, with two exceptions in the owner's session only: no `jq`, and a configuration on the base
+    that cannot be read (a base that does not exist, a file missing, malformed or refused by the validator; the owner,
+    after review round 1: warn, so a branch that tightens `_config.sh` or a product without the file does not lock its
+    own session out of Bash and Edit). Whose session it is, is decided before `jq` is needed, `dontAsk` included
+    (review round 1, sec-5a1c). The `jq` exception is wider than guard-migrations' was (without `jq` and `python3`):
+    `config_load` is jq's; ADR-0070's amendment records it (review round 1, arc-5a17).
+  - `guard-git-push.sh` reads the base branch, and `webfetch-allowlist.sh` the verifier's domains, from the same
+    configuration (no `--list`, no copy: `check-autopilot-config.sh`'s comparison is gone, and `check-web-access.sh`
+    holds the settings, the verifier's definition and the firewall to the configuration).
+  - `check-hook-entries.rb` requires `profile-hook.sh` on both matchers with its argument, and holds every profile's
+    hooks to files of its `hooks/` with a row in `test-hooks.sh`'s `PROFILE_FAILS_CLOSED` (and nothing else there);
+    `check-agent-commands.rb` runs the agents' commands on a base that holds the configuration.
+  - The docs stop saying the installing session always runs without the hooks (`docs/ai-factory.md`, the skills, the
+    scripts' messages).
+- **Why:** a second stack would have edited the core's guards; the base branch and the domains were copies of the
+  configuration's.
+- **Found on the way:** a hook moved or renamed takes effect at the next session. The session that made this change
+  kept the old `hooks.json` and refused every Edit and Write (the moved `guard-migrations.sh` could not start,
+  `onFailure: block`), as designed; the rest of the change was written through Bash.
+- **Not done, and where:** the `--agent` keys in step 4b (#0-347); #0-353, #0-354, #0-210; from the review's rounds 1
+  and 2 (non-blocking, the owner: to the backlog): #0-357 (one profile resolver, one hook-name rule), #0-358 (a whole
+  host in `verifierDomains`), #0-359 (the profile's hook list without an integrity check).
+- **Live test:** after the merge, `/backlog-autopilot #0-73`.
 

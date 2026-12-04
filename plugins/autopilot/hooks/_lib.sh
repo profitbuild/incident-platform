@@ -624,6 +624,24 @@ migration_base_ref() {
     base_ref
 }
 
+# base_config — the product's configuration (.factory/autopilot.json) as base_ref records it, validated by
+# _config.sh's config_load (the one validator, backlog #0-344): sets AUTOPILOT_CONFIG and returns 0, or names the
+# reasons on stderr and returns 1. Never the working tree's file, which an agent's branch could change: the rule of
+# base_ref and of the scripts' runs (backlog #0-346 step 4a.2b, the owner: read at every call that needs it, from the
+# base). Read by guard-git-push.sh (baseBranch), webfetch-allowlist.sh (verifierDomains) and profile-hook.sh (profile).
+# Returns 3, nothing read, when the base itself does not exist (a clone without main or origin). profile-hook.sh lets
+# the owner's session through with a warning on any failure here, 1 or 3 (FAC-S04, ADR-0070's amendment); the other
+# callers guard the autopilot's session only and refuse on both.
+base_config() {
+    local here base
+    here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || return 1
+    # shellcheck source=plugins/autopilot/scripts/_config.sh
+    . "$here/../scripts/_config.sh" || { echo "cannot load the plugin's _config.sh" >&2; return 1; }
+    base=$(base_ref)
+    git rev-parse --verify --quiet "$base^{commit}" >/dev/null 2>&1 || { echo "base $base not found" >&2; return 3; }
+    config_load "$base"
+}
+
 # run_branch — the feature branch the workflow recorded for this run's item: the third field of .ai/runs/LOCK
 # (`<runId> <sha> <branch>`, written by plugins/autopilot/scripts/state.sh branch, backlog #0-131). Nothing outside a run,
 # or before the workflow recorded it. Like the sha, it is written by a factory script, which only factory-ops runs

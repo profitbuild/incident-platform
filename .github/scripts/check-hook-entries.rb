@@ -19,7 +19,10 @@
 #      registration from a --settings file as well);
 #   3. no agent, skill or command declares `hooks` in its frontmatter: an agent of the plugin ignores them (ADR-0070),
 #      and a second layer of the same guards would drift from the first;
-#   4. every guard of REQUIRED below is in hooks.json, on a matcher that covers its tools;
+#   4. every guard of REQUIRED below is in hooks.json, on a matcher that covers its tools, with exactly its arguments;
+#      and every hook a profile's profile.json names (`hooks: {"Bash": [...], "Edit": [...]}`, run by profile-hook.sh,
+#      backlog #0-346 AC5) is an executable file of that profile's hooks/ directory with a row in test-hooks.sh's
+#      PROFILE_FAILS_CLOSED table, and every file there is named (no hook in the directory that no profile runs);
 #   5. every agent whose `tools:` holds Bash has a Bash guard of hooks.json keyed on it (readonly-bash.sh or
 #      factory-ops-bash.sh `--agent` naming it), and every agent holding a file tool a write-scope.sh keyed on it on a
 #      matcher covering them; an agent whose `tools:` names no tool holds them all. The exceptions are UNGUARDED's, each
@@ -57,16 +60,20 @@ COMMAND = %r{\A"\$\{CLAUDE_PLUGIN_ROOT\}"/hooks/([A-Za-z0-9_-]+\.sh)(?: #{ARG})*
 # guards nothing but records the fact the isolation check reads (#0-252). The one list of them; hooks.json is what it
 # checks. The guards of the autopilot's own session among them return in the owner's (autopilot_only, _lib.sh).
 # webfetch-allowlist.sh is not here: check-web-access.sh holds its wiring (one list per control, FAC-A01).
+# profile-hook.sh runs the configured profile's guards (Maven's skips, Flyway's migrations: backlog #0-346 AC5, they
+# were guard-tests.sh's and guard-migrations.sh's here), once per kind of call, its one argument.
 REQUIRED = [
-  ['plugin-probe.sh', %w[Bash]],
-  ['guard-migrations.sh', %w[Edit Write MultiEdit NotebookEdit]],
-  ['guard-tests.sh', %w[Bash]],
-  ['guard-protected-bash.sh', %w[Bash]],
-  ['guard-git-push.sh', %w[Bash]],
-  ['guard-factory-scripts.sh', %w[Bash]],
-  ['isolation-probe.sh', %w[Bash]],
-  ['guard-write-in-repo.sh', %w[Edit Write MultiEdit NotebookEdit]]
+  ['plugin-probe.sh', %w[Bash], []],
+  ['profile-hook.sh', %w[Bash], %w[Bash]],
+  ['profile-hook.sh', %w[Edit Write MultiEdit NotebookEdit], %w[Edit]],
+  ['guard-tests.sh', %w[Bash], []],
+  ['guard-protected-bash.sh', %w[Bash], []],
+  ['guard-git-push.sh', %w[Bash], []],
+  ['guard-factory-scripts.sh', %w[Bash], []],
+  ['isolation-probe.sh', %w[Bash], []],
+  ['guard-write-in-repo.sh', %w[Edit Write MultiEdit NotebookEdit], []]
 ].freeze
+PROFILE_HOOK_KINDS = %w[Bash Edit].freeze
 # Rule 5 (backlog #0-186): the guards that bound an agent's Bash and its file tools, and the agents that run without
 # them, each with the reason. These are the autopilot's own stages: "Autopilot only" by their definitions, they run in a
 # session of settings.autopilot.json, whose denies and session-wide guards (REQUIRED, rule 5) bound them instead of a
@@ -77,7 +84,7 @@ WRITE_GUARDS = %w[write-scope.sh].freeze
 WRITE_TOOLS = %w[Edit Write MultiEdit NotebookEdit].freeze
 UNGUARDED = {
   'implementer' => 'writes the item\'s code and tests anywhere but the protected paths; settings.autopilot.json\'s denies, ' \
-                   'guard-write-in-repo.sh, guard-protected-bash.sh, guard-tests.sh and guard-migrations.sh bound it',
+                   'guard-write-in-repo.sh, guard-protected-bash.sh, guard-tests.sh and the profile\'s hooks (profile-hook.sh) bound it',
   'implementer-light' => 'the implementer on a lighter model, bounded the same way',
   'shipper' => 'pushes the run\'s branch and opens its pull request; bounded like the implementer, and guard-git-push.sh ' \
                '(the run\'s own branch only)'
@@ -116,11 +123,12 @@ def repeated_yaml_keys(node, path = '', found = [])
   found
 end
 
-# The hooks the fail-closed table of test-hooks.sh has a row for: the name before the first `|` of each row.
-def fails_closed_rows
+# The hooks the fail-closed table of test-hooks.sh has a row for: the name before the first `|` of each row
+# (FAILS_CLOSED for the core's hooks, PROFILE_FAILS_CLOSED for the profiles').
+def fails_closed_rows(table = 'FAILS_CLOSED')
   file = File.join(HOOKS_DIR, 'test-hooks.sh')
   lines = File.readlines(file, encoding: 'UTF-8')
-  start = lines.index { |l| l =~ /\AFAILS_CLOSED=\(\s*\z/ }
+  start = lines.index { |l| l =~ /\A#{table}=\(\s*\z/ }
   return nil unless start
 
   rows = []
@@ -325,12 +333,37 @@ agents.each { |file| check_markdown(file, true) }
 end
 
 # 4. The required guards.
-REQUIRED.each do |hook, tools|
-  found = @entries.any? { |e| e[:event] == 'PreToolUse' && e[:hook] == hook && e[:args].empty? && (tools - e[:tools]).empty? }
+REQUIRED.each do |hook, tools, args|
+  found = @entries.any? { |e| e[:event] == 'PreToolUse' && e[:hook] == hook && e[:args] == args && (tools - e[:tools]).empty? }
   next if found
 
-  fail!("plugins/autopilot/hooks/hooks.json does not run #{hook} on #{tools.join('|')} before every such call (#0-164 AC4): " \
-        'a deleted or moved guard would pass every other rule')
+  fail!("plugins/autopilot/hooks/hooks.json does not run #{([hook] + args).join(' ')} on #{tools.join('|')} before every such call " \
+        '(#0-164 AC4): a deleted or moved guard would pass every other rule')
+end
+# The profiles' hooks (backlog #0-346 AC5): what profile.json names is there, fails closed, and nothing else is there.
+profile_rows = fails_closed_rows('PROFILE_FAILS_CLOSED') || []
+Dir.glob(File.join(PLUGIN, 'profiles', '*', 'profile.json')).sort.each do |pjson|
+  where = pjson.sub("#{ROOT}/", '')
+  dir = File.join(File.dirname(pjson), 'hooks')
+  hooks = read_json(where)&.fetch('hooks', {}) || {}
+  unless hooks.is_a?(Hash) && (hooks.keys - PROFILE_HOOK_KINDS).empty? && hooks.values.all? { |v| v.is_a?(Array) && v.all?(String) }
+    fail!("#{where}: hooks is not a map of #{PROFILE_HOOK_KINDS.join(' or ')} to lists of hook file names")
+    next
+  end
+  named = hooks.values.flatten.uniq
+  named.each do |h|
+    f = File.join(dir, h)
+    if h !~ /\A[a-z0-9][a-z0-9.-]*\z/ || h.include?('..') || !File.file?(f)
+      fail!("#{where} names the hook #{h}, which is not a file of #{dir.sub("#{ROOT}/", '')}/")
+    elsif !File.executable?(f)
+      fail!("#{dir.sub("#{ROOT}/", '')}/#{h} is not executable")
+    elsif !profile_rows.include?(h)
+      fail!("#{dir.sub("#{ROOT}/", '')}/#{h} has no row in PROFILE_FAILS_CLOSED (test-hooks.sh), so nothing shows it fails closed")
+    end
+  end
+  (Dir.exist?(dir) ? Dir.children(dir) : []).sort.each do |f|
+    fail!("#{dir.sub("#{ROOT}/", '')}/#{f} is named by no kind of #{where}'s hooks: profile-hook.sh would never run it") unless named.include?(f)
+  end
 end
 
 # 5. Every agent with Bash or a file tool has its guard keyed on it, or is one of UNGUARDED (backlog #0-186).

@@ -65,7 +65,8 @@ on are in `.ai/rules/review/factory.md` (backlog #0-161); this is why they are w
 - **Where each list lives.** The protected paths: `.ai/rules/protected-paths.md` (copies in the autopilot's
   deny rules, `guard-protected-bash.sh` and CODEOWNERS, checked by `check-protected-paths.sh` both ways since
   #0-168: a copy holding a path the list lacks fails too; the autopilot's runtime state is its third list). The WebFetch
-  allow-list: `plugins/autopilot/hooks/webfetch-allowlist.sh --list` (its copies — the autopilot's
+  allow-list: `.factory/autopilot.json`'s `verifierDomains`, which `webfetch-allowlist.sh` reads from the base (backlog
+  #0-346 step 4a.2b; its copies — the autopilot's
   `WebFetch(domain:…)` rules, the firewall's `ALLOWED_DOMAINS`, the prefixes in `verifier.md` — checked by
   `check-web-access.sh`). The pinned CI tools: their `# renovate:` comments in the workflows
   (`check-pinned-tools.sh`).
@@ -83,7 +84,7 @@ on are in `.ai/rules/review/factory.md` (backlog #0-161); this is why they are w
   returning in the owner's (`autopilot_only`: `FACTORY_SESSION=autopilot` or `dontAsk`), and every hook refusing a
   plugin that is not this repository's (`plugin_root_checked`: a marketplace's name is the user's, so another clone's
   registration would load its hooks). `check-hook-entries.rb` checks the wiring (#0-164, ADR-0041); the preflight
-  refuses a session whose plugin hooks no hook saw (the one that installs the plugin runs without them). Every command
+  refuses a session whose plugin hooks no hook saw (the one that installs the plugin may run without them). Every command
   form an agent with Bash is told to run is in a marked list of its definition, and `check-agent-commands.rb` runs
   each through the hooks and both settings files' rules (#0-207, ADR-0050); it also holds every Bash allow rule (and a
   preloaded skill's `allowed-tools`) to prefixes that cannot remove a path they are not given, or a reasoned

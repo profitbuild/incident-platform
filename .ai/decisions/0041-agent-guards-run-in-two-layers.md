@@ -106,7 +106,7 @@ The guards are the autopilot plugin's since step 4a.2 of `.ai/context/migration/
   none). The guard would then let an agent's call through as the main session's. Known and accepted: the preflight
   pins Claude Code's version (ADR-0065), so such a change arrives only through a bump the owner makes, with the hooks'
   tests (`test-hooks.sh`) and a live run. **And every guard now rests on the plugin being loaded**: a session where it
-  is not (the one that installs it, one whose marketplace was declined) runs every agent unguarded, which project
+  is not (the one that installs it may be one, one whose marketplace was declined) runs every agent unguarded, which project
   settings never allowed. What holds it: `plugin-live.sh` at every entry point that starts agents (`/review`, `/accept`,
   `/ready`, `/plan-backlog`, `/audit`, `/docs-audit`, `/seed-bugs`), answered only when the plugin's `plugin-probe.sh`
   saw its call, and the autopilot's preflight on the same record; an agent started any other way (a plain prompt in the

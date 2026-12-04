@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 # ============================================================
 # Checks that only the verifier agent can reach the web, and only through its allow-list (backlog #0-160,
-# ADR-0037). The allow-list itself lives once, in plugins/autopilot/hooks/webfetch-allowlist.sh (`--list`); the
-# hook is tested by plugins/autopilot/hooks/test-hooks.sh. What this checks is the wiring around it, which a change to
+# ADR-0037). The allow-list itself lives once, in the product's configuration (.factory/autopilot.json's
+# verifierDomains), which plugins/autopilot/hooks/webfetch-allowlist.sh reads from the base (backlog #0-346 step 4a.2b;
+# it held the list itself, with `--list`, until then); the hook is tested by plugins/autopilot/hooks/test-hooks.sh.
+# What this checks is the wiring around it, which a change to
 # one file could break without any test noticing:
-#   check-web-access.sh [settings.autopilot.json] [settings.json] [agents dir] [hook] [init-firewall.sh] [hooks.json]
+#   check-web-access.sh [settings.autopilot.json] [settings.json] [agents dir] [autopilot.json] [init-firewall.sh] [hooks.json]
 #   1. every agent definition declares `tools:` (an agent without it inherits every tool, WebFetch included);
 #      no agent but verifier.md names WebFetch, none names WebSearch; the verifier has only Read and
-#      WebFetch, and the prefixes its definition names are exactly the hook's list;
+#      WebFetch, and the prefixes its definition names are exactly the configuration's list;
 #   2. the plugin's hooks.json (backlog #0-346: the one place the hooks are wired, in every session) runs the hook with
 #      no argument on WebFetch (it takes the strict rule in the autopilot's session and --interactive's in the owner's,
 #      autopilot_only) and scopes the verifier's Read (read-scope.sh --agent verifier $READ_SCOPE on a Read matcher:
@@ -26,7 +28,7 @@ ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "::error::not inside
 autopilot=${1:-$ROOT/.claude/settings.autopilot.json}
 shared=${2:-$ROOT/.claude/settings.json}
 agents=${3:-$ROOT/.claude/agents}
-hook=${4:-$ROOT/plugins/autopilot/hooks/webfetch-allowlist.sh}
+config=${4:-$ROOT/.factory/autopilot.json}
 firewall=${5:-$ROOT/.devcontainer/init-firewall.sh}
 hooks_json=${6:-$ROOT/plugins/autopilot/hooks/hooks.json}
 
@@ -42,7 +44,7 @@ ends_with() {
         END { exit !ok }'
 }
 
-list=$(bash "$hook" --list) && [ -n "$list" ] || { echo "::error::$hook --list printed no allow-list"; exit 1; }
+list=$(jq -r '.verifierDomains[]' "$config" 2>/dev/null) && [ -n "$list" ] || { echo "::error::$config names no verifierDomains"; exit 1; }
 hosts=$(printf '%s\n' "$list" | sed -n 's|/.*||p' | sort -u)
 
 # 1. Agent definitions. The frontmatter is the block between the first two `---` lines.
@@ -58,12 +60,12 @@ for f in "$agents"/*.md; do
         found_verifier=1
         extra=$(printf '%s\n' "$words" | grep -vxE 'Read|WebFetch' | tr '\n' ' ')
         [ -z "$extra" ] || fail "$f: the verifier may have only Read and WebFetch, not: $extra"
-        # Its prose names the allow-list for the agent: the same entries as the hook, no other (review round 1).
+        # Its prose names the allow-list for the agent: the same entries as the configuration, no other (review round 1).
         # The backticks are Markdown's code quotes, matched as text (backlog #0-149).
         # shellcheck disable=SC2016
         named=$(grep -oE '`[a-z0-9.-]+\.[a-z]+/[^`]*`' "$f" | tr -d '`' | sort -u)
         [ "$named" = "$(printf '%s\n' "$list" | sort -u)" ] \
-            || fail "$f names the prefixes ($(tr '\n' ' ' <<<"$named")), not the hook's list ($(tr '\n' ' ' <<<"$list"))"
+            || fail "$f names the prefixes ($(tr '\n' ' ' <<<"$named")), not the configuration's list ($(tr '\n' ' ' <<<"$list"))"
     else
         printf '%s\n' "$words" | grep -qx WebFetch && fail "$f: only the verifier may have WebFetch"
     fi
@@ -91,7 +93,7 @@ while IFS= read -r rule; do
     [ -n "$rule" ] || continue
     h=$(printf '%s' "$rule" | sed -n 's/^WebFetch(domain:\([a-z0-9.-]*\))$/\1/p')
     if [ -z "$h" ]; then fail "$autopilot allows $rule: only WebFetch(domain:<host>) of the allow-list"
-    elif ! grep -qxF "$h" <<<"$hosts"; then fail "$autopilot allows WebFetch(domain:$h), a host not on the allow-list of $hook"
+    elif ! grep -qxF "$h" <<<"$hosts"; then fail "$autopilot allows WebFetch(domain:$h), a host not on the allow-list of $config"
     fi
 done <<<"$allowed"
 while IFS= read -r h; do

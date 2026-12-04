@@ -294,8 +294,13 @@ end
 checked = 0
 Dir.mktmpdir('agent-commands') do |repo|
   system('git', 'init', '-q', repo, exception: true)
+  # The base holds the product's configuration: guard-git-push.sh, webfetch-allowlist.sh and profile-hook.sh read it
+  # from the base (base_config, backlog #0-346 step 4a.2b), and an empty base refuses every call that needs it.
+  FileUtils.mkdir_p(File.join(repo, '.factory'))
+  FileUtils.cp(File.join(ROOT, '.factory', 'autopilot.json'), File.join(repo, '.factory', 'autopilot.json'))
+  system('git', '-C', repo, 'add', '.factory', exception: true)
   system('git', '-C', repo, '-c', 'user.name=check', '-c', 'user.email=check@example.invalid', 'commit', '-q',
-         '--allow-empty', '-m', 'base', exception: true)
+         '-m', 'base', exception: true)
   head = Open3.capture2('git', '-C', repo, 'rev-parse', 'HEAD')[0].strip
   FileUtils.mkdir_p(File.join(repo, '.ai', 'runs'))
   File.write(File.join(repo, '.ai', 'runs', 'LOCK'), "check-run #{head} #{LOCK_BRANCH}\n")

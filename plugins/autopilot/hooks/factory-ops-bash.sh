@@ -89,7 +89,7 @@ case "$1" in
             || block "$1 does not resolve to a script of the plugin's scripts directory ($dir), so the call is refused"
         why=$(factory_scripts_intact) || block "factory scripts were changed on this branch ($why): the gates run only as they are on the base branch"
         one_call_per_agent "$input"
-        # The plugin's hooks are live in this session (backlog #0-346): the session that installs the plugin runs without
+        # The plugin's hooks are live in this session (backlog #0-346): the session that installs the plugin may run without
         # them (spike 4a.2.0), so the preflight, the run's first script, reads the time this hook let it through and
         # refuses a run whose call no hook saw.
         # Only where FACTORY_SESSION reached this hook's own process (review round 2 of #0-346, FAC-S04): the preflight
