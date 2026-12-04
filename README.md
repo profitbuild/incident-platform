@@ -1313,7 +1313,11 @@ Summary; details in [Resilience & Security](#security).
   announced by its own email, showing its id (never merged, so one key cannot hide behind another's notice);
   a user may create at most 20 keys per hour, revoked ones included (429; `api-keys.creation-limit.per-user-per-hour`,
   env `API_KEY_CREATION_LIMIT_PER_USER_PER_HOUR`), which bounds those emails. Outside auth-service only ingestion-service accepts API keys, and only
-  tenant keys (backlog #0-16).
+  tenant keys (backlog #0-16). A personal key carries no scope beyond its owner's role (backlog #0-46, ADR-0071):
+  a scope goes only to the roles of the endpoint it opens (`ApiKeyScope`'s table, kept by hand: `alerts:ingest`
+  to INGESTOR or ADMIN, `teams:write` to ADMIN, the rest to RESPONDER or ADMIN; any other role gets none), a
+  creation asking for more is refused as a whole (403), and at use a personal key loses any stored scope its
+  owner's current roles no longer allow. Tenant keys keep the scopes they were created with.
 - **Service identity**: service tokens carry the tenant as a signed claim and an `aud` naming the one service that
   accepts them; the only tenant-less token is the API-key introspection purpose token, accepted on one route.
   oncall-service's service-to-service lookups (`/current`, `/current/by-user/*` (#0-1) and `/by-slack/*` (#0-14))

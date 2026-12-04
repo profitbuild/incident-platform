@@ -84,7 +84,11 @@ public class ApiKeyService {
      * <ul>
      *   <li>TENANT keys: only ADMIN can create</li>
      *   <li>PERSONAL keys: any authenticated user for themselves</li>
-     *   <li>PERSONAL key scopes cannot exceed owner's roles</li>
+     *   <li>PERSONAL key scopes cannot exceed the caller's roles: each one
+     *       must be allowed by {@code ApiKeyScope}'s role table, or the whole
+     *       request is refused with 403 {@code FORBIDDEN} (backlog #0-46); at
+     *       use, {@code ApiKeyLookupServiceImpl} drops any scope the owner's
+     *       current roles no longer allow</li>
      *   <li>expiresAt must be in the future if provided</li>
      *   <li>Rate limits: max {@value #MAX_KEYS_PER_TENANT} per tenant,
      *       {@value #MAX_KEYS_PER_USER} per user (personal)</li>
@@ -129,10 +133,10 @@ public class ApiKeyService {
                 .toList();
 
         if (request.keyType() == ApiKeyType.PERSONAL) {
+            // One refused scope refuses the whole request, before anything is
+            // locked, counted or stored (backlog #0-46, ADR-0071).
             for (final ApiKeyScope scope : request.scopes()) {
-                final boolean allowed = principal.roles().stream()
-                        .anyMatch(scope::allowedForRole);
-                if (!allowed) {
+                if (!scope.allowedForAnyRole(principal.roles())) {
                     throw new BusinessException(
                             ErrorCodes.FORBIDDEN,
                             "Scope '" + scope.getScopeName() +
