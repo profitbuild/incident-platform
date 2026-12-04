@@ -13,7 +13,7 @@
 # output with `grep` 26 times; the implementer spent its 120 turns, ended without an answer and the run stopped with
 # the lock held. A test the implementer runs blocks until it ends (the Bash tool's timeout reaches 30 minutes, the
 # autopilot settings' BASH_MAX_TIMEOUT_MS, backlog #0-250), and the gate the autopilot trusts is its own
-# scripts/factory/run-tests.sh after the implementer anyway.
+# plugins/autopilot/scripts/run-tests.sh after the implementer anyway.
 # Fails closed.
 # ============================================================
 set -uo pipefail

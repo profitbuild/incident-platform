@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # PreToolUse (Bash) in the frontmatter of `factory-ops`: the only commands it may run are the factory's
-# own scripts under scripts/factory/, and only while they are identical to the base branch. The workflow script cannot run a shell itself, so this agent is
+# own scripts under plugins/autopilot/scripts/, and only while they are identical to the base branch. The workflow script cannot run a shell itself, so this agent is
 # its hands for deterministic steps (preflight, tests, changed paths, state). Fails closed.
 # ============================================================
 set -uo pipefail
@@ -74,11 +74,19 @@ set -f
 # shellcheck disable=SC2086
 set -- $cmd
 case "$1" in
-    scripts/factory/*.sh|./scripts/factory/*.sh)
+    plugins/autopilot/scripts/*.sh|./plugins/autopilot/scripts/*.sh)
         case "$1" in *..*) block "path with '..' refused";; esac
-        [ -f "${1#./}" ] || block "no such factory script: $1"
+        root=$(git rev-parse --show-toplevel 2>/dev/null) || block "cannot find the repository, so the call is refused"
+        # From the repository's root, as the resolved-path check below (review round 2 of #0-346): both look at one file.
+        [ -f "$root/${1#./}" ] || block "no such factory script: $1"
+        # The script itself, resolved, is a file directly in the plugin's scripts directory (backlog #0-346 AC2): a
+        # symlink, or a subdirectory, could name code elsewhere under an allowed-looking path.
+        dir=$(cd -P "$root/plugins/autopilot/scripts" 2>/dev/null && pwd) || block "cannot resolve the plugin's scripts directory"
+        parent=$(cd -P "$(dirname "$root/${1#./}")" 2>/dev/null && pwd) || block "cannot resolve the directory of $1, so the call is refused"
+        [ "$parent" = "$dir" ] && [ ! -L "$root/${1#./}" ] \
+            || block "$1 does not resolve to a script of the plugin's scripts directory ($dir), so the call is refused"
         why=$(factory_scripts_intact) || block "factory scripts were changed on this branch ($why): the gates run only as they are on the base branch"
         one_call_per_agent "$input"
         exit 0 ;;
 esac
-block "factory-ops may only run scripts/factory/*.sh, not: $1"
+block "factory-ops may only run plugins/autopilot/scripts/*.sh, not: $1"

@@ -15,7 +15,7 @@
 # while it reads text an outsider can write (PR titles); a guard of its own could only check the branch's shape, never
 # that it is the branch the owner gave (args.branch). The switch has one right result, so it is code, as the start of
 # an item is (start-item.sh, #0-209), and the picker's Bash is read-only (readonly-bash.sh --picker).
-# Fixed (backlog #0-253): a branch whose scripts/factory differs from the base (made before main changed them) was
+# Fixed (backlog #0-253): a branch whose plugins/autopilot/scripts differs from the base (made before main changed them) was
 # switched to, and guard-factory-scripts.sh then refused every factory script of the run, its cleanup included
 # (`state.sh unlock` and `record`, `return-to-main.sh`, `notify.sh`): the run ended with the lock held, the tree on the
 # branch and no notification (run wf_24c48844-aa4). The cleanup cannot go back to main first, as return-to-main.sh is
@@ -42,12 +42,10 @@ git cat-file -e "refs/heads/$branch:.ai/work/$item/progress.md" 2>/dev/null \
     || refuse "the branch $branch holds no .ai/work/$item/progress.md: not a branch an autopilot run started"
 # The guard's own comparison (factory_scripts_intact), on the branch before it is checked out. Exit 1 is a difference;
 # any other failure refuses too (fail closed).
-# The plugin's directory too (backlog #0-345), as the guard compares it.
-for d in scripts/factory plugins/autopilot; do
-    git diff --quiet "$base" "refs/heads/$branch" -- "$d" 2>/dev/null; rc=$?
-    [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || refuse "cannot compare $d of $branch with the base commit"
-    [ "$rc" -eq 0 ] || refuse "the branch $branch's $d differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"
-done
+# The whole plugin, as the guard compares it: its scripts (scripts/factory/ before backlog #0-346) and its profiles.
+git diff --quiet "$base" "refs/heads/$branch" -- plugins/autopilot 2>/dev/null; rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || refuse "cannot compare plugins/autopilot of $branch with the base commit"
+[ "$rc" -eq 0 ] || refuse "the branch $branch's plugins/autopilot differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"
 
 git switch --quiet "$branch" 2>/dev/null || refuse "cannot switch to the branch $branch"
 head=$(git rev-parse HEAD) || refuse "cannot read the head of $branch"

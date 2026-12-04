@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/start-item.sh (backlog #0-209), in a temporary repository: an item starts on its branch from
+# Tests for plugins/autopilot/scripts/start-item.sh (backlog #0-209), in a temporary repository: an item starts on its branch from
 # the base commit, with the whole work template copied (a file added to the template too), progress.md titled and
 # holding the start's entry, only the item's own status field changed, and one commit; every refusal (a bad argument,
 # a tree that is not a clean main at the base, a branch or work directory that exists, an item that is not ready or not
@@ -20,9 +20,9 @@ R=$WORK/repo
 git init -q -b main "$R"
 cd "$R" || exit 1
 git config user.email t@t && git config user.name t
-mkdir -p scripts/factory .ai/work/_template/sub .ai/rules
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_backlog.sh "$SRC"/scripts/factory/_protected.sh \
-   "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/start-item.sh scripts/factory/
+mkdir -p plugins/autopilot/scripts .ai/work/_template/sub .ai/rules
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/_backlog.sh "$SRC"/plugins/autopilot/scripts/_protected.sh \
+   "$SRC"/plugins/autopilot/scripts/_config.sh "$SRC"/plugins/autopilot/scripts/start-item.sh plugins/autopilot/scripts/
 cp "$SRC"/.ai/rules/protected-paths.md .ai/rules/
 mkdir -p .factory && cp "$SRC"/.factory/autopilot.json .factory/   # backlog #0-344
 cp "$SRC"/.ai/work/_template/*.md .ai/work/_template/
@@ -90,7 +90,7 @@ EOF
 git add -A && git commit -qm base
 base=$(git rev-parse HEAD)
 RUN=20261109-120000
-S=scripts/factory/start-item.sh
+S=plugins/autopilot/scripts/start-item.sh
 
 # clean_main <name> — the tree is a clean main at the base, with no item branch and no work directory but the template.
 clean_main() {

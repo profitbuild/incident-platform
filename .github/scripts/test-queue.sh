@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/check-queue.sh and scripts/factory/next-item.sh, in a temporary repository
+# Tests for plugins/autopilot/scripts/check-queue.sh and plugins/autopilot/scripts/next-item.sh, in a temporary repository
 # with a small backlog. `gh` is replaced by a stub that prints the branches of open PRs from a file.
 # Run: .github/scripts/test-queue.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
@@ -18,8 +18,8 @@ expect_jq() {
     if printf '%s' "$2" | jq -e "$3" >/dev/null 2>&1; then ok "$1"; else fail "$1: '$3' is false for: $(printf '%s' "$2" | head -c 600)"; fi
 }
 
-mkdir -p "$WORK/repo/scripts/factory" "$WORK/repo/.ai/plan" "$WORK/repo/.ai/rules" "$WORK/bin"
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_backlog.sh "$SRC"/scripts/factory/_protected.sh "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/check-queue.sh "$SRC"/scripts/factory/next-item.sh "$WORK/repo/scripts/factory/"
+mkdir -p "$WORK/repo/plugins/autopilot/scripts" "$WORK/repo/.ai/plan" "$WORK/repo/.ai/rules" "$WORK/bin"
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/_backlog.sh "$SRC"/plugins/autopilot/scripts/_protected.sh "$SRC"/plugins/autopilot/scripts/_config.sh "$SRC"/plugins/autopilot/scripts/check-queue.sh "$SRC"/plugins/autopilot/scripts/next-item.sh "$WORK/repo/plugins/autopilot/scripts/"
 cp "$SRC"/.ai/rules/protected-paths.md "$WORK/repo/.ai/rules/"
 mkdir -p "$WORK/repo/.factory" && cp "$SRC"/.factory/autopilot.json "$WORK/repo/.factory/"   # backlog #0-344
 printf '#!/bin/sh\ncat "%s/open-prs" 2>/dev/null; [ ! -f "%s/gh-fails" ]\n' "$WORK" "$WORK" > "$WORK/bin/gh"
@@ -155,7 +155,7 @@ AC2. The existing check .github/scripts/check-tenant-status-config.sh still pass
 
 **Type:** bug · **Priority:** Low · **Status:** Open
 **Autopilot:** ready · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** root (scripts/factory)
+**Touches:** root (plugins/autopilot)
 
 ### 0-18. Eighteen
 
@@ -205,8 +205,8 @@ queue() {     # queue <item> ...   (rows in this order)
       echo '<!-- queue:end -->'; } > .ai/plan/queue.md
 }
 commit() { git add -A >/dev/null && git -c user.email=t@t -c user.name=t commit -q -m "${1:-x}" --allow-empty && git rev-parse HEAD; }
-CQ=scripts/factory/check-queue.sh
-NI=scripts/factory/next-item.sh
+CQ=plugins/autopilot/scripts/check-queue.sh
+NI=plugins/autopilot/scripts/next-item.sh
 
 echo "check-queue"
 expect_jq "no queue file is valid"         "$($CQ)" '.valid and (.present | not)'
@@ -234,7 +234,7 @@ queue 0-11;                                expect_jq "no Touches is a warning"  
 queue 0-12;                                expect_jq "protected path in Touches"     "$($CQ)" '(.valid | not) and (.errors | any(test("#0-12 names \\.github in Touches")))'
 queue 0-15;                                expect_jq "build config in Touches"       "$($CQ)" '(.valid | not) and (.errors | any(test("#0-15 names \\.mvn, mvnw ")))'
 queue 0-16;                                expect_jq "a bare ci in Touches"          "$($CQ)" '(.valid | not) and (.errors | any(test("#0-16 names ci \\(no path given\\)")))'
-queue 0-17;                                expect_jq "a directory without its slash" "$($CQ)" '(.valid | not) and (.errors | any(test("#0-17 names scripts/factory in")))'
+queue 0-17;                                expect_jq "a directory without its slash" "$($CQ)" '(.valid | not) and (.errors | any(test("#0-17 names plugins/autopilot in")))'
 queue 0-13 0-14;                           expect_jq "a criterion may refer to .github/; CLAUDE.md blocks are the implementer's" "$($CQ)" '.valid'
 queue 0-4;                                 expect_jq "not-ready is a warning"        "$($CQ)" '.valid and (.warnings | any(test("queue stops at it")))'
 printf '| 1 | #0-1 | x |\n' > .ai/plan/queue.md; expect_jq "markers missing"     "$($CQ)" '(.valid | not) and (.errors | any(test("queue:start")))'
@@ -329,8 +329,8 @@ echo "the lock rule against its cases (backlog #0-278 AC11)"
 # next-item.sh's own definition (_backlog.sh, LOCKED_BY_JQ) run on every case of the fixture that profitbuild/factory's
 # dispatcher reads a copy of: the two sides of the rule agree on the same names. A case file read whole or not at all.
 LOCK_CASES=$SRC/.github/scripts/fixtures/item-lock-branches.tsv
-# shellcheck source=scripts/factory/_backlog.sh
-LOCKED_BY_JQ=$(. "$SRC/scripts/factory/_backlog.sh" && printf '%s' "$LOCKED_BY_JQ")
+# shellcheck source=plugins/autopilot/scripts/_backlog.sh
+LOCKED_BY_JQ=$(. "$SRC/plugins/autopilot/scripts/_backlog.sh" && printf '%s' "$LOCKED_BY_JQ")
 cases=0
 while IFS=$'\t' read -r item branch want extra; do
     case "$item" in '#'*|'') continue ;; esac

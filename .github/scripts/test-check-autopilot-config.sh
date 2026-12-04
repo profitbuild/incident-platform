@@ -16,8 +16,8 @@ fail() { echo "::error::$1"; failures=$((failures + 1)); }
 # fresh <name> — a root holding the files the check reads, as the repository has them.
 fresh() {
     R="$WORK/$1"
-    mkdir -p "$R/scripts/factory" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/plugins/autopilot/profiles" "$R/.claude/hooks"
-    cp "$SRC/scripts/factory/_config.sh" "$R/scripts/factory/"
+    mkdir -p "$R/plugins/autopilot/scripts" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/plugins/autopilot/profiles" "$R/.claude/hooks"
+    cp "$SRC/plugins/autopilot/scripts/_config.sh" "$R/plugins/autopilot/scripts/"
     cp "$SRC/.factory/autopilot.json" "$SRC/.factory/adapter.json" "$R/.factory/"
     cp "$SRC/plugins/autopilot/schemas/autopilot.schema.json" "$SRC/plugins/autopilot/schemas/profile.schema.json" "$R/plugins/autopilot/schemas/"
     cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$R/plugins/autopilot/profiles/"

@@ -5,8 +5,8 @@ Owned by the maintainer; agents never edit it. Read by `planner` (and `/plan-bac
 
 The planner proposes the order in which the autopilot takes backlog items; the owner approves it by
 merging the proposal. The planner only proposes: what it may write is limited by a hook, and
-`scripts/factory/check-queue.sh` rejects a queue that is inconsistent, whatever the planner thought.
-Which item runs next is then decided by code (`scripts/factory/next-item.sh`), from the queue on `main`.
+`plugins/autopilot/scripts/check-queue.sh` rejects a queue that is inconsistent, whatever the planner thought.
+Which item runs next is then decided by code (`plugins/autopilot/scripts/next-item.sh`), from the queue on `main`.
 
 **One item at a time.** The autopilot never works on two items at once (decided 2026-10-09, backlog
 #0-114 closed): each item starts from a `main` that contains the previous one, reviewed and merged.
@@ -90,7 +90,7 @@ If you find a dependency the backlog does not record (item B cannot work before 
 - Modules: the Maven modules (`shared`, `service-parent`, `auth-service`, `ingestion-service`,
   `incident-service`, `notification-service`, `escalation-service`, `postmortem-service`,
   `oncall-service`) and the areas `root` (root files: `pom.xml`, `README.md`, `CLAUDE.md`, `Makefile`,
-  `.ai/context/`, `architecture-tests/`), `docs`, `k8s`, `docker`, `ci` (`.github/`, `scripts/`).
+  `.ai/context/`, `architecture-tests/`), `docs`, `k8s`, `docker`, `ci` (`.github/`, `scripts/`, `plugins/`: the factory's plugin since backlog #0-346).
   Anything else is refused by `check-queue.sh`. Packages in parentheses are for the reader; the scripts
   compare modules only.
 - Determine it from the code, not from the title: the classes, endpoints, topics, migrations and tests

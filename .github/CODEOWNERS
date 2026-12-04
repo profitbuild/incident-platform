@@ -29,7 +29,6 @@
 # The gates
 /.github/                   @lukaszplawiak
 /architecture-tests/        @lukaszplawiak
-/scripts/factory/           @lukaszplawiak
 /scripts/factory-admin/     @lukaszplawiak
 /.devcontainer/             @lukaszplawiak
 /.factory/                  @lukaszplawiak

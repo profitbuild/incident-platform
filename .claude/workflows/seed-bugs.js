@@ -84,7 +84,7 @@ const ANSWERS = {
 }
 // Every argument must be pattern-checked before it gets here (SAFE, SHA, a rule id, a known dimension): each is put
 // between single quotes without escaping, so a quote in an unchecked value, an agent's field above all, would end it.
-const ops = (script, argv, label) => as('factory-ops', `Run exactly: scripts/factory/${script}${argv.map((a) => ` '${a}'`).join('')}`,
+const ops = (script, argv, label) => as('factory-ops', `Run the factory script: ${script}${argv.map((a) => ` '${a}'`).join('')}`,
   { schema: ANSWERS[script], label: label ?? script })
 // The run ends on main whatever happens, so the session and the owner's tree go on with main's hooks and agents. When
 // return-to-main.sh cannot (a dirty tree, left for the owner), the outcome says where the tree was left (review round 1

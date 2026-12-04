@@ -5,7 +5,7 @@
 name: CI
 
 # main's CI result is the run of a push to main, and only that (backlog #0-148): main-guard.yml (its job's
-# `if:`) and scripts/factory/preflight.sh (`gh run list --event push`) ignore every other event, because a
+# `if:`) and plugins/autopilot/scripts/preflight.sh (`gh run list --event push`) ignore every other event, because a
 # pull request's head branch, a fork's included, may be named `main`. A new trigger that runs main's code
 # (merge_group, workflow_dispatch, schedule) is ignored by both until they are changed with it.
 on:
@@ -29,7 +29,7 @@ permissions:
 # 33 of 120 PR runs were still going when the next push came, 22 of them because /myship pushes
 # `chore: close backlog` seconds after opening the PR.
 # A push to `main` is never cancelled, neither running nor pending: main-guard.yml and
-# scripts/factory/preflight.sh read every push's own run (#0-148), and a `cancelled` one would leave
+# plugins/autopilot/scripts/preflight.sh read every push's own run (#0-148), and a `cancelled` one would leave
 # main unchecked (main-guard acts on `failure` only) and stop the autopilot (preflight). So a push takes
 # its own group, `run_id`, not only `cancel-in-progress: false`: GitHub cancels a *pending* run of the
 # same group whatever that flag says, so a shared `main` group would drop the middle of three quick
@@ -69,7 +69,7 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'push' || needs.detect-changes.result != 'success' || needs.detect-changes.outputs.code == 'true') }}
     # Backlog #0-341: the Maven steps below (Java, the caches, compile, `verify`, the jar check, the uploads, the
     # coverage gates) run only when the pull request changes something the build reads (detect-changes' `maven`,
-    # from .github/scripts/needs-maven.sh, fail closed). The factory's pull requests (.claude/, .ai/, scripts/factory/,
+    # from .github/scripts/needs-maven.sh, fail closed). The factory's pull requests (.claude/, .ai/, plugins/autopilot/scripts/,
     # .github/scripts/) paid ~6 minutes of `verify` for nothing it tests (PR #738: 372 s); the structural checks
     # still run on every one, since they read files of any kind. Every push to main, a detect-changes that did not
     # succeed, and an answer that is not `false` run the whole build.

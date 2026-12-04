@@ -12,7 +12,7 @@
 # Verify before relying on it: model name in `ollama list`, memory headroom with the test stack up.
 # ============================================================
 set -uo pipefail
-. "$(dirname "$0")/../factory/_common.sh"
+. "$(dirname "$0")/../../plugins/autopilot/scripts/_common.sh"
 
 item=${1:?item id, e.g. "#0-58"}; branch=${2:?branch, e.g. fix/0-58-short-slug}
 model=${FACTORY_LOCAL_MODEL:-qwen3.8:27b}

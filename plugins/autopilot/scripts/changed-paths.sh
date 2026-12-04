@@ -4,7 +4,7 @@
 # autopilot uses it to pick the reviewers to run and to stop on changes only the owner may make, and two
 # more things:
 #   areas      the modules and areas the diff reaches, in the vocabulary of **Touches:**
-#              (scripts/factory/_backlog.sh) — compared with the item's Touches and the architect's plan;
+#              (plugins/autopilot/scripts/_backlog.sh) — compared with the item's Touches and the architect's plan;
 #   ruleFiles  the rule files of .ai/rules/review/ that apply to this diff: general, architecture and
 #              security always, docs for a Markdown change, the others when the profile says so — the implementer
 #              self-checks against those its plan did not list, before the panel sees the change.
@@ -78,7 +78,7 @@ areas=$(printf '%s\n' "$files" | sed '/^$/d' | awk -F/ -v modules=" $(config_get
     $1 == "docs" { print "docs"; next }
     $1 == "k8s" { print "k8s"; next }
     $1 == "docker" { print "docker"; next }
-    $1 == ".github" || $1 == "scripts" { print "ci"; next }
+    $1 == ".github" || $1 == "scripts" || $1 == "plugins" { print "ci"; next }
     $0 ~ /^\.ai\/context\// || $1 == "architecture-tests" { print "root"; next }
     $1 == ".ai" || $0 ~ /^BACKLOG(-DONE)?\.md$/ { next }
     NF == 1 { print "root"; next }

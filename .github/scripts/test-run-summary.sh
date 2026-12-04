@@ -54,10 +54,11 @@ meta implementer Implement > "$run/agent-a1.meta.json"
     asst m2 "2026-11-16T10:00:03.200Z" claude-opus-5-5 7 70 "$(use t5 Bash '{"command":"curl https://example.com"}')"
     asst m2 "2026-11-16T10:00:03.300Z" claude-opus-5-5 7 70 "$(use t6 Bash '{"command":"./mvnw -q verify -pl shared"}')"
     asst m2 "2026-11-16T10:00:03.400Z" claude-opus-5-5 7 70 "$(use t7 Read "$(jq -cn --arg tok "$GH_TOKEN_LIKE" '{file_path: ("/tmp/" + $tok)}')")"
-    asst m2 "2026-11-16T10:00:03.500Z" claude-opus-5-5 7 70 "$(use t8 Bash '{"command":"scripts/factory/state.sh 3f2a9c1d"}')"
+    asst m2 "2026-11-16T10:00:03.500Z" claude-opus-5-5 7 70 "$(use t8 Bash '{"command":"plugins/autopilot/scripts/state.sh 3f2a9c1d"}')"
     asst m2 "2026-11-16T10:00:03.600Z" claude-opus-5-5 7 70 "$(use t10 Bash '{"command":"echo mypassphrase"}')"
     asst m2 "2026-11-16T10:00:03.700Z" claude-opus-5-5 7 70 "$(use t11 Bash '{"command":"mysql -u root -p hunter"}')"
-    asst m2 "2026-11-16T10:00:03.800Z" claude-opus-5-5 7 70 "$(use t12 Bash '{"command":"scripts/factory/state.sh record --item x"}')"
+    asst m2 "2026-11-16T10:00:03.800Z" claude-opus-5-5 7 70 "$(use t12 Bash '{"command":"plugins/autopilot/scripts/state.sh record --item x"}')"
+    asst m2 "2026-11-16T10:00:03.900Z" claude-opus-5-5 7 70 "$(use t13 Bash '{"command":"scripts/factory-admin/state-reset.sh confirm"}')"
     result "2026-11-16T10:00:04.000Z" t3 false "body"
     # shellcheck disable=SC2016  # the hook's message as Claude Code writes it, $CLAUDE_PROJECT_DIR unexpanded
     result "2026-11-16T10:00:04.100Z" t4 true 'PreToolUse:Bash hook error: ["$CLAUDE_PROJECT_DIR"/.claude/hooks/guard-protected-bash.sh]: BLOCKED by guard-protected-bash.sh: .ai/runs is runtime state'
@@ -101,11 +102,11 @@ check "type, phase, model and the journal's label" \
     '(.calls[] | select(.agentId == "b2")) | .type == "review-general" and .phase == "Review" and .label == "review general r1" and .models == ["claude-sonnet-5-5"]'
 check "answered from the journal; the unanswered call is named" \
     '(.calls[] | select(.agentId == "a1") | .answered == true) and (.calls[] | select(.agentId == "b2") | .answered == false) and .run.unanswered == ["b2"]'
-check "tools counted by name" '(.calls[] | select(.agentId == "a1")) | .tools == {Bash: 8, Edit: 1, Read: 2}' '.calls[0].tools'
+check "tools counted by name" '(.calls[] | select(.agentId == "a1")) | .tools == {Bash: 9, Edit: 1, Read: 2}' '.calls[0].tools'
 check "paths read and written" \
     '(.calls[] | select(.agentId == "a1")) | .paths.written == ["/workspace/shared/B.java"] and (.paths.read | index("/workspace/shared/A.java") != null)' '.calls[0].paths'
 check "a command is its program, and its subcommand only for a program that takes one: env prefix, options and arguments dropped" \
-    '(.calls[] | select(.agentId == "a1")) | .commands == {"gh pr": 1, "git add": 1, "curl": 1, "./mvnw verify": 1, "scripts/factory/state.sh": 1, "scripts/factory/state.sh record": 1, "echo": 1, "mysql": 1}' '.calls[0].commands'
+    '(.calls[] | select(.agentId == "a1")) | .commands == {"gh pr": 1, "git add": 1, "curl": 1, "./mvnw verify": 1, "plugins/autopilot/scripts/state.sh": 1, "plugins/autopilot/scripts/state.sh record": 1, "scripts/factory-admin/state-reset.sh confirm": 1, "echo": 1, "mysql": 1}' '.calls[0].commands'
 check "a hook refusal names its hook, a dontAsk denial is a permission refusal" \
     '(.calls[] | select(.agentId == "a1")) | .refusals == [{kind: "hook", tool: "Bash", by: "guard-protected-bash.sh"}, {kind: "permission", tool: "Bash", by: null}]' '.calls[0].refusals'
 check "a failed command is an error, not a refusal" '(.calls[] | select(.agentId == "a1")) | .errors == 1'

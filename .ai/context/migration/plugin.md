@@ -26,7 +26,7 @@ plugins/autopilot/
   skills/           review-procedure, ship-record, write-adr, autopilot-continuous, ready, plan-backlog, review,
                     accept, apply-audit
   hooks/            hooks.json and the guards, keyed on agent_type
-  scripts/          today's scripts/factory/*
+  scripts/          the scripts, `scripts/factory/*` before #0-346
   profiles/         spring-boot/, react/
   rules/            the core rules
   templates/        the work files (.ai/work/_template)
@@ -61,7 +61,7 @@ After: #0-322 (a Claude Code bump in one command) and #0-312 (Anthropic's key wa
 
 A profile is a directory, `plugins/autopilot/profiles/<name>/`, named by the configuration's `profile` and described
 by its `profile.json` (`plugins/autopilot/schemas/profile.schema.json`, checked by `check-autopilot-config.sh`). The
-core (`scripts/factory/`) loads it with `_config.sh`'s `profile_load` (the configuration of the run's base commit; fail
+core (`plugins/autopilot/scripts/`, `scripts/factory/` before #0-346) loads it with `_config.sh`'s `profile_load` (the configuration of the run's base commit; fail
 closed) and runs its scripts with `profile_run`: `bash <script>`, from the repository's root, with the configuration in
 `AUTOPILOT_CONFIG`. A script reads its own files beside itself, never by a path relative to the clone. Its answer is
 one JSON object on stdout, and the core refuses (stops the gate, errors the path gate, refuses the compile) an answer
@@ -128,7 +128,11 @@ review rounds):**
   no JSON Schema validator without npm. The plugin validates against the schema when its scripts move (step 4a) or
   its settings generator comes (step 5), whichever first; until then the two are kept to the same rules by hand
   (review round 2).
-- **Live test:** after the merge, `/backlog-autopilot 0-14` from the autopilot's clone; its result is recorded here.
+- **Live test (2026-12-04, #0-14, run `20261204-121607`, PR #745, merged as `170c9f6d`):** a clean run with the
+  configuration of the base commit: one review round, the five dimensions APPROVE, the gate green (oncall-service, 161
+  tests), the four acceptance criteria met; the branch `refactor/…` from the configuration's `tech-debt` prefix, the
+  labels `autopilot`, `shadow`, `risk-high` from its `labels`. The behaviour is unchanged (AC1 of #0-344): the item is
+  closed.
 
 ## Step 3: the spring-boot profile (#0-345)
 
@@ -161,5 +165,39 @@ review rounds):**
   `.claude/hooks/*.sh`, `test-hook-entries.sh`) assume that directory, and step 4a rewrites them once for the plugin's
   `hooks.json`; moving two guards now would have rewritten them twice; the path-to-area
   mapping (`docs/`, `k8s/`, `.github/`) and `/review`'s gates 4 and 5 are the product's and the skills', step 4c and 4b.
-- **Live test:** after the merge, `/backlog-autopilot 0-46` from the autopilot's clone; its result is recorded here.
+- **Live test (2026-12-04, #0-46, run `20261204-132539`, PR #747, merged as `94d485aa`):** the first run through the
+  profile: one review round, the five dimensions APPROVE, the profile's gate green (auth-service, 1053 tests), Touches,
+  plan and diff the same reach (`auth-service`, `root`), the architect's ADR-0071; no reason of the profile's stopped it.
+  The behaviour is unchanged (AC2 of #0-345): the item is closed.
+
+## Step 4a: the scripts and the hooks into the plugin (#0-346)
+
+**Spike 4a.0 (2026-12-04, Claude Code 2.1.336, a scratch repository; the registration it made was removed after):**
+- A marketplace of `source: directory` named in `extraKnownMarketplaces`, with the plugin in `enabledPlugins`, loads the
+  plugin's hooks **only from the project's `.claude/settings.json`**: from a `--settings` file (as
+  `settings.autopilot.json` is passed) the marketplace registers but the plugin stays disabled.
+- A directory marketplace is read **live** from its source directory: no copy in `~/.claude/plugins/cache`, an edit
+  applies at the next session. The plugin is guarded as `.claude/hooks/` is today (denies, the shell guard,
+  CODEOWNERS, `factory_scripts_intact`).
+- `${CLAUDE_PLUGIN_ROOT}` is set in a hook's command and in its environment; `onFailure: "block"` works in the plugin's
+  `hooks.json` (a missing script blocks the call, as in the settings); exit 2 blocks; a plugin hook fires for a project
+  agent (Agent tool) with its plain `agent_type`.
+- **A risk:** a marketplace's name is the user's, not the project's: with two clones registering the same name, each
+  session ran the other clone's hooks. Step 4a.2 makes every hook of the plugin refuse unless `CLAUDE_PLUGIN_ROOT` is
+  `$CLAUDE_PROJECT_DIR/plugins/autopilot`, the preflight check it, and the marketplace a name of its own.
+
+**4a.1, the scripts (2026-12-04; the owner: D1–D4 of the plan):**
+- **Done:** `scripts/factory/` moved to `plugins/autopilot/scripts/` (`git mv`), every reference with it (the hooks,
+  the agents, the skills, the workflows, the settings' allow rule, `adapter.json`'s commands and trusted paths, the
+  tests, CI, the docs; the history, ADRs and step records, keeps the old path). The workflows name the script only
+  (`Run the factory script: <name> <arguments>`), and `factory-ops` says where the scripts live, once (D2: in step 4b
+  its body says `${CLAUDE_PLUGIN_ROOT}/scripts/`, and no workflow changes). `factory-ops-bash.sh` refuses a script
+  that does not resolve to a file directly in the scripts directory, a symlink or a subdirectory (AC2);
+  `guard-factory-scripts.sh` covers the whole plugin, the profiles' scripts too; `factory_scripts_intact` and
+  `resume-item.sh` compare `plugins/autopilot` only. The plugin's directory is the one above its scripts
+  (`profile_load`). `scripts/factory/` leaves the Owner-only list, covered by `plugins/autopilot/`.
+- **Not done, and where:** the hooks, the marketplace in `settings.json` and the root check (4a.2, with the profile's
+  guards, AC5); `scripts/factory-admin/` stays in the product until step 8 (D4: the owner's tools, not the plugin's
+  runtime).
+- **Live test:** after the merge, `/backlog-autopilot #0-28` from the autopilot's clone.
 

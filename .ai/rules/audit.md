@@ -167,7 +167,7 @@ The target `pipeline` (backlog #0-121; agent `audit-pipeline`) audits containmen
 where the `reviewers` target compares the reviewers with each other. One analyst for every stage, not one per
 agent: a problem shows up later than it starts, and only the whole chain shows why.
 
-**Cases** are derived by `scripts/factory/audit-data.sh`, never chosen: an autopilot item that was BLOCKED, took
+**Cases** are derived by `plugins/autopilot/scripts/audit-data.sh`, never chosen: an autopilot item that was BLOCKED, took
 more than one review round, had a scope category that points at a stage (`backlog-estimate-off`, `plan-off`,
 `implementation-drift`, `unclear-item`, `diff-outside-plan`, `diff-outside-touches`; `consistent`, `within-*` and
 `not-measured` are clean), an acceptance other than ACCEPT, or an owner label `human:fp-*`, `human:missed-*` or

@@ -54,7 +54,7 @@ Read before changing anything under `.github/workflows/` or `.github/actions/`.
 
 ## AI factory
 
-Read before changing anything under `.claude/`, `scripts/factory/` or `.devcontainer/`. The rules a review blocks
+Read before changing anything under `.claude/`, `plugins/autopilot/scripts/` or `.devcontainer/`. The rules a review blocks
 on are in `.ai/rules/review/factory.md` (backlog #0-161); this is why they are what they are.
 
 - **The rule of two.** An agent that reads text someone else controls (a diff, a PR, a web page) is assumed to

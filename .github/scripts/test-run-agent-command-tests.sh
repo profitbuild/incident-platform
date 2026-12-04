@@ -71,7 +71,7 @@ echo "run-agent-command-tests.sh: each input class runs them (AC2)"
 for p in .claude/agents/picker.md .claude/settings.json .claude/hooks/guard.sh .claude/skills/s/SKILL.md \
          .github/scripts/check-agent-commands.rb .github/scripts/test-agent-commands.sh \
          .github/scripts/run-agent-command-tests.sh .github/workflows/factory-guards.yml \
-         .github/actions/setup-ruby/action.yml .ruby-version .ai/rules/protected-paths.md scripts/factory/start-item.sh \
+         .github/actions/setup-ruby/action.yml .ruby-version .ai/rules/protected-paths.md plugins/autopilot/scripts/start-item.sh \
          plugins/autopilot/profiles/spring-boot/build.sh; do
     # change appends a line to the path: to the stub or the script copy that line comes after their exit or exec,
     # so both still run as before.

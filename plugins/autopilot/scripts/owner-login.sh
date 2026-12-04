@@ -25,7 +25,7 @@
 # Exactly one admin, or no owner: with two, which one's label or pull request counts is a decision nobody made, and
 # a wrong owner is the error that costs (fail closed, as audit-data.sh's "owner unknown").
 #
-# It lives in scripts/factory/ with the factory's other helpers, which CI calls (as _marker.sh, _protected.sh), so it
+# It lives in plugins/autopilot/scripts/ with the factory's other helpers, which CI calls (as _marker.sh, _protected.sh), so it
 # moves with the factory in ADR-0055 stage 4 (review round 2 of #0-237). Known limit of --github: audit-data.sh takes
 # <owner/repo> from `gh repo view`, i.e. the clone's remote, which code run in a session can repoint (as before this
 # change); stage 4's dispatcher names the repository from its environment instead.

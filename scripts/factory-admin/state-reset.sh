@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ============================================================
-# Owner-only resets of the autopilot's local state. Not under scripts/factory/ on purpose: autopilot
-# sessions may run scripts/factory/*, and an agent that could reset the circuit breaker or the audit
+# Owner-only resets of the autopilot's local state. Not under plugins/autopilot/scripts/ on purpose: autopilot
+# sessions may run plugins/autopilot/scripts/*, and an agent that could reset the circuit breaker or the audit
 # counter could disable both. settings.autopilot.json denies scripts/factory-admin/.
 #   state-reset.sh blocked     after the BLOCKED items were resolved (and .ai/STOP deleted)
 #   state-reset.sh audit       after an audit's decisions were applied (/apply-audit runs it)
 # ============================================================
 set -uo pipefail
-. "$(dirname "$0")/../factory/_common.sh"
+. "$(dirname "$0")/../../plugins/autopilot/scripts/_common.sh"
 state_init
 now=$(date -u +%FT%TZ); tmp=$(mktemp)
 case "${1:-}" in

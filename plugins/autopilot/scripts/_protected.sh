@@ -11,7 +11,7 @@
 #   paths_regex <anchored|free>   < paths            an ERE for those paths: anchored matches a repository
 #                                                    path (a directory: what is under it; a file: itself),
 #                                                    free matches them anywhere in a text, a directory
-#                                                    also without its slash (".github", "scripts/factory");
+#                                                    also without its slash (".github", "plugins/autopilot/scripts");
 #                                                    a bare alternation, so jq's scan returns the match
 # Every ERE metacharacter of an entry is escaped, so an entry is always a literal path.
 #

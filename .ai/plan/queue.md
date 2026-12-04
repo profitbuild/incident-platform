@@ -107,7 +107,7 @@ held up by it.
   #0-202, #0-291, #0-297, #0-298, #0-322, #0-332, #0-333 are design too, and human-only.
 
 ## Changes to BACKLOG.md in this proposal
-- #0-229, #0-133: Touches line joined onto one line, content unchanged. `scripts/factory/_backlog.sh` reads only the line
+- #0-229, #0-133: Touches line joined onto one line, content unchanged. `plugins/autopilot/scripts/_backlog.sh` reads only the line
   that begins with `**Touches:**`, so #0-229's wrapped line left its "(" unclosed (check-queue.sh refused it), and
   #0-133's dropped postmortem-service from its modules without an error.
 - Otherwise none. The Touches of #0-229, #0-34 and #0-133 (written in `/ready` on 2026-12-03) agree with the code at module

@@ -10,7 +10,7 @@
 #                         every caller stops then (fail closed), as a run without its product's rules must not start.
 #   config_get <jq filter> the value from AUTOPILOT_CONFIG, raw (jq -r)
 #   profile_load [<ref>]  config_load, then PROFILE_DIR: the directory of the configured profile's scripts
-#                         (plugins/autopilot/profiles/<profile>/, backlog #0-345), read beside scripts/factory (the
+#                         (plugins/autopilot/profiles/<profile>/, backlog #0-345), read beside plugins/autopilot/scripts (the
 #                         trusted copy in the dispatcher's task container); exports AUTOPILOT_CONFIG for its scripts.
 #                         Returns 1 with the reason on stderr when there is no such profile.
 #   profile_run <script> [args...]  runs the profile's script (bash, from the repository's root) with the configuration
@@ -94,15 +94,15 @@ config_load() {
 
 config_get() { jq -r "$1" <<<"${AUTOPILOT_CONFIG:?config_load first}"; }
 
-# The plugin beside scripts/factory: until its scripts move into it (step 4a of .ai/context/migration/plugin.md), the
-# repository's plugins/autopilot/, read through FACTORY_SCRIPTS_DIR (_common.sh) and not by a path relative to the
-# clone, so that in the dispatcher's task container it is the base's copy (adapter.json's trustedPaths name it).
+# The plugin is the directory above its scripts (FACTORY_SCRIPTS_DIR, _common.sh; backlog #0-346 moved them into it),
+# never a path relative to the clone, so that in the dispatcher's task container it is the base's copy (adapter.json's
+# trustedPaths name it).
 profile_load() {
     config_load "${1:-}" || return 1
     local name plugin
     name=$(config_get .profile)
-    plugin=$(cd -P "${FACTORY_SCRIPTS_DIR:?_common.sh first}/../../plugins/autopilot" 2>/dev/null && pwd) \
-        || { echo "the plugin's directory (plugins/autopilot) is missing beside scripts/factory" >&2; return 1; }
+    plugin=$(cd -P "${FACTORY_SCRIPTS_DIR:?_common.sh first}/.." 2>/dev/null && pwd) \
+        || { echo "cannot resolve the plugin's directory above its scripts" >&2; return 1; }
     PROFILE_DIR="$plugin/profiles/$name"
     [ -f "$PROFILE_DIR/profile.json" ] || { echo "no profile $name (plugins/autopilot/profiles/$name/profile.json)" >&2; return 1; }
     export AUTOPILOT_CONFIG

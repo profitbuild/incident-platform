@@ -9,7 +9,7 @@
 # run it again with `--agent` (backlog #0-164, ADR-0041): frontmatter hooks are not promised to a Workflow's agents.
 # --seed (backlog #0-172, ADR-0047): the seeder's scope is a run's, not a role's, so no prefix fits it; the hook reads
 # the run from .ai/runs/SEED (seed_record, _lib.sh) and allows the files the change kept, as `git diff --name-only
-# --no-renames --diff-filter=d <base> <head>` lists them: the list scripts/factory/seed-check.sh holds the seeder's
+# --no-renames --diff-filter=d <base> <head>` lists them: the list plugins/autopilot/scripts/seed-check.sh holds the seeder's
 # edit to afterwards, so the check before the edit and the one after it say the same. No record for the checked-out
 # branch, one that cannot be read, or a git that cannot list the change: refused. .ai/runs/ itself is never a change's
 # file, so the seeder cannot write a run's row or the record.

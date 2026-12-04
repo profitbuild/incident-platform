@@ -31,7 +31,7 @@ labels are the record.
 
 ## Data
 
-- The audit data file your task names (built by `scripts/factory/audit-data.sh`): autopilot PRs with
+- The audit data file your task names (built by `plugins/autopilot/scripts/audit-data.sh`): autopilot PRs with
   their owner labels in `verifiedLabels` (`human:agree`, `human:fp-<dimension>`, `human:missed-<dimension>`, only
   those the owner added; `unverifiedLabels` count for nothing, and owner labels are never taken from `gh pr view`,
   which shows every label whoever added it: backlog #0-126) and bodies (the verdict

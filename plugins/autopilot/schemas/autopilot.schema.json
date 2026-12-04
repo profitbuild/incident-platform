@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "autopilot.schema.json",
   "title": "A product's configuration for the autopilot plugin (.factory/autopilot.json)",
-  "description": "What the autopilot needs to know of a product (ADR-0070 decision 3, backlog #0-344). Every field is required and no other is allowed, and the file holds exactly one object. Read from the run's base commit (scripts/factory/_config.sh); the exception is the base branch's own name, which the preflight reads from the checkout it is on, validated, to know which branch to fetch. The validator in _config.sh is binding: this schema describes it for a product's authors, and check-autopilot-config.sh holds its `required` to the validator's fields; a rule only the validator states (no name both a module and an area) is in the field's description.",
+  "description": "What the autopilot needs to know of a product (ADR-0070 decision 3, backlog #0-344). Every field is required and no other is allowed, and the file holds exactly one object. Read from the run's base commit (plugins/autopilot/scripts/_config.sh); the exception is the base branch's own name, which the preflight reads from the checkout it is on, validated, to know which branch to fetch. The validator in _config.sh is binding: this schema describes it for a product's authors, and check-autopilot-config.sh holds its `required` to the validator's fields; a rule only the validator states (no name both a module and an area) is in the field's description.",
   "type": "object",
   "required": [
     "version",

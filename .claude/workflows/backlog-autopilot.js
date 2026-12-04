@@ -7,7 +7,7 @@ export const meta = {
 // ============================================================================================
 // Backlog autopilot — one item per run. Run it in an autopilot session:
 //   claude --settings .claude/settings.autopilot.json      then   /backlog-autopilot
-// Which item: decided in code by scripts/factory/next-item.sh — a ready follow-up of a done item first,
+// Which item: decided in code by plugins/autopilot/scripts/next-item.sh — a ready follow-up of a done item first,
 // then a ready bug of Priority High (backlog #0-329), then the approved queue (.ai/plan/queue.md), strictly
 // row by row, or priority order while there is no queue. One item at a time; the autopilot never runs two.
 // Rules: the implementer always reads the core rule files (general, architecture, security); the
@@ -27,7 +27,7 @@ export const meta = {
 //   shadow:   true (default)    open the PR, never merge. Set false only in phase 3 (docs/ai-factory.md:
 //                               after backlog #0-116 and #0-153).
 //   maxRounds: 3                review rounds before the item is BLOCKED
-//   localReview: false          advisory second opinion from a local model (scripts/factory/local-review.sh)
+//   localReview: false          advisory second opinion from a local model (plugins/autopilot/scripts/local-review.sh)
 //   acceptUnverifiable: ['ver-1a2b3c4d']   with branch only: the ids of the claims the verifier could not settle
 //                               that the owner read in the draft PR ("Unverified claims") and accepts; they ship
 //                               listed as accepted by the owner, never as verified. Ids, not a flag: a resume
@@ -40,7 +40,7 @@ export const meta = {
 // The script decides; agents only do. Every branch below is code, every limit is a constant, and a
 // missing or malformed answer from an agent stops the item (fail closed) instead of counting as "OK".
 // The script has no shell: deterministic steps run through the `factory-ops` agent, which may only run
-// scripts/factory/*.sh and returns their JSON unchanged.
+// plugins/autopilot/scripts/*.sh and returns their JSON unchanged.
 //
 // VERIFY BEFORE THE FIRST RUN (run /workflow-authoring to load the script reference):
 //   1. AGENT_TYPE_OPTION — the agent() option that selects a custom agent from .claude/agents/. The public
@@ -135,7 +135,7 @@ function runAll(thunks) {
 // Arguments reach a shell: only ids, refs and shas that match a strict pattern are passed, quoted.
 const SAFE = /^[A-Za-z0-9._\/:-]+$/
 // The branch of a backlog item, `<type>/0-<n>-<slug>`, with the item as the first group: the picker's branch must hold
-// the item it took, and a resume reads its item from the branch the owner gave. scripts/factory/_common.sh holds the
+// the item it took, and a resume reads its item from the branch the owner gave. plugins/autopilot/scripts/_common.sh holds the
 // same rule as ITEM_BRANCH_RE for start-item.sh and resume-item.sh (this script cannot read a file), and
 // test-autopilot-workflow.mjs fails when the two differ (backlog #0-216: four copies, nothing comparing them).
 const ITEM_BRANCH = /^[a-z]+\/(0-[0-9]+)-[A-Za-z0-9._-]+$/
@@ -151,12 +151,12 @@ function q(value) {
 function ops(script, argv, schema, label) {
   let command
   try {
-    command = [`scripts/factory/${script}`, ...argv.map(q)].join(' ')
+    command = [script, ...argv.map(q)].join(' ')
   } catch (e) {
     log(`refused to call ${script}: ${e.message}`)
     return Promise.resolve(null)          // callers treat null as "no result" and stop the item
   }
-  return as('factory-ops', `Run exactly: ${command}`, { schema, label: label ?? script })
+  return as('factory-ops', `Run the factory script: ${command}`, { schema, label: label ?? script })
 }
 
 // The type of an item inside an agent's answer whose fields no code reads (a plan, a disputed finding): never the
@@ -378,7 +378,7 @@ function ruleFilesOf(rules) {
 // Touches (at /ready), the architect's modules (just before implementing), the diff (after). A prediction
 // "holds" when the diff stays within it; predicting more than happened is not a miss. Which prediction
 // failed says which stage was off (.ai/rules/audit.md, "Signals"). Measured, never a gate.
-// The categories below are read by scripts/factory/audit-data.sh (backlog #0-121), which counts every category
+// The categories below are read by plugins/autopilot/scripts/audit-data.sh (backlog #0-121), which counts every category
 // except consistent, within-plan, within-touches and not-measured as a pipeline case: a new category here must be
 // added there (as clean or as a miss), to the Signals table and the "Pipeline audit" case list in .ai/rules/audit.md.
 function scopeOf(touches, planned, actual) {
@@ -745,7 +745,7 @@ async function main() {
   } else {
     item = await as('picker', [
       `Base ref ${base.ref} (${base.sha}). Run ${runId}. Take item ${next.item} (chosen by next-item.sh: ${record.source}).`,
-      `Check it and name the slug of its branch: the branch is ${next.branchPrefix}/${next.item.replace(/^#/, '')}-<slug>, the prefix from its Type (next-item.sh); answer \`slug\`, not \`branch\`, and do not create the branch: the workflow starts the item (scripts/factory/start-item.sh).`,
+      `Check it and name the slug of its branch: the branch is ${next.branchPrefix}/${next.item.replace(/^#/, '')}-<slug>, the prefix from its Type (next-item.sh); answer \`slug\`, not \`branch\`, and do not create the branch: the workflow starts the item (plugins/autopilot/scripts/start-item.sh).`,
     ].join('\n'), { schema: PICK })
   }
   if (!item) return stopItem(null, 'picker gave no answer')

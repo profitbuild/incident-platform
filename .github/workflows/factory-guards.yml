@@ -4,7 +4,7 @@
 # A pull request that deletes or disables tests, removes assertions, adds a Maven plugin, repository or
 # dependency, edits an applied Flyway migration, or marks a backlog item `**Autopilot:** ready` fails
 # this check unless the PR's author is the owner or the owner approved the PR's head commit (the owner: the one admin of
-# .github/repository-settings/repository.json at the PR's base, scripts/factory/owner-login.sh, backlog #0-237). The autopilot's machine account can do neither, so its PRs with such a
+# .github/repository-settings/repository.json at the PR's base, plugins/autopilot/scripts/owner-login.sh, backlog #0-237). The autopilot's machine account can do neither, so its PRs with such a
 # change wait for the owner; the owner's own PRs pass. Only an approval of the PR's current commit by the
 # owner counts. Detection: .github/scripts/check-factory-guards.sh.
 # Also runs the tests of the autopilot's hooks, of this check and of the queue, state, preflight and test gate scripts, validates the
@@ -245,7 +245,7 @@ jobs:
       # hooks and an allow rule of settings.autopilot.json, and is none of the forms Claude Code refuses whatever a
       # rule says (a recursive cp, an absolute path, a pipe): in dontAsk a refused call costs a turn (backlog #0-207).
       # And no allow rule runs a program that can remove a path it does not name, but the exemptions it lists with
-      # their reasons (./mvnw, #0-116; scripts/factory/; git's commands on the working tree, #0-236), so the gitignored
+      # their reasons (./mvnw, #0-116; plugins/autopilot/scripts/; git's commands on the working tree, #0-236), so the gitignored
       # runtime state (.ai/runs/LOCK, the factory-ops marks) stays out of reach of `rm -rf .ai/runs` (#0-235, ADR-0054).
       - name: Agent commands run in an autopilot session
         run: |
@@ -253,7 +253,7 @@ jobs:
           ruby .github/scripts/check-agent-commands.rb
 
       # A line with `**Escaped from:** <stage>` but no `**Fixes:** #0-<digits>` would vanish from both audits
-      # (backlog #0-128); the pattern is scripts/factory/_marker.sh, the one audit-data.sh reads.
+      # (backlog #0-128); the pattern is plugins/autopilot/scripts/_marker.sh, the one audit-data.sh reads.
       - name: Escape markers are well-formed
         run: .github/scripts/check-escape-markers.sh
 
@@ -276,7 +276,7 @@ jobs:
           ruby .github/scripts/check-test-scripts.rb
 
       # The product's configuration for the autopilot (backlog #0-344, ADR-0070 decision 3): .factory/autopilot.json is
-      # valid as every run reads it (scripts/factory/_config.sh), the validator checks the schema's fields, and the
+      # valid as every run reads it (plugins/autopilot/scripts/_config.sh), the validator checks the schema's fields, and the
       # paused dispatcher's adapter.json shares its queue, protected list and gate contract; the verifier's domains are
       # the hook's. The checker's own cases run first, so a broken checker cannot pass.
       - name: The autopilot's configuration holds
@@ -288,7 +288,7 @@ jobs:
       # The approved order of work (.ai/plan/queue.md) must stay consistent with the backlog: a PR that
       # removes or changes an item the queue relies on fails here, not in the next autopilot run.
       - name: Execution queue is consistent
-        run: scripts/factory/check-queue.sh
+        run: plugins/autopilot/scripts/check-queue.sh
 
       - name: Changes that need the owner
         if: github.event_name != 'push'
@@ -306,7 +306,7 @@ jobs:
           # in an organisation's repository that is the organisation, and the owner's own PRs would need an approval
           # nobody else can give. The base, not the head: a PR that writes its author's login there is not the owner.
           # No owner (no file, not exactly one admin): nothing lets the PR through, the owner fixes the file.
-          if ! owner=$(scripts/factory/owner-login.sh "$BASE_SHA"); then
+          if ! owner=$(plugins/autopilot/scripts/owner-login.sh "$BASE_SHA"); then
             echo "::error::no owner can be read from repository.json at the base: these changes cannot be allowed"
             exit 1
           fi

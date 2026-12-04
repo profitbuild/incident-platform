@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared helpers for scripts/factory/*.sh. Sourced, not run.
+# Shared helpers for plugins/autopilot/scripts/*.sh. Sourced, not run.
 # Requires: bash (3.2 is enough), git, jq. Some scripts also need gh (authenticated) and docker.
 
 # The directory this file was sourced from, resolved before the cd below: in the dispatcher's task container that is a
@@ -7,7 +7,7 @@
 # directory is the agent's clone. A file the gate reads beside its scripts is read through it, so it is the base's copy;
 # one read by a path relative to the clone would be the copy the agent's branch can change.
 # shellcheck disable=SC2034 # read by the scripts that source this file (and _config.sh's profile_load)
-FACTORY_SCRIPTS_DIR=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd) || { echo '{"ok":false,"reasons":["cannot resolve the directory of scripts/factory"]}'; exit 1; }
+FACTORY_SCRIPTS_DIR=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd) || { echo '{"ok":false,"reasons":["cannot resolve the directory of plugins/autopilot/scripts"]}'; exit 1; }
 FACTORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo '{"ok":false,"reasons":["not inside the repository"]}'; exit 1; }
 cd "$FACTORY_ROOT" || exit 1
 RUNS_DIR=".ai/runs"
@@ -42,7 +42,7 @@ base_ref() {
     # (refs/remotes/origin/HEAD), else main. Never the working tree's .factory/autopilot.json, which an agent's branch
     # could change. The autopilot has no allow rule for `git remote` or `git symbolic-ref`, which move it, and during a
     # run the LOCK's sha above comes first; the preflight stops when this branch is not the configuration's baseBranch.
-    # scripts/factory/_common.sh and .claude/hooks/_lib.sh hold this same rule.
+    # plugins/autopilot/scripts/_common.sh and .claude/hooks/_lib.sh hold this same rule.
     local head
     head=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
     if [ -n "$head" ] && git rev-parse --verify --quiet "$head" >/dev/null; then echo "$head"; return; fi

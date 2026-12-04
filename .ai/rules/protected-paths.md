@@ -7,7 +7,7 @@ work (`ready.md` point 3): it is `human-only`, or split so the owner does that p
 
 **This file is the one list.** Who uses it:
 
-- **Code** reads the lists between the markers below, from the base commit: `scripts/factory/changed-paths.sh`
+- **Code** reads the lists between the markers below, from the base commit: `plugins/autopilot/scripts/changed-paths.sh`
   (a diff that touches them needs the owner), `next-item.sh` / `check-queue.sh` (an item whose
   `**Touches:**` names one never starts and cannot be queued) and `.github/scripts/check-factory-guards.sh`
   rule 6 (a PR changing the build configuration needs the owner; from the merge base).
@@ -45,11 +45,10 @@ directory and everything under it; any other path is one file.
 - `.github/` — CI, the checks that guard `main`, CODEOWNERS
 - `architecture-tests/` — the ArchUnit rules and their frozen store
 - `AGENTS.md` — the instructions every assistant reads first
-- `scripts/factory/` — the autopilot's deterministic gates
 - `scripts/factory-admin/` — the owner's tools (breaker and audit counter reset, the local implementer, the seed-run scan)
 - `.devcontainer/` — the sandbox and its firewall
 - `.factory/` — the product's adapter: the dispatcher's gate, its trusted paths and the factory version it runs (backlog #0-278), and the autopilot's configuration (`autopilot.json`, backlog #0-344)
-- `plugins/autopilot/` — the factory's plugin, built here before it moves to `profitbuild/factory` (ADR-0070, backlog #0-344)
+- `plugins/autopilot/` — the factory's plugin, built here before it moves to `profitbuild/factory` (ADR-0070, backlog #0-344): its scripts, the autopilot's deterministic gates, since #0-346 (they were `scripts/factory/`), and its profiles
 <!-- protected:end -->
 
 ## Build configuration

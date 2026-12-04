@@ -83,7 +83,7 @@ EXEMPT = {
   'audit-pipeline' => "#{READ_ONLY}, plus gh's read commands (--gh-read)",
   'audit-reviewers' => "#{READ_ONLY}, plus gh's read commands (--gh-read)",
   'architect' => "#{READ_ONLY}, plus git add of its own paths and its one commit form (--architect, #0-203)",
-  'factory-ops' => 'runs exactly the scripts/factory/ command the workflow names (factory-ops-bash.sh), never a form of its own'
+  'factory-ops' => 'runs exactly the plugins/autopilot/scripts/ command the workflow names (factory-ops-bash.sh), never a form of its own'
 }.freeze
 # Rule 4 (backlog #0-235): the word prefixes an allow rule may start with, each with why the program it lets run
 # cannot remove or move a path it does not name. A rule's words up to its first `*` must begin with one of them. Each
@@ -103,7 +103,7 @@ SAFE_PREFIXES = {
   %w[gh issue view] => 'reads GitHub', %w[gh issue list] => 'reads GitHub', %w[gh run view] => 'reads GitHub',
   %w[gh run list] => 'reads GitHub', %w[gh label list] => 'reads GitHub',
   # Backlog #0-326: the continuous session's wait, owner-only code (.claude/); it removes and moves nothing.
-  %w[.claude/scripts/wait-merge.sh] => 'reads GitHub (gh pr view) and pushes through scripts/factory/notify.sh; writes no path'
+  %w[.claude/scripts/wait-merge.sh] => 'reads GitHub (gh pr view) and pushes through plugins/autopilot/scripts/notify.sh; writes no path'
 }.freeze
 # Allow rules outside SAFE_PREFIXES, each with its reason.
 # git's commands that act on the working tree reach the gitignored runtime state, which lives in it: `git add` stages
@@ -115,8 +115,8 @@ GIT_SWITCH = "overwrites or removes an ignored file from a commit that tracks it
 FACTORY_SCRIPTS = 'only factory-ops runs them (guard-factory-scripts.sh), as they are on the base commit, one call per run (ADR-0053); state.sh is what writes the lock'
 EXEMPT_RULES = {
   'Bash(./mvnw *)' => "Maven runs the build's own code, which can remove any path; no rule can bound it: backlog #0-116",
-  'Bash(scripts/factory/*)' => FACTORY_SCRIPTS,
-  'Bash(./scripts/factory/*)' => FACTORY_SCRIPTS,
+  'Bash(plugins/autopilot/scripts/*)' => FACTORY_SCRIPTS,
+  'Bash(./plugins/autopilot/scripts/*)' => FACTORY_SCRIPTS,
   'Bash(git add *)' => GIT_TREE, 'Bash(git rm *)' => GIT_TREE, 'Bash(git mv *)' => GIT_TREE,
   'Bash(git switch *)' => GIT_SWITCH, 'Bash(git checkout -b *)' => GIT_SWITCH
 }.freeze

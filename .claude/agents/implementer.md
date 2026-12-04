@@ -44,7 +44,7 @@ In every mode:
   `--trailer "Co-Authored-By: <name> <noreply@anthropic.com>"`, as every commit of an autopilot run (backlog #0-203). Never push, never open a PR — the shipper publishes
   once the loop is over.
 - You may run the tests you need (`./mvnw -q test -pl <module> -am -Dtest=…`), but the gate the autopilot trusts
-  is its own `scripts/factory/run-tests.sh` run after you; do not claim results you did not see.
+  is its own `plugins/autopilot/scripts/run-tests.sh` run after you; do not claim results you did not see.
 - Run every command in the foreground, never with `run_in_background` (a hook refuses it): the call returns
   when the command ends, with its output. For a long run give the Bash call a `timeout` (up to the
   autopilot settings' `BASH_MAX_TIMEOUT_MS`, 30 minutes, backlog #0-250) and narrow it to the module and the

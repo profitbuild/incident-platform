@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/notify.sh (backlog #0-283): no topic sends nothing; a topic without FACTORY_NTFY_SERVER
+# Tests for plugins/autopilot/scripts/notify.sh (backlog #0-283): no topic sends nothing; a topic without FACTORY_NTFY_SERVER
 # sends nothing either and says why (no default server since #0-283: the devcontainer's firewall opens only the server
 # the image was built with); with both, one POST to <server>/<topic>; a failed curl is reported. Every answer is the
 # JSON the autopilot's workflow reads (NOTIFIED: `sent` a boolean, `reason` a string). curl is a stub on PATH that
@@ -32,7 +32,7 @@ chmod +x "$WORK/bin/curl"
 run() {
     local name=$1 want=$2 out; shift 2
     rm -f "$WORK/calls"
-    out=$(env -u FACTORY_NTFY_TOPIC -u FACTORY_NTFY_SERVER "$@" PATH="$WORK/bin:$PATH" "$SRC/scripts/factory/notify.sh" blocked 0-1)
+    out=$(env -u FACTORY_NTFY_TOPIC -u FACTORY_NTFY_SERVER "$@" PATH="$WORK/bin:$PATH" "$SRC/plugins/autopilot/scripts/notify.sh" blocked 0-1)
     if printf '%s' "$out" | jq -e "(.sent | type) == \"boolean\" and ((.reason // \"\") | type) == \"string\" and ($want)" >/dev/null 2>&1
     then ok "$name"; else fail "$name: '$want' is false for: $out"; fi
 }
@@ -65,7 +65,7 @@ origin https://github.com/profitbuild/incident-platform.git
 send() {
     rm -f "$WORK/calls"
     (cd "$REPO" && env FACTORY_NTFY_TOPIC=t0p1c FACTORY_NTFY_SERVER=https://ntfy.example.test PATH="$WORK/bin:$PATH" \
-        "$SRC/scripts/factory/notify.sh" "$@" >/dev/null)
+        "$SRC/plugins/autopilot/scripts/notify.sh" "$@" >/dev/null)
 }
 # has <name> <exact line of curl's arguments> / lacks <name> <regex>
 has()   { if grep -qxF -- "$2" "$WORK/calls" 2>/dev/null; then ok "$1"; else fail "$1: no '$2' in: $(tr '\n' ' ' < "$WORK/calls" 2>/dev/null)"; fi; }

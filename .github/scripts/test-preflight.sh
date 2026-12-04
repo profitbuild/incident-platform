@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/preflight.sh's reading of main's CI result (backlog #0-148), of Claude Code's
+# Tests for plugins/autopilot/scripts/preflight.sh's reading of main's CI result (backlog #0-148), of Claude Code's
 # version (backlog #0-162 PR 2, #0-249: the running binary's, exactly .devcontainer/claude-code.pin's, a pin no lower
 # than 2.1.295), and of where and how the session was started
 # (backlog #0-194, ADR-0052: the devcontainer, the bot's identity, the firewall, main's settings.autopilot.json and
@@ -23,9 +23,9 @@ failures=0
 ok()   { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }
 
-mkdir -p "$WORK/bin" "$WORK/repo/scripts/factory"
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/preflight.sh \
-    "$SRC"/scripts/factory/settings-hash.sh "$WORK/repo/scripts/factory/"
+mkdir -p "$WORK/bin" "$WORK/repo/plugins/autopilot/scripts"
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/_config.sh "$SRC"/plugins/autopilot/scripts/preflight.sh \
+    "$SRC"/plugins/autopilot/scripts/settings-hash.sh "$WORK/repo/plugins/autopilot/scripts/"
 mkdir -p "$WORK/repo/.factory" && cp "$SRC"/.factory/autopilot.json "$WORK/repo/.factory/"   # backlog #0-344
 mkdir -p "$WORK/repo/plugins/autopilot/profiles" && cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$WORK/repo/plugins/autopilot/profiles/"   # #0-345
 
@@ -81,7 +81,7 @@ printf '{"permissions":{"deny":["Bash(gh pr merge *)"]}}\n' > .claude/settings.j
 mkdir -p .devcontainer
 printf '# a comment\nCLAUDE_CODE_VERSION=2.1.310\nCLAUDE_CODE_KEY=%040d\n' 0 > .devcontainer/claude-code.pin
 git add -A && git -c user.name=t -c user.email=t@t commit -qm init
-settings_sha=$(scripts/factory/settings-hash.sh .claude/settings.autopilot.json .claude/settings.json)
+settings_sha=$(plugins/autopilot/scripts/settings-hash.sh .claude/settings.autopilot.json .claude/settings.json)
 
 # The environment of a correct session: in the devcontainer, as the bot, started with this repository's
 # settings.autopilot.json over its settings.json (their hash, the three limits and the two Bash timeouts its env sets).
@@ -103,11 +103,11 @@ export FACTORY_DEVCONTAINER=1 FACTORY_BOT_LOGIN=bot GIT_AUTHOR_NAME=bot GIT_COMM
 run_preflight() {
     if [ -n "${EXEC:-}" ]; then
         RUNS=$1 PATH="$WORK/bin:$PATH" CLAUDE_CODE_EXECPATH=$EXEC FACTORY_CLAUDE_VERSION_WAIT=${WAIT:-100} \
-            scripts/factory/preflight.sh
+            plugins/autopilot/scripts/preflight.sh
     elif [ -n "${CV+set}" ]; then
-        RUNS=$1 PATH="$WORK/bin:$PATH" CLAUDE_VERSION_OUT=$CV env -u CLAUDE_CODE_EXECPATH scripts/factory/preflight.sh
+        RUNS=$1 PATH="$WORK/bin:$PATH" CLAUDE_VERSION_OUT=$CV env -u CLAUDE_CODE_EXECPATH plugins/autopilot/scripts/preflight.sh
     else
-        RUNS=$1 PATH="$WORK/bin:$PATH" env -u CLAUDE_CODE_EXECPATH scripts/factory/preflight.sh
+        RUNS=$1 PATH="$WORK/bin:$PATH" env -u CLAUDE_CODE_EXECPATH plugins/autopilot/scripts/preflight.sh
     fi
     rm -f .ai/runs/LOCK
 }
@@ -232,7 +232,7 @@ for d in "$WORK/bin" $(printf '%s' "$PATH" | tr ':' ' '); do
         [ "$n" = curl ] || [ -e "$WORK/nocurl/$n" ] || { [ -x "$f" ] && [ ! -d "$f" ] && ln -s "$f" "$WORK/nocurl/$n"; }
     done
 done
-out=$(RUNS=$green PATH="$WORK/nocurl" env -u CLAUDE_CODE_EXECPATH scripts/factory/preflight.sh 2>/dev/null)
+out=$(RUNS=$green PATH="$WORK/nocurl" env -u CLAUDE_CODE_EXECPATH plugins/autopilot/scripts/preflight.sh 2>/dev/null)
 rm -f .ai/runs/LOCK
 if printf '%s' "$out" | jq -e "$(has "curl is not installed")" >/dev/null 2>&1; then ok "no curl stops"
 else fail "no curl: not refused as such: $(printf '%s' "$out" | head -c 400)"; fi
@@ -276,7 +276,7 @@ else ok "... and a missing limit did not trip the breaker (no .ai/STOP)"; fi
 # any other change does change it.
 # h <autopilot settings> [project settings] — the hash, over $WORK/p.json when no project file is given.
 printf '{"permissions":{"deny":["Bash(x)"]}}' > "$WORK/p.json"
-h() { scripts/factory/settings-hash.sh "$1" "${2:-$WORK/p.json}"; }
+h() { plugins/autopilot/scripts/settings-hash.sh "$1" "${2:-$WORK/p.json}"; }
 printf '{"env":{"A":"1","FACTORY_SETTINGS_SHA256":"x"},"permissions":{"defaultMode":"dontAsk"}}' > "$WORK/s1.json"
 printf '{\n  "permissions": { "defaultMode": "dontAsk" },\n  "env": { "A": "1" }\n}\n' > "$WORK/s2.json"
 printf '{"env":{"A":"2"},"permissions":{"defaultMode":"dontAsk"}}' > "$WORK/s3.json"
@@ -369,7 +369,7 @@ echo "preflight.sh: origin's default branch is the base, and must be the configu
 git push -q origin main:develop
 git fetch -q origin
 git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop
-got=$(bash -c 'cd "$1" && . scripts/factory/_common.sh && base_ref' _ "$PWD" 2>/dev/null)
+got=$(bash -c 'cd "$1" && . plugins/autopilot/scripts/_common.sh && base_ref' _ "$PWD" 2>/dev/null)
 if [ "$got" = refs/remotes/origin/develop ]; then ok "base_ref follows origin/HEAD"; else fail "base_ref gave $got, not origin/HEAD's refs/remotes/origin/develop"; fi
 expect "origin's default branch other than the configured main stops" "$green" \
     "$(has "git's base ref refs/remotes/origin/develop")"

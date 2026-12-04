@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/run-tests.sh — the autopilot's test gate and its artifact (backlog #0-160):
+# Tests for plugins/autopilot/scripts/run-tests.sh — the autopilot's test gate and its artifact (backlog #0-160):
 # what the reviewers read instead of "the gate passed". In a temporary repository with two modules and a
 # stub ./mvnw that writes surefire and JaCoCo reports (or stale, broken or no reports) as $MVN_MODE says.
 # The point of most cases: a report the gate cannot read, or one from an earlier build, stops the gate —
@@ -27,9 +27,9 @@ ANSWERS="$WORK/answers"; mkdir -p "$ANSWERS"; answered=0
 # keep <json>: one answer of the gate, for the contract check at the end (#0-280)
 keep() { answered=$((answered+1)); printf '%s' "$1" > "$ANSWERS/$(printf '%03d' "$answered").json"; }
 
-mkdir -p "$WORK/repo/scripts/factory" "$WORK/repo/.ai/rules"
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_protected.sh "$SRC"/scripts/factory/_config.sh \
-   "$SRC"/scripts/factory/changed-paths.sh "$SRC"/scripts/factory/run-tests.sh "$WORK/repo/scripts/factory/"
+mkdir -p "$WORK/repo/plugins/autopilot/scripts" "$WORK/repo/.ai/rules"
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/_protected.sh "$SRC"/plugins/autopilot/scripts/_config.sh \
+   "$SRC"/plugins/autopilot/scripts/changed-paths.sh "$SRC"/plugins/autopilot/scripts/run-tests.sh "$WORK/repo/plugins/autopilot/scripts/"
 # The product's configuration and its profile (backlog #0-345): the scripts read them from the base commit.
 mkdir -p "$WORK/repo/plugins/autopilot/profiles" "$WORK/repo/.factory"
 cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$WORK/repo/plugins/autopilot/profiles/"
@@ -122,7 +122,7 @@ branch() {
 # expect <name> <jq expression on the gate's JSON> <mode> [run-tests args...] — the gate's output must satisfy it
 expect() {
     local name=$1 expr=$2 mode=$3; shift 3
-    local out; out=$(MVN_MODE=$mode FACTORY_BASE_REF=main scripts/factory/run-tests.sh "$@")
+    local out; out=$(MVN_MODE=$mode FACTORY_BASE_REF=main plugins/autopilot/scripts/run-tests.sh "$@")
     keep "$out"
     if printf '%s' "$out" | jq -e "$expr" >/dev/null 2>&1; then ok "$name"
     else fail "$name: '$expr' is false for: $(printf '%s' "$out" | head -c 600)"; fi
@@ -148,7 +148,7 @@ artifact "the dependency tree was written and is named" '.dependencyTree != null
 tree=$(jq -r '.dependencyTree' "$(printf '%s' "$LAST" | jq -r .artifact)")
 if grep -q 'notification-service' "$tree"; then ok "the dependency tree file holds the modules"; else fail "dependency tree file '$tree' is empty or wrong"; fi
 
-LAST_OPTS=$(MAVEN_OPTS=-DskipTests JAVA_TOOL_OPTIONS=-Dx MVN_MODE=ok FACTORY_BASE_REF=main scripts/factory/run-tests.sh 0-1 1-10)
+LAST_OPTS=$(MAVEN_OPTS=-DskipTests JAVA_TOOL_OPTIONS=-Dx MVN_MODE=ok FACTORY_BASE_REF=main plugins/autopilot/scripts/run-tests.sh 0-1 1-10)
 keep "$LAST_OPTS"
 if jq -e '.status == "pass"' <<<"$LAST_OPTS" >/dev/null; then ok "MAVEN_OPTS and JAVA_TOOL_OPTIONS do not reach Maven (factory_mvn, #0-181)"
 else fail "the environment reached Maven: $LAST_OPTS"; fi
@@ -277,11 +277,11 @@ else
     # path (the copy is untracked, so the tree is not clean and the gate stops through stop()), is refused.
     branch notification-service/src/main/java/x/A.java
     # shellcheck disable=SC2016 # $r is jq's variable, in the text of the copied script, not the shell's
-    sed 's/summary:\[\$r\]}/summary:[$r], durationMs:0}/' scripts/factory/run-tests.sh > scripts/factory/run-tests-plus.sh
-    chmod +x scripts/factory/run-tests-plus.sh
-    if [ "$(grep -c 'durationMs:0' scripts/factory/run-tests-plus.sh)" != 1 ]; then fail "stop() of run-tests.sh was not found to change"
+    sed 's/summary:\[\$r\]}/summary:[$r], durationMs:0}/' plugins/autopilot/scripts/run-tests.sh > plugins/autopilot/scripts/run-tests-plus.sh
+    chmod +x plugins/autopilot/scripts/run-tests-plus.sh
+    if [ "$(grep -c 'durationMs:0' plugins/autopilot/scripts/run-tests-plus.sh)" != 1 ]; then fail "stop() of run-tests.sh was not found to change"
     else
-        printf '%s' "$(MVN_MODE=ok FACTORY_BASE_REF=main scripts/factory/run-tests-plus.sh 0-1 9-0)" > "$WORK/plus.json"
+        printf '%s' "$(MVN_MODE=ok FACTORY_BASE_REF=main plugins/autopilot/scripts/run-tests-plus.sh 0-1 9-0)" > "$WORK/plus.json"
         if ! jq -e '.status == "stop" and .durationMs == 0' "$WORK/plus.json" >/dev/null; then
             fail "the changed run-tests.sh did not answer through stop(): $(head -c 300 "$WORK/plus.json")"
         else
@@ -290,19 +290,19 @@ else
             else fail "a field added to run-tests.sh's stop answer gave $code, not 1 (refused)"; fi
         fi
     fi
-    rm -f scripts/factory/run-tests-plus.sh
+    rm -f plugins/autopilot/scripts/run-tests-plus.sh
     # ... and given one field fewer in stop() (no `log`), is refused too.
     branch notification-service/src/main/java/x/A.java
     # shellcheck disable=SC2016 # $log, $h and $r are jq's variables, in the text of the copied script, not the shell's
-    sed 's/ log:\$log, head:\$h, artifact:null, summary:\[\$r\]}/ head:$h, artifact:null, summary:[$r]}/' scripts/factory/run-tests.sh \
-        > scripts/factory/run-tests-minus.sh
-    chmod +x scripts/factory/run-tests-minus.sh
+    sed 's/ log:\$log, head:\$h, artifact:null, summary:\[\$r\]}/ head:$h, artifact:null, summary:[$r]}/' plugins/autopilot/scripts/run-tests.sh \
+        > plugins/autopilot/scripts/run-tests-minus.sh
+    chmod +x plugins/autopilot/scripts/run-tests-minus.sh
     # shellcheck disable=SC2016 # the same jq text, matched as written
-    if [ "$(grep -c 'head:$h, artifact:null, summary:\[$r\]}' scripts/factory/run-tests-minus.sh)" != 1 ] \
-        || grep -q 'log:$log, head:$h, artifact:null, summary:\[$r\]}' scripts/factory/run-tests-minus.sh; then
+    if [ "$(grep -c 'head:$h, artifact:null, summary:\[$r\]}' plugins/autopilot/scripts/run-tests-minus.sh)" != 1 ] \
+        || grep -q 'log:$log, head:$h, artifact:null, summary:\[$r\]}' plugins/autopilot/scripts/run-tests-minus.sh; then
         fail "stop() of run-tests.sh was not found to lose its log"
     else
-        printf '%s' "$(MVN_MODE=ok FACTORY_BASE_REF=main scripts/factory/run-tests-minus.sh 0-1 9-1)" > "$WORK/minus.json"
+        printf '%s' "$(MVN_MODE=ok FACTORY_BASE_REF=main plugins/autopilot/scripts/run-tests-minus.sh 0-1 9-1)" > "$WORK/minus.json"
         if ! jq -e '.status == "stop" and (has("log") | not)' "$WORK/minus.json" >/dev/null; then
             fail "the changed run-tests.sh did not answer through stop() without log: $(head -c 300 "$WORK/minus.json")"
         else
@@ -311,7 +311,7 @@ else
             else fail "a field removed from run-tests.sh's stop answer gave $code, not 1 (refused)"; fi
         fi
     fi
-    rm -f scripts/factory/run-tests-minus.sh
+    rm -f plugins/autopilot/scripts/run-tests-minus.sh
 fi
 
 if [ "$failures" -gt 0 ]; then echo "$failures case(s) failed"; exit 1; fi

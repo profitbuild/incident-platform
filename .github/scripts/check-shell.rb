@@ -3,7 +3,7 @@
 #
 # Until #0-149 CI ran shellcheck only through actionlint, on the workflows' own `run:` blocks: actionlint
 # reads no .sh file and does not lint a composite action's steps, so the CI checks and their tests
-# (.github/scripts/), the autopilot's gates (scripts/factory/) and the agents' hooks (.claude/hooks/, the shell
+# (.github/scripts/), the autopilot's gates (plugins/autopilot/scripts/) and the agents' hooks (.claude/hooks/, the shell
 # guards of #0-130/#0-132) were never checked. This runs the pinned shellcheck of the lint-workflows job on
 # both, and fails on any finding:
 #

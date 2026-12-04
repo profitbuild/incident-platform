@@ -46,7 +46,7 @@ const STATE_LOCK = answerOf({ locked: { type: 'boolean' }, runId: { type: 'strin
 const STATE_UNLOCKED = answerOf({ unlocked: { type: 'boolean' }, reason: { type: 'string' } })
 // Every factory script goes through here, so the test that no answer goes untyped sees each call. Its arguments are
 // checked before (RUN_ID), as no other word reaches it.
-const ops = (script, argv, schema, label) => as('factory-ops', `Run exactly: scripts/factory/${script}${argv.map((a) => ` '${a}'`).join('')}`,
+const ops = (script, argv, schema, label) => as('factory-ops', `Run the factory script: ${script}${argv.map((a) => ` '${a}'`).join('')}`,
   { schema, label })
 
 // A run id as preflight.sh makes it (a time, `YYYYMMDD-HHMMSS`), in the shape isolation.sh accepts.

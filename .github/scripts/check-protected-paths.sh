@@ -3,7 +3,7 @@
 # Checks that the copies of the protected paths that cannot read their one definition still cover it.
 #   check-protected-paths.sh [settings.json] [hook] [CODEOWNERS]
 # The list: .ai/rules/protected-paths.md (its "protected", "build-config" and "runtime" lists), read by
-# scripts/factory/_protected.sh. For every entry:
+# plugins/autopilot/scripts/_protected.sh. For every entry:
 #   - .claude/settings.autopilot.json denies both Edit and Write (a directory as "<dir>**");
 #   - .claude/hooks/guard-protected-bash.sh blocks a shell write to it (`echo x > <path>`, under a
 #     directory a file in it) — tested by running the hook, not by reading its regex;
@@ -29,7 +29,7 @@ settings=${1:-$ROOT/.claude/settings.autopilot.json}
 hook=${2:-$ROOT/.claude/hooks/guard-protected-bash.sh}
 codeowners=${3:-$ROOT/.github/CODEOWNERS}
 cd "$ROOT" || exit 1
-. scripts/factory/_protected.sh
+. plugins/autopilot/scripts/_protected.sh
 
 entries=$(protected_paths protected && protected_paths build-config && protected_paths runtime) \
     || { echo "::error::cannot read the lists of $PROTECTED_PATHS_FILE"; exit 1; }
