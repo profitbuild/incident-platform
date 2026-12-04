@@ -469,12 +469,12 @@ class ApiKeyDenyByDefaultTest {
 
     /**
      * Routes that answer 200 to whoever reaches them. A class nested in a test
-     * is left out of the {@code @WebMvcTest} scan of {@link AuthApiTestApplication}
-     * (Spring Boot's {@code TestTypeExcludeFilter}); {@code AuthServiceApplication}'s
-     * plain {@code @ComponentScan} does pick it up in a {@code @SpringBootTest},
-     * as it does {@code PlatformTenantControllerSecurityTest.UnannotatedPlatformController},
-     * where SecurityConfig's {@code anyRequest()} rule covers it. A controller
-     * needs the stereotype to be a handler at all.
+     * is left out of every Boot scan by Spring Boot's {@code TestTypeExcludeFilter}:
+     * the {@code @WebMvcTest} scan of {@link AuthApiTestApplication}, and since
+     * backlog #0-86 (ADR-0073) {@code AuthServiceApplication}'s in a
+     * {@code @SpringBootTest} too, as for
+     * {@code PlatformTenantControllerSecurityTest.UnannotatedPlatformController}.
+     * A controller needs the stereotype to be a handler at all.
      */
     @RestController
     static class OpenRouteTestController {
@@ -498,12 +498,11 @@ class ApiKeyDenyByDefaultTest {
     /**
      * A chain ahead of {@link SecurityConfig}'s that permits the test-only
      * routes, in the shape of incident-service's {@code DevSecurityConfig}.
-     * Given to {@link OpenRoute}'s context by {@code classes} only, and
-     * deliberately not a {@code @Configuration}: {@code AuthServiceApplication}'s
-     * plain {@code @ComponentScan} has no {@code TypeExcludeFilter}, so it would
-     * put this chain into every {@code @SpringBootTest} context
-     * ({@code AuthRepositoryIntegrationTest}), as {@code PlatformRateLimiterTest}
-     * explains for its {@code FailClosed.Config}.
+     * Given to {@link OpenRoute}'s context by {@code classes} only, so it is not
+     * a {@code @Configuration}: no scan is meant to find it. Until backlog #0-86
+     * (ADR-0073) that was also what kept it out of the {@code @SpringBootTest}
+     * contexts, whose plain {@code @ComponentScan} had no {@code TypeExcludeFilter};
+     * now a class nested in a test is excluded from that scan anyway.
      */
     static class OpenRouteChain {
 

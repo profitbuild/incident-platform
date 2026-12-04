@@ -6,7 +6,6 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration;
 import org.springframework.context.ConfigurableApplicationContext;
-import org.springframework.context.annotation.ComponentScan;
 
 /**
  * Auth Service — identity, access management, and organisational configuration
@@ -87,14 +86,28 @@ import org.springframework.context.annotation.ComponentScan;
  * transactions and HTTP latency on the login path must be justified by
  * concrete operational requirements.
  *
+ * <h2>Fixed (backlog #0-86): the scan is {@code scanBasePackages}, not a {@code @ComponentScan}</h2>
+ * This class used to declare {@code @ComponentScan("com.incidentplatform.auth",
+ * "com.incidentplatform.shared")} next to {@code @SpringBootApplication}. A directly
+ * present {@code @ComponentScan} replaces the one {@code @SpringBootApplication}
+ * carries, and with it Boot's {@code TypeExcludeFilter} and
+ * {@code AutoConfigurationExcludeFilter}: a {@code @SpringBootTest} then scanned the
+ * test sources too (the web slice's {@code AuthApiTestApplication} and, through its
+ * {@code @Import}, a no-op revocation checker and a mock MFA session lookup), and
+ * {@code shared}'s {@code SharedSecurityAutoConfiguration} was scanned as a plain
+ * configuration besides being auto-configured. {@code scanBasePackages} scans the same
+ * two packages with Boot's filters kept (ADR-0073). Do not add a {@code @ComponentScan}
+ * here.
+ *
  * @see <a href="https://martinfowler.com/articles/break-monolith-into-microservices.html">
  *     Strangler Fig pattern — incremental service extraction</a>
  */
-@SpringBootApplication(exclude = {UserDetailsServiceAutoConfiguration.class})
-@ComponentScan(basePackages = {
-        "com.incidentplatform.auth",
-        "com.incidentplatform.shared"
-})
+@SpringBootApplication(
+        scanBasePackages = {
+                "com.incidentplatform.auth",
+                "com.incidentplatform.shared"
+        },
+        exclude = {UserDetailsServiceAutoConfiguration.class})
 public class AuthServiceApplication {
 
     public static void main(String[] args) {

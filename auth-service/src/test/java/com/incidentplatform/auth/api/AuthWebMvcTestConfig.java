@@ -7,7 +7,6 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.mockito.Mockito;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Fallback;
 import org.springframework.context.annotation.Primary;
 
 /**
@@ -31,9 +30,12 @@ import org.springframework.context.annotation.Primary;
  * by default. Instead, we let {@code SecurityConfig} create the filter using
  * our no-op checker.
  *
- * <h2>Loaded automatically</h2>
- * {@code AuthApiTestApplication} scans {@code com.incidentplatform.auth.api}
- * — this class lives in that package and is annotated {@code @TestConfiguration}.
+ * <h2>How it is loaded</h2>
+ * {@code AuthApiTestApplication}, the root of every {@code @WebMvcTest} in this
+ * package, {@code @Import}s it; as a {@code @TestConfiguration} it is not picked up
+ * by any scan. Backlog #0-86: the {@code @SpringBootTest} integration tests do not
+ * load it either, since {@code AuthServiceApplication} keeps Boot's exclude filters
+ * and {@code AuthApiTestApplication} carries {@code @TestComponent} (ADR-0073).
  */
 @TestConfiguration
 public class AuthWebMvcTestConfig {
@@ -57,14 +59,15 @@ public class AuthWebMvcTestConfig {
      * mock that answers "no MFA" by default: a test of the platform API
      * replaces it with {@code @MockitoBean} and says which session passed.
      *
-     * <p>{@code @Fallback} and a name of its own: {@code AuthServiceApplication}'s
-     * explicit {@code @ComponentScan} has no {@code TypeExcludeFilter}, so the
-     * {@code @SpringBootTest} integration tests scan this test configuration too
-     * (backlog #0-86). There the real service must win; a same-named bean
-     * would silently replace it.
+     * <p>Backlog #0-86 reversed the {@code @Fallback} this bean carried: it was
+     * there because {@code AuthServiceApplication}'s explicit {@code @ComponentScan}
+     * had no {@code TypeExcludeFilter} and the {@code @SpringBootTest} integration
+     * tests loaded this configuration next to the real service. They no longer do
+     * ({@code AuthRepositoryIntegrationTest.ApplicationScan}), so in the slice this
+     * mock is the only candidate. The name of its own stays: it names the bean as
+     * the slice's.
      */
     @Bean
-    @Fallback
     public MfaSessionStatusService webSliceMfaSessionStatusService() {
         final MfaSessionStatusService mock = Mockito.mock(MfaSessionStatusService.class);
         Mockito.when(mock.check(Mockito.any(), Mockito.any(), Mockito.any()))
@@ -74,11 +77,10 @@ public class AuthWebMvcTestConfig {
 
     /**
      * Backlog #0-83: {@code PlatformTenantController} counts provisioned
-     * tenants; the web slice has no metrics auto-configuration.
-     * {@code @Fallback} for the same reason as above.
+     * tenants; the web slice has no metrics auto-configuration. Its
+     * {@code @Fallback} went with backlog #0-86, for the reason given above.
      */
     @Bean
-    @Fallback
     public MeterRegistry webSliceMeterRegistry() {
         return new SimpleMeterRegistry();
     }

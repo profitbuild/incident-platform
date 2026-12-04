@@ -1,6 +1,7 @@
 package com.incidentplatform.auth.api;
 
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.test.context.TestComponent;
 import org.springframework.context.annotation.Import;
 
 /**
@@ -21,7 +22,19 @@ import org.springframework.context.annotation.Import;
  * <h2>scanBasePackages</h2>
  * Includes only the packages needed for the web and security layers —
  * excludes JPA, Flyway, and Kafka to keep the web slice fast.
+ *
+ * <h2>Fixed (backlog #0-86): {@code @TestComponent}</h2>
+ * This class sits under {@code AuthServiceApplication}'s scan
+ * ({@code com.incidentplatform.auth}). Boot's {@code TestTypeExcludeFilter} drops
+ * {@code @TestComponent} and {@code @TestConfiguration} classes from a test's scan,
+ * but not a plain {@code @SpringBootConfiguration}: without this annotation the
+ * {@code @SpringBootTest} integration tests would still pick this class up and,
+ * through its {@code @Import}, the slice's no-op and mock beans. The slices still
+ * find it: {@code @WebMvcTest}'s search for a {@code @SpringBootConfiguration}
+ * applies no exclude filter. It stays in this package, so no slice needs a
+ * {@code @ContextConfiguration} (ADR-0073).
  */
+@TestComponent
 @Import(AuthWebMvcTestConfig.class)
 @SpringBootApplication(scanBasePackages = {
         "com.incidentplatform.auth.api",

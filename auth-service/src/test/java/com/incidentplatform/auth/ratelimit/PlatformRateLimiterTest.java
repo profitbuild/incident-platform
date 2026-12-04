@@ -185,9 +185,12 @@ class PlatformRateLimiterTest {
     class FailClosed {
 
         /**
-         * Given to the context by {@code classes} only, and deliberately not a
-         * {@code @Configuration}: the application's own component scan (in
-         * other {@code @SpringBootTest}s) would otherwise pick it up.
+         * Given to the context by {@code classes} only, so it is not a
+         * {@code @Configuration}: no scan is meant to find it. (Before backlog
+         * #0-86 this also kept it out of the application's plain
+         * {@code @ComponentScan} in other {@code @SpringBootTest}s; that scan now
+         * keeps Boot's {@code TypeExcludeFilter}, which drops classes nested in
+         * tests, ADR-0073.)
          */
         static class Config {
             @Bean
