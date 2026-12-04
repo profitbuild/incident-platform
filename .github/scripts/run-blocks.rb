@@ -2,8 +2,9 @@
 # The `run:` blocks of the workflows and of the composite actions, each with the line its text starts on
 # (backlog #0-149). Read by check-shell.rb (shellcheck of the composite actions' steps, which actionlint does
 # not lint), check-downloads.rb (no download outside install-pinned-tool.sh, ADR-0033), check-runtime-setup.rb
-# (its helpers only: it walks each job's steps in order, backlog #0-166) and check-rule-claims.rb (its helpers only:
-# it reads each job's name, `if:` and `continue-on-error` with its steps, backlog #0-184).
+# (its helpers only: it walks each job's steps in order, backlog #0-166), check-rule-claims.rb (its helpers: it reads
+# each job's name, `if:` and `continue-on-error` with its steps, backlog #0-184) and check-test-scripts.rb (every test
+# script runs, backlog #0-340). The last two share `runs_script?`, the one reading of "a step runs this script".
 #
 # The YAML is read as a node tree (Psych.parse), not as data (safe_load): only the nodes know their line.
 # Psych counts lines from 0 and puts a block scalar (`run: |`, `run: >`) on the line of its indicator; its
@@ -102,6 +103,18 @@ module RunBlocks
       # A plain or quoted scalar on one line: its text starts at the node's column (a quote moves it by one).
       column = node.start_column + (style == Psych::Nodes::Scalar::PLAIN ? 0 : 1)
       Block.new(file, node.start_line + 1, column, false, shell, node.value, kind, name)
+    end
+  end
+
+  # Whether a run block runs the script: a line that names it outside a comment, not as what `echo` or `printf`
+  # print, and not followed by `|| true` or `|| :`, which turn its failure green. Shared by check-rule-claims.rb (an
+  # "Enforced by" script runs in a required job, #0-184) and check-test-scripts.rb (every test script runs, #0-340),
+  # so the two never disagree on what "runs" means. A folded block (`run: >-`) is one line of its words.
+  def self.runs_script?(run, script)
+    name = /(?<![\w.-])#{Regexp.escape(script)}(?![\w.-])/
+    run.each_line.any? do |l|
+      line = l.sub(/(?:\A|\s)#.*/, '')
+      line.match?(name) && !line.match?(/\A\s*(?:echo|printf)\b/) && !line.match?(/\|\|\s*(?:true|:)\s*(?:;|\z)/)
     end
   end
 end

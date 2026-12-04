@@ -1,0 +1,4 @@
+# Test scripts that no workflow step runs by name, each with its reason (backlog #0-340, ADR-0069).
+# Read by check-test-scripts.rb: `<file name> <reason>`, one per line; a name without a reason, of a script that
+# does not exist, or of one a step runs anyway fails the check. Add one only when another script runs it.
+test-agent-commands.sh  run by run-agent-command-tests.sh, which chooses its cases per event (ADR-0050, backlog #0-241)

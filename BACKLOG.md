@@ -217,7 +217,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Blocked (superseded, ADR-0055) |
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
-| [0-340](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | Nothing checks that every test script runs in Factory guards | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
 
 ---
@@ -5078,31 +5077,6 @@ dead-letters a record because an added field is absent.
 **Acceptance criteria (draft).**
 AC1. `architecture.md` has the rule, citing ADR-0067, with a check and an example of each violation.
 AC2. The rule's id is in the review procedure's rule list wherever the other ARC ids are listed.
-
----
-
-### 0-340. Nothing checks that every test script runs in Factory guards
-
-**Type:** ci · **Priority:** Low · **Status:** Open. From the architecture review of #0-339 (round 1, 2026-12-03: its
-`ruleGap`).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-339
-**Touches:** ci (.github/workflows/factory-guards.yml, a check script under .github/scripts and its test: owner-only)
-
-**Problem.** Factory guards runs the factory's test scripts by name: about twenty as steps of their own and, since
-#0-339, ten as the list of one step ("Factory script tests (parallel)"). Nothing compares those names with the test
-scripts that exist (`.github/scripts/test-*.sh`, `.claude/hooks/test-hooks.sh`). A new test script left off both, or
-one dropped from the list while a step is edited, passes every check untested, and its own green run locally says
-nothing about CI.
-
-**Approach.** A check step: every tracked `.github/scripts/test-*.sh` (and `.claude/hooks/test-hooks.sh`) is named by
-a `run:` of Factory guards or Lint Workflows (one name per word of the step's command, so the parallel step's list
-counts), or by an exemption list with each one's reason (a test another test script runs, a test of a job of its own);
-a name in a `run:` with no file fails too. Its own cases first.
-
-**Acceptance criteria (draft).**
-AC1. A test script that no step runs and no exemption names fails the check, naming it; one a step's list names passes.
-AC2. An exemption without its reason, or naming a script that does not exist, fails.
-AC3. Its test shows both, and the check runs in Factory guards on every event.
 
 ---
 
