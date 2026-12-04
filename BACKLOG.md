@@ -77,7 +77,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-43](#0-43-api-key-introspection-can-be-amplified-from-many-ips) | API key introspection can be amplified from many IPs | design | Low | Open |
 | [0-44](#0-44-concurrent-cache-misses-for-one-api-key-each-call-auth-service) | Concurrent cache misses for one API key each call auth-service | tech-debt | Low | Open |
 | [0-45](#0-45-api-key-usage-write-holds-a-second-auth-service-db-connection) | API key usage write holds a second auth-service DB connection | tech-debt | Low | Open |
-| [0-46](#0-46-personal-api-keys-can-be-granted-scopes-their-owners-role-does-not-allow) | Personal API keys can be granted scopes their owner's role does not allow | bug | Low | Open |
 | [0-48](#0-48-user-pii-lives-on-the-users-row-erasure-is-in-place-anonymization) | User PII lives on the `users` row; erasure is in-place anonymization | design | Low | Open |
 | [0-55](#0-55-auth-email-failures-do-not-tell-an-smtp-outage-from-a-rejected-address) | Auth email failures do not tell an SMTP outage from a rejected address | design | Low | Open |
 | [0-56](#0-56-forgot-password-leaks-whether-an-account-exists-through-response-time) | forgot-password leaks whether an account exists through response time | design | Medium | Open |
@@ -797,70 +796,6 @@ an ingestion-service restart (cold cache), when every integration's first reques
 write after the read transaction has ended (not nested), or hand it to a bounded executor with the metric
 kept. The synchronous `REQUIRES_NEW` design is documented in `ApiKeyUsageRecorder`; a change reverses it and
 should say so there.
-
----
-
-### 0-46. Personal API keys can be granted scopes their owner's role does not allow
-
-**Type:** bug · **Priority:** Low · **Status:** In progress — autopilot run 20261204-132539 (found in #0-16 review, by reading the code, not run)
-**Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
-**Touches:** auth-service (domain `ApiKeyScope`, service `ApiKeyService`, `ApiKeyLookupServiceImpl`, their tests), root (README.md "Infrastructure Hardening")
-
-**Problem.** `ApiKeyScope.allowedForRole` decides which scopes a PERSONAL key may carry, and its own Javadoc
-says a personal key "cannot be granted scopes beyond what the owner's tenant-level role permits". But it
-only knows `ROLE_ADMIN` and `ROLE_RESPONDER`: every scope except `teams:write` is allowed to a RESPONDER,
-including `alerts:ingest`, while the ingest endpoint lets a JWT in only with `INGESTOR` or `ADMIN`. So a
-RESPONDER can create a personal key that does what their own token cannot. The same mapping decides every
-other scope, so the check is not a real "no more than the owner" rule, only a hand-kept list. `ROLE_INGESTOR`
-owners are not handled at all (they get no scope).
-
-**Still latent.** Two places check a scope. Ingest's `hasScope(alerts:ingest)` is out of reach for personal
-keys: #0-16 made auth-service's introspection answer `active:false` for every PERSONAL key. Since #0-89 the
-team routes of auth-service need `teams:read` / `teams:write` (`SecurityConfig`, `ApiKeyAccess`; a key
-reaches no other route of auth-service), but each also keeps its role check, which a key passes only with
-its owner's current roles, so a scope this mapping wrongly allows gains nothing there. It becomes a real
-bug as soon as a scope guards a route without a role check.
-
-**Work.** Derive "allowed for role" from the same rule the endpoint enforces (e.g. `alerts:ingest` requires
-`INGESTOR` or `ADMIN`), handle every role in `SecurityRoles`, and decide what happens to existing personal
-keys whose scopes their owner no longer qualifies for (reject at use, or revoke). Test per role and scope.
-
-**Acceptance criteria.**
-AC1. Regression test, failing before the fix: creating a PERSONAL key with `alerts:ingest` as a user whose only role
-     is `ROLE_RESPONDER` is refused with 403 `FORBIDDEN`, and nothing is stored.
-AC2. `alerts:ingest` is allowed on a PERSONAL key only when its owner has `ROLE_INGESTOR` or `ROLE_ADMIN`, the rule of
-     `AlertIngestionController`'s `@PreAuthorize`; a `ROLE_INGESTOR` owner gets `alerts:ingest` and no other scope.
-AC3. A test per role (`ROLE_ADMIN`, `ROLE_RESPONDER`, `ROLE_INGESTOR`) and per `ApiKeyScope` constant pins the allowed
-     or refused outcome; a role the mapping does not know (e.g. `ROLE_SERVICE`) gets no scope. The mapping stays a table
-     in `ApiKeyScope`, aligned by hand with the endpoints' rules, its Javadoc saying so.
-AC4. Creation with a list holding one allowed and one refused scope is refused as a whole, and nothing is persisted.
-AC5. A PERSONAL key already stored with a scope its owner's current roles do not allow is refused that scope at use:
-     `ApiKeyLookupServiceImpl` leaves it out of the key's authorities (test). Tenant (non-PERSONAL) keys are unchanged.
-AC6. README "Infrastructure Hardening" describes the rule (a personal key carries no scope beyond its owner's role).
-
-**Reproduction.** The class of problem: a credential can carry more rights than its owner has. Found by reading the
-code, not run.
-1. Sign in as a user of a test tenant whose only role is RESPONDER.
-2. Create a PERSONAL API key with the scope `alerts:ingest`.
-Expected: 403, because the owner's own token cannot ingest alerts.
-Evidence: `ApiKeyScope.allowedForRole` returns true for `alerts:ingest` and `ROLE_RESPONDER` (`ApiKeyScope.java:117-123`,
-its Javadoc "Available to RESPONDER+"), and `ApiKeyService` creates the key when any of the owner's roles allows each
-scope (`ApiKeyService.java:131-143`); so the key is created (201) with the scope stored. No tenant data.
-
-**Owner's check.** As a user with only RESPONDER, create a PERSONAL key with `scopes: ["alerts:ingest"]` through the
-API-key create endpoint (`ApiKeyController`): expect 403 "exceeds your role permissions". Repeat as an INGESTOR or an
-ADMIN user: expect 201.
-
-**Ready check.** `ready-checker` (2026-12-04): not ready as written (no criteria, no reproduction, no Risk, Complexity,
-Touches, owner's check or impact; "reject at use, or revoke" open). Premises confirmed: the RESPONDER default branch
-(`ApiKeyScope.java:117-123`), the creation check (`ApiKeyService.java:131-143`), INGESTOR owners getting no scope; the
-introspection and team-route claims are from Javadoc, not traced. The owner decided (the checker's questions):
-`ROLE_INGESTOR` owners get only `alerts:ingest`; the mapping stays a hand-kept table in `ApiKeyScope` (deriving it from
-each service's `@PreAuthorize` is not practical); existing keys are refused at use, not revoked (revoking would need a
-migration or a job and a rule for role changes: not this item); tenant keys are not affected; Priority stays Low (a
-latent bug, still worth fixing as a small item). Risk high (an authorization rule for credentials: the owner merges),
-Complexity medium. Impact: backend auth-service; no frontend in the repository (if a screen ever lists scopes by
-role, that is #0-333's); API: the create endpoint answers 403 where it answered 201, shapes unchanged; no migration.
 
 ---
 
