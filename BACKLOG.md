@@ -802,7 +802,7 @@ should say so there.
 
 ### 0-46. Personal API keys can be granted scopes their owner's role does not allow
 
-**Type:** bug · **Priority:** Low · **Status:** Open (found in #0-16 review, by reading the code, not run)
+**Type:** bug · **Priority:** Low · **Status:** In progress — autopilot run 20261204-132539 (found in #0-16 review, by reading the code, not run)
 **Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** auth-service (domain `ApiKeyScope`, service `ApiKeyService`, `ApiKeyLookupServiceImpl`, their tests), root (README.md "Infrastructure Hardening")
 
