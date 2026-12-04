@@ -202,7 +202,8 @@ Legend:
 
 ### M7. Hook cleanup (6c): `migration/m7.md`
 - carries: #0-296.
-- superseded: #0-210, #0-211, #0-214.
+- superseded: #0-211, #0-214 (#0-210 was too until the owner unblocked it on 2026-12-04: the guards are the plugin's,
+  ADR-0070, and its fix is in the autopilot's settings).
 - ADR-0054 and ADR-0050 are amended.
 
 ### M8. Planning and features (8): `migration/m8.md`
