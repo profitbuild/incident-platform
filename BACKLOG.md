@@ -1087,7 +1087,7 @@ need no published ports for that; only the ports a developer opens in a browser 
 
 ### 0-73. Swagger UI and the OpenAPI document are public in every profile
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open (found in the 2026-09-30 infrastructure security audit)
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261204-194452 (found in the 2026-09-30 infrastructure security audit)
 **Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
 **Touches:** auth-service, ingestion-service, incident-service, notification-service, oncall-service, postmortem-service (each src/main/resources/application.yml and a test; postmortem's OpenApiDocumentTest), k8s (k8s/overlays/dev, k8s/base/infrastructure/app-config.yml), docker (docker/docker-compose.yml), root (README.md "Infrastructure Hardening" and its Swagger line, README "Step 2"; impact: the six services' backend, no frontend, API: /v3/api-docs and /swagger-ui stop being served outside local, compose and the dev cluster, no migration)
 
