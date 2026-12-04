@@ -1,33 +1,24 @@
-# Handoff: <item id>
-
-Facts only. No reasoning about why the change is good: reviewers judge it themselves. Updated by the
-implementer after every round.
+# Handoff: 0-14
 
 ## Changed
-- <file / endpoint / topic / migration / config key>: <what changed>
+- oncall-service `SecurityConfig`: matcher `/api/v1/oncall/by-slack/*` with `hasAnyRole(SERVICE, ADMIN)` before the catch-all; class Javadoc gets a Layer 1 entry and loses the Layer 2 "authenticated only" line.
+- oncall-service `OncallScheduleController`: Javadoc of `findBySlackUserId` (restricted at URL level), its `@Operation` text and a 403 `@ApiResponse`; `getCurrentByUserId` Javadoc no longer says `/by-slack` falls through.
+- `OncallScheduleControllerSecurityTest`: role matrix row, new nested `BySlackEndpoint` (SERVICE 200 with the principal's tenant, ADMIN 204, RESPONDER/INGESTOR/no-role 403 with the service never called, 401).
+- `OncallServiceTokenAuthenticationTest`: three real-token by-slack cases.
+- README "Infrastructure Hardening": Service identity bullet names `/by-slack/*` (#0-14); "Not done yet" > Application records the catch-all gap, #0-352.
 
 ## How to verify
-- `./mvnw test -pl <module> -Dtest=<Class>` — <what it shows>
+- `./mvnw -q test -pl oncall-service -am -Dtest=OncallScheduleControllerSecurityTest+OncallServiceTokenAuthenticationTest+OncallDenyByDefaultTest+OncallScheduleControllerTest -Dsurefire.failIfNoSpecifiedTests=false` — passed.
 
 ## Tests changed and why
-- (only if an existing test changed) <test>: <the acceptance criterion or requirement that changed it>
+- `OncallScheduleControllerSecurityTest.ServiceRole#findBySlackUserId_returns204ForService`: only its @DisplayName text (dropped "authenticated-only"); assertion unchanged (AC3). The nested class's DisplayName changed the same way.
 
 ## Deliberately out of scope
-- <thing>: <backlog item or reason>
+- Platform-wide ServicePrincipal default for catch-all routes: backlog #0-352.
 
 ## Noticed, not touched
-- <defect elsewhere>: <file:line> — proposed backlog item: <one line>
+- none
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (.ai/rules/planning.md, "Follow-ups"); at most 3.
-     The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
-     and leave the section empty when there is none. -->
-### <title, as a backlog item title>
-- Why: <what is missing and what fails or stays incomplete without it, 1–2 lines>
-- Touches: <module (packages), …>
-- Risk: <low|high> · Complexity: <low|medium|high>
-- Draft criteria:
-  - AC1. <observable, checkable by a test>
 
 ## Disputed
-- <finding id>: <reason, citing code or a rule>

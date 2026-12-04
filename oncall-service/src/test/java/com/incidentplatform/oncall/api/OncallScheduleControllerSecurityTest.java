@@ -3,6 +3,7 @@ package com.incidentplatform.oncall.api;
 import com.incidentplatform.oncall.config.SecurityConfig;
 import com.incidentplatform.oncall.dto.CurrentOncallResponse;
 import com.incidentplatform.oncall.dto.OncallScheduleDto;
+import com.incidentplatform.oncall.dto.SlackUserLookupResponse;
 import com.incidentplatform.oncall.service.OncallScheduleService;
 import com.incidentplatform.shared.audit.AuditEventPublisher;
 import com.incidentplatform.shared.events.IncidentEventKafkaSender;
@@ -61,7 +62,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *                                  service*
  * DELETE /schedules/{id}           reaches      ✅       ❌         ❌
  *                                  service*
- * GET  /by-slack/{id}    authenticated only (ROLE_SERVICE allowed)
+ * GET  /by-slack/{id}                ❌         ✅       ❌         ✅
  * GET  /current                      ❌         ✅       ❌         ✅
  * GET  /current/by-user/{id}         ❌         ✅       ❌         ✅
  * GET  /current/all                  ✅         ✅       ❌         ❌
@@ -490,11 +491,11 @@ class OncallScheduleControllerSecurityTest {
     // ── ROLE_SERVICE — by-slack accessible, schedules forbidden ──────────
 
     @Nested
-    @DisplayName("ROLE_SERVICE — only authenticated-only endpoints accessible")
+    @DisplayName("ROLE_SERVICE — by-slack accessible, schedules forbidden")
     class ServiceRole {
 
         @Test
-        @DisplayName("GET /by-slack/{id} — 204 for SERVICE (authenticated-only endpoint)")
+        @DisplayName("GET /by-slack/{id} — 204 for SERVICE")
         void findBySlackUserId_returns204ForService() throws Exception {
             given(service.findBySlackUserId(any(), any()))
                     .willReturn(Optional.empty());
@@ -539,6 +540,69 @@ class OncallScheduleControllerSecurityTest {
     // these two paths look related but have deliberately different role
     // requirements (see SecurityConfig's class Javadoc for the reasoning),
     // and until now neither had any test coverage at all.
+
+    // Backlog #0-14: /by-slack had no rule of its own and was open to any role.
+    @Nested
+    @DisplayName("GET /by-slack/{slackUserId} — SERVICE and ADMIN only")
+    class BySlackEndpoint {
+
+        private static final String PATH = "/api/v1/oncall/by-slack/U0123456789";
+
+        @Test
+        @DisplayName("200 for SERVICE, and the service receives the tenant of the principal")
+        void returns200ForService() throws Exception {
+            given(service.findBySlackUserId(TENANT_ID, "U0123456789")).willReturn(Optional.of(
+                    new SlackUserLookupResponse("user-2", "Sam", TENANT_ID, "U0123456789")));
+
+            mockMvc.perform(get(PATH).with(principal("ROLE_SERVICE")))
+                    .andExpect(status().isOk());
+
+            then(service).should().findBySlackUserId(TENANT_ID, "U0123456789");
+        }
+
+        @Test
+        @DisplayName("204 for ADMIN when no schedule matches")
+        void returns204ForAdmin() throws Exception {
+            given(service.findBySlackUserId(any(), any())).willReturn(Optional.empty());
+
+            mockMvc.perform(get(PATH).with(principal("ROLE_ADMIN")))
+                    .andExpect(status().isNoContent());
+        }
+
+        @Test
+        @DisplayName("403 for RESPONDER, and the service is never called")
+        void returns403ForResponder() throws Exception {
+            mockMvc.perform(get(PATH).with(principal("ROLE_RESPONDER")))
+                    .andExpect(status().isForbidden());
+
+            then(service).should(never()).findBySlackUserId(any(), any());
+        }
+
+        @Test
+        @DisplayName("403 for INGESTOR")
+        void returns403ForIngestor() throws Exception {
+            mockMvc.perform(get(PATH).with(principal("ROLE_INGESTOR")))
+                    .andExpect(status().isForbidden());
+
+            then(service).should(never()).findBySlackUserId(any(), any());
+        }
+
+        @Test
+        @DisplayName("403 for an authenticated user with no platform role")
+        void returns403ForUserWithoutRole() throws Exception {
+            mockMvc.perform(get(PATH).with(principal()))
+                    .andExpect(status().isForbidden());
+
+            then(service).should(never()).findBySlackUserId(any(), any());
+        }
+
+        @Test
+        @DisplayName("401 without token")
+        void returns401Unauthenticated() throws Exception {
+            mockMvc.perform(get(PATH))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
 
     @Nested
     @DisplayName("GET /current/by-user/{userId} — SERVICE and ADMIN only")
