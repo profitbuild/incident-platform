@@ -5086,7 +5086,7 @@ AC2. The rule's id is in the review procedure's rule list wherever the other ARC
 **Type:** ci · **Priority:** Low · **Status:** Open. From the architecture review of #0-339 (round 1, 2026-12-03: its
 `ruleGap`).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-339
-**Touches:** ci (.github/workflows/factory-guards.yml, a check script under .github/scripts and its test: owner-only)
+**Touches:** ci (.github/workflows/factory-guards.yml, .github/scripts/check-test-scripts.rb, .github/scripts/test-check-test-scripts.sh, .github/scripts/test-scripts-exempt.txt, .github/scripts/run-blocks.rb, .github/scripts/check-rule-claims.rb: owner-only), .ai/decisions/0069 (new), .ai/decisions/0068 (status), .ai/context/infrastructure.md
 
 **Problem.** Factory guards runs the factory's test scripts by name: about twenty as steps of their own and, since
 #0-339, ten as the list of one step ("Factory script tests (parallel)"). Nothing compares those names with the test
@@ -5094,10 +5094,14 @@ scripts that exist (`.github/scripts/test-*.sh`, `.claude/hooks/test-hooks.sh`).
 one dropped from the list while a step is edited, passes every check untested, and its own green run locally says
 nothing about CI.
 
-**Approach.** A check step: every tracked `.github/scripts/test-*.sh` (and `.claude/hooks/test-hooks.sh`) is named by
-a `run:` of Factory guards or Lint Workflows (one name per word of the step's command, so the parallel step's list
-counts), or by an exemption list with each one's reason (a test another test script runs, a test of a job of its own);
-a name in a `run:` with no file fails too. Its own cases first.
+**Approach (decided 2026-12-04, plan approved by the owner).** `.github/scripts/check-test-scripts.rb`, a step of
+Factory guards after its own cases (`test-check-test-scripts.sh`): every `.github/scripts/test-*.{sh,rb,mjs}` and
+`.claude/hooks/test-*.sh` is run by a `run:` block of any workflow or composite action (wider than the draft's Factory
+guards and Lint Workflows: build-and-test, PostgreSQL Roles and the k8s job run test scripts too), as
+`RunBlocks.runs_script?` reads "run" (moved from `check-rule-claims.rb` into `run-blocks.rb`, so both checks share
+it), or is exempted in `.github/scripts/test-scripts-exempt.txt` with its reason (`test-agent-commands.sh`, run by
+`run-agent-command-tests.sh`). A stale exemption, and a step naming a test script that does not exist, fail too.
+ADR-0069 records it.
 
 **Acceptance criteria (draft).**
 AC1. A test script that no step runs and no exemption names fails the check, naming it; one a step's list names passes.

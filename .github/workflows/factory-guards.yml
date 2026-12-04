@@ -265,6 +265,16 @@ jobs:
           set -euo pipefail
           ruby .github/scripts/check-rule-claims.rb
 
+      # Every test script runs in CI (backlog #0-340, ADR-0069): each .github/scripts/test-* and .claude/hooks/test-*
+      # is run by a step of a workflow or a composite action (as RunBlocks.runs_script? reads it, the rule check-rule-
+      # claims.rb applies too), or exempted in .github/scripts/test-scripts-exempt.txt with its reason; a step naming a
+      # test script that does not exist fails too. The checker's own cases run first, so a broken checker cannot pass.
+      - name: Every test script runs in CI
+        run: |
+          set -euo pipefail
+          .github/scripts/test-check-test-scripts.sh
+          ruby .github/scripts/check-test-scripts.rb
+
       # The approved order of work (.ai/plan/queue.md) must stay consistent with the backlog: a PR that
       # removes or changes an item the queue relies on fails here, not in the next autopilot run.
       - name: Execution queue is consistent

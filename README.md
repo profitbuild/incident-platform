@@ -693,6 +693,11 @@ security boundary, so every rule that matters is also enforced outside the model
   leaves pull requests out, while continuing on error, or in the owner's step, and a label naming a script, test or
   guard that does not exist (`check-rule-claims.rb`); it also fails a rule file other than `factory.md` naming the
   seeded-defect measure, and a pattern citing a retired or missing rule id. It reads backticked names only.
+- **Every test script runs in CI** (backlog #0-340, ADR-0069): Factory guards (`check-test-scripts.rb`) fails a
+  `.github/scripts/test-*` or `.claude/hooks/test-*` script that no workflow or composite-action step runs, unless
+  `.github/scripts/test-scripts-exempt.txt` exempts it with `run by <script>` and that script runs it; a stale
+  exemption, two test scripts of one name and a step naming a test script that does not exist fail too. "Runs" is
+  read as for the rule labels above (`RunBlocks.runs_script?`).
 - **An agent's prescribed commands run in its session** (backlog #0-207, ADR-0050): every agent with Bash names its
   command forms in a marked list (the picker, the implementers, the shipper, the defect-seeder), or is exempt with a
   reason (a read-only or factory-ops guard of its own), and Factory guards (`check-agent-commands.rb`) runs each form

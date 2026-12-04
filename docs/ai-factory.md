@@ -558,6 +558,10 @@ The agents' instructions are not a boundary; these are, each with its limit:
   `/seed-bugs`, `patterns.md`, a pattern id; ADR-0044), and a pattern citing a missing or retired id of its
   dimension's file (`FAC-S` is security's, `FAC-A` architecture's). It reads backticked names only: a label's
   plain words, and a synonym of the measure, are still the reviewer's and the owner's to see.
+- **Every test script runs in CI** (backlog #0-340, ADR-0069): Factory guards' "Every test script runs in CI"
+  (`.github/scripts/check-test-scripts.rb`) fails a test script (`.github/scripts/test-*`, `.claude/hooks/test-*`)
+  that no workflow step runs and `.github/scripts/test-scripts-exempt.txt` does not exempt with `run by <script>`
+  (a script that exists and runs it). A test the factory adds lands with the step that runs it.
 - **Escaped defects**: an item that fixes a defect an earlier item introduced carries
   `**Fixes:** #0-N · **Escaped from:** <stage>` — `review-<dimension>` when the panel missed it, or the pipeline
   stage that let it in (BACKLOG.md conventions); the pipeline audit counts the markers added in its period. A

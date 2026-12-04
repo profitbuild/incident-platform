@@ -188,16 +188,6 @@ def stops_on_error?(value)
   value.empty? || value == 'false'
 end
 
-# Whether a run block runs the script: a line that names it outside a comment, not as what `echo` or `printf`
-# print, and not followed by `|| true` or `|| :`, which turn its failure green.
-def runs_script?(run, script)
-  name = /(?<![\w.-])#{Regexp.escape(script)}(?![\w.-])/
-  run.each_line.any? do |l|
-    line = l.sub(/(?:\A|\s)#.*/, '')
-    line.match?(name) && !line.match?(/\A\s*(?:echo|printf)\b/) && !line.match?(/\|\|\s*(?:true|:)\s*(?:;|\z)/)
-  end
-end
-
 def decides?(job, required)
   required.include?(job[:job_name]) && job[:on_pr] && runs_on_pr?(job[:job_if]) && stops_on_error?(job[:job_continue])
 end
@@ -215,7 +205,7 @@ end
 
 # Why a script does not decide a rule on every pull request, or nil when one step of a required job runs it.
 def enforced_script_gap(script, jobs, required)
-  runners = jobs.flat_map { |j| j[:steps].select { |s| runs_script?(s[:run], script) }.map { |s| [j, s] } }
+  runners = jobs.flat_map { |j| j[:steps].select { |s| RunBlocks.runs_script?(s[:run], script) }.map { |s| [j, s] } }
   return "no workflow step runs #{script}" if runners.empty?
 
   ok = runners.any? do |j, s|

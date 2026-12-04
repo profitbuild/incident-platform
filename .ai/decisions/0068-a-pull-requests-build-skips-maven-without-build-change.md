@@ -1,6 +1,6 @@
 # ADR-0068: A pull request that changes nothing the build reads skips build-and-test's Maven steps
 
-- **Status:** Proposed
+- **Status:** Accepted (the owner, 2026-12-04, on #0-340's pull request)
 - **Backlog:** #0-341
 - **Date:** 2026-12-03
 - **Author:** human (owner's decision, option A of the analysis of 2026-12-03, drafted in an interactive session)
