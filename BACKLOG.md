@@ -89,7 +89,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-70](#0-70-built-images-are-not-scanned-and-no-sbom-is-produced) | Built images are not scanned, and no SBOM is produced | ci | Low | Open |
 | [0-71](#0-71-kubernetes-and-compose-images-use-mutable-tags-and-some-are-not-tracked-by-renovate) | Kubernetes and compose images use mutable tags, and some are not tracked by Renovate | tech-debt | Low | Open |
 | [0-72](#0-72-docker-compose-publishes-every-port-on-all-interfaces-with-default-credentials) | docker-compose publishes every port on all interfaces, with default credentials | tech-debt | Low | Open |
-| [0-73](#0-73-swagger-ui-and-the-openapi-document-are-public-in-every-profile) | Swagger UI and the OpenAPI document are public in every profile | tech-debt | Low | Open |
+| [0-73](#0-73-swagger-ui-and-the-openapi-document-are-public-in-every-profile) | Swagger UI and the OpenAPI document are public in every profile | tech-debt | Low | Blocked — unverifiable k8s render claims (autopilot run 20261204-194452) |
 | [0-74](#0-74-no-way-to-report-a-vulnerability-privately) | No way to report a vulnerability privately | docs | Low | Open |
 | [0-75](#0-75-the-ingress-has-no-tls) | The Ingress has no TLS | design | Low | Open |
 | [0-77](#0-77-should-devtoken-require-an-explicit-switch-as-well-as-the-dev-profile) | Should `/dev/token` require an explicit switch as well as the dev profile? | design | Low | Open |
@@ -1087,7 +1087,7 @@ need no published ports for that; only the ports a developer opens in a browser 
 
 ### 0-73. Swagger UI and the OpenAPI document are public in every profile
 
-**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261204-194452 (found in the 2026-09-30 infrastructure security audit)
+**Type:** tech-debt · **Priority:** Low · **Status:** Blocked — the verifier could not settle 4 claims about rendered k8s manifests; the owner accepts them with acceptUnverifiable (autopilot run 20261204-194452) (found in the 2026-09-30 infrastructure security audit)
 **Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
 **Touches:** auth-service, ingestion-service, incident-service, notification-service, oncall-service, postmortem-service (each src/main/resources/application.yml and a test; postmortem's OpenApiDocumentTest), k8s (k8s/overlays/dev, k8s/base/infrastructure/app-config.yml), docker (docker/docker-compose.yml), root (README.md "Infrastructure Hardening" and its Swagger line, README "Step 2"; impact: the six services' backend, no frontend, API: /v3/api-docs and /swagger-ui stop being served outside local, compose and the dev cluster, no migration)
 

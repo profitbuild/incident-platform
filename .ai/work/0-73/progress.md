@@ -32,3 +32,5 @@ NEXT: implementer
 - [implementer rules] DOC-10: README Tech Stack line, owasp note, postmortem pom comment and OpenApiConfig Javadoc no longer say public in every profile; git grep finds no other "#0-73"/"every profile" claim in README, .ai/context or .ai/rules/review
 - [implementer rules] DOC-11: OpenApiDocumentTest and postmortem OpenApiConfig Javadoc describe the enabled-only behaviour
 NEXT: tests
+- [blocked] NEEDS_HUMAN: the verifier could not settle 4 claims (ver-dab8db8c, ver-0aa2e54e, ver-a94bdd40, ver-c2be0b1f) about the kubectl kustomize render of the dev overlay and of base, staging and prod; the owner accepts them by resuming with acceptUnverifiable
+NEXT: owner
