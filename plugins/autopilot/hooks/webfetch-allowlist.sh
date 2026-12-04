@@ -3,10 +3,11 @@
 # PreToolUse (WebFetch), session-level: only the verifier agent fetches, and only from an allow-list
 # (backlog #0-160, ADR-0037).
 #
-#   webfetch-allowlist.sh                 (settings.autopilot.json) every WebFetch is checked: an agent other
-#                                         than the verifier, and the session itself, are refused
-#   webfetch-allowlist.sh --interactive   (settings.json) only the verifier's WebFetch is checked; the owner's
-#                                         session and its other agents keep Claude Code's own prompts
+#   webfetch-allowlist.sh                 (the plugin's hooks.json, since #0-346) the autopilot's session: every WebFetch
+#                                         is checked, an agent other than the verifier, and the session itself, are
+#                                         refused; any other session: as --interactive (autopilot_only decides)
+#   webfetch-allowlist.sh --interactive   only the verifier's WebFetch is checked; the owner's session and its other
+#                                         agents keep Claude Code's own prompts
 #   webfetch-allowlist.sh --list          prints the allow-list, one prefix per line (read by
 #                                         .github/scripts/check-web-access.sh), and exits
 #
@@ -20,7 +21,7 @@
 # A URL passes only when: https, a lowercase host, no user info, port, query string or fragment, no `%`, `..`,
 # `//` or backslash in the path (a server may decode or normalise them into another path), and host + path
 # start with an entry below. A path can still carry data to an allowed host: the verifier reads only
-# .ai/runs/ (read-scope.sh in its definition), so it has little to send (ADR-0037).
+# .ai/runs/ (read-scope.sh, `--agent verifier` in hooks.json), so it has little to send (ADR-0037).
 # Every refusal says what the agent can do instead (backlog #0-123). Fails closed.
 # ============================================================
 set -uo pipefail
@@ -52,6 +53,10 @@ case "$mode" in
 esac
 
 input=$(cat)
+# Wired once in the plugin since backlog #0-346 (it was each settings file with its mode): with no option, the owner's
+# session gets the --interactive rule (autopilot_only returns there) and the autopilot's the strict one.
+# The subshell ends 0 when autopilot_only returns from it (not the autopilot), 1 when it goes on (the autopilot).
+if [ -z "$mode" ] && ( autopilot_only "$input"; exit 1 ); then mode=--interactive; fi
 agent=$(json_get "$input" '.agent_type'); rc=$?
 json_checked "$rc" "the WebFetch guard"
 if [ "$agent" != "$VERIFIER" ]; then

@@ -3,10 +3,12 @@ name: accept
 description: Check your own change against a backlog item's acceptance criteria with the acceptance-reviewer agent, before /myship
 argument-hint: "[backlog item, e.g. #0-58]"
 disable-model-invocation: true
-allowed-tools: Bash(git status) Bash(git status --short) Bash(git diff HEAD --name-only) Bash(git diff HEAD)
+allowed-tools: Bash(git status) Bash(git status --short) Bash(git diff HEAD --name-only) Bash(git diff HEAD) Bash(plugins/autopilot/scripts/plugin-live.sh)
 ---
 
 Run the `acceptance-reviewer` agent on the current change for backlog item $ARGUMENTS.
+
+**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it runs without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the marketplace `incident-platform` if Claude Code asks), then run this again.
 
 1. If $ARGUMENTS names no item (`#0-N`), ask which one; don't guess.
 2. Confirm there are changes (`git status`, `git diff HEAD --name-only`); if none, say so and stop.

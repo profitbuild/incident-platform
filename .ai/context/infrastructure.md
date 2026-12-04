@@ -50,7 +50,7 @@ ones too, so a check of Markdown belongs there, not in build-and-test. Its heavi
 step, "Factory script tests (parallel)" (`run-parallel.sh`, one per processor, each in a group of its own; backlog
 #0-339): a new test script of more than a few seconds goes on that step's list, while a structural check stays a step
 of its own, so a red step names it. Not as separate jobs: each would have to be a required check of its own. Every
-test script (`.github/scripts/test-*.{sh,rb,mjs}`, `.claude/hooks/test-*.sh`) must be run by a step of some workflow
+test script (`.github/scripts/test-*.{sh,rb,mjs}`, `plugins/autopilot/hooks/test-*.sh`) must be run by a step of some workflow
 or composite action, or be exempted in `.github/scripts/test-scripts-exempt.txt` with `run by <script>`, a script that
 exists and runs it: `check-test-scripts.rb` (backlog #0-340, ADR-0069) fails on one that nothing runs, on a stale or
 unexplained exemption, and on a step naming a test script that does not exist. It reads "runs" as

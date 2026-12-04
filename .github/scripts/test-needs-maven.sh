@@ -24,7 +24,7 @@ echo "needs-maven.sh"
 expect false "factory scripts, workflows and Markdown (PR #738)" \
     .github/scripts/run-parallel.sh .github/workflows/factory-guards.yml .ai/context/infrastructure.md BACKLOG.md README.md
 expect false "the factory's other paths" \
-    .claude/hooks/x.sh .claude/settings.json plugins/autopilot/scripts/next-item.sh scripts/factory-admin/a.sh \
+    plugins/autopilot/hooks/x.sh .claude/settings.json plugins/autopilot/scripts/next-item.sh scripts/factory-admin/a.sh \
     .devcontainer/devcontainer.json .factory/adapter.json plugins/autopilot/schemas/autopilot.schema.json docs/x.json .github/keys/k.asc \
     .github/repository-settings/rulesets/main.json .github/CODEOWNERS .github/zizmor.yml .ruby-version .node-version LICENSE
 expect false "a service's Markdown" auth-service/README.md

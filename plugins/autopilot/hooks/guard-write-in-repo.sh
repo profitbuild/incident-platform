@@ -16,6 +16,8 @@ trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?
 . "$(dirname "$0")/_lib.sh" || { echo "BLOCKED by ${0##*/}: cannot load _lib.sh" >&2; exit 2; }
 
 input=$(cat)
+# The autopilot's session only (backlog #0-346: wired in the plugin, loaded in every session; it was settings.autopilot.json).
+autopilot_only "$input"
 file=$(json_get "$input" '.tool_input.file_path'); rc=$?
 json_checked "$rc" "the autopilot's hooks"
 if [ -z "$file" ]; then

@@ -39,7 +39,7 @@
 # The advisory hosts are open to every process in the container, not only to the verifier (whose WebFetch a hook
 # narrows to a path prefix), and by IP: a CDN or Google's front end serves other sites from the same addresses,
 # reachable by their own name (SNI/Host) once the IP is open. That is why its allow-list is short. .github/scripts/check-web-access.sh fails when
-# a host of that list (.claude/hooks/webfetch-allowlist.sh) is missing here.
+# a host of that list (plugins/autopilot/hooks/webfetch-allowlist.sh) is missing here.
 #
 # Not covered, by design of this setup: the host's Docker daemon is reachable (Testcontainers), and a
 # container it starts has the host's network, not this firewall. Data can also leave through DNS queries

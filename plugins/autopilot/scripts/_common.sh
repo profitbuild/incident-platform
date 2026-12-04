@@ -30,7 +30,7 @@ SEED_BRANCH_RE='^review/[0-9a-f]{8}$'
 # shellcheck disable=SC2034 # read by start-item.sh and resume-item.sh, which source this file, not here
 ITEM_BRANCH_RE='^[a-z]+/(0-[0-9]+)-[A-Za-z0-9._-]+$'
 
-# Same rule as .claude/hooks/_lib.sh: during a run, the commit recorded in .ai/runs/LOCK.
+# Same rule as plugins/autopilot/hooks/_lib.sh: during a run, the commit recorded in .ai/runs/LOCK.
 base_ref() {
     local sha
     if [ -f "$RUNS_DIR/LOCK" ]; then
@@ -42,7 +42,7 @@ base_ref() {
     # (refs/remotes/origin/HEAD), else main. Never the working tree's .factory/autopilot.json, which an agent's branch
     # could change. The autopilot has no allow rule for `git remote` or `git symbolic-ref`, which move it, and during a
     # run the LOCK's sha above comes first; the preflight stops when this branch is not the configuration's baseBranch.
-    # plugins/autopilot/scripts/_common.sh and .claude/hooks/_lib.sh hold this same rule.
+    # plugins/autopilot/scripts/_common.sh and plugins/autopilot/hooks/_lib.sh hold this same rule.
     local head
     head=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
     if [ -n "$head" ] && git rev-parse --verify --quiet "$head" >/dev/null; then echo "$head"; return; fi
@@ -63,6 +63,21 @@ state_init() {
 
 # What is Maven's (modules_of, needs_all_modules, factory_mvn, MAVEN_ENV_ERRORS) is the spring-boot profile's since
 # backlog #0-345: plugins/autopilot/profiles/spring-boot/lib.sh, run through _config.sh's profile_load.
+
+# plugin_hooks_live <seconds> — true when a hook of the plugin recorded, at most that long ago, that it saw the call of
+# the script now running (.ai/runs/plugin-hooks-live: factory-ops-bash.sh for the preflight, plugin-probe.sh for
+# plugin-live.sh; backlog #0-346). The record is read once and removed, so a later call needs its own.
+# A time in the future is no record (review round 1 of #0-346, sec-5e1a): `now - t <= N` alone held for 9999999999,
+# so one written by an item's test code would have read as live in every later session, one without hooks included.
+plugin_hooks_live() {
+    local t age
+    t=$(cat "$RUNS_DIR/plugin-hooks-live" 2>/dev/null || echo 0)
+    rm -f "$RUNS_DIR/plugin-hooks-live"
+    case "$t" in ''|*[!0-9]*) return 1 ;; esac
+    [ "${#t}" -le 12 ] || return 1
+    age=$(( $(date +%s) - 10#$t ))
+    [ "$age" -ge 0 ] && [ "$age" -le "$1" ]
+}
 
 # clean_main_at <base sha> — true when the tree is on main, clean (untracked files count) and at <base sha>, the
 # commit the preflight recorded; otherwise prints the first reason and returns 1. The one copy of the precondition of

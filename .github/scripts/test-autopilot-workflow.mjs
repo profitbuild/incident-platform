@@ -96,6 +96,8 @@ const BASE = SHA('a'), HEAD = SHA('c')
 
 // A run that goes through: every agent and script answers as on a good day (low risk and complexity, one round).
 const DEFAULTS = {
+  // The plugin's hooks are live (backlog #0-346): /audit, /docs-audit and /seed-bugs ask first.
+  'ops:plugin-live.sh': { live: true },
   'ops:preflight.sh': { ok: true, reasons: [], baseSha: BASE, runId: 'run-1' },
   isolation: { ran: true },
   'ops:isolation.sh': { agentType: 'review-general' },
@@ -423,7 +425,7 @@ test('isolation: the probe is the exact command the hook records, for this run, 
 })
 
 test('isolation: the workflow\'s probe is the one isolation-probe.sh records (backlog #0-252)', () => {
-  const hook = readFileSync(join(dirname(FILE), '..', 'hooks', 'isolation-probe.sh'), 'utf8')
+  const hook = readFileSync(join(dirname(FILE), '..', '..', 'plugins', 'autopilot', 'hooks', 'isolation-probe.sh'), 'utf8')
   const pattern = hook.match(/^probe='\^([^']+)\$'$/m)?.[1]
   assert.ok(pattern, "isolation-probe.sh holds its probe as probe='^…$'")
   const form = SRC.match(/const ISOLATION_PROBE = \(run\) => `([^`]+)`/)?.[1]
@@ -1931,6 +1933,7 @@ test('backlog-autopilot: each factory script\'s answer accepts what it prints an
 
 // ---- backlog #0-175, PR 2: every workflow's factory-script answers typed and closed, and kept equal to the scripts.
 const AUDIT = readFileSync(join(dirname(FILE), 'audit.js'), 'utf8')
+const DOCS_AUDIT_SRC = readFileSync(join(dirname(FILE), 'docs-audit.js'), 'utf8')
 async function auditSchemas(names) {
   const at = AUDIT.indexOf('\nconst DATE = ')
   if (at < 0 || AUDIT.indexOf('\nconst DATE = ', at + 1) >= 0) throw new Error('audit.js: the marker "const DATE = " must appear once')
@@ -1938,7 +1941,7 @@ async function auditSchemas(names) {
 }
 const FAILURES = [{ error: 'jq: command not found', exitCode: 127 }, { ok: false, reasons: ['jq is not installed'] }]
 
-test('the three workflows type a factory script\'s failure the same way (#0-175, PR 2)', () => {
+test('the workflows type a factory script\'s failure the same way (#0-175, PR 2; docs-audit.js since #0-346)', () => {
   // A workflow cannot import, so each holds ERROR_FIELDS and answerOf (and failureOf, where it reads a failure); they
   // drifted once: seed-bugs.js's had no `ok` and `reasons`, so _common.sh's failure failed its schemas without a reason.
   const text = (src, name) => {
@@ -1949,6 +1952,7 @@ test('the three workflows type a factory script\'s failure the same way (#0-175,
   for (const name of ['ERROR_FIELDS', 'answerOf']) {
     assert.equal(text(AUDIT, name), text(SRC, name), `audit.js's ${name} is backlog-autopilot.js's`)
     assert.equal(text(SEED, name), text(SRC, name), `seed-bugs.js's ${name} is backlog-autopilot.js's`)
+    assert.equal(text(DOCS_AUDIT_SRC, name), text(SRC, name), `docs-audit.js's ${name} is backlog-autopilot.js's`)
   }
   assert.equal(text(AUDIT, 'failureOf'), text(SRC, 'failureOf'), "audit.js's failureOf is backlog-autopilot.js's")
 })
@@ -1956,7 +1960,7 @@ test('the three workflows type a factory script\'s failure the same way (#0-175,
 test('audit: no factory script\'s answer goes untyped (#0-175, PR 2)', async () => {
   assert.equal(AUDIT.match(/\bas\(\s*['"`]factory-ops['"`]/g)?.length, 1, "as('factory-ops', …) is called only inside ops()")
   const sites = opsSchemaArgs(AUDIT)
-  assert.deepEqual(sites.map((s) => s.script).sort(), ["'audit-data.sh'", "'notify.sh'"], 'the scan found every ops() call')
+  assert.deepEqual(sites.map((s) => s.script).sort(), ["'audit-data.sh'", "'notify.sh'", "'plugin-live.sh'"], 'the scan found every ops() call')
   const schemas = await auditSchemas(sites.map((s) => s.schema))
   for (const s of sites) {
     assert.match(s.schema ?? '', /^[A-Z_]+$/, `${s.script}: the schema is a named constant`)
@@ -2321,4 +2325,22 @@ test('factory-unlock: its factory script answers are typed, its helpers are back
   for (const answer of [{ unlocked: true }, { unlocked: false, reason: 'the lock is held by run R1' }]) {
     assert.ok(conforms(answer, schemas.STATE_UNLOCKED), JSON.stringify(answer))
   }
+})
+
+// ---------------------------------------------------------------- the plugin's hooks are live (backlog #0-346)
+
+test('a session without the plugin\'s hooks starts no agent: /audit, /docs-audit and /seed-bugs stop first (#0-346, review round 1)', async () => {
+  const dead = { live: false, reason: "the plugin's hooks are not live in this session" }
+  const runs = [
+    ['audit', await runOf(AUDIT, `${SINCE} ${TODAY}`, { ...AUDITED, 'ops:plugin-live.sh': dead })],
+    ['docs-audit', await runOf(DOCS_AUDIT, { date: TODAY }, { ...DOCS_AUDITED, 'ops:plugin-live.sh': dead })],
+    ['seed-bugs', await seed({ 'ops:plugin-live.sh': dead })],
+  ]
+  for (const [name, { outcome, calls }] of runs) {
+    assert.equal(outcome.outcome, 'NOT_STARTED', name)
+    assert.match(outcome.reason, /hooks are not live/, name)
+    assert.deepEqual(calls.map((c) => c.key), ['ops:plugin-live.sh'], `${name}: nothing but the probe ran`)
+  }
+  const none = await runOf(AUDIT, `${SINCE} ${TODAY}`, { ...AUDITED, 'ops:plugin-live.sh': null })
+  assert.equal(none.outcome.outcome, 'NOT_STARTED', 'no answer from the probe is not live either')
 })

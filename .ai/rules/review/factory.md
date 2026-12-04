@@ -35,11 +35,12 @@ a new channel, a new combination of powers).
   change that gives an agent the third is blocking. Check: for every agent whose tools, hooks, scopes or allow rules
   the diff changes, which of the three it has after the change; name the three and the agent.
 - **FAC-S02 The network.** Only an agent whose definition names `WebFetch` fetches, and only what
-  `.claude/hooks/webfetch-allowlist.sh` allows: `https`, a host *and* path prefix, no query string. An entry is a
+  `plugins/autopilot/hooks/webfetch-allowlist.sh` allows: `https`, a host *and* path prefix, no query string. An entry is a
   path prefix nobody else can write under, never a whole host. A host opened in `.devcontainer/init-firewall.sh` is
   open to every process of the container and by IP, so to every site on the same addresses. `WebSearch` stays
   denied. A new external service is `NEEDS_HUMAN` (`_common.md`). Backed by: `check-web-access.sh` (only the
-  verifier names `WebFetch`, none `WebSearch`, the hook in its mode in both settings files, the autopilot's allow
+  verifier names `WebFetch`, none `WebSearch`, the hook in the plugin's `hooks.json` with no option, its mode chosen
+  by the session, backlog #0-346, the autopilot's allow
   rules equal the hook's hosts, the firewall opens each) and the hook's own tests (`test-hooks.sh`). Check: a new or
   widened entry of the allow-list, and who else can write under its prefix; a host opened in the firewall, and which
   other sites share its addresses (say which: a shared front end).
@@ -66,8 +67,8 @@ a new channel, a new combination of powers).
   that lets a command through by its first words allows its options and arguments too, so it names the forms it
   allows, and an argument that reads outside the repository's tracked files (a directory whose own files a tool
   loads, `kubectl kustomize .`) is one of them only when the hook checks where it leads (#0-182). Backed by:
-  `check-web-access.sh` (every agent declares `tools:`, the verifier's exact read scope in its frontmatter and in
-  both settings files), `check-hook-entries.rb` (each frontmatter guard has its twin in both settings files) and
+  `check-web-access.sh` (every agent declares `tools:`, the verifier's exact read scope in the plugin's `hooks.json`),
+  `check-hook-entries.rb` (each agent's guard keyed on it in `hooks.json`, backlog #0-346) and
   `check-agent-commands.rb` rule 4 (every Bash allow rule starts with a safe prefix or is a reasoned exemption, and
   holds no shell operator) and `test-hooks.sh` (the forms `git_runtime_unsafe` refuses).
   Check: a widened `tools:`, scope or prefix, or a scope dropped from one of its places; a new allow rule,
@@ -80,10 +81,11 @@ a new channel, a new combination of powers).
   through, so that a session on a machine or clone without them does not break (CI's edited-migration check still
   compares with the PR's base). A hook that cannot start or times out is blocked by Claude Code, through
   `"onFailure": "block"` on every hook entry (ADR-0039). Backed by: `test-hooks.sh` (its fail-closed table runs each
-  hook into the failures it lists) and `check-hook-entries.rb` (every entry of both settings files and of the
-  frontmatter of agents, skills and commands, subdirectories too, is a command hook with `onFailure: "block"`, not
-  `async`, a hook of `.claude/hooks/` with plain arguments and a row in that table; no `disableAllHooks`; no key
-  repeated in one map). Check: a new or changed failure path of a hook, which the table does not list yet, and the
+  hook into the failures it lists) and `check-hook-entries.rb` (every entry is in the plugin's
+  `plugins/autopilot/hooks/hooks.json`, backlog #0-346, and is a command hook with `onFailure: "block"`, not `async`, a
+  hook of `plugins/autopilot/hooks/` with plain arguments and a row in that table; no settings file, and no frontmatter
+  of an agent, skill or command, subdirectories too, carries hooks; the plugin's manifest and root load nothing else; no
+  `disableAllHooks`; no key repeated in one map). Check: a new or changed failure path of a hook, which the table does not list yet, and the
   exit code it ends in; blocking if not 2, with the call it lets through as `impact`.
 - **FAC-S05 No secret within reach of an agent that can send.** The secret-file deny rules of both settings
   files apply to it, its read scope excludes them, and a path check counts as no check for a file the branch's own
@@ -116,12 +118,13 @@ a new channel, a new combination of powers).
   (`ship-record`) and the audit's stage table (`.ai/rules/audit.md`): what the PR does not show, the owner cannot
   check and the audit cannot count (#0-160: the reviewers' `unverified` lived only in a schema). Check: a new stage,
   agent or decision field, and the line of `ship-record` and of the stage table that carries it.
-- **FAC-A04 A guard the autopilot relies on is session-level.** A hook that limits an agent runs in both settings
-  files keyed on `agent_type`, besides the agent's frontmatter: Claude Code promises frontmatter hooks only to
-  agents of the Agent tool, an @-mention or `--agent`, never in `claude -p`, and not to the agents the `Workflow`
-  runtime spawns (review round 2 of #0-160, ADR-0041). Backed by: `check-hook-entries.rb` (each frontmatter guard
-  has its twin in both settings files, the required session-wide guards are wired, and an agent with Bash or a file
-  tool has its guard unless `UNGUARDED` names it, #0-186). Check: a guard whose scope is wrong for its agent's task
+- **FAC-A04 A guard the autopilot relies on is session-level.** A hook that limits an agent is an entry of the
+  plugin's `plugins/autopilot/hooks/hooks.json` keyed on `agent_type`, never a frontmatter hook: an agent of a plugin
+  ignores them, and Claude Code promised them neither in `claude -p` nor to the agents a `Workflow` spawns (review
+  round 2 of #0-160, ADR-0041 as amended by #0-346). A guard of the autopilot's own session returns in the owner's
+  (`autopilot_only`). Backed by: `check-hook-entries.rb` (no settings file or frontmatter carries hooks, the required
+  guards are wired in `hooks.json`, and an agent with Bash or a file tool has its guard keyed on it unless
+  `UNGUARDED` names it, #0-186). Check: a guard whose scope is wrong for its agent's task
   (the check sees only that one exists), and a new `UNGUARDED` entry and its reason.
 - **FAC-A05 A weaker layer is named.** A change that removes or weakens a control (a deny becomes an allow with a
   hook, a check becomes a warning) says so in its ADR and in README "Infrastructure Hardening" (CLAUDE.md "Security

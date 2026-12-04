@@ -106,7 +106,7 @@ printf '%s\n' "$(bash_call 'git --no-pager show refs/remotes/origin/main -- svc/
     "$(bash_call 'git -C . log -p refs/remotes/origin/main')" \
     "$(bash_call 'git grep -n -e findAll refs/remotes/origin/main -- svc')" "$(bash_call 'git ls-tree -r refs/remotes/origin/main')" \
     "$(bash_call 'git diff-tree -p FETCH_HEAD')" "$(bash_call 'git show ORIG_HEAD')" "$(bash_call 'git show main@{1}')" \
-    "$(bash_call 'git show origin/HEAD:svc/A.java')" "$(bash_call 'git show refs/remotes/origin/main:.claude/hooks/x.sh')" \
+    "$(bash_call 'git show origin/HEAD:svc/A.java')" "$(bash_call 'git show refs/remotes/origin/main:plugins/autopilot/hooks/x.sh')" \
     "$(bash_call 'git archive refs/remotes/origin/main svc')" >> "$d/agent-r1.jsonl"
 printf '%s\n' "$(bash_call 'git blame Main.java')" "$(bash_call "git log --grep main $BASE..HEAD")" \
     "$(bash_call 'git grep -n -e main -- svc')" "$(bash_call 'git grep -n -e findAll -- defaced')" \

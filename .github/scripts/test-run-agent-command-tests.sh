@@ -68,7 +68,7 @@ expect "a review of such a pull request skips them too"             skipped 0 GI
 expect "a path that only starts like an input (.claudex/) is no input" skipped 0 GITHUB_EVENT_NAME=pull_request GITHUB_EVENT_PATH="$(payload pull_request "$BASE" "$(change .claudex/a .ruby-version-old)")"
 
 echo "run-agent-command-tests.sh: each input class runs them (AC2)"
-for p in .claude/agents/picker.md .claude/settings.json .claude/hooks/guard.sh .claude/skills/s/SKILL.md \
+for p in .claude/agents/picker.md .claude/settings.json plugins/autopilot/hooks/guard.sh .claude/skills/s/SKILL.md \
          .github/scripts/check-agent-commands.rb .github/scripts/test-agent-commands.sh \
          .github/scripts/run-agent-command-tests.sh .github/workflows/factory-guards.yml \
          .github/actions/setup-ruby/action.yml .ruby-version .ai/rules/protected-paths.md plugins/autopilot/scripts/start-item.sh \

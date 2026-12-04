@@ -482,7 +482,7 @@ security boundary, so every rule that matters is also enforced outside the model
   `AGENTS.md`, the gates' own files (`plugins/autopilot/scripts/`, `scripts/factory-admin/`, `.devcontainer/`, `.factory/`, and
   the factory's plugin `plugins/autopilot/`, backlog #0-344) and the build configuration (`.mvn/`, `mvnw`, `mvnw.cmd`); `CLAUDE.md` outside its `agent-editable` blocks. They are
   denied to autopilot sessions for the file tools (`.claude/settings.autopilot.json`), guarded heuristically
-  for the shell (`.claude/hooks/guard-protected-bash.sh`), stop an item before review when committed
+  for the shell (`plugins/autopilot/hooks/guard-protected-bash.sh`), stop an item before review when committed
   (`plugins/autopilot/scripts/changed-paths.sh`, which reads the list from the base commit and refuses to run without
   it), and need the owner's review on a PR (`.github/CODEOWNERS`, effective once the protection rule
   requires it). Factory scripts run only while identical to `main`, the plugin's `plugins/autopilot/` too since #0-345 (`guard-factory-scripts.sh`). The shell
@@ -502,7 +502,7 @@ security boundary, so every rule that matters is also enforced outside the model
   (`.github/scripts/check-protected-paths.sh`; it runs the hook against every entry rather than reading its
   regex), and, the other way (#0-168), when the deny rules or the hook protect a path the list lacks: a copy
   cannot claim a protection the code reading the list does not apply. The list also names the autopilot's
-  runtime state (`.git/`, `.ai/runs/LOCK`, `.ai/runs/state.json`, `.ai/runs/ops-calls/`, `.ai/runs/isolation/`, `.ai/STOP`), so
+  runtime state (`.git/`, `.ai/runs/LOCK`, `.ai/runs/state.json`, `.ai/runs/ops-calls/`, `.ai/runs/isolation/`, `.ai/runs/plugin-hooks-live`, `.ai/STOP`), so
   dropping its deny or hook entry fails too.
 - **The next item is chosen by code** (`plugins/autopilot/scripts/next-item.sh`), from the files on the run's base
   commit: only `ready` items, dependencies done, no open PR or branch, in the order of the owner-approved
@@ -527,20 +527,23 @@ security boundary, so every rule that matters is also enforced outside the model
   exist, it warns and lets the edit through so that the owner's sessions do not break (CI's edited-migration
   check still compares with the PR's base). A hook
   that cannot start at all (missing, not executable) or times out is caught by Claude Code itself: every hook entry,
-  in both settings files and in the agents' frontmatter, says `"onFailure": "block"` (ADR-0039), and Factory guards
+  all in the plugin's `hooks.json` since #0-346 (no settings file or frontmatter carries one), says
+  `"onFailure": "block"` (ADR-0039), and Factory guards
   (`check-hook-entries.rb`, also skills' and commands' frontmatter) fails an entry without it, one in the background
-  (`async`, which the field does not cover), one that is not a command hook of `.claude/hooks/` with plain
+  (`async`, which the field does not cover), one that is not a command hook of `plugins/autopilot/hooks/` with plain
   arguments, or one whose hook has no row in the fail-closed table, and a file that repeats a key. The field needs
   Claude Code 2.1.295 or newer (an older one ignores it silently, spike of 2026-10-25): the autopilot's preflight
   refuses any version but `.devcontainer/claude-code.pin`'s, a pin no lower than 2.1.295 (#0-249, ADR-0065).
-  Hook tests: `.claude/hooks/test-hooks.sh` (in Factory guards' parallel step, #0-339), with every hook in a
+  Hook tests: `plugins/autopilot/hooks/test-hooks.sh` (in Factory guards' parallel step, #0-339), with every hook in a
   fail-closed table (a hook without a row fails Factory guards).
 - **Least privilege per agent**: reviewers, the architect, the auditors and the autopilot's picker run read-only Bash allow-lists
-  and write scopes (`.claude/hooks/readonly-bash.sh`, `write-scope.sh`), in two layers: the agent's frontmatter and
-  a twin in both settings files keyed on its `agent_type` (`--agent`), since Claude Code does not promise frontmatter
-  hooks to the agents a `Workflow` spawns; Factory guards keeps the twins equal to the frontmatter and checks that
-  every session-wide guard is still wired (`check-hook-entries.rb`, backlog #0-164, ADR-0041), and fails an agent
-  whose `tools:` hold Bash or a file tool with no guard of that kind in its frontmatter (rule 6, backlog #0-186);
+  and write scopes (`plugins/autopilot/hooks/readonly-bash.sh`, `write-scope.sh`), entries of the autopilot plugin's
+  `hooks.json` keyed on the agent's `agent_type` (`--agent`), loaded in every session (since backlog #0-346: one layer,
+  a plugin's agent ignores frontmatter hooks; ADR-0041 amended), each hook refusing a plugin that is not this
+  repository's (another clone's marketplace registration), and the guards of the autopilot's own session returning in
+  the owner's (`autopilot_only`); Factory guards checks that every guard is still wired and no settings file or
+  frontmatter carries a hook (`check-hook-entries.rb`, backlog #0-164), and fails an agent whose `tools:` hold Bash or
+  a file tool with no guard of that kind keyed on it (rule 5, backlog #0-186);
   the autopilot's implementer, implementer-light and shipper are its named exceptions, bounded by the
   autopilot session's denies and session-wide guards instead (the two implementers also run `foreground-bash.sh`,
   which refuses a command in the background, backlog #0-206: a budget guard, not a scope). Before any work the
@@ -583,9 +586,9 @@ security boundary, so every rule that matters is also enforced outside the model
   (Claude Code picks up changed skills and agents during a session).
 - **The verifier**: what the reviewers could not check (their `unverified` claims) goes, after the panel
   approves, to a `verifier` agent that never sees the diff: it reads only the test gate's
-  artifacts in `.ai/runs/` (not its logs, nor a file with a second hard link; `read-scope.sh`, in its definition and
-  session-wide on its `agent_type`) and fetches only `https` URLs under six path prefixes (OSV, GitHub advisories, Maven
-  Central, Tomcat's and Spring's security pages), with no query string — `.claude/hooks/webfetch-allowlist.sh`,
+  artifacts in `.ai/runs/` (not its logs, nor a file with a second hard link; `read-scope.sh`, wired in the plugin's `hooks.json` on its
+  `agent_type`) and fetches only `https` URLs under six path prefixes (OSV, GitHub advisories, Maven
+  Central, Tomcat's and Spring's security pages), with no query string — `plugins/autopilot/hooks/webfetch-allowlist.sh`,
   a session-level hook keyed on the agent's `agent_type`, refuses every other agent and URL in autopilot
   sessions; in the owner's sessions (`/review`, `--interactive`) it checks the verifier's fetches only, and every
   other fetch is the owner's to approve, as before. A refuted claim blocks like a finding; one it cannot settle stops the item for the
@@ -650,10 +653,12 @@ security boundary, so every rule that matters is also enforced outside the model
   factory-ops run after its first allowed one (keyed on `agent_id`, backlog #0-169, ADR-0053), so text a script
   printed from the branch cannot steer it into `state.sh unlock`, `branch` or `record`; and the autopilot refuses an
   agent's writes to the lock itself, to the factory-ops runs' marks (`.ai/runs/ops-calls/`, #0-233) and to the isolation
-  probe's records (`.ai/runs/isolation/`, #0-252) (the denies,
+  probe's records (`.ai/runs/isolation/`, #0-252) and to the record that the plugin's hooks are live
+  (`.ai/runs/plugin-hooks-live`, #0-346, which `plugin_hooks_live` also refuses from the future) (the denies,
   `guard-protected-bash.sh`, git's `--output` included); not covered: code run through `./mvnw` (#0-116), a command
   shaped past the shell guard's text match, such as a quoted or spliced option word (#0-167, frozen until ADR-0055
-  stage 6a), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
+  stage 6a), `git mv`/`git rm` of a protected directory named without its slash (`git mv plugins old`, which can
+  swap the plugin's hooks for the session, #0-354), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
   longer names it, then `git rm`; `git mv`; `git switch` from a commit that tracks it): `git_runtime_unsafe` refuses
   their plain forms but none of `switch`, a heuristic until the state leaves the working tree (#0-236, ADR-0055 stage
   4), and a refused second factory-ops call, which is not recorded for the audit (#0-234). `rm`, `find`, an
@@ -695,7 +700,7 @@ security boundary, so every rule that matters is also enforced outside the model
   guard that does not exist (`check-rule-claims.rb`); it also fails a rule file other than `factory.md` naming the
   seeded-defect measure, and a pattern citing a retired or missing rule id. It reads backticked names only.
 - **Every test script runs in CI** (backlog #0-340, ADR-0069): Factory guards (`check-test-scripts.rb`) fails a
-  `.github/scripts/test-*` or `.claude/hooks/test-*` script that no workflow or composite-action step runs, unless
+  `.github/scripts/test-*` or `plugins/autopilot/hooks/test-*` script that no workflow or composite-action step runs, unless
   `.github/scripts/test-scripts-exempt.txt` exempts it with `run by <script>` and that script runs it; a stale
   exemption, two test scripts of one name and a step naming a test script that does not exist fail too. "Runs" is
   read as for the rule labels above (`RunBlocks.runs_script?`).
@@ -948,8 +953,16 @@ branch is already public, and an allow comment passes whatever its line holds (#
 (#0-110); the shell guards are heuristics, the commit gates and the PR checks are the reliable lines; an owner's
 session on a Claude Code older than 2.1.295 ignores the hooks' `onFailure` without a word, so there a hook that
 cannot start or times out does not block (only the autopilot's preflight checks the version; ADR-0039);
-an agent guard's session-level twin passes everything if Claude Code stops sending `agent_type` (its frontmatter
-hook stays for that, ADR-0041), and the autopilot's implementer, implementer-light and shipper have no guard
+an agent's guard passes everything if Claude Code stops sending `agent_type` (the frontmatter layer that covered it
+is gone since #0-346: a plugin's agent ignores it; the pinned Claude Code version is what holds it, ADR-0041 amended);
+a guard of the autopilot's own session tells the sessions apart by `FACTORY_SESSION` or `dontAsk`, so an autopilot
+session started without its settings file and in another mode would run without them (the preflight refuses it,
+#0-346); every guard is now one layer, the plugin's, so a session where it did not load (the one that installs it, one
+whose marketplace was declined) runs every agent unguarded: what holds it is a probe at each entry point that starts
+agents (`plugin-live.sh`, answered only when the plugin's `plugin-probe.sh` hook saw it: `/review`, `/accept`, `/ready`,
+`/plan-backlog`, `/audit`, `/docs-audit`, `/seed-bugs`; the autopilot's preflight reads the same record), each stopping
+without it; an agent started any other way (a plain prompt in the owner's session, or `/factory-unlock`, whose one
+factory-ops call is the workflow's own `state.sh` command) has no such check; and the autopilot's implementer, implementer-light and shipper have no guard
 of their own: in an interactive session (not the autopilot's) only that session's denies and hooks bound them
 (#0-186); the reviewers read the rules from `origin/main` by instruction (`review-procedure`), which no hook
 enforces (#0-165); `/research` and `/myship` still pre-approve `git diff *` (and `/research` `git log/show *`), and no

@@ -20,6 +20,8 @@ trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?
 . "$(dirname "$0")/_lib.sh" || { echo "BLOCKED by ${0##*/}: cannot load _lib.sh" >&2; exit 2; }
 
 input=$(cat)
+# The autopilot's session only (backlog #0-346: wired in the plugin, loaded in every session; it was settings.autopilot.json).
+autopilot_only "$input"
 cmd=$(json_get "$input" '.tool_input.command'); rc=$?
 # The path spelled another way is the same path (review round 2 of #0-346, as guard-protected-bash.sh folds it): `//`
 # is `/`, `/./` is `/`, so plugins//autopilot or plugins/./autopilot is matched below as plugins/autopilot.

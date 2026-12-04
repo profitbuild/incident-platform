@@ -222,6 +222,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
 | [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
+| [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
+| [0-354](#0-354-git-rm-and-git-mv-reach-a-protected-directory-named-without-its-slash) | `git rm` and `git mv` reach a protected directory named without its slash | security | Medium | Open |
 
 ---
 
@@ -2189,7 +2191,7 @@ AC2. A scan that only finds issues (#0-69) does not.
 **Problem.** The Secret Scan job (#0-109, ADR-0036) and GitHub's push protection both run after the push. This
 repository is public, so a secret on a pushed branch is published before either says anything: the finding
 means rotating it, not deleting it. Nothing scans before the push: no git hook in the repository
-(`.githooks`, `core.hooksPath`: none), and the autopilot's push path (`.claude/hooks/guard-git-push.sh`, the
+(`.githooks`, `core.hooksPath`: none), and the autopilot's push path (`plugins/autopilot/hooks/guard-git-push.sh`, the
 shipper) checks branches, not content. Also open: an allow comment (`gitleaks:allow`) passes whatever its line
 holds, its reason unchecked.
 
@@ -2275,9 +2277,9 @@ AC2. A root POM property lower than the version the Spring Boot parent manages f
 **Type:** security · **Priority:** Medium · **Status:** Blocked — superseded by migration stage 6a (ADR-0055, 2026-11-13); was Open — moved out of #0-165 (2026-10-25), whose round-1
 review found the first version of the hook passable
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-165
-**Touches:** factory (.claude/hooks/ (a session-level Bash guard, `_lib.sh`), .claude/hooks/readonly-bash.sh,
-.claude/hooks/guard-protected-bash.sh, .claude/hooks/guard-factory-scripts.sh, scripts/factory/local-review.sh,
-.claude/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.autopilot.json, .claude/skills/research/SKILL.md,
+**Touches:** factory (plugins/autopilot/hooks/ (a session-level Bash guard, `_lib.sh`), plugins/autopilot/hooks/readonly-bash.sh,
+plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/guard-factory-scripts.sh, scripts/factory/local-review.sh,
+plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.autopilot.json, .claude/skills/research/SKILL.md,
 .claude/skills/myship/SKILL.md, .github/scripts/check-hook-entries.rb, .github/scripts/test-hook-entries.sh),
 .ai/rules/review/factory.md (owner, FAC-S03), .ai/decisions/, docs (README.md "Infrastructure Hardening",
 .ai/context/security.md, docs/ai-factory.md)
@@ -2397,7 +2399,7 @@ have failed if it had not. A Factory guards check could read `patterns.md`'s "Ru
 **Type:** security · **Priority:** Low · **Status:** Blocked — superseded by migration stage 5 (ADR-0055, 2026-11-13); was Open. From #0-182 (owner, 2026-10-27): B took the render away
 from the k8s reviewer; this is how to bring it back safely, if the owner's manual review misses it.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-182
-**Touches:** factory (plugins/autopilot/scripts/ or .claude/hooks/: a render script and its test, readonly-bash.sh,
+**Touches:** factory (plugins/autopilot/scripts/ or plugins/autopilot/hooks/: a render script and its test, readonly-bash.sh,
 .claude/agents/review-k8s.md, both settings files), .ai/rules/review/_common.md and factory.md (owner), security
 (README "Infrastructure Hardening")
 
@@ -2690,7 +2692,7 @@ AC3. A session started with the settings prints no permission-rule warning; a Fa
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 6c (ADR-0055, 2026-11-13); was Open. From the security reviewer's rule gap in review round 1 of #0-207
 (2026-11-06).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/hooks/guard-protected-bash.sh, .claude/hooks/test-hooks.sh, .claude/settings.json,
+**Touches:** factory (plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json,
 .claude/settings.autopilot.json, possibly .github/scripts/ for a check), root (BACKLOG.md)
 
 **Problem.** The secret files an agent must not reach are named twice: as `Read(…)` deny rules (`settings.json`:
@@ -2717,7 +2719,7 @@ AC2. A check (Factory guard or `test-hooks.sh`) derives the list from the deny r
 **Type:** ci · **Priority:** Low · **Status:** Open (reopened for the interim path by ADR-0066, 2026-11-30: row 12 of `.ai/context/migration/interim.md`, done on the old path meanwhile; was carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
 #0-203 shipped the attribution trailer and the architect's commit form).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-204 (the run id in the record)
-**Touches:** ci (the commit guard of each committing agent and its twin in both settings files, `.claude/hooks/test-hooks.sh`, `.github/scripts/check-hook-entries.rb` if the guard is new, a Factory guards check of the trailers on a factory PR's commits), docs (docs/ai-factory.md).
+**Touches:** ci (the commit guard of each committing agent and its twin in both settings files, `plugins/autopilot/hooks/test-hooks.sh`, `.github/scripts/check-hook-entries.rb` if the guard is new, a Factory guards check of the trailers on a factory PR's commits), docs (docs/ai-factory.md).
 
 **Migration (ADR-0063, 2026-11-21):** step M2.4; built by #0-302 (the dispatcher's commits carry the trailers) and closed with it. Paused with the migration (ADR-0066): done on the old path meanwhile, in the simplest way that works there.
 
@@ -2889,7 +2891,7 @@ AC2. If (C) is taken, `test-log-collection.sh` fails when Loki accepts a delete 
 **Type:** security · **Priority:** Low · **Status:** Blocked — superseded by migration stage 2 and 4 (ADR-0055, 2026-11-13); was Open. From the `/research` of #0-223 (owner, 2026-11-12).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (.claude/settings.autopilot.json, .claude/settings.json, possibly .claude/agents/*.md `tools:`,
-.claude/hooks/test-hooks.sh), root (BACKLOG.md, README.md "Infrastructure Hardening")
+plugins/autopilot/hooks/test-hooks.sh), root (BACKLOG.md, README.md "Infrastructure Hardening")
 **Stage 2 (#0-238, ADR-0056):** the build VM's clone holds no secret file of the owner's (`docker/.env`, the
 `application-local.yml` files); what a task itself writes there is stage 4's (no secret file in the task container).
 
@@ -3106,7 +3108,7 @@ each case is a test of the check.
 
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From the architecture review (FAC-A03) of #0-169 (2026-11-13).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-169
-**Touches:** factory (.claude/hooks/factory-ops-bash.sh, .claude/hooks/test-hooks.sh, plugins/autopilot/scripts/audit-data.sh,
+**Touches:** factory (plugins/autopilot/hooks/factory-ops-bash.sh, plugins/autopilot/hooks/test-hooks.sh, plugins/autopilot/scripts/audit-data.sh,
 .claude/agents/audit-pipeline.md)
 
 **Problem.** Since #0-169 the hook refuses every factory-ops call after the run's first one. A refusal is the signal
@@ -3128,7 +3130,7 @@ audit's data lists the count of the period.
 **Type:** security · **Priority:** Medium · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From review round 2 of #0-235 (owner, 2026-11-13).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
 **Touches:** factory (plugins/autopilot/scripts/ (state.sh, preflight.sh, seed-branch.sh, return-to-main.sh, _common.sh and their
-tests), .claude/hooks/ (_lib.sh `base_ref`/`run_branch`/`seed_record`, guard-git-push.sh, factory-ops-bash.sh,
+tests), plugins/autopilot/hooks/ (_lib.sh `base_ref`/`run_branch`/`seed_record`, guard-git-push.sh, factory-ops-bash.sh,
 guard-protected-bash.sh, test-hooks.sh), .claude/settings.autopilot.json, .devcontainer/), root (.ai/rules/protected-paths.md
 (owner), .ai/decisions/ (ADR-0034, 0044, 0047, 0052, 0053, 0054 and a new one), .gitignore), docs (README.md
 "Infrastructure Hardening", docs/ai-factory.md)
@@ -4024,7 +4026,7 @@ AC5. Three tasks taken by the timer from the Project are closed by `Closes`; two
 
 **Type:** security · **Priority:** High · **Status:** Open (ADR-0063, 2026-11-21).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-293, #0-171, #0-190, #0-218, #0-219, #0-178
-**Touches:** .ai/rules/review/, .claude/agents/review-*.md, verifier.md, acceptance-reviewer.md, factory-ops.md, .claude/skills/review-procedure/, .claude/workflows/seed-bugs.js, audit.js, docs-audit.js, .claude/agents/audit-*.md, defect-seeder.md, .claude/skills/apply-audit/, .claude/hooks/factory-ops-bash.sh, .claude/settings.autopilot.json: owner-only; decisions (ADR-0053's mechanism removed); the repository `profitbuild/factory` (the review rules' core and `spring-boot` profile, the agents, the dispatcher's review mode, the review VM's provisioning); GitHub (review-app with Checks, Pull requests, Issues and Projects write and Contents read; the ruleset; owner); the `seed` label; root (README "Infrastructure Hardening")
+**Touches:** .ai/rules/review/, .claude/agents/review-*.md, verifier.md, acceptance-reviewer.md, factory-ops.md, .claude/skills/review-procedure/, .claude/workflows/seed-bugs.js, audit.js, docs-audit.js, .claude/agents/audit-*.md, defect-seeder.md, .claude/skills/apply-audit/, plugins/autopilot/hooks/factory-ops-bash.sh, .claude/settings.autopilot.json: owner-only; decisions (ADR-0053's mechanism removed); the repository `profitbuild/factory` (the review rules' core and `spring-boot` profile, the agents, the dispatcher's review mode, the review VM's provisioning); GitHub (review-app with Checks, Pull requests, Issues and Projects write and Contents read; the ruleset; owner); the `seed` label; root (README "Infrastructure Hardening")
 
 **Problem.** The panel, verifier and acceptance run in the build zone, next to code an agent wrote, and with Bash;
 an instruction planted in a diff can run commands, and two reviews as one user could change each other's workspace.
@@ -4072,7 +4074,7 @@ AC4. The lane agrees with the owner on 3 PRs (recorded in `m6.md`).
 
 **Type:** ci · **Priority:** Medium · **Status:** Open (ADR-0063, 2026-11-21).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-295
-**Touches:** .claude/hooks/, .claude/settings.autopilot.json, .github/workflows/, .ai/rules/protected-paths.md: owner-only; decisions (ADR-0054, ADR-0050 amended); root (README "Infrastructure Hardening")
+**Touches:** plugins/autopilot/hooks/, .claude/settings.autopilot.json, .github/workflows/, .ai/rules/protected-paths.md: owner-only; decisions (ADR-0054, ADR-0050 amended); root (README "Infrastructure Hardening")
 
 **Problem.** After M6 the build zone's boundary is the task container and the review zone has no tool that runs
 commands; the boundary hooks (`readonly-bash.sh`, `guard-protected-bash.sh`, `write-scope.sh`, …) guard nothing the
@@ -4996,8 +4998,8 @@ AC4. One frontend item of the new product goes through the whole run, recorded; 
 the owner asked for it as its own item).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-227
 **Touches:** factory (plugins/autopilot/scripts/resume-item.sh, .claude/workflows/backlog-autopilot.js, .claude/agents/shipper.md,
-.claude/skills/ship-record/SKILL.md, .claude/hooks/_lib.sh's removable labels, their tests under .github/scripts/ and
-.claude/hooks/: owner-only), docs (docs/ai-factory.md, ADR-0051)
+.claude/skills/ship-record/SKILL.md, plugins/autopilot/hooks/_lib.sh's removable labels, their tests under .github/scripts/ and
+plugins/autopilot/hooks/: owner-only), docs (docs/ai-factory.md, ADR-0051)
 
 **Problem.** Since #0-227 a risk-high item whose acceptance answers `NEEDS_HUMAN` ships as a ready PR labelled
 `needs-decision`, with the question on top. The owner can merge it or push a change by hand, but not answer it through
@@ -5126,7 +5128,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 **Type:** ci · **Priority:** High · **Status:** Open. Step 4a of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-345 · **Follow-up of:** #0-332
-**Touches:** factory (`plugins/autopilot/scripts/`, `plugins/autopilot/hooks/`, `scripts/factory/`, `.claude/hooks/`, `.claude/settings*.json`, `factory-guards.yml`, the tests: owner-only)
+**Touches:** factory (`plugins/autopilot/scripts/`, `plugins/autopilot/hooks/`, `scripts/factory/`, `.claude/settings*.json`, `factory-guards.yml`, the tests: owner-only)
 
 **Problem.** A plugin agent ignores frontmatter hooks, and the scripts must come from the plugin, not the product.
 
@@ -5153,12 +5155,14 @@ directory marketplace in `.claude/settings.json` (D1; spike: not from a `--setti
 
 **Type:** ci · **Priority:** High · **Status:** Open. Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-346 · **Follow-up of:** #0-332
-**Touches:** factory (`plugins/autopilot/agents/`, `workflows/`, `skills/`, `.claude/agents/`, `.claude/workflows/`, `.claude/skills/`, `.github/scripts/` checks naming agents, `factory-guards.yml`: owner-only)
+**Touches:** factory (`plugins/autopilot/agents/`, `workflows/`, `skills/`, `.claude/agents/`, `.claude/workflows/`, `.claude/skills/`, `.github/scripts/` checks naming agents, `plugins/autopilot/hooks/hooks.json`'s `--agent` keys, `factory-guards.yml`: owner-only)
 
 **Problem.** The agents, workflows and skills are the project's, named without a namespace.
 
 **Acceptance criteria (draft).**
-AC1. They are the plugin's, as `autopilot:<agent>` and `/autopilot:<workflow>`; every check naming agents follows.
+AC1. They are the plugin's, as `autopilot:<agent>` and `/autopilot:<workflow>`; every check naming agents follows, and
+     every `--agent` key of `plugins/autopilot/hooks/hooks.json` becomes `autopilot:<agent>` with its agent, or the
+     guard silently stops matching it (ADR-0070 decision 6, review round 4 of #0-346).
 AC2. Behaviour unchanged (Factory guards, the workflow's tests, one live item).
 
 **Note (review round 1 of #0-346, 4a.1).** The workflows already name the script only (`Run the factory script:
@@ -5243,4 +5247,50 @@ with a 500 instead of a 403 for a service caller (from code reading, not run; #0
 **Decide (an ADR).** Whether the shared chain denies `ServicePrincipal` by default and lets each service opt routes in,
 or each route names its roles; then an inventory of the routes that dereference `UserPrincipal`, and one item per
 service.
+
+---
+
+### 0-353. The record that the plugin's hooks are live is not tied to one call
+
+**Type:** ci · **Priority:** Low · **Status:** Open. From review round 2 of #0-346 (2026-12-04, security and architecture, non-blocking).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-346 · **Follow-up of:** #0-346
+**Touches:** factory (`plugins/autopilot/hooks/` (plugin-probe.sh, factory-ops-bash.sh, test-hooks.sh), `plugins/autopilot/scripts/` (_common.sh, plugin-live.sh, preflight.sh), `.github/scripts/test-preflight.sh`: owner-only)
+
+**Problem.** `.ai/runs/plugin-hooks-live` holds only a time, and two hooks write it: `plugin-probe.sh` for
+`plugin-live.sh` and `factory-ops-bash.sh` for the preflight (ARC-02). Hooks run in parallel, so the probe can write it
+for a call another guard refuses; the record then reads as live for up to 60 s (`plugin-live.sh`) or 120 s (the
+preflight), and a session without the plugin's hooks started in that window would pass. It needs a session with live
+hooks followed within two minutes by one without, so it is hardening, not an open path: since #0-346 the record is a
+protected runtime path and a time from the future is refused.
+
+**Acceptance criteria (draft).**
+AC1. The record names the call it was written for (the hook's `tool_use_id`, or a nonce the script passes and the hook
+     sees), and `plugin_hooks_live` accepts it only for that call; a record of another call is not live.
+AC2. One hook writes it, for both scripts, or the ADR-0041 amendment says why two do.
+AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and a record from the window above.
+
+---
+
+### 0-354. `git rm` and `git mv` reach a protected directory named without its slash
+
+**Type:** security · **Priority:** Medium · **Status:** Open. From review round 3 of #0-346 (2026-12-04, security, non-blocking: the gap predates it).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346
+**Touches:** factory (`plugins/autopilot/hooks/` (_lib.sh `git_runtime_unsafe`, guard-protected-bash.sh, test-hooks.sh), `.ai/rules/review/factory.md` FAC-S03: owner-only), root (README.md "Infrastructure Hardening")
+
+**Problem.** `guard-protected-bash.sh` matches a protected directory as text with its slash (`plugins/`, `.claude/`,
+`.github/`, `.devcontainer`, `.factory`), and the autopilot allows `Bash(git mv *)` and `git rm`. A command that names
+the directory bare passes: an implementer can Write `x/autopilot/hooks/*` (no deny covers `x/`), `git add x`, then
+run `git mv plugins old; git mv x plugins`, and every later hook of the session runs its own scripts
+(`plugin_root_checked` still passes: the path is the same). Removing the directory alone fails closed (the hooks cannot
+start, `onFailure: block`); substituting it fails open. The same worked against `.claude/hooks` before #0-346
+(`git mv .claude old; git mv x .claude`). `changed-paths.sh` and CODEOWNERS catch the change on the PR, after the
+session has run under it. `git_runtime_unsafe` already resolves git's path arguments for `.ai` and the root.
+
+**Acceptance criteria (draft).**
+AC1. `git rm` and `git mv` (and `git checkout`/`restore` of a path, where they can replace one) whose path argument,
+     resolved as `git_runtime_unsafe` resolves them, is a directory of the protected list or an ancestor of one, are
+     refused in the autopilot's session; the plain forms and the spellings `//`, `/./` and a trailing slash.
+AC2. `test-hooks.sh` covers `git mv plugins old`, `git mv x plugins`, `git rm -r .claude`, `git mv .github x`, and a
+     command naming `plugins` in another sense (a POM's `<plugins>`) still passes.
+AC3. FAC-S03 says a protected directory named without its slash counts as that path (the rule gap of the round).
 

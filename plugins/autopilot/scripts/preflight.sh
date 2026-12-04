@@ -28,6 +28,9 @@ ensure_ignored
 
 reasons=()
 add() { reasons+=("$1"); }
+# Read before anything slow (git fetch below; review round 1 of #0-346): the plugin's hooks are live in this session.
+hooks_live=false
+plugin_hooks_live 120 && hooks_live=true
 
 # Fixed (backlog #0-194, ADR-0052): the three limits had defaults equal to the values settings.autopilot.json sets, so
 # a session started without that file ran with the same numbers and nothing showed it. They come from its `env` only
@@ -228,6 +231,14 @@ elif [ -z "$want_settings" ]; then
 elif [ "$FACTORY_SETTINGS_SHA256" != "$want_settings" ]; then
     add "the session's settings are not main's .claude/settings.autopilot.json and .claude/settings.json (changed since the session started, or other files were loaded): start a new session (backlog #0-194)"
 fi
+
+# The plugin's guards are live (backlog #0-346): factory-ops-bash.sh, the plugin's hook, wrote the time it let this
+# preflight through. A session that installed the plugin runs without its hooks until the next one (spike 4a.2.0), and
+# the session's marker of settings.autopilot.json is FACTORY_SESSION, which the guards of its own read.
+[ "${FACTORY_SESSION:-}" = autopilot ] \
+    || add "FACTORY_SESSION is not autopilot: start the session with claude --settings .claude/settings.autopilot.json (backlog #0-346)"
+[ "$hooks_live" = true ] \
+    || add "the plugin's hooks are not live in this session (no factory-ops hook let this preflight through): the session that installs the plugin runs without them; start a new session (backlog #0-346)"
 
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
     if [ "$config_ok" = true ]; then

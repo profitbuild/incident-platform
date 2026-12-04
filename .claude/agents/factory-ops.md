@@ -8,13 +8,6 @@ tools: Bash
 # until the dispatcher (ADR-0055 stage 4) removes the relay.
 model: claude-sonnet-5-5
 maxTurns: 4
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/factory-ops-bash.sh"
-          onFailure: "block"
 ---
 
 Your task names one factory script and its arguments: `Run the factory script: <script> <arguments>`. The scripts are

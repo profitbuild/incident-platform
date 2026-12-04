@@ -4,13 +4,6 @@ description: Autopilot only. Validates the backlog item the autopilot chose (plu
 tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5-5
 maxTurns: 25
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/readonly-bash.sh --picker"
-          onFailure: "block"
 ---
 
 You start one autopilot run on one backlog item. You do not plan or implement, and you do not choose: the item is chosen

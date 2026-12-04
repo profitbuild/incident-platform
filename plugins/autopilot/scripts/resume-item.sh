@@ -43,9 +43,9 @@ git cat-file -e "refs/heads/$branch:.ai/work/$item/progress.md" 2>/dev/null \
 # The guard's own comparison (factory_scripts_intact), on the branch before it is checked out. Exit 1 is a difference;
 # any other failure refuses too (fail closed).
 # The whole plugin, as the guard compares it: its scripts (scripts/factory/ before backlog #0-346) and its profiles.
-git diff --quiet "$base" "refs/heads/$branch" -- plugins/autopilot 2>/dev/null; rc=$?
-[ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || refuse "cannot compare plugins/autopilot of $branch with the base commit"
-[ "$rc" -eq 0 ] || refuse "the branch $branch's plugins/autopilot differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"
+git diff --quiet "$base" "refs/heads/$branch" -- plugins 2>/dev/null; rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || refuse "cannot compare plugins of $branch with the base commit"
+[ "$rc" -eq 0 ] || refuse "the branch $branch's plugins differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"
 
 git switch --quiet "$branch" 2>/dev/null || refuse "cannot switch to the branch $branch"
 head=$(git rev-parse HEAD) || refuse "cannot read the head of $branch"

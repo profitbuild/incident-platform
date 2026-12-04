@@ -4,7 +4,7 @@
 # the scripts that exist: a new test script nobody wires in, or one dropped from a list while a step is edited, passed
 # every check untested, its green local run saying nothing about CI (the architecture review's ruleGap of #0-339).
 #
-# A test script is `.github/scripts/test-*.{sh,rb,mjs}` or `.claude/hooks/test-*.sh`. Each must be run by a `run:`
+# A test script is `.github/scripts/test-*.{sh,rb,mjs}` or `plugins/autopilot/hooks/test-*.sh`. Each must be run by a `run:`
 # block of a workflow or a composite action, as RunBlocks.runs_script? reads "run" (the rule check-rule-claims.rb
 # applies to an "Enforced by" script: named outside a comment, not echoed, not `|| true`), or be named in
 # `.github/scripts/test-scripts-exempt.txt` with its reason (a test another script runs, choosing its cases): the
@@ -28,9 +28,9 @@ require_relative 'run-blocks'
 ROOT = File.expand_path(ARGV[0] || '.')
 EXEMPT = '.github/scripts/test-scripts-exempt.txt'
 PATTERNS = ['.github/scripts/test-*.sh', '.github/scripts/test-*.rb', '.github/scripts/test-*.mjs',
-            '.claude/hooks/test-*.sh'].freeze
+            'plugins/autopilot/hooks/test-*.sh'].freeze
 # A test script's path as a step names it (`./` or `$GITHUB_WORKSPACE/` in front of it changes nothing).
-NAMED = %r{(?<![\w.-])(\.github/scripts/test-[\w.-]+\.(?:sh|rb|mjs)|\.claude/hooks/test-[\w.-]+\.sh)(?![\w.-])}.freeze
+NAMED = %r{(?<![\w.-])(\.github/scripts/test-[\w.-]+\.(?:sh|rb|mjs)|plugins/autopilot/hooks/test-[\w.-]+\.sh)(?![\w.-])}.freeze
 
 failures = 0
 fail_with = lambda do |msg, file = nil|
@@ -46,7 +46,7 @@ scripts.group_by { |s| File.basename(s) }.each do |base, paths|
                  'two of one name could pass for each other; rename one', paths.first)
 end
 # Where an exemption's runner may live: the script directories CI and the factory run from.
-RUNNER_DIRS = ['.github/scripts', '.claude/hooks', 'scripts/*'].freeze
+RUNNER_DIRS = ['.github/scripts', 'plugins/autopilot/hooks', 'scripts/*'].freeze
 
 blocks, errors = RunBlocks.of(ROOT, RunBlocks.workflows(ROOT) + RunBlocks.actions(ROOT))
 errors.each { |file, msg| fail_with.call(msg, file) }

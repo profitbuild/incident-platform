@@ -1,7 +1,8 @@
 # ADR-0041: An agent's guard runs in two layers, its frontmatter and a session-level twin keyed on its agent_type, and Factory guards keeps them equal (backlog #0-164)
 
 - **Status:** Accepted (2026-10-25); amended by #0-186 (2026-10-30): Factory guards also fails an agent with Bash or a
-  file tool and no guard in either layer, unless it is one of the listed autopilot stages
+  file tool and no guard in either layer, unless it is one of the listed autopilot stages; **amended by #0-346
+  (2026-12-04): one layer** (below), as ADR-0070 decision 6 decided
 - **Backlog:** #0-164, #0-186
 - **Date:** 2026-10-25
 - **Author:** human (owner chose A1 + B1 + C1 of the research, a spike first, a new ADR; written up by Claude Code in the owner's session)
@@ -89,3 +90,33 @@ look like the main session's, which a guard must let through. The frontmatter ho
 - Not covered: a Claude Code that drops both frontmatter hooks and `agent_type` at once would leave the session-wide
   guards only; and whether a guard's arguments are the right scope for its agent is the reviewer's to judge. (An
   agent with Bash or a file tool and no guard at all is covered since #0-186, above.)
+
+## Amendment (backlog #0-346, 2026-12-04): one layer, in the plugin
+
+The guards are the autopilot plugin's since step 4a.2 of `.ai/context/migration/plugin.md` (ADR-0070): wired once, in
+`plugins/autopilot/hooks/hooks.json`, loaded in every session of the repository through the directory marketplace of
+`.claude/settings.json`. The frontmatter layer is gone, and the session-level twins are that file's entries, keyed on
+`agent_type` as before (`--agent`, `applies_to_agent`).
+
+- **Why one layer:** an agent of a plugin ignores the `hooks` of its frontmatter (Claude Code's plugin reference; the
+  agents become the plugin's in step 4b), so the layer would disappear there anyway; and the spike of 4a.2 (Claude Code
+  2.1.336) saw a plugin hook fire with `agent_type` for a project agent of the Agent tool and for one a `Workflow`
+  spawned, the two cases this ADR's frontmatter layer and twin covered between them.
+- **What it gives up:** this ADR's cover for a Claude Code that stops sending `agent_type` (the frontmatter hook needed
+  none). The guard would then let an agent's call through as the main session's. Known and accepted: the preflight
+  pins Claude Code's version (ADR-0065), so such a change arrives only through a bump the owner makes, with the hooks'
+  tests (`test-hooks.sh`) and a live run. **And every guard now rests on the plugin being loaded**: a session where it
+  is not (the one that installs it, one whose marketplace was declined) runs every agent unguarded, which project
+  settings never allowed. What holds it: `plugin-live.sh` at every entry point that starts agents (`/review`, `/accept`,
+  `/ready`, `/plan-backlog`, `/audit`, `/docs-audit`, `/seed-bugs`), answered only when the plugin's `plugin-probe.sh`
+  saw its call, and the autopilot's preflight on the same record; an agent started any other way (a plain prompt in the
+  owner's session, or `/factory-unlock`, whose one factory-ops call is the workflow's own `state.sh` command) is not
+  covered (review round 1 of #0-346).
+- **The guards of the autopilot's own session** (`guard-tests`, `guard-protected-bash`, `guard-git-push`,
+  `guard-factory-scripts`, `isolation-probe`, `guard-write-in-repo`, and the strict WebFetch rule) were wired in
+  `settings.autopilot.json` only; in the plugin they run in every session and return unless it is the autopilot's
+  (`autopilot_only`: `FACTORY_SESSION=autopilot` from that file's env, or a call in `dontAsk` mode).
+- **Checked by:** `check-hook-entries.rb` (every entry of `hooks.json` blocks on failure; no settings file or frontmatter
+  carries hooks; the plugin registered and enabled; the required guards wired; every agent with Bash or a file tool
+  has a guard keyed on it, or is one of `UNGUARDED`).
+

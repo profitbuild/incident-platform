@@ -30,7 +30,7 @@ expect_msg() {
     if [ "$rc" -eq 1 ] && grep -qE -- "$re" <<<"$out"; then echo "  ok: $name"
     else echo "::error::$name: expected exit 1 and /$re/, got $rc: $out"; failures=$((failures+1)); fi
 }
-HOOK=$SRC/.claude/hooks/guard-protected-bash.sh
+HOOK=$SRC/plugins/autopilot/hooks/guard-protected-bash.sh
 SETTINGS=$SRC/.claude/settings.autopilot.json
 
 echo "check-protected-paths"
@@ -47,24 +47,24 @@ expect 1 "a hook that lets writes through fails" "$SRC/.claude/settings.autopilo
 
 # The shadow-mode catch-all (`*`, backlog #0-113) still matches the path, and does not count as its rule.
 grep -v '^/.ai/audit/decisions.md' "$SRC/.github/CODEOWNERS" > "$WORK/CODEOWNERS-missing"
-expect 1 "a protected path without a CODEOWNERS rule fails" "$SRC/.claude/settings.autopilot.json" "$SRC/.claude/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-missing"
+expect 1 "a protected path without a CODEOWNERS rule fails" "$SRC/.claude/settings.autopilot.json" "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-missing"
 
 printf '/.ai/   @owner\n/.claude/ @owner\n/.github/ @owner\n/architecture-tests/ @owner\n/AGENTS.md @owner\n/scripts/ @owner\n/.devcontainer/ @owner\n/.factory/ @owner\n/plugins/ @owner\n' > "$WORK/CODEOWNERS-parents"
-expect 0 "a rule for a directory above covers it" "$SRC/.claude/settings.autopilot.json" "$SRC/.claude/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-parents"
+expect 0 "a rule for a directory above covers it" "$SRC/.claude/settings.autopilot.json" "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-parents"
 
 { cat "$SRC/.github/CODEOWNERS"; echo '/.github/workflows/'; } > "$WORK/CODEOWNERS-unowned"
-expect 1 "a later narrower line without an owner fails (last match wins)" "$SRC/.claude/settings.autopilot.json" "$SRC/.claude/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-unowned"
+expect 1 "a later narrower line without an owner fails (last match wins)" "$SRC/.claude/settings.autopilot.json" "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-unowned"
 
 { echo '/.github/workflows/'; cat "$SRC/.github/CODEOWNERS"; } > "$WORK/CODEOWNERS-unowned-first"
-expect 0 "an unowned line before the owned one is overridden" "$SRC/.claude/settings.autopilot.json" "$SRC/.claude/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-unowned-first"
+expect 0 "an unowned line before the owned one is overridden" "$SRC/.claude/settings.autopilot.json" "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-unowned-first"
 
 printf '* @owner\n' > "$WORK/CODEOWNERS-star"
 # The shadow-mode catch-all (backlog #0-113) is not a protected path's own rule: removed in phase 3, it would take
 # every path with it.
-expect 1 "a global * rule alone is no path's own rule" "$SRC/.claude/settings.autopilot.json" "$SRC/.claude/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-star"
+expect 1 "a global * rule alone is no path's own rule" "$SRC/.claude/settings.autopilot.json" "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-star"
 
 { cat "$SRC/.github/CODEOWNERS"; echo '*'; } > "$WORK/CODEOWNERS-star-last"
-expect 1 "a last * line without an owner takes every review away" "$SRC/.claude/settings.autopilot.json" "$SRC/.claude/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-star-last"
+expect 1 "a last * line without an owner takes every review away" "$SRC/.claude/settings.autopilot.json" "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-star-last"
 
 echo "check-protected-paths: the other way, nothing in a copy the list lacks (backlog #0-168)"
 jq '.permissions.deny += ["Edit(./.zshrc)", "Write(./.zshrc)"]' "$SETTINGS" > "$WORK/extra-deny.json"
@@ -91,7 +91,7 @@ git clone -q "$SRC" "$WORK/clone" 2>/dev/null || cp -R "$SRC" "$WORK/clone"
 mkdir -p "$WORK/clone/plugins/autopilot/scripts" && cp "$SRC/plugins/autopilot/scripts/_protected.sh" "$WORK/clone/plugins/autopilot/scripts/"
 cp "$CHECK" "$WORK/clone/.github/scripts/"
 cp "$SRC/.claude/settings.autopilot.json" "$WORK/clone/.claude/"
-cp "$SRC/.claude/hooks/guard-protected-bash.sh" "$WORK/clone/.claude/hooks/"
+mkdir -p "$WORK/clone/plugins/autopilot/hooks" && cp "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$SRC/plugins/autopilot/hooks/_lib.sh" "$WORK/clone/plugins/autopilot/hooks/"
 # A runtime path dropped from the list while both copies still protect it (backlog #0-168).
 # The backticks are the list's Markdown, matched literally (backlog #0-168).
 # shellcheck disable=SC2016

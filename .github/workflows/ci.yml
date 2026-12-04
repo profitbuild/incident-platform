@@ -853,7 +853,7 @@ jobs:
           ruby .github/scripts/check-downloads.rb
 
       # Backlog #0-166, ADR-0040 (Node: #0-163, ADR-0043): a step that runs Ruby (the `ruby` command, a .rb file,
-      # or a .github/scripts or .claude/hooks script that does) comes after `uses: ./.github/actions/setup-ruby` in
+      # or a .github/scripts or plugins/autopilot/hooks script that does) comes after `uses: ./.github/actions/setup-ruby` in
       # its job, one that runs Node (`node`, an .mjs file) after `uses: ./.github/actions/setup-node`, and nothing
       # but those actions uses ruby/setup-ruby or actions/setup-node: otherwise the step runs on the runner's own
       # runtime, and still passes. The checker's own cases run first, as above.

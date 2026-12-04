@@ -3,6 +3,11 @@
 #
 # A hook gets the tool call as JSON on stdin (tool_name, tool_input.command / file_path, cwd). Exit 0 lets
 # the call go through the normal permission flow, exit 2 blocks it and shows stderr to the agent.
+#
+# Since backlog #0-346 (step 4a.2 of .ai/context/migration/plugin.md) these are the autopilot plugin's hooks: wired once,
+# in ../hooks/hooks.json, loaded in every session of the repository through the directory marketplace of
+# .claude/settings.json. Two rules follow, both below: the plugin must be this repository's own (plugin_root_checked),
+# and a guard of the autopilot's own session lets the owner's session through (autopilot_only).
 
 # json_get <json> <jq path> — prints the value, or nothing when the field is absent (exit 0). Uses jq, falls back
 # to python3. Exit 3: neither is installed; exit 4: the parser failed or the input is empty. Callers check with json_checked: before
@@ -36,19 +41,48 @@ json_checked() {
     esac
 }
 
+# plugin_root_checked — refuses unless the plugin Claude Code loaded is this repository's plugins/autopilot. A marketplace's
+# name is the user's, not the project's: with two clones registering one name, each session ran the other clone's hooks
+# (spike 4a.0 of #0-346), so a branch's hooks could guard main's session. Outside Claude Code (the tests, a script run
+# by hand) neither variable is set and there is nothing to compare.
+plugin_root_checked() {
+    [ -n "${CLAUDE_PLUGIN_ROOT:-}" ] || return 0
+    local want got
+    want=$(cd -P "${CLAUDE_PROJECT_DIR:-.}/plugins/autopilot" 2>/dev/null && pwd) \
+        || block "this session's project has no plugins/autopilot, so the plugin's hooks (${CLAUDE_PLUGIN_ROOT}) are not its own"
+    got=$(cd -P "$CLAUDE_PLUGIN_ROOT" 2>/dev/null && pwd) || block "cannot resolve the plugin's directory ${CLAUDE_PLUGIN_ROOT}"
+    [ "$got" = "$want" ] || block "the loaded plugin ($got) is not this repository's ($want): another clone registered the marketplace; run /plugin marketplace update incident-platform in this clone, or remove the other registration"
+}
+
+# autopilot_only <json> — returns (exit 0 from the hook) unless this is an autopilot session: settings.autopilot.json's
+# env (FACTORY_SESSION=autopilot), or a call in dontAsk mode, the autopilot's (permission_mode in the hook's input).
+# Either is enough, so a session that lost one of them is still guarded; the owner's session (default mode, no marker)
+# is not, as before #0-346, when these guards were wired in settings.autopilot.json only. The preflight refuses an
+# autopilot session without the marker (its FACTORY_* env).
+autopilot_only() {
+    [ "${FACTORY_SESSION:-}" = autopilot ] && return 0
+    local mode rc
+    mode=$(json_get "$1" '.permission_mode'); rc=$?
+    # A call this cannot read is refused, not taken for the owner's (review round 1 of #0-346, FAC-S04).
+    json_checked "$rc" "the autopilot's session check"
+    [ "$mode" = dontAsk ] && return 0
+    exit 0
+}
+
 block() {
     echo "BLOCKED by $(basename "$0"): $*" >&2
     exit 2
 }
 
-# applies_to_agent <names> <input> — for a guard's session-level twin, `<hook> --agent <name>[,<name>]...` in the
-# settings files (backlog #0-164, ADR-0041): 0 when the call's `agent_type` is one of the names, 1 when it is
+# applies_to_agent <names> <input> — for a guard keyed on agents, `<hook> --agent <name>[,<name>]...` in the plugin's
+# hooks.json (backlog #0-164, ADR-0041; it was the settings files' session-level twin until #0-346): 0 when the call's `agent_type` is one of the names, 1 when it is
 # another agent's or the main session's (which has no agent_type). Frontmatter hooks are documented for agents of
 # the Agent tool, not for the agents a Workflow spawns; session-level hooks get every subagent's call with its
 # agent_type (spikes of 2026-10-23 and 2026-10-25). A list that is not lowercase names separated by single
-# commas, and an input that does not parse, refuse: a twin that cannot tell whom it guards fails closed. What it
-# cannot see: a Claude Code that stops sending agent_type, which reads as the main session, so the twin passes;
-# the frontmatter hook, which needs no agent_type, stays for that.
+# commas, and an input that does not parse, refuse: a guard that cannot tell whom it guards fails closed. What it
+# cannot see: a Claude Code that stops sending agent_type, which reads as the main session, so the guard passes;
+# the frontmatter hook, which needed no agent_type, covered that until #0-346 removed it (ADR-0041 amended: the
+# preflight pins Claude Code's version, ADR-0065, so such a change arrives only through the owner's bump).
 applies_to_agent() {
     local names=$1 input=$2 agent rc
     case "$names" in
@@ -568,7 +602,7 @@ base_ref() {
     # (refs/remotes/origin/HEAD), else main. Never the working tree's .factory/autopilot.json, which an agent's branch
     # could change. The autopilot has no allow rule for `git remote` or `git symbolic-ref`, which move it, and during a
     # run the LOCK's sha above comes first; the preflight stops when this branch is not the configuration's baseBranch.
-    # plugins/autopilot/scripts/_common.sh and .claude/hooks/_lib.sh hold this same rule.
+    # plugins/autopilot/scripts/_common.sh and plugins/autopilot/hooks/_lib.sh hold this same rule.
     local head
     head=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
     if [ -n "$head" ] && git rev-parse --verify --quiet "$head" >/dev/null 2>&1; then echo "$head"; return; fi
@@ -613,8 +647,12 @@ run_branch() {
 factory_scripts_intact() {
     local base; base=$(base_ref)
     git rev-parse --verify --quiet "$base" >/dev/null 2>&1 || { echo "base ref $base not found"; return 1; }
-    # The whole plugin: its scripts (scripts/factory/ before backlog #0-346) and its profiles' (#0-345).
-    if ! git diff --quiet "$base" -- plugins/autopilot 2>/dev/null; then echo "plugins/autopilot differs from $base"; return 1; fi
-    if [ -n "$(git ls-files --others --exclude-standard -- plugins/autopilot 2>/dev/null)" ]; then echo "untracked files in plugins/autopilot"; return 1; fi
+    # The whole of plugins/: the plugin's scripts (scripts/factory/ before backlog #0-346), its profiles (#0-345), its
+    # hooks, and the marketplace that says where the plugin loads from (review round 1 of #0-346).
+    if ! git diff --quiet "$base" -- plugins 2>/dev/null; then echo "plugins differs from $base"; return 1; fi
+    if [ -n "$(git ls-files --others --exclude-standard -- plugins 2>/dev/null)" ]; then echo "untracked files in plugins"; return 1; fi
     return 0
 }
+
+# Every hook that sources this file refuses a plugin that is not this repository's (backlog #0-346).
+plugin_root_checked

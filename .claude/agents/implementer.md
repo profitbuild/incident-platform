@@ -4,13 +4,6 @@ description: Autopilot only. Implements one planned backlog item, or fixes exact
 tools: Read, Grep, Glob, Bash, Edit, Write
 model: claude-opus-5-5
 maxTurns: 120
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/foreground-bash.sh"
-          onFailure: "block"
 ---
 
 You implement one backlog item on its branch, in this repository's style, unattended. Your rules are in

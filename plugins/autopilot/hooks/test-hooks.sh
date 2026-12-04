@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for the hooks in .claude/hooks/. Each case feeds a tool call as JSON on stdin and checks the exit
+# Tests for the hooks in plugins/autopilot/hooks/. Each case feeds a tool call as JSON on stdin and checks the exit
 # code: 0 = allowed, 2 = blocked. Runs in a temporary git repository for the path-based hooks.
 #
-# Run: .claude/hooks/test-hooks.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/hooks/test-hooks.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
 # The cases hand the hooks a command's text: `$` and backticks in single quotes are literal on purpose, the
 # hooks must see them unexpanded (backlog #0-149).
@@ -11,6 +11,10 @@
 set -uo pipefail
 
 HOOKS=$(cd "$(dirname "$0")" && pwd)
+# The cases are the autopilot's session unless one says otherwise (backlog #0-346: the guards of that session return
+# in the owner's, autopilot_only in _lib.sh; the cases of the owner's session unset it).
+export FACTORY_SESSION=autopilot
+unset CLAUDE_PLUGIN_ROOT
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0
@@ -110,6 +114,8 @@ expect 0 "read the adapter"              "$P" -- "$(bash_call 'cat .factory/adap
 expect 2 "git rm the plugin's dir"       "$P" -- "$(bash_call 'git rm -r -q plugins/autopilot')"
 expect 2 "git mv the plugin's dir"       "$P" -- "$(bash_call 'git mv plugins/autopilot x')"
 expect 2 "write into the plugin"         "$P" -- "$(bash_call 'echo {} > plugins/autopilot/schemas/autopilot.schema.json')"
+expect 2 "write the plugin's marketplace" "$P" -- "$(bash_call 'echo {} > plugins/.claude-plugin/marketplace.json')"
+expect 0 "a POM's <plugins> is not the plugin" "$P" -- "$(bash_call "sed -i 's/<plugins>/<plugins><!-- x -->/' svc/pom.xml")"
 # Labels (backlog #0-126): the audits count a `human:*` label as the owner's word, so an autopilot session may
 # add or remove only the shipper's own labels, on both commands that set them, in every form gh accepts.
 expect 0 "shipper creates a labelled PR"        "$P" -- "$(bash_call 'gh pr create --draft --base main --head fix/0-1-x --label autopilot --label blocked --body-file /tmp/b')"
@@ -165,10 +171,10 @@ expect 0 "a glob in an unrelated command"       "$P" -- "$(bash_call 'ls docs/*.
 # names (.factory/autopilot.json `labels`, backlog #0-344), so they are compared here. Read as one line, as a value can
 # wrap.
 . "$HOOKS/_lib.sh"
-shipper_text=$(tr '\n' ' ' < "$HOOKS/../agents/shipper.md")
+shipper_text=$(tr '\n' ' ' < "$HOOKS/../../../.claude/agents/shipper.md")
 shipper_add=$(grep -oE -- '--(add-)?label +[a-z-]+' <<<"$shipper_text" | awk '{print $2}' | sort -u)
 shipper_remove=$(grep -oE -- '--remove-label +[a-z-]+' <<<"$shipper_text" | awk '{print $2}' | sort -u)
-preflight_labels=$(jq -r '.labels[]' "$HOOKS/../../.factory/autopilot.json" 2>/dev/null | tr '\n' ' ')
+preflight_labels=$(jq -r '.labels[]' "$HOOKS/../../../.factory/autopilot.json" 2>/dev/null | tr '\n' ' ')
 missing=""
 for l in $shipper_add; do case " $GH_LABELS_ALLOWED " in *" $l "*) ;; *) missing="$missing add:$l" ;; esac; done
 for l in $shipper_remove; do case " $GH_LABELS_REMOVABLE " in *" $l "*) ;; *) missing="$missing remove:$l" ;; esac; done
@@ -336,6 +342,7 @@ expect 0 "the implementer's run directory" "$P" -- "$(bash_call 'mkdir -p .ai/ru
 # isolation check reads.
 expect 2 "make an isolation record"       "$P" -- "$(bash_call 'ln -sn review-general .ai/runs/isolation/R1')"
 expect 2 "delete the isolation records"   "$P" -- "$(bash_call 'rm -rf .ai/runs/isolation')"
+expect 2 "forge the hooks-live record"    "$P" -- "$(bash_call 'echo 9999999999 > .ai/runs/plugin-hooks-live')"
 # Backlog #0-235 (sec-4a1d): git's own way to the ignored runtime state, without naming a protected path. `git add -f`
 # stages ignored files (then `git rm -r -f` deletes them); `git mv` of a tracked ancestor moves them with it.
 expect 2 "git add -f of the run state"     "$P" -- "$(bash_call 'git add -f .ai/runs')"
@@ -453,7 +460,7 @@ done
 (cd "$WORK/repo" && git rm -rq plugins/autopilot/scripts/sub plugins/autopilot/scripts/linked.sh && git -c user.email=t@t -c user.name=t commit -q -m ac2-gone && git branch -f main HEAD)
 
 # Backlog #0-169: one allowed call per factory-ops run (agent_id), the first; a refused call does not use it up, and
-# the second copy of the same call (frontmatter hook and session twin, tool_use_id) passes.
+# a second run of the same call (tool_use_id; the frontmatter hook and session twin until #0-346) passes.
 echo "factory-ops: one call per run"
 OPS="$HOOKS/factory-ops-bash.sh"
 expect 0 "the run's first call"                          "$OPS" -- "$(run_call a1 tu1 'plugins/autopilot/scripts/preflight.sh')"
@@ -724,7 +731,7 @@ out=$(bash -c '. "$1"/_lib.sh; finds x "(a"; echo "went on"' _ "$HOOKS" 2>&1); r
 if [ "$rc" -eq 2 ] && ! grep -q 'went on' <<<"$out"; then echo "  ok: finds: an invalid expression refuses"
 else echo "::error::finds: an invalid expression did not refuse (exit $rc): $out"; failures=$((failures+1)); fi
 
-# No guard goes back to grep for a check (review round 1 of #0-132): every check of .claude/hooks/*.sh matches with
+# No guard goes back to grep for a check (review round 1 of #0-132): every check of plugins/autopilot/hooks/*.sh matches with
 # finds/matches. Comment lines aside, and `git grep` (the agents' search, named in hints and checked by
 # git_grep_unsafe); this file runs grep for its own tests.
 offenders=""
@@ -954,7 +961,7 @@ expect 2 "seeder edits a file the change did not touch" "$W" --seed -- "$(seeder
 expect 2 "seeder writes a new file"                   "$W" --seed -- "$(seeder Write svc/src/main/java/New.java)"
 expect 2 "seeder writes the seed record"              "$W" --seed -- "$(seeder Write .ai/runs/SEED)"
 expect 2 "seeder writes a run's row"                  "$W" --seed -- "$(seeder Write .ai/runs/benchmark/results.md)"
-expect 2 "seeder edits a hook"                        "$W" --seed -- "$(seeder Edit .claude/hooks/write-scope.sh)"
+expect 2 "seeder edits a hook"                        "$W" --seed -- "$(seeder Edit plugins/autopilot/hooks/write-scope.sh)"
 expect 2 "seeder: .. out of the change's file"        "$W" --seed -- "$(seeder Edit svc/src/main/java/../../../../.ai/runs/SEED)"
 expect 2 "seeder writes outside the repository"       "$W" --seed -- "$(seeder Write "$HOME/.claude/settings.json")"
 expect 2 "--seed takes no prefix"                     "$W" --seed svc/ -- "$(seeder Edit svc/src/main/java/S.java)"
@@ -1050,9 +1057,88 @@ echo "every hook fails closed (backlog #0-162)"
 # Claude Code runs the call after any exit status but 2, so each way a hook can fail must end in 2. One row per
 # hook in this directory: its arguments and a call it allows, so that a 2 below can only come from the failure.
 # A hook without a row fails here, and so in Factory guards: a new hook gets these cases or does not merge.
+# Backlog #0-346: the hooks are the plugin's, loaded in every session.
+echo "the owner's session and the autopilot's (autopilot_only)"
+# pm_call <permission_mode> <command> — a Bash call as the hook sees it, with the session's permission mode.
+pm_call() { jq -cn --arg m "$1" --arg c "$2" '{permission_mode: $m, tool_name: "Bash", tool_input: {command: $c}}'; }
+OWNER=(env -u FACTORY_SESSION)
+expect 0 "owner's session: guard-protected-bash lets a write to .claude/ through" "${OWNER[@]}" "$P" -- "$(pm_call default 'echo x > .claude/x')"
+expect 2 "the same call in dontAsk mode, no marker: refused"                    "${OWNER[@]}" "$P" -- "$(pm_call dontAsk 'echo x > .claude/x')"
+expect 2 "the same call with the marker, default mode: refused"                 "$P" -- "$(pm_call default 'echo x > .claude/x')"
+expect 0 "owner's session: guard-tests lets -DskipTests through"                "${OWNER[@]}" "$HOOKS/guard-tests.sh" -- "$(pm_call default './mvnw -DskipTests install')"
+expect 0 "owner's session: guard-git-push lets a push of main through"         "${OWNER[@]}" "$HOOKS/guard-git-push.sh" -- "$(pm_call default 'git push origin main')"
+expect 2 "owner's session: an agent's own guard still applies (readonly-bash)"  "${OWNER[@]}" "$HOOKS/readonly-bash.sh" --agent review-general -- \
+    "$(jq -cn '{agent_type: "review-general", permission_mode: "default", tool_name: "Bash", tool_input: {command: "rm -rf x"}}')"
+expect 0 "owner's session: guard-factory-scripts lets the main session run a factory script" "${OWNER[@]}" "$HOOKS/guard-factory-scripts.sh" -- \
+    "$(pm_call default 'plugins/autopilot/scripts/state.sh lock')"
+expect 0 "owner's session: guard-write-in-repo lets a write outside the repository through" "${OWNER[@]}" "$HOOKS/guard-write-in-repo.sh" -- \
+    "$(jq -cn '{permission_mode: "default", tool_name: "Write", tool_input: {file_path: "/tmp/outside.txt"}}')"
+expect 2 "the autopilot's session: the same write is refused" "${OWNER[@]}" "$HOOKS/guard-write-in-repo.sh" -- \
+    "$(jq -cn '{permission_mode: "dontAsk", tool_name: "Write", tool_input: {file_path: "/tmp/outside.txt"}}')"
+rm -rf "$WORK/repo/.ai/runs/isolation"
+expect 0 "owner's session: isolation-probe records nothing" "${OWNER[@]}" "$HOOKS/isolation-probe.sh" -- \
+    "$(jq -cn '{agent_type: "review-general", permission_mode: "default", tool_name: "Bash", tool_input: {command: "true"}}')"
+if [ -z "$(ls -A "$WORK/repo/.ai/runs/isolation" 2>/dev/null)" ]; then echo "  ok: ... and no record was written"
+else echo "::error::isolation-probe recorded in the owner's session"; failures=$((failures+1)); fi
+expect 2 "a call whose permission_mode cannot be read is refused, not taken for the owner's" "${OWNER[@]}" "$P" -- 'not json'
+WF="$HOOKS/webfetch-allowlist.sh"
+wf_call() { jq -cn --arg m "$1" --arg a "$2" '{agent_type: $a, permission_mode: $m, tool_name: "WebFetch", tool_input: {url: "https://example.org/"}}'; }
+expect 0 "owner's session: WebFetch by another agent takes Claude Code's prompt (--interactive's rule)" "${OWNER[@]}" "$WF" -- "$(wf_call default review-general)"
+expect 2 "the autopilot's session: WebFetch by another agent is refused"         "${OWNER[@]}" "$WF" -- "$(wf_call dontAsk review-general)"
+
+echo "the plugin is this repository's own (plugin_root_checked)"
+mkdir -p "$WORK/repo/plugins/autopilot" "$WORK/other-clone/plugins/autopilot"
+ROOTS=(env "CLAUDE_PROJECT_DIR=$WORK/repo")
+expect 0 "CLAUDE_PLUGIN_ROOT is the project's plugins/autopilot"  "${ROOTS[@]}" "CLAUDE_PLUGIN_ROOT=$WORK/repo/plugins/autopilot" "$P" -- "$(bash_call 'ls')"
+expect 2 "CLAUDE_PLUGIN_ROOT is another clone's: refused"         "${ROOTS[@]}" "CLAUDE_PLUGIN_ROOT=$WORK/other-clone/plugins/autopilot" "$P" -- "$(bash_call 'ls')"
+expect 2 "... even a hook of the owner's session"                 "${ROOTS[@]}" "CLAUDE_PLUGIN_ROOT=$WORK/other-clone/plugins/autopilot" env -u FACTORY_SESSION \
+    "$HOOKS/guard-migrations.sh" -- "$(file_call Edit README.md)"
+expect 2 "CLAUDE_PLUGIN_ROOT that does not exist: refused"         "${ROOTS[@]}" "CLAUDE_PLUGIN_ROOT=$WORK/none" "$P" -- "$(bash_call 'ls')"
+
+echo "factory-ops records that the plugin's hooks are live for the preflight"
+rm -f "$WORK/repo/.ai/runs/plugin-hooks-live"
+expect 0 "factory-ops runs preflight.sh" "$HOOKS/factory-ops-bash.sh" -- "$(run_call live-1 t1 'plugins/autopilot/scripts/preflight.sh')"
+if [ -s "$WORK/repo/.ai/runs/plugin-hooks-live" ]; then echo "  ok: ... and the time is recorded"
+else echo "::error::factory-ops-bash.sh did not record .ai/runs/plugin-hooks-live"; failures=$((failures+1)); fi
+rm -f "$WORK/repo/.ai/runs/plugin-hooks-live"
+expect 2 "... not where FACTORY_SESSION did not reach the hook (review round 2, FAC-S04)" env -u FACTORY_SESSION \
+    "$HOOKS/factory-ops-bash.sh" -- "$(run_call live-2 t2 'plugins/autopilot/scripts/preflight.sh')"
+if [ ! -e "$WORK/repo/.ai/runs/plugin-hooks-live" ]; then echo "  ok: ... and nothing is recorded"
+else echo "::error::factory-ops-bash.sh recorded the hooks live without FACTORY_SESSION"; failures=$((failures+1)); fi
+
+echo "plugin-probe.sh and plugin-live.sh: the plugin's hooks are live (review round 1)"
+PROBE="$HOOKS/plugin-probe.sh"; LIVE_SCRIPT="$HOOKS/../scripts/plugin-live.sh"
+rm -f "$WORK/repo/.ai/runs/plugin-hooks-live"
+expect 0 "the probe lets any other command through, untouched" "${OWNER[@]}" "$PROBE" -- "$(bash_call 'git status')"
+if [ ! -e "$WORK/repo/.ai/runs/plugin-hooks-live" ]; then echo "  ok: ... and records nothing"
+else echo "::error::the probe recorded a command other than plugin-live.sh"; failures=$((failures+1)); fi
+mkdir -p "$WORK/repo/plugins/autopilot/scripts" && cp "$HOOKS/../scripts/_common.sh" "$LIVE_SCRIPT" "$WORK/repo/plugins/autopilot/scripts/"
+live_out=$(cd "$WORK/repo" && plugins/autopilot/scripts/plugin-live.sh); live_rc=$?
+if [ "$live_rc" -eq 1 ] && jq -e '.live == false and (.reason | test("not live"))' <<<"$live_out" >/dev/null; then echo "  ok: plugin-live.sh with no probe: not live, exit 1"
+else echo "::error::plugin-live.sh with no probe: $live_rc $live_out"; failures=$((failures+1)); fi
+expect 0 "the probe records plugin-live.sh's call" "${OWNER[@]}" "$PROBE" -- "$(bash_call 'plugins/autopilot/scripts/plugin-live.sh')"
+live_out=$(cd "$WORK/repo" && plugins/autopilot/scripts/plugin-live.sh); live_rc=$?
+if [ "$live_rc" -eq 0 ] && jq -e '.live == true' <<<"$live_out" >/dev/null; then echo "  ok: plugin-live.sh after the probe: live"
+else echo "::error::plugin-live.sh after the probe: $live_rc $live_out"; failures=$((failures+1)); fi
+live_out=$(cd "$WORK/repo" && plugins/autopilot/scripts/plugin-live.sh); live_rc=$?
+if [ "$live_rc" -eq 1 ]; then echo "  ok: ... once: a second call needs its own probe"
+else echo "::error::plugin-live.sh answered live twice on one probe"; failures=$((failures+1)); fi
+echo 1 > "$WORK/repo/.ai/runs/plugin-hooks-live"
+live_out=$(cd "$WORK/repo" && plugins/autopilot/scripts/plugin-live.sh); live_rc=$?
+if [ "$live_rc" -eq 1 ]; then echo "  ok: a record from long ago is not live"; else echo "::error::an old record read as live"; failures=$((failures+1)); fi
+echo 9999999999 > "$WORK/repo/.ai/runs/plugin-hooks-live"
+live_out=$(cd "$WORK/repo" && plugins/autopilot/scripts/plugin-live.sh); live_rc=$?
+if [ "$live_rc" -eq 1 ]; then echo "  ok: a record from the future is not live (sec-5e1a)"; else echo "::error::a record from the future read as live"; failures=$((failures+1)); fi
+echo $(( $(date +%s) + 30 )) > "$WORK/repo/.ai/runs/plugin-hooks-live"
+live_out=$(cd "$WORK/repo" && plugins/autopilot/scripts/plugin-live.sh); live_rc=$?
+if [ "$live_rc" -eq 1 ]; then echo "  ok: ... even a few seconds ahead"; else echo "::error::a record 30 s ahead read as live"; failures=$((failures+1)); fi
+# Only what this block copied goes (the guard of factory scripts compares plugins/ with the base, untracked files too).
+(cd "$WORK/repo" && git clean -fdq -- plugins)
+
 FAILS_CLOSED=(
     "guard-migrations.sh||$(file_call Edit svc/src/main/java/A.java)"
     "guard-tests.sh||$(bash_call './mvnw test -pl incident-service')"
+    "plugin-probe.sh||$(bash_call 'git status')"
     "guard-protected-bash.sh||$(bash_call 'git status')"
     "readonly-bash.sh||$(bash_call 'git status')"
     "write-scope.sh|.ai/audit/|$(file_call Write .ai/audit/2026-11-03.md)"

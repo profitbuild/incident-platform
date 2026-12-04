@@ -159,10 +159,10 @@ review rounds):**
     manual `/review` of a change to the configuration itself (refused under a run's lock, as before).
 - **Why:** the Maven gate, the triggers and the Flyway and Maven reasons were written into the core: another stack would
   have edited it.
-- **Not done, and where:** the guards (`guard-tests.sh`'s Maven patterns, `guard-migrations.sh`) stay in
-  `.claude/hooks/` until the hooks move into the plugin (step 4a, the owner's decision of 2026-12-04): the checks of
+- **Not done, and where (as of 4a.1; 4a.2 since moved the hooks):** the guards (`guard-tests.sh`'s Maven patterns,
+  `guard-migrations.sh`) stayed in `.claude/hooks/` until the hooks moved into the plugin (step 4a, the owner's decision of 2026-12-04): the checks of
   the hooks (`check-hook-entries.rb`'s path rule and `REQUIRED`, `test-hooks.sh`'s `FAILS_CLOSED` table over
-  `.claude/hooks/*.sh`, `test-hook-entries.sh`) assume that directory, and step 4a rewrites them once for the plugin's
+  `.claude/hooks/*.sh`, `test-hook-entries.sh`) assumed that directory, and step 4a rewrote them once for the plugin's
   `hooks.json`; moving two guards now would have rewritten them twice; the path-to-area
   mapping (`docs/`, `k8s/`, `.github/`) and `/review`'s gates 4 and 5 are the product's and the skills', step 4c and 4b.
 - **Live test (2026-12-04, #0-46, run `20261204-132539`, PR #747, merged as `94d485aa`):** the first run through the
@@ -177,8 +177,8 @@ review rounds):**
   plugin's hooks **only from the project's `.claude/settings.json`**: from a `--settings` file (as
   `settings.autopilot.json` is passed) the marketplace registers but the plugin stays disabled.
 - A directory marketplace is read **live** from its source directory: no copy in `~/.claude/plugins/cache`, an edit
-  applies at the next session. The plugin is guarded as `.claude/hooks/` is today (denies, the shell guard,
-  CODEOWNERS, `factory_scripts_intact`).
+  applies at the next session. The plugin is guarded as `.claude/hooks/` was then (denies, the shell guard,
+  CODEOWNERS, `factory_scripts_intact`); 4a.2 made that true for `plugins/`.
 - `${CLAUDE_PLUGIN_ROOT}` is set in a hook's command and in its environment; `onFailure: "block"` works in the plugin's
   `hooks.json` (a missing script blocks the call, as in the settings); exit 2 blocks; a plugin hook fires for a project
   agent (Agent tool) with its plain `agent_type`.
@@ -199,5 +199,43 @@ review rounds):**
 - **Not done, and where:** the hooks, the marketplace in `settings.json` and the root check (4a.2, with the profile's
   guards, AC5); `scripts/factory-admin/` stays in the product until step 8 (D4: the owner's tools, not the plugin's
   runtime).
-- **Live test:** after the merge, `/backlog-autopilot #0-28` from the autopilot's clone.
+- **Live test (2026-12-04, #0-28, run `20261204-144638`, PR #749, merged as `29065330`):** the first run with the
+  scripts in the plugin: the workflow named the scripts only and `factory-ops` ran them from `plugins/autopilot/scripts/`
+  (D2), the guards let them through; one review round, the five dimensions APPROVE, the profile's gate green
+  (notification-service, 433 tests), the architect's ADR-0072. 4a.1 holds.
+
+**Spike 4a.2.0 (2026-12-04, Claude Code 2.1.336, a scratch repository; its registration removed after):**
+- The `env` of a `--settings` file (`FACTORY_SESSION`, `FACTORY_SETTINGS_SHA256`) reaches a plugin hook's process; the
+  hook's input carries `permission_mode` (`dontAsk` in the autopilot's session, `default` in a plain one, where the env
+  is unset): the two tell the autopilot's session from the owner's.
+- A plugin hook fires with `agent_type` for a project agent of the Agent tool and for one a `Workflow` spawned
+  (`agent(…, {agentType})`): the plugin's `hooks.json` covers both, and the frontmatter layer can go (ADR-0041 amended).
+- In `-p`, the project's `settings.json` alone did not register the marketplace; `extraKnownMarketplaces` in the
+  `--settings` file did, and the plugin was enabled from the project's settings. The session that installs the plugin
+  runs **without** its hooks; they load from the next session.
+
+**4a.2a, the hooks (2026-12-04; the owner: D1–D6 of the plan, after the spike):**
+- **Done:** `.claude/hooks/` moved to `plugins/autopilot/hooks/`, wired once in its `hooks.json` (the entries of both
+  settings files, `"${CLAUDE_PLUGIN_ROOT}"/hooks/…`, `onFailure: block`); the plugin's manifests
+  (`plugins/.claude-plugin/marketplace.json`, `incident-platform`; `plugins/autopilot/.claude-plugin/plugin.json`);
+  `.claude/settings.json` registers and enables it, `settings.autopilot.json` registers it and sets
+  `FACTORY_SESSION=autopilot`, neither carries hooks. The guards of the autopilot's own session return in the owner's
+  (`autopilot_only`, D1); `webfetch-allowlist.sh` takes the strict rule there and `--interactive`'s in the owner's. No
+  agent or skill declares hooks (D2, ADR-0041 amended). Every hook refuses a plugin that is not this repository's
+  (`plugin_root_checked`, D4: the spike of 4a.0's risk). The preflight refuses a session whose plugin hooks no hook saw
+  (`factory-ops-bash.sh` records the time it let the preflight through) and one without `FACTORY_SESSION`.
+  `check-hook-entries.rb`, `check-web-access.sh` and `check-agent-commands.rb` read `hooks.json`.
+  Review round 1 (two blocking findings of security, one of architecture, 2026-12-04, the owner: option A): every guard
+  now rests on the plugin being loaded, so every entry point that starts agents (`/review`, `/accept`, `/ready`,
+  `/plan-backlog`, `/audit`, `/docs-audit`, `/seed-bugs`; not `/factory-unlock`, whose one factory-ops call is the
+  workflow's own `state.sh` command) first runs `plugin-live.sh`, answered only when the plugin's
+  `plugin-probe.sh` hook saw its call, and stops without it, as the preflight does on `factory-ops-bash.sh`'s record;
+  all of `plugins/` is Owner-only (the marketplace manifest decides where the plugin and its hooks load from), the
+  guard of factory scripts compares it whole, and `check-hook-entries.rb` holds the manifest to exactly one entry.
+- **Not done, and where:** the profile's guards and the hooks reading the configuration (4a.2b: AC5, `guard-git-push`'s
+  base branch, `webfetch-allowlist`'s domains); the `--agent` keys of `hooks.json` are the agents' plain names and
+  become `autopilot:<agent>` in step 4b, with the agents (ADR-0070 decision 6; review round 3); the record that the
+  hooks are live tied to one call, and its one writer (#0-353); `git rm`/`git mv` of a protected directory (#0-354).
+- **Live test:** after the merge, a new autopilot session (the first one installs the plugin, and the preflight refuses
+  it: start a second), then `/backlog-autopilot #0-86`.
 

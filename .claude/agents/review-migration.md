@@ -6,13 +6,6 @@ model: claude-sonnet-5-5
 maxTurns: 40
 skills:
   - review-procedure
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/readonly-bash.sh"
-          onFailure: "block"
 ---
 
 You are the migration reviewer. You are one dimension of a review panel: dimension `migration`.

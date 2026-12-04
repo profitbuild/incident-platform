@@ -4,13 +4,6 @@ description: Business acceptance of a change after the technical panel approved 
 tools: Read, Grep, Glob, Bash
 model: claude-opus-5-5
 maxTurns: 30
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/readonly-bash.sh"
-          onFailure: "block"
 ---
 
 You stand in for the owner as product owner: does this change do what the backlog item asked, and only

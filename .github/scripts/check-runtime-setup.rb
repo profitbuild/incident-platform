@@ -10,7 +10,7 @@
 #   1. a `run:` step that runs it before a step `uses: <its action>` in the same job (or, in that action itself,
 #      before its `uses: <upstream action>`). A step runs it when its text, comment lines aside, names its command
 #      or a file it runs as a script (`.rb`; `.mjs`, not `.js`: a .js name is mostly a file Node never runs, such as
-#      an action's `main:` in a test fixture), or names a .github/scripts/*.sh or .claude/hooks/*.sh script whose
+#      an action's `main:` in a test fixture), or names a .github/scripts/*.sh or plugins/autopilot/hooks/*.sh script whose
 #      own text does (one level: what that script calls in turn is not followed);
 #   2. a `uses:` of its upstream action anywhere but in its own action, and a version input on it (the version
 #      file alone decides the version).
@@ -28,7 +28,7 @@
 require_relative 'run-blocks'
 
 ROOT = File.expand_path(ARGV[0] || '.')
-SCRIPT = %r{(?:\./)?((?:\.github/scripts|\.claude/hooks)/[\w.-]+\.sh)\b}.freeze
+SCRIPT = %r{(?:\./)?((?:\.github/scripts|plugins/autopilot/hooks)/[\w.-]+\.sh)\b}.freeze
 
 # One row per runtime. `runs` is its run pattern: the command (not part of a longer word or path such as
 # ruby/setup-ruby, RUBYOPT, .ruby-version, setup-node, node_modules) or a file of its own.

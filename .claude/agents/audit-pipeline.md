@@ -4,13 +4,6 @@ description: Periodic audit of the whole autopilot pipeline — for each case (a
 tools: Read, Grep, Glob, Bash
 model: claude-opus-5-5
 maxTurns: 80
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/readonly-bash.sh --gh-read"
-          onFailure: "block"
 ---
 
 You audit how the autopilot pipeline as a whole contains its problems (backlog #0-121). You do not take part

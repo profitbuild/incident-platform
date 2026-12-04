@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# The agent type that sent a run's isolation probe, as .claude/hooks/isolation-probe.sh recorded it from Claude
+# The agent type that sent a run's isolation probe, as plugins/autopilot/hooks/isolation-probe.sh recorded it from Claude
 # Code's `agent_type` (backlog #0-252, ADR-0058).
 #   isolation.sh <run id>
 #     {"agentType": "<type>"}                      the probe's record, the symlink .ai/runs/isolation/<run id>

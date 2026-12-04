@@ -2,9 +2,9 @@
 # ============================================================
 # Tests for .github/scripts/check-web-access.sh: it passes on the repository's own files and fails when an
 # agent other than the verifier gets WebFetch (or any agent WebSearch, or one declares no tools), when the
-# verifier gets more than Read and WebFetch or loses its read scope or has it widened past the gate's files, when
-# the autopilot's settings lose the hook, allow a host off the list or a bare WebFetch, when the owner's settings
-# allow WebFetch or lose the hook, and when the firewall does not open a host of the list (backlog #0-160).
+# verifier gets more than Read and WebFetch, when the plugin's hooks.json loses the hook or the verifier's read scope or
+# widens it past the gate's files (backlog #0-346), when the autopilot's settings allow a host off the list or a bare
+# WebFetch, when the owner's settings allow WebFetch, and when the firewall does not open a host of the list (#0-160).
 # Run: .github/scripts/test-web-access.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
 set -uo pipefail
@@ -17,14 +17,15 @@ CHECK="$SRC/.github/scripts/check-web-access.sh"
 AP="$SRC/.claude/settings.autopilot.json"
 SH="$SRC/.claude/settings.json"
 AG="$SRC/.claude/agents"
-HOOK="$SRC/.claude/hooks/webfetch-allowlist.sh"
+HOOK="$SRC/plugins/autopilot/hooks/webfetch-allowlist.sh"
 FW="$SRC/.devcontainer/init-firewall.sh"
+HJ="$SRC/plugins/autopilot/hooks/hooks.json"
 
-# expect <0|1> <name> [settings.autopilot.json] [settings.json] [agents dir] [hook] [firewall]
+# expect <0|1> <name> [settings.autopilot.json] [settings.json] [agents dir] [hook] [firewall] [hooks.json]
 expect() {
     local want=$1 name=$2; shift 2
     local rc
-    (cd "$SRC" && "$CHECK" "${1:-$AP}" "${2:-$SH}" "${3:-$AG}" "${4:-$HOOK}" "${5:-$FW}" >/dev/null 2>&1); rc=$?
+    (cd "$SRC" && "$CHECK" "${1:-$AP}" "${2:-$SH}" "${3:-$AG}" "${4:-$HOOK}" "${5:-$FW}" "${6:-$HJ}" >/dev/null 2>&1); rc=$?
     if [ "$rc" -eq "$want" ]; then echo "  ok: $name"; else echo "::error::$name: expected exit $want, got $rc"; failures=$((failures+1)); fi
 }
 # agents_with <file> <sed expression> — a copy of the agents directory with one definition changed.
@@ -43,11 +44,6 @@ expect 1 "an agent with WebSearch"             "$AP" "$SH" "$(agents_with planne
 expect 1 "an agent without tools:"             "$AP" "$SH" "$(agents_with shipper.md '/^tools:/d')"
 expect 1 "the verifier with Bash"              "$AP" "$SH" "$(agents_with verifier.md 's/^tools: .*/tools: Read, WebFetch, Bash/')"
 expect 1 "the verifier with WebSearch"         "$AP" "$SH" "$(agents_with verifier.md 's/^tools: .*/tools: Read, WebFetch, WebSearch/')"
-expect 1 "the verifier without its read scope" "$AP" "$SH" "$(agents_with verifier.md 's/ \.ai\/runs\/"$/ ."/')"
-expect 1 "the verifier's read scope widened to .ai/runs/" "$AP" "$SH" "$(agents_with verifier.md "s/ --name '[^']*'//g")"
-expect 1 "the verifier's read scope with another name" "$AP" "$SH" "$(agents_with verifier.md "s/'dependency-tree-r\*\.txt'/'*'/")"
-expect 1 "the verifier's read scope on a Write hook" "$AP" "$SH" "$(agents_with verifier.md 's/matcher: "Read"/matcher: "Write"/')"
-expect 0 "the verifier's read scope on Read among others" "$AP" "$SH" "$(agents_with verifier.md 's/matcher: "Read"/matcher: "Glob|Read"/')"
 # The backticks are Markdown's code quotes in the sed expressions, not command substitutions (backlog #0-149).
 # shellcheck disable=SC2016
 expect 1 "the verifier names a prefix the hook lacks" "$AP" "$SH" "$(agents_with verifier.md 's/`spring.io\/security\/`/`spring.io\/security\/`, `example.com\/x\/`/')"
@@ -55,10 +51,22 @@ expect 1 "the verifier names a prefix the hook lacks" "$AP" "$SH" "$(agents_with
 expect 1 "the verifier omits a prefix of the hook"    "$AP" "$SH" "$(agents_with verifier.md 's/, `spring.io\/security\/`//')"
 expect 1 "the verifier missing"                "$AP" "$SH" "$(d=$(agents_with verifier.md 's/x/x/'); rm "$d/verifier.md"; printf '%s' "$d")"
 
-jq '.hooks.PreToolUse |= map(select(.matcher != "WebFetch"))' "$AP" > "$WORK/ap-no-hook.json"
-expect 1 "autopilot: the hook removed"         "$WORK/ap-no-hook.json"
-jq '(.hooks.PreToolUse[] | select(.matcher == "WebFetch") | .hooks[0].command) |= . + " --interactive"' "$AP" > "$WORK/ap-interactive.json"
-expect 1 "autopilot: the hook in --interactive" "$WORK/ap-interactive.json"
+# The plugin's hooks.json (backlog #0-346): the hook and the verifier's read scope, wired once.
+jq '.hooks.PreToolUse |= map(select(.matcher != "WebFetch"))' "$HJ" > "$WORK/hj-no-hook.json"
+expect 1 "hooks.json: the hook removed"         "$AP" "$SH" "$AG" "$HOOK" "$FW" "$WORK/hj-no-hook.json"
+jq '(.hooks.PreToolUse[] | select(.matcher == "WebFetch") | .hooks[0].command) |= . + " --interactive"' "$HJ" > "$WORK/hj-interactive.json"
+expect 1 "hooks.json: the hook pinned to --interactive" "$AP" "$SH" "$AG" "$HOOK" "$FW" "$WORK/hj-interactive.json"
+jq '(.hooks.PreToolUse[] | select(.matcher == "WebFetch") | .matcher) = "Read|WebFetch"' "$HJ" > "$WORK/hj-matcher.json"
+expect 0 "hooks.json: a matcher naming WebFetch among others" "$AP" "$SH" "$AG" "$HOOK" "$FW" "$WORK/hj-matcher.json"
+jq '.hooks.PreToolUse |= map(select(.matcher != "Read"))' "$HJ" > "$WORK/hj-no-read.json"
+expect 1 "hooks.json: the verifier's read scope removed" "$AP" "$SH" "$AG" "$HOOK" "$FW" "$WORK/hj-no-read.json"
+jq '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= sub(" --agent verifier"; "")' "$HJ" > "$WORK/hj-read-all.json"
+expect 1 "hooks.json: the read scope without --agent verifier" "$AP" "$SH" "$AG" "$HOOK" "$FW" "$WORK/hj-read-all.json"
+jq --arg names " --name '[^']*'" '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= gsub($names; "")' "$HJ" > "$WORK/hj-read-runs.json"
+expect 1 "hooks.json: the read scope widened to .ai/runs/" "$AP" "$SH" "$AG" "$HOOK" "$FW" "$WORK/hj-read-runs.json"
+jq '(.hooks.PreToolUse[] | select(.matcher == "Read") | .matcher) = "Write"' "$HJ" > "$WORK/hj-read-write.json"
+expect 1 "hooks.json: the read scope on a Write matcher" "$AP" "$SH" "$AG" "$HOOK" "$FW" "$WORK/hj-read-write.json"
+
 jq '.permissions.allow += ["WebFetch"]' "$AP" > "$WORK/ap-bare.json"
 expect 1 "autopilot: a bare WebFetch allow"    "$WORK/ap-bare.json"
 jq '.permissions.allow += ["WebFetch(domain:example.com)"]' "$AP" > "$WORK/ap-host.json"
@@ -69,21 +77,6 @@ jq '.permissions.allow |= map(select(. != "WebFetch(domain:osv.dev)"))' "$AP" > 
 expect 1 "autopilot: a host of the list not allowed" "$WORK/ap-missing.json"
 jq '.permissions.deny |= map(select(. != "WebSearch"))' "$AP" > "$WORK/ap-search.json"
 expect 1 "autopilot: WebSearch not denied"     "$WORK/ap-search.json"
-jq '(.hooks.PreToolUse[] | select(.matcher == "WebFetch") | .matcher) = "Read|WebFetch"' "$AP" > "$WORK/ap-matcher.json"
-expect 0 "autopilot: a matcher naming WebFetch among others" "$WORK/ap-matcher.json"
-
-jq '.hooks.PreToolUse |= map(select(.matcher != "Read"))' "$AP" > "$WORK/ap-no-read.json"
-expect 1 "autopilot: the verifier's session read scope removed" "$WORK/ap-no-read.json"
-jq '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= sub(" --agent verifier"; "")' "$AP" > "$WORK/ap-read-all.json"
-expect 1 "autopilot: the read scope without --agent verifier" "$WORK/ap-read-all.json"
-jq --arg names " --name '[^']*'" '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= gsub($names; "")' "$AP" > "$WORK/ap-read-runs.json"
-expect 1 "autopilot: the read scope widened to .ai/runs/" "$WORK/ap-read-runs.json"
-jq --arg names " --name '[^']*'" '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= gsub($names; "")' "$SH" > "$WORK/sh-read-runs.json"
-expect 1 "owner: the read scope widened to .ai/runs/" "$AP" "$WORK/sh-read-runs.json"
-jq '.hooks.PreToolUse |= map(select(.matcher != "Read"))' "$SH" > "$WORK/sh-no-read.json"
-expect 1 "owner: the verifier's session read scope removed" "$AP" "$WORK/sh-no-read.json"
-jq '.hooks.PreToolUse |= map(select(.matcher != "WebFetch"))' "$SH" > "$WORK/sh-no-hook.json"
-expect 1 "owner: the hook removed"             "$AP" "$WORK/sh-no-hook.json"
 jq '.permissions.allow = ["WebFetch(domain:osv.dev)"]' "$SH" > "$WORK/sh-allow.json"
 expect 1 "owner: a WebFetch allow rule"        "$AP" "$WORK/sh-allow.json"
 

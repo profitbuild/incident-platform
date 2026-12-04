@@ -70,6 +70,7 @@ const answerOf = (fields) => ({ type: 'object', additionalProperties: false, pro
 const SHA_FIELD = { type: 'string' }
 const FILES_FIELD = { type: 'array', items: { type: 'string' } }
 const ANSWERS = {
+  'plugin-live.sh': answerOf({ live: { type: 'boolean' }, reason: { type: 'string' } }),
   'seed-branch.sh': answerOf({ ok: { type: 'boolean' }, reason: { type: 'string' }, branch: { type: 'string' }, base: SHA_FIELD,
     head: SHA_FIELD, files: FILES_FIELD }),
   'seed-check.sh': answerOf({ ok: { type: 'boolean' }, reason: { type: 'string' }, files: FILES_FIELD,
@@ -117,6 +118,11 @@ const finish = async (outcome) => ({ ...outcome, ...(made && outcome.outcome !==
   ...notOnMain(await backToMain()) })
 
 phase('Seed')
+// The plugin's hooks are live in this session (backlog #0-346, review round 1): every agent's guard is one of them, and
+// the session that installs the plugin runs without them. plugin-live.sh answers live only when the plugin's probe hook
+// saw its call; this workflow starts no agent otherwise (the autopilot's preflight checks the same).
+const live = await ops('plugin-live.sh', [], 'plugin hooks')
+if (live?.live !== true) return { outcome: 'NOT_STARTED', reason: String(live?.reason ?? live?.error ?? 'plugin-live.sh gave no answer').slice(0, 400) }
 // Fixed (backlog #0-173): the seeder made its branch on the merged change itself, in the working tree the session (and
 // the devcontainer, and the owner's host) runs on, so the run went on with that commit's hooks, settings and agents
 // (2026-10-25: 253e5b2a's guard refused the seeder, its tree had no read-scope.sh). seed-branch.sh builds the branch

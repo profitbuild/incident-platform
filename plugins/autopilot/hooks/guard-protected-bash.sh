@@ -6,7 +6,7 @@
 # CODEOWNERS on the PR and the autopilot's changed-paths check before review.
 #
 # Protected: the paths of .ai/rules/protected-paths.md (their one list), its runtime-state list among them (.git/,
-#            .ai/runs/LOCK and state.json, .ai/runs/ops-calls/, .ai/runs/isolation/, .ai/STOP). This copy stays a literal regex, so the last line does not
+#            .ai/runs/LOCK and state.json, .ai/runs/ops-calls/, .ai/runs/isolation/, .ai/runs/plugin-hooks-live, .ai/STOP). This copy stays a literal regex, so the last line does not
 #            depend on parsing that file; .github/scripts/check-protected-paths.sh fails CI when it misses an
 #            entry, and when it holds one the list lacks (backlog #0-168): it reads `protected=` below as a flat
 #            alternation, one path per alternative, so keep it on one line with no group inside.
@@ -17,6 +17,9 @@
 #            too. The marks themselves are made by factory-ops-bash.sh, a hook, which this guard does not see.
 #            Backlog #0-252: .ai/runs/isolation/, the record of which agent type sent a run's isolation probe
 #            (isolation-probe.sh, a hook, makes it), the same way: an agent's Bash must not make or replace one.
+#            Review round 1 of #0-346 (sec-5e1a): .ai/runs/plugin-hooks-live, the record the preflight and
+#            plugin-live.sh trust as proof that the plugin's hooks are loaded (factory-ops-bash.sh and plugin-probe.sh,
+#            hooks, write it), the same way.
 # A command that only reads (git diff/log/show, cat, grep, ls, head, tail, wc) passes.
 # Also refused, whatever the verb: commands naming a secret (docker/.env, docker/secrets, application-local,
 # credentials files, gh/ssh config) and `git diff --no-index`, which reads any file around the Read denies.
@@ -35,6 +38,8 @@ trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?
 . "$(dirname "$0")/_lib.sh" || { echo "BLOCKED by ${0##*/}: cannot load _lib.sh" >&2; exit 2; }
 
 input=$(cat)
+# The autopilot's session only (backlog #0-346: wired in the plugin, loaded in every session; it was settings.autopilot.json).
+autopilot_only "$input"
 cmd=$(json_get "$input" '.tool_input.command'); rc=$?
 json_checked "$rc" "the autopilot's hooks"
 [ -n "$cmd" ] || exit 0
@@ -60,7 +65,11 @@ if finds "$cmd" '(>|[[:space:]]tee[[:space:]]|sed[[:space:]]+(-[a-zA-Z]*i|--in-p
     block "the command may write to the Maven wrapper (mvnw), which every verification runs"
 fi
 
-protected='(\.ai/rules|\.ai/plan/|\.ai/audit/decisions\.md|\.claude/|\.github/|architecture-tests|AGENTS\.md|scripts/factory-admin|\.devcontainer|\.factory|plugins/autopilot|\.mvn/|\.ruby-version|\.node-version|\.git/|\.ai/runs/LOCK|\.ai/runs/state\.json|\.ai/runs/ops-calls|\.ai/runs/isolation|\.ai/STOP)'
+# `plugins/` with its slash (review round 1 of #0-346): the bare word refused every shell write that named a POM's
+# <plugins>. Like `.claude/` and `.github/` it is matched anywhere in the command, so a product's `src/plugins/` is
+# still refused (the copies stay literal text, no anchor: check-protected-paths.sh reads one flat alternation), and a
+# write to the directory itself (`rm -rf plugins`) is left to changed-paths.sh and CODEOWNERS (review round 2).
+protected='(\.ai/rules|\.ai/plan/|\.ai/audit/decisions\.md|\.claude/|\.github/|architecture-tests|AGENTS\.md|scripts/factory-admin|\.devcontainer|\.factory|plugins/|\.mvn/|\.ruby-version|\.node-version|\.git/|\.ai/runs/LOCK|\.ai/runs/state\.json|\.ai/runs/ops-calls|\.ai/runs/isolation|\.ai/runs/plugin-hooks-live|\.ai/STOP)'
 # The paths are matched as text, after the spellings a path resolves through without changing (review round 3 of
 # #0-235): `//` is `/`, `/./` is `/`. Without it `git log --output=.ai/runs//LOCK`, an allowed read, overwrote the lock
 # with a branch and a base the agent chose, and `mkdir -p .ai/runs//ops-calls/<id>` blocked a factory-ops run. `..`

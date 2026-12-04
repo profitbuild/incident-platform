@@ -93,3 +93,15 @@ until now no check required a version.
   the fail-closed table, or Factory guards fails; a new hook needs a row in that table (PR 1).
 - What the check does not see: whether an agent that should have a hook has one (#0-164), and hooks a session
   gets from elsewhere (the user's own settings, a plugin).
+
+## Amendment (backlog #0-346, 2026-12-04)
+
+Where the entries live changed, not the rule: since #0-346 every hook entry is in one file, the plugin's
+`plugins/autopilot/hooks/hooks.json` (ADR-0041 amended, ADR-0070). Neither settings file nor any frontmatter carries
+hooks any more, and `check-hook-entries.rb` fails if one does. Each `hooks.json` entry still says
+`onFailure: "block"` and runs a hook of the fail-closed table. The plugin's own manifest (`plugin.json`) and its
+root may load nothing else (review round 1 of #0-346). Decision 1's counts and "both settings files and the
+frontmatter" above describe the layout before that change. That a plugin's `hooks.json` entry honours the field was
+shown by ADR-0070's spike 4a.0 (Claude Code 2.1.336, recorded in `.ai/context/migration/plugin.md`): a missing
+script blocked the call there, as in the settings. It rests on the same pinned Claude Code (ADR-0065), and the live run
+of #0-346 shows it in the autopilot's session.

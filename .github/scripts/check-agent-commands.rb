@@ -17,9 +17,9 @@
 #   2. an allow rule of `Bash(...)` matches it and no deny rule does, the rules of both settings files, as the autopilot
 #      session merges them (`claude --settings .claude/settings.autopilot.json` on top of .claude/settings.json;
 #      Claude Code's form: `*` any text, a trailing `:*` a prefix);
-#   3. every PreToolUse hook that would see the call exits 0: the session-level Bash entries of both settings files
-#      (the `--agent` twins included, with the call's agent_type) and the Bash entries of that agent's own
-#      frontmatter, run in a throwaway repository whose `.ai/runs/LOCK` records the branch the list pushes
+#   3. every PreToolUse hook that would see the call exits 0: the Bash entries of the plugin's hooks.json (backlog
+#      #0-346; the `--agent` guards with the call's agent_type, in dontAsk mode, as the autopilot's session runs them),
+#      run in a throwaway repository whose `.ai/runs/LOCK` records the branch the list pushes
 #      (`fix/0-25-notification-queue-version`), as a run's lock does.
 #   4. no allow rule lets an agent run a program that can remove or move a path it does not name (backlog #0-235,
 #      ADR-0054): every `Bash(...)` allow rule of both settings files, and of the `allowed-tools` of every skill an
@@ -70,7 +70,7 @@ AGENTS_DIR = File.join(ROOT, '.claude', 'agents')
 SETTINGS = %w[settings.json settings.autopilot.json].map { |f| File.join(ROOT, '.claude', f) }.freeze
 
 # The list of a definition applies to the agents named here too (implementer-light reads implementer.md and follows
-# it exactly); each is checked with the hooks of its own frontmatter.
+# it exactly); each is checked with the guards keyed on its own agent_type.
 ALSO_FOR = { 'implementer' => %w[implementer-light] }.freeze
 # The agents with Bash that keep no list, each with the reason: a guard of their own already fixes the forms they may
 # run, and test-hooks.sh tests that guard (ADR-0050).
@@ -190,7 +190,8 @@ def bash_hooks(entries)
 end
 
 def run_hook(command, input, repo)
-  out, status = Open3.capture2e({ 'CLAUDE_PROJECT_DIR' => ROOT }, 'bash', '-c', command, stdin_data: input, chdir: repo)
+  out, status = Open3.capture2e({ 'CLAUDE_PROJECT_DIR' => ROOT, 'CLAUDE_PLUGIN_ROOT' => PLUGIN_ROOT }, 'bash', '-c', command,
+                                stdin_data: input, chdir: repo)
   [status.exitstatus, out.strip]
 end
 
@@ -217,10 +218,12 @@ end
 settings = SETTINGS.map { |f| JSON.parse(read_utf8(f)) }
 allow = settings.flat_map { |s| s.dig('permissions', 'allow') || [] }
 deny = settings.flat_map { |s| s.dig('permissions', 'deny') || [] }
-session_hooks = settings.flat_map { |s| bash_hooks(s.dig('hooks', 'PreToolUse')) }
+# The guards are the plugin's since backlog #0-346 (plugins/autopilot/hooks/hooks.json, keyed on agent_type), run here
+# as Claude Code runs them: CLAUDE_PLUGIN_ROOT set, in dontAsk mode (the autopilot's).
+PLUGIN_ROOT = File.join(ROOT, 'plugins', 'autopilot')
+session_hooks = bash_hooks(JSON.parse(read_utf8(File.join(PLUGIN_ROOT, 'hooks', 'hooks.json'))).dig('hooks', 'PreToolUse'))
 
 lists = {}
-own_hooks = {}
 preloaded = {}
 bash_agents = []
 Dir.glob(File.join(AGENTS_DIR, '**', '*.md')).sort.each do |path|
@@ -229,7 +232,6 @@ Dir.glob(File.join(AGENTS_DIR, '**', '*.md')).sort.each do |path|
   name = front['name']
   tools = front['tools'].to_s.split(',').map(&:strip)
   bash_agents << name if tools.empty? || tools.any? { |t| t == 'Bash' || t.start_with?('Bash(') }
-  own_hooks[name] = bash_hooks(front.dig('hooks', 'PreToolUse'))
   Array(front['skills']).each { |skill| (preloaded[skill] ||= []) << name }
   cmds = listed_commands(body, rel)
   next if cmds.nil?
@@ -312,8 +314,9 @@ Dir.mktmpdir('agent-commands') do |repo|
         fail!("#{where}: the deny rule #{hit} matches it") if hit
         next unless hooks_run_for.call(agent)
 
-        input = JSON.generate({ 'agent_type' => agent, 'tool_name' => 'Bash', 'tool_input' => { 'command' => cmd } })
-        (session_hooks + (own_hooks[agent] || [])).each do |hook|
+        input = JSON.generate({ 'agent_type' => agent, 'permission_mode' => 'dontAsk', 'tool_name' => 'Bash',
+                                'tool_input' => { 'command' => cmd } })
+        session_hooks.each do |hook|
           status, out = run_hook(hook, input, repo)
           fail!("#{where}: refused by #{hook.split('/').last} (exit #{status}): #{out}") unless status.zero?
         end

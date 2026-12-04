@@ -155,7 +155,7 @@ AC2. The existing check .github/scripts/check-tenant-status-config.sh still pass
 
 **Type:** bug · **Priority:** Low · **Status:** Open
 **Autopilot:** ready · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** root (plugins/autopilot)
+**Touches:** root (plugins)
 
 ### 0-18. Eighteen
 
@@ -234,7 +234,7 @@ queue 0-11;                                expect_jq "no Touches is a warning"  
 queue 0-12;                                expect_jq "protected path in Touches"     "$($CQ)" '(.valid | not) and (.errors | any(test("#0-12 names \\.github in Touches")))'
 queue 0-15;                                expect_jq "build config in Touches"       "$($CQ)" '(.valid | not) and (.errors | any(test("#0-15 names \\.mvn, mvnw ")))'
 queue 0-16;                                expect_jq "a bare ci in Touches"          "$($CQ)" '(.valid | not) and (.errors | any(test("#0-16 names ci \\(no path given\\)")))'
-queue 0-17;                                expect_jq "a directory without its slash" "$($CQ)" '(.valid | not) and (.errors | any(test("#0-17 names plugins/autopilot in")))'
+queue 0-17;                                expect_jq "a directory without its slash" "$($CQ)" '(.valid | not) and (.errors | any(test("#0-17 names plugins in")))'
 queue 0-13 0-14;                           expect_jq "a criterion may refer to .github/; CLAUDE.md blocks are the implementer's" "$($CQ)" '.valid'
 queue 0-4;                                 expect_jq "not-ready is a warning"        "$($CQ)" '.valid and (.warnings | any(test("queue stops at it")))'
 printf '| 1 | #0-1 | x |\n' > .ai/plan/queue.md; expect_jq "markers missing"     "$($CQ)" '(.valid | not) and (.errors | any(test("queue:start")))'

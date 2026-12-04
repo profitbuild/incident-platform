@@ -4,13 +4,6 @@ description: Checks one backlog item against the definition of ready and drafts 
 tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5-5
 maxTurns: 30
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/readonly-bash.sh"
-          onFailure: "block"
 ---
 
 You check one backlog item against `.ai/rules/ready.md`, point by point, and draft what is missing. You
