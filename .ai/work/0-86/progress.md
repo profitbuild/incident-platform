@@ -15,3 +15,19 @@ NEXT: <stage>
 NEXT: architect
 - [architect] plan: AuthServiceApplication to @SpringBootApplication(scanBasePackages auth+shared, exclude UserDetailsServiceAutoConfiguration) without @ComponentScan; AuthApiTestApplication gets @TestComponent (Boot's filter does not drop a @SpringBootConfiguration); nested ApplicationScan test in AuthRepositoryIntegrationTest for AC1/AC2; @Fallback workaround and leak comments updated; ADR: 0073 (Proposed); modules: auth-service, root; rules: GEN-01, GEN-06, GEN-08, GEN-20, GEN-24, ARC-03, ARC-05, SEC-10, SEC-12, SEC-14, DOC-01, DOC-10, DOC-11
 NEXT: implementer
+- [implementer r0] commits 7629df46 (+ records); 7 files; tests: AuthRepositoryIntegrationTest.ApplicationScan (red before the fix: 154 run, 1 failure; green after), ./mvnw -q verify -pl auth-service -am exit 0
+- [implementer rules] GEN-06: ApplicationScan#webSliceConfigurationIsNotLoaded ran red on the code before the fix (test-only run, 1 failure of 154)
+- [implementer rules] GEN-01: AuthRepositoryIntegrationTest ApplicationScan#webSliceConfigurationIsNotLoaded (fails if @ComponentScan or a leaking test application returns) and #sharedPackageIsScanned (fails if shared is no longer scanned or shared's default chain is registered)
+- [implementer rules] GEN-03: ApplicationScan asserts bean counts, AopUtils target class, Mockito.mockingDetails(...).isMock() false, instance identity, exact chain bean name
+- [implementer rules] GEN-08: no assertion changed; ApiKeyDenyByDefaultTest/PlatformRateLimiterTest Javadoc only; AuthWebMvcTestConfig @Fallback removal recorded in handoff.md "Tests changed and why"
+- [implementer rules] GEN-20: AuthServiceApplication.java Javadoc "Fixed (backlog #0-86)"; AuthApiTestApplication.java "Fixed (backlog #0-86)"; AuthWebMvcTestConfig bean Javadoc says the @Fallback was reversed
+- [implementer rules] GEN-24: only auth-service and .ai/context/architecture.md; six other services untouched
+- [implementer rules] ARC-03: shared unchanged; still scanned (sharedPackageIsScanned)
+- [implementer rules] ARC-05: follows ADR-0073 decision 1-3; ADR-0048 left as is (its rule still holds for the six other services), noted in handoff
+- [implementer rules] SEC-10: not applicable: no endpoint added or changed
+- [implementer rules] SEC-12: no chain changed; sharedPackageIsScanned asserts the only SecurityFilterChain is securityFilterChain
+- [implementer rules] SEC-14: ApiKeyDenyByDefaultTest green in verify, assertions unchanged
+- [implementer rules] DOC-01: .ai/context/architecture.md paragraph after "Changing `shared` changes all 7 services"; ADR-0073 by the architect
+- [implementer rules] DOC-10: ApiKeyDenyByDefaultTest OpenRouteTestController/OpenRouteChain and PlatformRateLimiterTest FailClosed.Config Javadoc rewritten; git grep of ComponentScan in auth-service/.ai/context finds no stale current claim
+- [implementer rules] DOC-11: AuthWebMvcTestConfig class and bean Javadoc, AuthApiTestApplication and AuthServiceApplication Javadoc describe the new behaviour
+NEXT: tests
