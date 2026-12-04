@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-28-notification-queue-retention-purge`; base `846d225c8839bfcc6e39748cb8a5b29ab8be59b7`
 NEXT: architect
+- [architect] plan: hourly ShedLocked purgeTerminalQueueEntries in NotificationScheduler via NotificationPersistenceService, one capped native DELETE (SENT/FAILED 30d, UNDELIVERABLE 90d by processed_at, PENDING never), retentions validated in NotificationSchedulerProperties; ADR: 0072 (Proposed); modules: notification-service, root (.ai/decisions); rules: ARC-02, ARC-23, ARC-26, SEC-06, SEC-31, GEN-04, GEN-07, GEN-20, GEN-24, PERF-03, PERF-22, DOC-01, DOC-11
+NEXT: implementer
