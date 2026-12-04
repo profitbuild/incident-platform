@@ -202,6 +202,7 @@ resolvable.
 | 0-344 | Step 2 of the plugin migration: `.factory/autopilot.json` and its schema, `_config.sh` (`config_load` from the base commit, fail closed), the scripts read the branch prefixes, modules, labels, CI workflow and base branch from it, `check-autopilot-config.sh` in Factory guards, `plugins/autopilot/` Owner-only; live test #0-14 (PR #745, one round); details in [the section](#0-344-the-autopilot-reads-no-configuration-of-its-product) | PR #744 |
 | 0-345 | Step 3 of the plugin migration: the `spring-boot` profile (`plugins/autopilot/profiles/spring-boot/`: build, paths, compile, preflight, `profile.json` and its schema), the core stack-neutral (`dimensions`, `humanReasons`, `details`), `sharedModules`, `trustedPaths` + `plugins/autopilot/`; the guards moved to #0-346 (AC5); live test #0-46 (PR #747, one round); details in [the section](#0-345-the-autopilots-maven-gate-and-triggers-are-not-a-profile) | PR #746 |
 | 0-28 | An hourly ShedLock'd `NotificationScheduler.purgeTerminalQueueEntries` deletes SENT/FAILED `notification_queue` rows 30 days after `processed_at` and UNDELIVERABLE ones after 90 days, never PENDING, at most 1000 per run oldest first, count logged at INFO; retentions validated (7-day floor, UNDELIVERABLE not shorter); platform-wide native DELETE; no migration or index; ADR-0072; details in [the section](#0-28-notification_queue-rows-are-never-purged) | PR #749 |
+| 0-86 | auth-service scans through `@SpringBootApplication(scanBasePackages = {auth, shared}, exclude = UserDetailsServiceAutoConfiguration)` instead of a plain `@ComponentScan`, so Boot's `TypeExcludeFilter` applies and a `@SpringBootTest` no longer loads `AuthApiTestApplication`/`AuthWebMvcTestConfig` (the slice's no-op `TokenRevocationChecker` and mock `MfaSessionStatusService` stayed out); `shared` still scanned; ADR-0073; the six other services are a later item; details in [the section](#0-86-integration-tests-load-the-web-slice-test-configuration) | PR #753 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6222,3 +6223,54 @@ the record); configuration values, no ADR; no index in this item (a Flyway `CREA
 as an accepted housekeeping exception, like the Slack cleanup; hourly, batches of 1000, ShedLock. README
 "Infrastructure Hardening": not needed (no security control). Risk medium (it deletes data, terminal rows only),
 Complexity medium. Impact: backend notification-service; no frontend, no API, no migration.
+
+### 0-86. Integration tests load the web-slice test configuration
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #753 (2026-12-04): the autopilot built it (run 20261204-184150, five APPROVE, tests PASS) and stopped BLOCKED on 2 claims its verifier could not settle; the owner took the draft over by hand (found while implementing #0-83)
+**Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
+**Touches:** auth-service (AuthServiceApplication; the api and repository tests, AuthWebMvcTestConfig, AuthApiTestApplication; impact: backend auth-service only, no frontend, no API change, no migration)
+
+**Problem.** `AuthServiceApplication` declares its own `@ComponentScan("com.incidentplatform.auth",
+"com.incidentplatform.shared")`. That replaces the scan `@SpringBootApplication` would do, including
+its `TypeExcludeFilter`, so a `@SpringBootTest` (e.g. `AuthRepositoryIntegrationTest`) scans the test
+sources too: `AuthApiTestApplication` (itself a `@SpringBootApplication`) and, through it,
+`AuthWebMvcTestConfig`. The integration context therefore gets the web slice's no-op
+`TokenRevocationChecker` (`@Primary`), and a test bean named like a production bean silently replaces
+it. #0-83 hit this: a mock `MfaSessionStatusService` replaced the real one in the integration tests.
+Worked around by giving the slice's beans their own names and `@Fallback`.
+
+**Approach.** Drop the explicit `@ComponentScan` (`shared` is already scanned through
+`scanBasePackages` or its auto-configuration, to be checked), or add Boot's exclude filters
+(`TypeExcludeFilter`, `AutoConfigurationExcludeFilter`) and move `AuthApiTestApplication` out of the
+scanned package. Then check that no integration test relied on the leaked beans. Other services
+with an explicit `@ComponentScan` may have the same issue.
+
+**Acceptance criteria.**
+AC1. In the `@SpringBootTest` context of `AuthRepositoryIntegrationTest` no bean of `AuthWebMvcTestConfig` or
+     `AuthApiTestApplication` exists: the `TokenRevocationChecker` is not the slice's no-op and `MfaSessionStatusService`
+     is the real class, not a mock; a test asserts it (it fails before the fix).
+AC2. `AuthServiceApplication` still scans `com.incidentplatform.shared` in production: a test over the application's
+     own configuration finds a bean of `shared` (e.g. `GlobalExceptionHandler`).
+AC3. `./mvnw verify -pl auth-service -am` passes: every `@WebMvcTest` slice, `ApiKeyDenyByDefaultTest` (ADR-0048's walk)
+     and `AuthRepositoryIntegrationTest` are green without a change to their assertions.
+
+**Owner's check.** Run `./mvnw verify -pl auth-service -am` and see it green; then start the service with the local
+profile (`./mvnw spring-boot:run -pl auth-service -Dspring-boot.run.profiles=local`) and log in: `POST
+/api/v1/auth/login` answers 200 with a token, and `GET /actuator/health` on the management port 8097 answers `UP`, so
+the production scan still loads `shared` and the real `TokenRevocationService`.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written (no criteria, an open choice between two approaches,
+the other services' scope open; no Risk, Complexity, Touches, owner's check or impact). Premises: the explicit
+`@ComponentScan` dropping `TypeExcludeFilter` and the leaked no-op `TokenRevocationChecker` confirmed by reading the code
+and three comments in the tests, not by a run (AC1's test fails first); `shared` still scanned after the change is AC2.
+The owner's answers (2026-12-04, the recommendations): the approach is `@SpringBootApplication(scanBasePackages = {auth,
+shared}, exclude = UserDetailsServiceAutoConfiguration)` in place of the explicit `@ComponentScan` (it keeps Boot's
+`TypeExcludeFilter`; the alternative, `@ComponentScan` with Boot's exclude filters, is more to keep); `AuthApiTestApplication`
+is not moved unless AC1 shows it must be; once the leak closes, `AuthRepositoryIntegrationTest` may need a
+`TokenRevocationChecker` of its own (the real one needs Redis): the implementer decides, in the test only. Out of scope:
+the six other services with an explicit `@ComponentScan` (escalation, incident, ingestion, notification, oncall,
+postmortem; escalation, notification and postmortem first), a later item; the stale Javadoc and workarounds of the leak
+(`AuthWebMvcTestConfig`'s `@Fallback` and names, comments in `ApiKeyDenyByDefaultTest` and `PlatformRateLimiterTest`) are
+updated by the change and checked in review, not an AC (not mechanically checkable). ADR-0048 read: it describes the
+plain `@ComponentScan` as the reason the walk tests carry their own nested application, which they keep; no ArchUnit rule
+covers scanning. README "Infrastructure Hardening" unchanged: no control added, removed or weakened.
