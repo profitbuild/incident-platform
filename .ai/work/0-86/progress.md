@@ -36,3 +36,6 @@ NEXT: owner
 - [review r1] general APPROVE · architecture APPROVE · security APPROVE · performance APPROVE · docs APPROVE; tests PASS (auth-service)
 - [blocked] NEEDS_HUMAN: the verifier could not settle 2 claims of run 20261204-181850 (ver-ea96cf8d, ver-7f620d0c; new ids, so the earlier acceptUnverifiable ids do not match); the owner accepts them by resuming with acceptUnverifiable
 NEXT: owner
+- [review r1] general APPROVE · architecture APPROVE · security APPROVE · performance APPROVE · docs APPROVE; tests PASS (auth-service), run 20261204-184150
+- [blocked] NEEDS_HUMAN: the verifier could not settle 2 claims of run 20261204-184150 (ver-6462aa04, ver-1cecb4aa; new ids every run); the owner accepts them by resuming with acceptUnverifiable
+NEXT: owner

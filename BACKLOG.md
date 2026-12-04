@@ -1235,7 +1235,7 @@ has no record of, on every deployed database. Then either:
 
 ### 0-86. Integration tests load the web-slice test configuration
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Blocked — NEEDS_HUMAN: the verifier could not settle 2 claims (ver-ea96cf8d, ver-7f620d0c) (autopilot run 20261204-181850) (found while implementing #0-83)
+**Type:** tech-debt · **Priority:** Low · **Status:** Blocked — NEEDS_HUMAN: the verifier could not settle 2 claims (ver-6462aa04, ver-1cecb4aa) (autopilot run 20261204-184150) (found while implementing #0-83)
 **Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
 **Touches:** auth-service (AuthServiceApplication; the api and repository tests, AuthWebMvcTestConfig, AuthApiTestApplication; impact: backend auth-service only, no frontend, no API change, no migration)
 
