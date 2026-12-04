@@ -31,3 +31,5 @@ NEXT: implementer
 - [implementer rules] DOC-10: ApiKeyDenyByDefaultTest OpenRouteTestController/OpenRouteChain and PlatformRateLimiterTest FailClosed.Config Javadoc rewritten; git grep of ComponentScan in auth-service/.ai/context finds no stale current claim
 - [implementer rules] DOC-11: AuthWebMvcTestConfig class and bean Javadoc, AuthApiTestApplication and AuthServiceApplication Javadoc describe the new behaviour
 NEXT: tests
+- [blocked] NEEDS_HUMAN: the verifier could not settle 2 claims (ver-b9a7449d, ver-9c34e863); the owner accepts them by resuming with acceptUnverifiable
+NEXT: owner
