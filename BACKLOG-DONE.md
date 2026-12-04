@@ -197,7 +197,7 @@ resolvable.
 | 0-341 | build-and-test skips its Maven steps on a pull request that changes nothing the build reads (`needs-maven.sh`, a fail-closed skip-list; structural checks always run; smoke test only with `maven`; ADR-0068); AC1 met on PR #740, the first factory-only PR after it: build-and-test 14 s (was 372 s on #738), every Maven step skipped; details in [the section](#0-341-build-test--coverage-runs-maven-on-a-pull-request-that-changes-nothing-maven-reads) | PR #739 |
 | 0-340 | Every test script runs in CI or is exempted with a runner that a step runs (`check-test-scripts.rb` in Factory guards; `RunBlocks.runs_script?` shared with `check-rule-claims.rb`; ADR-0069); details in [the section](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | PR #740 |
 | 0-343 | Lint Workflows runs its slow tests in parallel: repository settings cases in background subshells (`SETTINGS_JOBS`), shellcheck in batches (`SHELLCHECK_JOBS`, findings sorted), six offline test scripts in one `run-parallel.sh` step; AC1 measured on the next factory PRs: 96 s (#741), 95 s (#742), 118 s (#743), the spread close to 100 s (if it is passed again, `SETTINGS_JOBS=2` on the parallel step); details in [the section](#0-343-lint-workflows-runs-its-slow-tests-one-process-at-a-time) | PR #741 |
-| 0-14 | oncall-service's `GET /api/v1/oncall/by-slack/*` admits only `ROLE_SERVICE` and `ROLE_ADMIN` (URL matcher in `SecurityConfig`); RESPONDER, INGESTOR and a user with no role get 403, notification-service's service token still gets 200, README "Infrastructure Hardening" names it; the platform-wide default is #0-352; details in [the section](#0-14-get-by-slackid-is-open-to-any-authenticated-role) | PR #pending |
+| 0-14 | oncall-service's `GET /api/v1/oncall/by-slack/*` admits only `ROLE_SERVICE` and `ROLE_ADMIN` (URL matcher in `SecurityConfig`); RESPONDER, INGESTOR and a user with no role get 403, notification-service's service token still gets 200, README "Infrastructure Hardening" names it; the platform-wide default is #0-352; details in [the section](#0-14-get-by-slackid-is-open-to-any-authenticated-role) | PR #745 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6013,7 +6013,7 @@ AC4. `ci-local.sh --job lint-workflows` runs the changed steps, and `check-test-
 
 ### 0-14. `GET /by-slack/{id}` is open to any authenticated role
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-04)
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #745 (2026-12-04)
 **Autopilot:** ready · **Risk:** high · **Complexity:** low · **Depends on:** —
 **Touches:** oncall-service (config, api tests), root (README.md "Infrastructure Hardening")
 
