@@ -10,7 +10,8 @@
 # tripped (FACTORY_MAX_BLOCKED consecutive BLOCKED items); an audit is due (FACTORY_AUDIT_EVERY shipped items
 # since the last one); the daily merge limit is reached (FACTORY_MAX_MERGES_PER_DAY); one of those three limits is
 # not set (they come from settings.autopilot.json's env, with no default); another run holds the lock (refreshed less
-# than FACTORY_LOCK_HOURS ago, default 3: the run touches it at every stage, backlog #0-251); Docker is not reachable (the tests need it); Claude Code is not the version
+# than FACTORY_LOCK_HOURS ago, default 3: the run touches it at every stage, backlog #0-251); the profile's preflight
+# script names a need of the machine (spring-boot: Docker, the tests need it; backlog #0-345); Claude Code is not the version
 # .devcontainer/claude-code.pin names, or does not say its version, or the pin is below 2.1.295 (the hooks' onFailure,
 # backlog #0-162, #0-249); the run is not in the devcontainer, is not the
 # bot's, or example.com is not refused (no firewall); the session was not started with main's
@@ -282,7 +283,19 @@ if [ -f "$lock" ]; then
     if [ "$age_h" -lt "$LOCK_HOURS" ]; then add "another run holds the lock: $(cat "$lock")"; fi
 fi
 
-docker info >/dev/null 2>&1 || add "Docker is not reachable (Testcontainers tests need it)"
+# What the product's stack needs of the machine (Docker for spring-boot's Testcontainers): the configured profile's
+# preflight script, each line it prints a reason (backlog #0-345). Without a usable configuration its reasons are
+# already added, and no profile is named.
+if [ "$config_ok" = true ]; then
+    if why=$(profile_load "$base_sha" 2>&1 >/dev/null); then
+        profile_load "$base_sha" 2>/dev/null
+        if needs=$(profile_run preflight); then
+            while IFS= read -r r; do [ -n "$r" ] && add "$r"; done <<<"$needs"
+        else add "the profile's preflight script failed: ${needs:0:200}"; fi
+    else
+        add "no profile for the configuration: $(tr '\n' ';' <<<"$why") (backlog #0-345)"
+    fi
+fi
 
 ok=true
 [ "${#reasons[@]}" -eq 0 ] || ok=false

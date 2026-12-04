@@ -4,6 +4,7 @@
   "baseBranch": "main",
   "modules": ["shared", "service-parent", "auth-service", "ingestion-service", "incident-service",
               "notification-service", "escalation-service", "postmortem-service", "oncall-service"],
+  "sharedModules": ["shared", "service-parent"],
   "areas": ["root", "docs", "k8s", "docker", "ci"],
   "branchPrefixes": {"bug": "fix", "security": "fix", "tech-debt": "refactor", "ci": "ci", "docs": "docs",
                      "performance": "perf"},

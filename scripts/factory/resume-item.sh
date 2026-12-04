@@ -42,9 +42,12 @@ git cat-file -e "refs/heads/$branch:.ai/work/$item/progress.md" 2>/dev/null \
     || refuse "the branch $branch holds no .ai/work/$item/progress.md: not a branch an autopilot run started"
 # The guard's own comparison (factory_scripts_intact), on the branch before it is checked out. Exit 1 is a difference;
 # any other failure refuses too (fail closed).
-git diff --quiet "$base" "refs/heads/$branch" -- scripts/factory 2>/dev/null; rc=$?
-[ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || refuse "cannot compare scripts/factory of $branch with the base commit"
-[ "$rc" -eq 0 ] || refuse "the branch $branch's scripts/factory differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"
+# The plugin's directory too (backlog #0-345), as the guard compares it.
+for d in scripts/factory plugins/autopilot; do
+    git diff --quiet "$base" "refs/heads/$branch" -- "$d" 2>/dev/null; rc=$?
+    [ "$rc" -eq 0 ] || [ "$rc" -eq 1 ] || refuse "cannot compare $d of $branch with the base commit"
+    [ "$rc" -eq 0 ] || refuse "the branch $branch's $d differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"
+done
 
 git switch --quiet "$branch" 2>/dev/null || refuse "cannot switch to the branch $branch"
 head=$(git rev-parse HEAD) || refuse "cannot read the head of $branch"

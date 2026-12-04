@@ -7,9 +7,10 @@
 #   fixable — the build or a test failed: the implementer gets the summary and fixes it
 #   stop    — the environment failed (no Docker, a dependency could not be downloaded): a human looks
 # Usage: run-tests.sh [--working-tree] <item-id> <round> [base-ref]
-# Affected modules: every top-level module the branch touches; all of them when shared, service-parent
-# or the root POM changed (CLAUDE.md: changing shared changes all 7 services). `-am` builds what they
-# depend on. Never add -DskipTests here: this script is the gate.
+# Affected modules: the profile's answer (changed-paths.sh, `modules` and `allModules`). What is built and how, and what
+# its reports say, is the configured profile's build script (plugins/autopilot/profiles/<profile>/, backlog #0-345;
+# spring-boot: `mvnw verify`, Surefire, JaCoCo, `dependency:tree`): this script decides whether to build, keeps the
+# working tree as it was and writes the answer and the artifact, for any profile. Never skip tests here: this is the gate.
 #
 # The gate's artifact (backlog #0-160): on a pass, .ai/runs/<item>/gate-r<round>.json (<round> as given: the
 # autopilot passes <round>-<attempt>, so gate-r1-0.json; the manual /review passes 1) says what the gate
@@ -27,6 +28,7 @@
 # ============================================================
 set -uo pipefail
 . "$(dirname "$0")/_common.sh"
+. "$FACTORY_SCRIPTS_DIR/_config.sh"
 
 working_tree=false
 if [ "${1:-}" = --working-tree ]; then working_tree=true; shift; fi
@@ -59,6 +61,9 @@ tree_state() {
 
 if [ "$working_tree" = true ]; then
     [ -f "$RUNS_DIR/LOCK" ] && stop "" "--working-tree is for the manual /review only; an autopilot run (it holds $RUNS_DIR/LOCK) tests commits"
+    # Nor during a /seed-bugs run (review round 2 of #0-345): it reads the working tree's configuration, which a run
+    # never does; changed-paths.sh --working-tree refuses the same.
+    [ -f "$RUNS_DIR/SEED" ] && stop "" "--working-tree is for the manual /review only; a /seed-bugs run is recorded in $RUNS_DIR/SEED"
 else
     # The gate tests a commit, not a working tree: uncommitted changes would be tested but never reviewed.
     [ -n "$(git status --porcelain --untracked-files=normal -- . ':!.ai/runs')" ] && \
@@ -79,9 +84,13 @@ write_artifact() {
           dependencyTree:(if $tree == "" then null else $tree end), note:$note}' > "$artifact"
 }
 
-ALL="shared,service-parent,auth-service,ingestion-service,incident-service,notification-service,escalation-service,postmortem-service,oncall-service"
+# The profile of the configuration on the base commit (fail closed: without one, nothing says how to build).
+# With --working-tree (the manual /review) the working tree's: the change under review may be the configuration itself.
+cfg_ref=$base; tree_flag=(); [ "$working_tree" = true ] && { cfg_ref=""; tree_flag=(--working-tree); }
+why=$(profile_load "$cfg_ref" 2>&1 >/dev/null) || stop "$head" "no usable configuration or profile on ${cfg_ref:-the working tree}: $(tr '\n' ';' <<<"$why")"
+profile_load "$cfg_ref" 2>/dev/null
 # Beside this script (_common.sh resolved it before its cd into the clone), whatever form of path ran it (#0-278).
-paths=$(bash "$FACTORY_SCRIPTS_DIR/changed-paths.sh" "$base")
+paths=$(bash "$FACTORY_SCRIPTS_DIR/changed-paths.sh" "${tree_flag[@]+"${tree_flag[@]}"}" "$base")
 if ! printf '%s' "$paths" | jq -e '(.error == null) and (.modules|type == "array")' >/dev/null 2>&1; then
     stop "$head" "changed-paths failed: $paths"
 fi
@@ -90,97 +99,34 @@ mods=$(printf '%s' "$paths" | jq -r '.modules | join(",")')
 if [ "$working_tree" = true ]; then
     # changed-paths.sh reads commits only; the uncommitted files count too, by the same rule (_common.sh).
     local_files=$( { git diff --name-only HEAD; git ls-files -o --exclude-standard; } | grep -v '^\.ai/runs/' || true)
-    local_mods=$(modules_of "$local_files")
-    needs_all_modules "$local_files" && all=true
+    local_paths=$(profile_run paths modules <<<"$local_files")
+    printf '%s' "$local_paths" | jq -e '(.modules|type == "array") and (.allModules|type == "boolean")' >/dev/null 2>&1 \
+        || stop "$head" "the profile's paths script failed: $local_paths"
+    unknown=$(printf '%s' "$local_paths" | jq -r '(.unknownModules // []) | join(", ")')
+    # A module the configuration does not name would not be built (review round 1 of #0-345): the gate stops for the owner.
+    [ -z "$unknown" ] || stop "$head" "a Maven module the configuration does not name would not be built: $unknown"
+    local_mods=$(printf '%s' "$local_paths" | jq -r '.modules[]')
+    [ "$(printf '%s' "$local_paths" | jq -r '.allModules')" = true ] && all=true
     mods=$(printf '%s\n%s\n' "$(printf '%s' "$mods" | tr ',' '\n')" "$local_mods" | sed '/^$/d' | sort -u | paste -sd, -)
 fi
-[ "$all" = true ] && mods=$ALL
+[ "$all" = true ] && mods=$(config_get '.modules | join(",")')
 if [ -z "$mods" ]; then
     write_artifact "" '{}' '{}' "" "no Maven module changed: nothing to build"
     jq -n --arg log "$log" --arg h "$head" --arg a "$artifact" '{status:"pass", exitCode:0, modules:"", log:$log, head:$h, artifact:$a, summary:["no Maven module changed: nothing to build"]}'
     exit 0
 fi
 
-# Maven through factory_mvn (_common.sh): the environment's options, ~/.mavenrc and the user's settings stripped.
-# Reports older than this marker are from an earlier build (verify does not clean) and are never counted.
 marker="$dir/.gate-start-r$round"
-rm -f "$marker"; touch "$marker"
-sleep 1    # file times have a one-second resolution on some filesystems: a report written in the same second would not be newer
-factory_mvn verify -pl "$mods" -am > "$log" 2>&1
-rc=$?
-
-if [ "$rc" -eq 0 ]; then
-    status=pass
-elif grep -Eq "$MAVEN_ENV_ERRORS" "$log"; then
-    status=stop
-else
-    status=fixable
+built=$(profile_run build "$mods" "$log" "$tree" "$marker")
+if ! printf '%s' "$built" | jq -e '(.status|IN("pass","fixable","stop")) and (.exitCode|type == "number") and (.status != "pass" or .exitCode == 0)
+        and (.summary|type == "array") and (.tests|type == "object") and (.coverage|type == "object")' >/dev/null 2>&1; then
+    stop "$head" "the profile's build gave no answer of its own: $(printf '%s' "$built" | head -c 300)"
 fi
-
-summary=$( { grep -E '^\[ERROR\]|Tests run:.*Fail|FAILURE|BUILD (SUCCESS|FAILURE)|Coverage checks have not been met' "$log" | grep -v 'Re-run Maven\|-> \[Help' | tail -60; } | jq -R . | jq -s .)
-
-# Surefire's counts are read from the elements, not from the <testsuite> attributes: with JUnit 5 @Nested
-# classes surefire writes a `tests=` lower than the <testcase> elements it lists (oncall-service, 2026-10-23:
-# tests="30" over 37 test cases; Maven's own summary counted 139 where the attributes summed to 125).
-# without_cdata <file> — the report without its CDATA sections (captured output may hold any text, a
-# "<testcase" too)
-without_cdata() {
-    awk '{ line = $0; out = ""
-           while (1) {
-               if (incdata) { i = index(line, "]]>"); if (!i) break; line = substr(line, i + 3); incdata = 0 }
-               else { i = index(line, "<![CDATA["); if (!i) { out = out line; break }
-                      out = out substr(line, 1, i - 1); line = substr(line, i + 9); incdata = 1 }
-           }
-           print out }' "$1"
-}
-# count_elements <element> <xml> — how many <element> start tags the text holds
-count_elements() { printf '%s\n' "$2" | grep -oE "<$1([[:space:]/>]|\$)" | wc -l | tr -d ' '; }
-
-# collect — the artifact's per-module numbers, from the reports this run wrote; returns 1 with a reason on stdout
-collect() {
-    local tests='{}' coverage='{}' m f xml n fl e s csv header sums
-    for m in $(printf '%s' "$ALL" | tr ',' ' '); do
-        for f in $(find "$m/target/surefire-reports" -maxdepth 1 -name 'TEST-*.xml' -newer "$marker" 2>/dev/null | sort); do
-            xml=$(without_cdata "$f")
-            if [ "$(count_elements testsuite "$xml")" -lt 1 ]; then echo "cannot read the counts of $f: no <testsuite>"; return 1; fi
-            n=$(count_elements testcase "$xml"); fl=$(count_elements failure "$xml")
-            e=$(count_elements error "$xml"); s=$(count_elements skipped "$xml")
-            tests=$(printf '%s' "$tests" | jq --arg m "$m" --argjson n "$n" --argjson f "$fl" --argjson e "$e" --argjson s "$s" \
-                '.[$m] = ((.[$m] // {suites:0, tests:0, failures:0, errors:0, skipped:0})
-                          | .suites += 1 | .tests += $n | .failures += $f | .errors += $e | .skipped += $s)')
-        done
-        csv="$m/target/site/jacoco/jacoco.csv"
-        if [ -f "$csv" ] && [ "$csv" -nt "$marker" ]; then
-            header=$(head -1 "$csv" | tr -d '\r' | cut -d, -f8,9)
-            [ "$header" = "LINE_MISSED,LINE_COVERED" ] || { echo "unexpected columns in $csv: $header"; return 1; }
-            sums=$(awk -F, 'NR > 1 { m += $8; c += $9 } END { print m + 0, c + 0 }' "$csv")
-            coverage=$(printf '%s' "$coverage" | jq --arg m "$m" --argjson mi "${sums% *}" --argjson co "${sums#* }" \
-                '.[$m] = {lineMissed:$mi, lineCovered:$co, ratio:(if ($mi + $co) == 0 then null else (($co * 1000 / ($mi + $co)) | floor) / 1000 end)}')
-        fi
-    done
-    for m in $(printf '%s' "$mods" | tr ',' ' '); do
-        # A module with tests whose build wrote no test report did not run them: never read that as "0 tests".
-        # Its coverage the same way (every such module binds jacoco:report to verify, root pom.xml): a missing
-        # entry would read as "unknown" next to a module that has one.
-        [ -d "$m/src/test" ] || continue
-        if [ "$(printf '%s' "$tests" | jq --arg m "$m" 'has($m)')" != true ]; then
-            echo "no test report from this run for $m"; return 1
-        fi
-        if [ "$(printf '%s' "$coverage" | jq --arg m "$m" 'has($m)')" != true ]; then
-            echo "no jacoco.csv from this run for $m"; return 1
-        fi
-    done
-    printf '%s\n%s\n' "$(printf '%s' "$tests" | jq -c .)" "$(printf '%s' "$coverage" | jq -c .)"
-}
-
+status=$(printf '%s' "$built" | jq -r .status)
+rc=$(printf '%s' "$built" | jq -r .exitCode)
+summary=$(printf '%s' "$built" | jq -c .summary)
 if [ "$status" = pass ]; then
-    if ! numbers=$(collect); then
-        status=stop; summary=$(jq -n --arg r "the gate's artifact could not be written: $numbers" '[$r]')
-    elif ! factory_mvn dependency:tree -pl "$mods" -am -DoutputFile="$PWD/$tree" -DappendOutput=true >> "$log" 2>&1 || [ ! -s "$tree" ]; then
-        status=stop; summary=$(jq -n --arg l "$log" '["dependency:tree failed after a green verify (see " + $l + ")"]')
-    else
-        write_artifact "$mods" "$(printf '%s' "$numbers" | sed -n 1p)" "$(printf '%s' "$numbers" | sed -n 2p)" "$tree" ""
-    fi
+    write_artifact "$mods" "$(printf '%s' "$built" | jq -c .tests)" "$(printf '%s' "$built" | jq -c .coverage)" "$tree" ""
 fi
 rm -f "$marker"
 

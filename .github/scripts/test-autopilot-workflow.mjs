@@ -107,7 +107,7 @@ const DEFAULTS = {
   implementer: { blocked: false, headSha: SHA('b') },
   'implementer-light': { blocked: false, headSha: SHA('b') },
   'ops:changed-paths.sh': { needsHuman: false, files: ['x.java'], areas: ['incident-service'], ruleFiles: ['general'],
-    modules: ['incident-service'], mergeBase: BASE, head: HEAD, migrationTouched: false, k8sOrBuildTouched: false },
+    modules: ['incident-service'], mergeBase: BASE, head: HEAD, dimensions: [], humanReasons: [] },
   'ops:run-tests.sh': { status: 'pass', head: HEAD, artifact: '.ai/runs/0-1/gate-r1.json', log: '.ai/runs/0-1/tests.log',
     modules: 'incident-service' },
   verifier: { items: [] },
@@ -339,12 +339,31 @@ test('where the item came from is recorded: a queue row, or a High bug before th
     'the passed-over High bug is in the log')
 })
 
-test('the panel is the five dimensions, plus migration and k8s when the paths call for them', async () => {
+test('the panel is the five dimensions, plus migration and k8s when the profile names them', async () => {
   const plain = await run()
   const panel = (calls) => calls.filter((c) => c.key.startsWith('review-')).map((c) => c.key).sort()
   assert.deepEqual(panel(plain.calls), ['review-architecture', 'review-docs', 'review-general', 'review-performance', 'review-security'])
-  const both = await run({ answers: { 'ops:changed-paths.sh': { ...DEFAULTS['ops:changed-paths.sh'], migrationTouched: true, k8sOrBuildTouched: true } } })
+  const both = await run({ answers: { 'ops:changed-paths.sh': { ...DEFAULTS['ops:changed-paths.sh'], dimensions: ['k8s', 'migration'] } } })
   assert.ok(panel(both.calls).includes('review-migration') && panel(both.calls).includes('review-k8s'))
+})
+
+test('a paths answer without the profile\'s dimensions or reasons is no answer of its own (#0-345, review round 1)', async () => {
+  for (const drop of ['dimensions', 'humanReasons']) {
+    const paths = { ...DEFAULTS['ops:changed-paths.sh'] }; delete paths[drop]
+    const { outcome } = await run({ answers: { 'ops:changed-paths.sh': paths } })
+    assert.match(outcome.reason, /changed-paths gave no answer of its own/, drop)
+  }
+})
+
+test('a review dimension the profile names that no reviewer runs for stops the item (#0-345)', async () => {
+  const { outcome } = await run({ answers: { 'ops:changed-paths.sh': { ...DEFAULTS['ops:changed-paths.sh'], dimensions: ['frontend'] } } })
+  assert.match(outcome.reason, /the profile names review dimensions no reviewer runs for: frontend/)
+})
+
+test('the profile\'s reasons for the owner are the NEEDS_HUMAN reasons, word for word (#0-345)', async () => {
+  const paths = { ...DEFAULTS['ops:changed-paths.sh'], needsHuman: true, humanReasons: ['applied migrations edited: a/V1__x.sql', '1 @Disabled added'] }
+  const { outcome } = await run({ answers: { 'ops:changed-paths.sh': paths } })
+  assert.match(outcome.reason, /NEEDS_HUMAN — applied migrations edited: a\/V1__x\.sql; 1 @Disabled added/)
 })
 
 test('preflight: no answer, a refusal or no base commit stops before anything starts', async () => {
@@ -1977,10 +1996,9 @@ test('backlog-autopilot: the four schemas once typed by required keys are closed
   for (const [name, schema] of Object.entries(S)) assert.equal(schema.additionalProperties, false, `${name} is closed`)
   const sha = 'a'.repeat(40)
   const paths = { base: sha, mergeBase: sha, head: 'b'.repeat(40), files: ['a.java'], delta: [], modules: ['incident-service'],
-    areas: ['incident-service'], ruleFiles: ['general'], protectedTouched: [], migrationTouched: false, editedAppliedMigrations: [],
-    k8sOrBuildTouched: false, pomSupplyChainChange: false, pomSupplyChainLines: '', allModules: false, deletedTests: [],
-    disabledTestsAdded: 0, docsTouched: false, readyFlagAdded: false, buildConfigChanged: [], claudeMdOutsideBlocks: false,
-    needsHuman: false }
+    areas: ['incident-service'], ruleFiles: ['general'], protectedTouched: [], allModules: false, dimensions: [],
+    humanReasons: [], details: { migrations: [], deletedTests: [], disabledTestsAdded: 0 }, docsTouched: false,
+    readyFlagAdded: false, buildConfigChanged: [], claudeMdOutsideBlocks: false, needsHuman: false }
   const printed = {
     PREFLIGHT: [{ ok: true, reasons: [], baseRef: 'origin/main', baseSha: sha, runId: '20261112-120000', today: '2026-11-12',
       state: { consecutiveBlocked: 0, shippedSinceAudit: 2, lastAudit: null, history: [] } },

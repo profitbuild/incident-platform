@@ -6,6 +6,7 @@
 # fresh directory holding the base's blobs of trustedPaths (.factory/adapter.json, backlog #0-278), while the working
 # directory is the agent's clone. A file the gate reads beside its scripts is read through it, so it is the base's copy;
 # one read by a path relative to the clone would be the copy the agent's branch can change.
+# shellcheck disable=SC2034 # read by the scripts that source this file (and _config.sh's profile_load)
 FACTORY_SCRIPTS_DIR=$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd) || { echo '{"ok":false,"reasons":["cannot resolve the directory of scripts/factory"]}'; exit 1; }
 FACTORY_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo '{"ok":false,"reasons":["not inside the repository"]}'; exit 1; }
 cd "$FACTORY_ROOT" || exit 1
@@ -60,41 +61,8 @@ state_init() {
     fi
 }
 
-# The Maven modules a list of files reaches (one path per line), and whether it reaches all of them. One
-# rule for both gates — changed-paths.sh on the branch's commits, run-tests.sh --working-tree also on the
-# uncommitted files — so the manual /review and the autopilot build the same modules for the same change.
-# modules_of <files> — the modules, one per line, by top-level directory
-modules_of() { printf '%s\n' "$1" | cut -d/ -f1 | sort -u | grep -E '^(shared|service-parent|[a-z]+-service)$' || true; }
-# needs_all_modules <files> — true when they change what every module builds: the root POM, shared or
-# service-parent (CLAUDE.md: changing shared changes all 7 services). A here-string, not a pipe into
-# `grep -q`: under pipefail an early match would SIGPIPE the printf and read as false.
-needs_all_modules() { grep -qE '^(pom\.xml|(shared|service-parent)/.*)$' <<<"$1"; }
-
-# factory_mvn <args...> — Maven as the factory runs it: run-tests.sh's gate and seed-compile.sh's compile of a plant
-# (backlog #0-181), one list of what is stripped. Only the repository decides what runs. MAVEN_SKIP_RC: Maven's
-# launcher would otherwise source ~/.mavenrc; -s and -gs: the factory's own settings instead of ~/.m2/settings.xml and
-# of the global settings in the downloaded distribution (conf/settings.xml under ~/.m2/wrapper); no
-# MAVEN_OPTS/MAVEN_ARGS/JAVA_TOOL_OPTIONS from the environment. All of these can be written by code an agent runs (its
-# tests), and each can skip tests or swap artifacts. What such code can still change: the local repository and the
-# distribution's own launcher (bin/mvn) under ~/.m2, and an ignored file in the workspace that Maven reads — it can add
-# .mvn/maven.config, jvm.config or extensions.xml and hide them from a clean-tree check through .git/info/exclude or a
-# global gitignore. The PR's CI, on a fresh runner from the committed tree, is the check that none of this can forge.
-# The settings file is read beside this script (FACTORY_SCRIPTS_DIR), not as scripts/factory/maven-settings.xml of the
-# clone. Fixed (backlog #0-278): in the dispatcher's task container the working directory is the agent's clone, so the
-# relative path read the settings the agent's branch had written, and a branch could point Maven at its own mirror.
-# What that fix does not reach: ./mvnw and .mvn/wrapper/maven-wrapper.properties (distributionUrl) are still the
-# clone's, so a branch can run a Maven of its own that ignores -s and -gs, and the agent's tests can rewrite the
-# scripts the dispatcher unpacked (same uid in the container). The dispatcher's gate is the agent's side and can be
-# forged by a branch (ADR-0060 D6); the PR's CI, on a fresh runner, is the gate that counts.
-factory_mvn() {
-    env -u MAVEN_OPTS -u MAVEN_ARGS -u JAVA_TOOL_OPTIONS -u _JAVA_OPTIONS -u JDK_JAVA_OPTIONS MAVEN_SKIP_RC=true \
-        ./mvnw -B -ntp -s "$FACTORY_SCRIPTS_DIR/maven-settings.xml" -gs "$FACTORY_SCRIPTS_DIR/maven-settings.xml" "$@"
-}
-# A Maven log line that says the environment failed, not the code: no Docker, a dependency that could not be fetched
-# (or, offline, is not in the local repository), no disk. run-tests.sh stops on it for a human; seed-compile.sh fails
-# the run with it, never as the seeder's compile error.
-# shellcheck disable=SC2034 # read by run-tests.sh and seed-compile.sh, which source this file
-MAVEN_ENV_ERRORS='Could not find a valid Docker environment|Cannot connect to the Docker daemon|Could not transfer artifact|Could not resolve dependencies|Connection refused.*(repo|maven)|No space left on device|in offline mode|has not been downloaded from it before'
+# What is Maven's (modules_of, needs_all_modules, factory_mvn, MAVEN_ENV_ERRORS) is the spring-boot profile's since
+# backlog #0-345: plugins/autopilot/profiles/spring-boot/lib.sh, run through _config.sh's profile_load.
 
 # clean_main_at <base sha> — true when the tree is on main, clean (untracked files count) and at <base sha>, the
 # commit the preflight recorded; otherwise prints the first reason and returns 1. The one copy of the precondition of

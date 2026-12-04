@@ -24,10 +24,9 @@
 # ============================================================
 
 # Values allowed in **Touches:** (and in the architect's planned modules) — the product's modules, plus areas outside
-# them (.factory/autopilot.json `modules` and `areas`, KNOWN_MODULES below). scripts/factory/changed-paths.sh still maps a
-# diff onto its own list of this product's modules: nothing compares the two until the spring-boot profile takes it over
-# (step 3 of .ai/context/migration/plugin.md, #0-345); a module only in the configuration maps to `root` there, and the
-# item then stops on the Touches/diff comparison (review round 1 of #0-344). The names below are those both use
+# them (.factory/autopilot.json `modules` and `areas`, KNOWN_MODULES below). scripts/factory/changed-paths.sh maps a diff
+# onto the same configuration's modules since backlog #0-345 (it held a list of its own before). The names below are
+# those both use
 # (.ai/rules/planning.md, "Touches"):
 #   root   files at the repository root (pom.xml, README.md, CLAUDE.md, Makefile), .ai/context/,
 #          architecture-tests/

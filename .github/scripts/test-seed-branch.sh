@@ -405,7 +405,8 @@ crecord "the wrong number of arguments" "usage" c4 C-01 ARC-23 architecture - - 
 if on_clean_main; then ok "main stays clean: the clean rows are gitignored"; else fail "the clean rows dirty main: $(git status --porcelain)"; fi
 
 echo "seed-compile.sh: the plant is compiled before the panel (#0-181)"
-# Its own repository: the modules modules_of knows (shared, a *-service) and a stub ./mvnw that records how it was
+# Its own repository: the modules its configuration names (shared, shared by all, and demo-service; the spring-boot
+# profile's modules_of, backlog #0-345) and a stub ./mvnw that records how it was
 # called and answers as $MVN_MODE says. A fold is made the way seed-fold.sh makes it: one commit on the change's parent,
 # with the change's tree and the seeder's edit, checked out on the branch.
 C=$WORK/compile
@@ -413,7 +414,9 @@ git init -q -b main "$C"
 cd "$C" || exit 1
 git config user.email t@t && git config user.name t
 mkdir -p scripts/factory shared/src demo-service/src docs
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/seed-compile.sh "$SRC"/scripts/factory/maven-settings.xml scripts/factory/
+cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/seed-compile.sh scripts/factory/
+mkdir -p plugins/autopilot/profiles .factory && cp -R "$SRC/plugins/autopilot/profiles/spring-boot" plugins/autopilot/profiles/
+jq '.modules = ["shared", "demo-service"] | .sharedModules = ["shared"]' "$SRC/.factory/autopilot.json" > .factory/autopilot.json
 printf '.ai/runs/\n' > .gitignore
 cat > mvnw <<'STUB'
 #!/usr/bin/env bash
@@ -456,20 +459,21 @@ called() { grep -qE -- "$1" "$MVN_CALLS" 2>/dev/null; }
 
 plant demo-service/src/A.java 'class B { static int f() { return 1; } }'
 compiled "a Java plant in a service: compiled" '.ok == true and .compiled == true and .modules == "demo-service"'
-cset=$(cd -P scripts/factory && pwd)/maven-settings.xml
+cset=$(cd -P plugins/autopilot/profiles/spring-boot && pwd)/maven-settings.xml
 if called "^-B -ntp -s $cset -gs $cset -o test-compile -pl demo-service -am\$"; then
     ok "offline test-compile of the module and what it depends on, with the factory's settings"
 else fail "the Maven call: $(cat "$MVN_CALLS")"; fi
 if called '^MAVEN_OPTS= JAVA_TOOL_OPTIONS= MAVEN_SKIP_RC=true$'; then ok "the environment's Maven options are stripped"
 else fail "the environment reached Maven: $(cat "$MVN_CALLS")"; fi
 # As the dispatcher runs it (backlog #0-278): the scripts from a directory of their own (the base's blobs of
-# trustedPaths), the working directory the clone, whose scripts/factory/maven-settings.xml a branch can rewrite. The
-# settings Maven gets are the ones beside the script, never the clone's.
-TRUSTED=$WORK/trusted && mkdir -p "$TRUSTED"
-cp scripts/factory/_common.sh scripts/factory/seed-compile.sh scripts/factory/maven-settings.xml "$TRUSTED/"
+# trustedPaths, their paths kept), the working directory the clone, whose profile's maven-settings.xml a branch can
+# rewrite. The settings Maven gets are the ones beside the profile's script, never the clone's.
+TRUSTED=$WORK/trusted && mkdir -p "$TRUSTED/scripts/factory" "$TRUSTED/plugins/autopilot/profiles"
+cp scripts/factory/_common.sh scripts/factory/_config.sh scripts/factory/seed-compile.sh "$TRUSTED/scripts/factory/"
+cp -R plugins/autopilot/profiles/spring-boot "$TRUSTED/plugins/autopilot/profiles/"
 rm -f "$MVN_CALLS"
-MVN_MODE=ok "$TRUSTED/seed-compile.sh" "$CB" "$cchange" "$cfold" >/dev/null
-tset=$(cd -P "$TRUSTED" && pwd)/maven-settings.xml
+MVN_MODE=ok "$TRUSTED/scripts/factory/seed-compile.sh" "$CB" "$cchange" "$cfold" >/dev/null
+tset=$(cd -P "$TRUSTED/plugins/autopilot/profiles/spring-boot" && pwd)/maven-settings.xml
 if called "^-B -ntp -s $tset -gs $tset "; then ok "run from another directory, Maven reads the settings beside the script, not the clone's"
 else fail "the settings Maven read, run from another directory: $(cat "$MVN_CALLS")"; fi
 if [ -z "$(ls .ai/runs/seed-compile-* 2>/dev/null)" ]; then ok "a build that passed leaves no log"; else fail "log left: $(ls .ai/runs)"; fi
