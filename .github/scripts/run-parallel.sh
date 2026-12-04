@@ -21,7 +21,8 @@
 # not that script's JOBS (review round 1): every script inherits the environment, and a bound meant for this runner
 # would set that script's own parallelism too.
 #
-# Run by .github/workflows/factory-guards.yml ("Factory script tests (parallel)"); tested by test-run-parallel.sh.
+# Run by .github/workflows/factory-guards.yml ("Factory script tests (parallel)") and ci.yml's Lint Workflows ("Lint
+# script tests (parallel)", backlog #0-343); tested by test-run-parallel.sh.
 # ============================================================
 set -uo pipefail
 

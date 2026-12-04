@@ -126,6 +126,8 @@ missing_shellcheck() { CHECK_WITH="$dir/no-such-shellcheck"; }
 failing_shellcheck() {
     printf '#!/bin/sh\necho "bad option" >&2\nexit 3\n' > "$dir/sc"; chmod +x "$dir/sc"; CHECK_WITH="$dir/sc"
 }
+four_scripts_failing() { four_scripts; failing_shellcheck; }
+four_clean() { put scripts/b.sh '#!/usr/bin/env bash' 'echo "b"'; put scripts/c.sh '#!/usr/bin/env bash' 'echo "c"'; put scripts/d.sh '#!/usr/bin/env bash' 'echo "d"'; }
 silent_shellcheck() { printf '#!/bin/sh\necho "not json"\n' > "$dir/sc"; chmod +x "$dir/sc"; CHECK_WITH="$dir/sc"; }
 
 echo "check-shell: what passes"
@@ -160,6 +162,29 @@ MSG="shellcheck exited 3: bad option" case_ fail "a shellcheck that refuses its 
 CHECK_WITH=""
 MSG="shellcheck printed no JSON report" case_ fail "a shellcheck that prints no report" silent_shellcheck
 CHECK_WITH=""
+
+# Batches (backlog #0-343): the findings of a split run are those of one call, sorted by file and line, whatever the split.
+four_scripts() {
+    put scripts/a.sh '#!/usr/bin/env bash' 'ls $1'
+    put scripts/b.sh '#!/usr/bin/env bash' 'echo "b"'
+    put scripts/c.sh '#!/usr/bin/env bash' 'now=`date`' 'echo "$now"'
+    put scripts/d.sh '#!/usr/bin/env bash' 'ls $2'
+}
+SHELLCHECK_JOBS=1 MSG="scripts/a\.sh,line=2.*SC2086" case_ fail "findings in several scripts, one batch" four_scripts
+# The case above left its repository in $dir (four_scripts: a.sh, c.sh and d.sh with a finding each): run the
+# checker on it again with one batch and three, which must give the same report. Keep the two lines right after it.
+one=$(SHELLCHECK_JOBS=1 ruby "$CHECKER" "$SHELLCHECK" "$dir" 2>&1 || true)
+three=$(SHELLCHECK_JOBS=3 ruby "$CHECKER" "$SHELLCHECK" "$dir" 2>&1 || true)
+if [ "$one" = "$three" ] && [ "$(grep -o '^::error file=scripts/[a-z]\.sh' <<<"$three" | tr '\n' ' ')" = "::error file=scripts/a.sh ::error file=scripts/c.sh ::error file=scripts/d.sh " ]; then
+    echo "  ok: fail - three batches give one batch's findings, sorted by file"
+else
+    echo "::error::three batches differ from one: one: $one"$'\n'"three: $three"
+    failures=$((failures + 1))
+fi
+SHELLCHECK_JOBS=0 MSG="SHELLCHECK_JOBS must be a positive number" case_ fail "SHELLCHECK_JOBS 0 is refused" as_is
+SHELLCHECK_JOBS=3 MSG="shellcheck exited 3: bad option" case_ fail "a batch whose shellcheck fails fails the check" four_scripts_failing
+CHECK_WITH=""
+SHELLCHECK_JOBS=2 MSG="4 script\(s\) and 1 composite action step\(s\), no finding" case_ pass "clean scripts in two batches" four_clean
 
 if [ "$failures" -gt 0 ]; then
     echo "::error::$failures of $n cases failed (backlog #0-149)"
