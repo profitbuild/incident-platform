@@ -64,6 +64,21 @@ patches:
       - op: add
         path: /data/SPRING_PROFILES_ACTIVE
         value: "dev"
+  # backlog #0-73 (ADR-0074): the OpenAPI document and Swagger UI are off in every
+  # packaged application.yml; the dev cluster turns them on here, and only here.
+  # Every service reads app-config through envFrom, and Spring binds each variable
+  # to springdoc.api-docs.enabled / springdoc.swagger-ui.enabled (escalation-service
+  # has no springdoc and ignores them). Base, staging and prod set neither.
+  - target:
+      kind: ConfigMap
+      name: app-config
+    patch: |-
+      - op: add
+        path: /data/SPRINGDOC_API_DOCS_ENABLED
+        value: "true"
+      - op: add
+        path: /data/SPRINGDOC_SWAGGER_UI_ENABLED
+        value: "true"
   # backlog #0-42 (ADR-0026): mail goes to the in-cluster Mailpit (mailpit.yml). It offers
   # neither SMTP auth nor STARTTLS, which auth-service and notification-service require, so
   # the dev overlay turns both off — the same overrides docker-compose uses (backlog #0-16).
