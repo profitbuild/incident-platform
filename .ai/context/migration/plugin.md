@@ -59,7 +59,8 @@ After: #0-322 (a Claude Code bump in one command) and #0-312 (Anthropic's key wa
 
 ## Step 1: the decision (#0-332)
 
-**Record (2026-12-04, the owner, in an interactive session: `/research 0-332`, a spike, a plan):**
+**Record (2026-12-04, PR #742; the owner, in an interactive session: `/research 0-332`, a spike, a plan, two
+review rounds):**
 - **Done:**
   - ADR-0070 decides the runner, the place, the configuration, the boundary, the profiles and the steps. It amends
     ADR-0063 D1 and ADR-0066 points 5 and 6.
