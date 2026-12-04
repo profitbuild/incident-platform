@@ -89,7 +89,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-70](#0-70-built-images-are-not-scanned-and-no-sbom-is-produced) | Built images are not scanned, and no SBOM is produced | ci | Low | Open |
 | [0-71](#0-71-kubernetes-and-compose-images-use-mutable-tags-and-some-are-not-tracked-by-renovate) | Kubernetes and compose images use mutable tags, and some are not tracked by Renovate | tech-debt | Low | Open |
 | [0-72](#0-72-docker-compose-publishes-every-port-on-all-interfaces-with-default-credentials) | docker-compose publishes every port on all interfaces, with default credentials | tech-debt | Low | Open |
-| [0-73](#0-73-swagger-ui-and-the-openapi-document-are-public-in-every-profile) | Swagger UI and the OpenAPI document are public in every profile | tech-debt | Low | Blocked — unverifiable k8s render claims (autopilot run 20261204-194452) |
 | [0-74](#0-74-no-way-to-report-a-vulnerability-privately) | No way to report a vulnerability privately | docs | Low | Open |
 | [0-75](#0-75-the-ingress-has-no-tls) | The Ingress has no TLS | design | Low | Open |
 | [0-77](#0-77-should-devtoken-require-an-explicit-switch-as-well-as-the-dev-profile) | Should `/dev/token` require an explicit switch as well as the dev profile? | design | Low | Open |
@@ -228,6 +227,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
 | [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
+| [0-360](#0-360-a-new-service-gets-springdoc-off-by-default-only-if-a-reviewer-remembers) | A new service gets springdoc off by default only if a reviewer remembers | tech-debt | Low | Open |
 
 ---
 
@@ -1082,57 +1082,6 @@ it is on `127.0.0.1:3000` with `GRAFANA_ADMIN_PASSWORD` (no default) instead of 
 
 **Approach.** Prefix every published port with `127.0.0.1:`. Services talk to each other on the compose network and
 need no published ports for that; only the ports a developer opens in a browser or a client need publishing.
-
----
-
-### 0-73. Swagger UI and the OpenAPI document are public in every profile
-
-**Type:** tech-debt · **Priority:** Low · **Status:** Blocked — the verifier could not settle 4 claims about rendered k8s manifests; the owner accepts them with acceptUnverifiable (autopilot run 20261204-194452) (found in the 2026-09-30 infrastructure security audit)
-**Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
-**Touches:** auth-service, ingestion-service, incident-service, notification-service, oncall-service, postmortem-service (each src/main/resources/application.yml and a test; postmortem's OpenApiDocumentTest), k8s (k8s/overlays/dev, k8s/base/infrastructure/app-config.yml), docker (docker/docker-compose.yml), root (README.md "Infrastructure Hardening" and its Swagger line, README "Step 2"; impact: the six services' backend, no frontend, API: /v3/api-docs and /swagger-ui stop being served outside local, compose and the dev cluster, no migration)
-
-**Problem.** `SharedSecurityAutoConfiguration.PUBLIC_PATHS` permits `/v3/api-docs/**`, `/swagger-ui/**` and
-`/swagger-ui.html` in every service and profile, and springdoc runs with its defaults (enabled) in every service that
-has it: auth, ingestion, incident, notification, oncall and postmortem. escalation-service has no HTTP API and no springdoc. An unauthenticated caller gets the full API description of each of those services, including internal
-endpoints. The Ingress routes only `/api/v1/*` and
-`/ws` today, which hides it from outside the cluster, but that is a routing detail, not a control.
-
-**Approach.** Disable springdoc outside `local`/`dev` (`springdoc.api-docs.enabled=false`,
-`springdoc.swagger-ui.enabled=false` by default, enabled in those profiles). Those properties go in each of the six
-services' `application.yml` (and a dev-profile file where the k8s dev overlay should show the docs). The public paths
-are in `shared`'s `PUBLIC_PATHS`, so dropping them, or permitting them only when springdoc is enabled, changes all
-seven services at once.
-
-**Acceptance criteria.**
-AC1. With the default configuration, `GET /v3/api-docs` and `GET /swagger-ui/index.html` answer 404 in each of the six
-     services (auth, ingestion, incident, notification, oncall, postmortem): a test per service that loads springdoc's
-     auto-configuration (a plain `@WebMvcTest` does not), each `application.yml` setting
-     `springdoc.api-docs.enabled: false` and `springdoc.swagger-ui.enabled: false`.
-AC2. With `springdoc.api-docs.enabled=true` and `springdoc.swagger-ui.enabled=true`, `/v3/api-docs` still describes the
-     endpoints: postmortem's `OpenApiDocumentTest` sets the two properties and keeps its assertions.
-AC3. `docker/docker-compose.yml` and the rendered dev overlay (`kubectl kustomize k8s/overlays/dev`) set
-     `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` to `true`; the rendered base, staging and prod set
-     neither (`kubectl kustomize k8s/overlays/prod | grep SPRINGDOC` prints nothing).
-
-**Owner's check.** After the merge, `make dev-up` and open `http://localhost:8082/swagger-ui.html`: it loads, and
-`/v3/api-docs` returns the JSON. Start a service without the two variables (its `application.yml` only) and request
-`/v3/api-docs`: 404. `kubectl kustomize k8s/overlays/prod | grep SPRINGDOC` prints nothing.
-
-**Ready check.** `ready-checker` (2026-12-04): not ready as written. The Approach's "dev-profile file" breaks the
-invariant that nothing under `src/main/resources` carries a Spring profile (CLAUDE.md, `infrastructure.md`); no criteria,
-Risk, Complexity, Touches, owner's check or impact; the size (six services, k8s, docker, README) beyond one service and
-`shared`. Premises confirmed in code: springdoc 2.8.17 on by default in the six services (no `springdoc.*` key in any
-`application.yml`), `PUBLIC_PATHS` permits the paths in every chain, escalation has no springdoc, the Ingress routes only
-`/api/v1/*` and `/ws`, postmortem's `OpenApiDocumentTest` expects the document without a token. The owner's answers
-(2026-12-04, the recommendations): Q1 `PUBLIC_PATHS` stays as it is (a disabled springdoc answers 404; no change to
-`shared` or a filter chain, so Risk medium and no split; the second layer, 401 when disabled, is knowingly not taken:
-a later item if wanted); Q2 enabled by environment variables, `SPRINGDOC_API_DOCS_ENABLED` and
-`SPRINGDOC_SWAGGER_UI_ENABLED`, in the dev overlay's ConfigMap (as `SPRING_PROFILES_ACTIVE` there) and in
-`docker-compose.yml`, and in the gitignored `application-local.yml` for `spring-boot:run` (README "Step 2" says so);
-Q3 the docs only in compose, the dev cluster and local runs; Q4 README's Swagger line (around line 201) says "when
-enabled (local, compose, dev)". The size is accepted as one PR: the same two keys and a test in each service. README
-"Infrastructure Hardening": the gap line of #0-73 becomes a control (a deliverable checked in review, not an AC). No new
-`.github/` check: AC3 is a render the review or the owner runs.
 
 ---
 
@@ -5420,3 +5369,25 @@ factory script runs, not in a hook's call.
 AC1. In the autopilot's session, a `profile.json` or a profile hook changed in the working tree after the run's base
      refuses the call (or the approach chosen records why it need not), with a case in `test-hooks.sh`.
 AC2. The owner's session is unchanged: it runs the working tree's plugin, as for every hook.
+
+---
+
+### 0-360. A new service gets springdoc off by default only if a reviewer remembers
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Open. From the review of #0-73 (architecture, non-blocking, PR #755; the owner, 2026-12-04: to the backlog).
+**Autopilot:** not-ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** shared or service-parent (where a default for every service can live), the six services' `application.yml`, a test or an ArchUnit/CI rule
+
+**Problem.** #0-73 (ADR-0074) turns springdoc off with `springdoc.api-docs.enabled: false` and
+`springdoc.swagger-ui.enabled: false` written six times, once in each service's packaged `application.yml`. A seventh
+service that adds springdoc serves its OpenAPI document and Swagger UI to anyone (they are in `shared`'s
+`PUBLIC_PATHS`) unless its author or a reviewer remembers the two keys.
+
+**Approach (to decide).** (A) The default in one place every service reads (`shared`'s auto-configuration
+`EnvironmentPostProcessor` with a low-precedence property source, as `StructuredLoggingDefaults` does for logs), the six
+copies removed; (B) a check (CI or a test in `shared`) that every module with springdoc on its class path sets both keys
+to `false` in its packaged `application.yml`.
+
+**Acceptance criteria (draft).**
+AC1. A service that adds springdoc and sets nothing serves neither document nor UI, or the build fails until it sets
+     the two keys; a test shows it.
