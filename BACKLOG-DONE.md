@@ -196,6 +196,7 @@ resolvable.
 | 0-339 | Factory guards runs its ten heaviest test scripts in one step, one per processor (`run-parallel.sh`, report in order, fail closed; structural checks stay steps); details in [the section](#0-339-factory-guards-runs-its-forty-steps-one-after-another) | PR #738 |
 | 0-341 | build-and-test skips its Maven steps on a pull request that changes nothing the build reads (`needs-maven.sh`, a fail-closed skip-list; structural checks always run; smoke test only with `maven`; ADR-0068); AC1 met on PR #740, the first factory-only PR after it: build-and-test 14 s (was 372 s on #738), every Maven step skipped; details in [the section](#0-341-build-test--coverage-runs-maven-on-a-pull-request-that-changes-nothing-maven-reads) | PR #739 |
 | 0-340 | Every test script runs in CI or is exempted with a runner that a step runs (`check-test-scripts.rb` in Factory guards; `RunBlocks.runs_script?` shared with `check-rule-claims.rb`; ADR-0069); details in [the section](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | PR #740 |
+| 0-343 | Lint Workflows runs its slow tests in parallel: repository settings cases in background subshells (`SETTINGS_JOBS`), shellcheck in batches (`SHELLCHECK_JOBS`, findings sorted), six offline test scripts in one `run-parallel.sh` step; details in [the section](#0-343-lint-workflows-runs-its-slow-tests-one-process-at-a-time) | PR #741 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5961,3 +5962,48 @@ ADR-0069 records it.
 AC1. A test script that no step runs and no exemption names fails the check, naming it; one a step's list names passes.
 AC2. An exemption without its reason, or naming a script that does not exist, fails.
 AC3. Its test shows both, and the check runs in Factory guards on every event.
+
+---
+
+### 0-343. Lint Workflows runs its slow tests one process at a time
+
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #741 (2026-12-04). Measured 2026-12-04 on PR #740's three runs: the job took
+129–178 s, with "Repository settings script tests" 42–60 s, "Shellcheck the scripts and the composite actions' steps"
+21–29 s, "The test gate's answers keep factory's contract" 20–22 s, "The pinned CI tools match their publishers"
+16–18 s and "Factory copies script tests" 12–18 s, one after another on one of the runner's four cores.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
+**Touches:** ci (.github/workflows/ci.yml, .github/scripts/test-repository-settings.sh, .github/scripts/check-shell.rb, .github/scripts/test-check-shell.sh: owner-only), .ai/context/infrastructure.md
+
+**Problem.** Lint Workflows (ci.yml, a required check on every pull request) is now the slowest check of a factory
+pull request after #0-339 and #0-341, and it uses one of the runner's four cores. `test-repository-settings.sh` runs
+its 106 cases one after another, each building its layout and running `repository-settings.rb` against a `gh` stub
+written in Ruby (hundreds of Ruby starts, ~0.5 s a case; 77 s locally). `check-shell.rb` runs one shellcheck process
+over all 137 tracked `.sh` files (~20,000 lines, `--external-sources`): ~26 s of the step's 21–29 s on one core (its
+own cases, `test-check-shell.sh`, take 3 s; the workflows' `run:` blocks are actionlint's, not this step's). The
+independent test-script steps then wait for each other. The job cannot be split into jobs:
+`repository-settings.rb` refuses a job running on every pull request that no ruleset requires (#0-339's reason).
+
+**Approach (decided at /research, 2026-12-04).** In this order, in one pull request, each part timed with `ci-local.sh
+--job lint-workflows` before the next, the whole on the pull request's CI run:
+A. `test-repository-settings.sh` runs each case (its setup, the run and the verdict) in a subshell in the background,
+   slots polled as `test-agent-commands.sh` does (#0-207), each case's report written to a file and printed in order
+   at the end. A subshell keeps a case's `export GH_STUB_*` to itself, so isolation no longer rests on the order of
+   the `unset` lines; the case number stays in the parent. Expected ~45–60 s → ~15–20 s.
+B. `check-shell.rb` splits the tracked `.sh` files into one batch per processor and runs its present `shellcheck()`
+   on each in a thread (`--external-sources` reads a script's sources in every batch, so findings do not change),
+   findings sorted by file and line as one call gives them; any batch whose shellcheck fails fails the check.
+   Expected ~26 s → ~7–8 s.
+C. The independent test-script steps (pinned tool, factory copies, Claude Code expectations, repository settings
+   script tests) run in one step through `run-parallel.sh` (#0-339), the structural checks staying steps of their own.
+Rejected: skipping Lint Workflows by path (#0-341's way): most pull requests are the factory's, which change `.github/`
+anyway, and the drift checks against GitHub (repository settings, pinned tools) must run on every one.
+
+**Acceptance criteria (draft).**
+AC1. Lint Workflows takes under 100 s on a factory pull request, measured over at least two runs (recorded in the PR).
+AC2. Every case of `test-repository-settings.sh` still runs and names its message, a failing case still fails the
+     step, and the report keeps the cases' order.
+AC3. `check-shell.rb` reports the same findings, at the same file, line and column, as one shellcheck call did (a case
+     in `test-check-shell.sh` with findings in several files that fall in different batches), and a batch whose
+     shellcheck cannot run still fails the check.
+AC4. `ci-local.sh --job lint-workflows` runs the changed steps, and `check-test-scripts.rb` still sees every test
+     script run.
