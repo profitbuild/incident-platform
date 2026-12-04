@@ -5101,4 +5101,3 @@ test waits for it), pays the sum instead of the longest.
 AC1. `verify` of all modules takes under 3.5 minutes on the runner, measured over at least three runs with no new
      flaky failure.
 AC2. JaCoCo's per-module check and the changed-lines gate read the same reports as before.
-

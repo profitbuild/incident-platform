@@ -223,10 +223,30 @@ P_REVIEW='r["rules"].find { |x| x["type"] == "pull_request" }["parameters"]'
 # [ARGS=<more arguments, split on spaces>]
 # (the output and the calls are matched as one line, each of their lines ended by ';')
 # case_ <expect: pass|fail> <name> <setup command...>
+#
+# Backlog #0-343: each case (its layout, its setup, the run and the verdict) runs in a subshell in the background, at
+# most SETTINGS_JOBS at a time, its report written to case<n>.report and printed in order by `report` at the end. One after
+# another the 106 cases took 42-60 s of Lint Workflows, mostly Ruby starts (the layout's, repository-settings.rb's and
+# the gh stub's), on one of the runner's four cores. A subshell takes the environment as it is when it starts, the
+# MSG=... prefix and a setup's `export GH_STUB_*` with it, and keeps them to itself, so the cases no longer depend on
+# the `unset` lines between them (kept: they still say where a setting stops). The case number and directory are the
+# parent's. Slots are polled (bash 3.2, macOS, has no `wait -n`), as test-agent-commands.sh does (#0-207). Its own
+# variable, not JOBS (review round 1): a JOBS exported to bound test-agent-commands.sh must not bound this one too,
+# the rule run-parallel.sh keeps with PARALLEL_JOBS.
+SETTINGS_JOBS=${SETTINGS_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
+[[ $SETTINGS_JOBS =~ ^[1-9][0-9]*$ ]] || { echo "::error::SETTINGS_JOBS must be a positive number, not: $SETTINGS_JOBS"; exit 2; }
 case_() {
     local expect=$1 name=$2; shift 2
     dir="$WORK/case$((n += 1))"
     mkdir -p "$dir"
+    while [ "$(jobs -rp | wc -l)" -ge "$SETTINGS_JOBS" ]; do sleep 0.2; done
+    ( run_case "$expect" "$name" "$@" ) > "$dir.report" 2>&1 &
+}
+
+# run_case <expect> <name> <setup command...>: one case, in its subshell; prints its verdict, and leaves <dir>.ok only
+# when it passed: a case that stopped on the way (set -e in its setup) leaves none, and `report` counts it as failed.
+run_case() {
+    local expect=$1 name=$2; shift 2
     layout
     "$@"
     : > "$dir/live/calls"
@@ -250,10 +270,29 @@ case_() {
     if [ -n "${NOCALLS:-}" ] && grep -qE "$NOCALLS" <<<"$calls"; then ok=0; fi
     if [ "$ok" = 1 ]; then
         echo "  ok: $expect - $name"
+        : > "$dir.ok"
     else
         echo "::error::expected $expect - $name (exit $rc): $out"$'\n'"calls: $calls"
-        failures=$((failures + 1))
     fi
+}
+
+# section <title>: a heading, printed by `report` above the next case's report (the reports come at the end, so an
+# `echo` here would print every heading first).
+section() { printf '%s\n' "$*" >> "$WORK/case$((n + 1)).head"; }
+
+# report: waits for every case, prints their reports in order and counts the failures: a case without its .ok (it
+# failed, stopped in its setup, or was killed) is one, so nothing passes unseen.
+report() {
+    local i
+    wait
+    for ((i = 1; i <= n; i++)); do
+        cat "$WORK/case$i.head" 2>/dev/null || true
+        cat "$WORK/case$i.report" 2>/dev/null || true
+        if [ ! -e "$WORK/case$i.ok" ]; then
+            grep -q '^::error::' "$WORK/case$i.report" 2>/dev/null || echo "::error::case $i stopped before its verdict"
+            failures=$((failures + 1))
+        fi
+    done
 }
 
 as_is() { :; }
@@ -405,7 +444,17 @@ before() {
 }
 before_hidden() { before; hidden; }
 
-echo "repository-settings: check, what passes"
+# SETTINGS_SELF_TEST=stop: only one case, whose setup stops before its verdict, which `report` must count as failed;
+# the run at the end of this script calls itself so (review round 1 of #0-343: the one path of the harness no case
+# reached).
+if [ "${SETTINGS_SELF_TEST:-}" = stop ]; then
+    case_ pass "a setup that stops before its verdict" false
+    report
+    [ "$failures" -eq 0 ] || exit 1
+    exit 0
+fi
+
+section "repository-settings: check, what passes"
 MSG="2 ruleset\(s\), 1 environment\(s\), 1 setting\(s\), the admins, the writers, 1 app\(s\) and the secrets match \.github/repository-settings/ on o/r\.$" \
     case_ pass "GitHub holds the files (its own fields ignored, arrays in another order)" as_is
 MSG="not visible to this token, so not compared: the bypass actors of 'checks', the bypass actors of 'review', the repository setting delete_branch_on_merge, the repository's admins, the repository's writers, the organization's app installations, the secrets of environment 'scans', the repository's secrets" \
@@ -419,7 +468,7 @@ case_ pass "a workflow without permissions whose every job has its own" job_perm
 MSG="match \.github/repository-settings/ \(main's files at HEAD\^1: this commit does not change them\) on o/r\.$" \
     ARGS="--main HEAD^1" case_ pass "--main, a pull request that does not change the files: main's" pr_other
 
-echo "repository-settings: check, what fails"
+section "repository-settings: check, what fails"
 MSG="ruleset 'checks' differs from GitHub's: rules\.required_status_checks\.required_status_checks: the file says" \
     case_ fail "a required check removed in the UI" check_dropped
 MSG="review\.json::ruleset 'review' differs from GitHub's: rules\.pull_request\.require_code_owner_review: the file says true, GitHub false" \
@@ -536,7 +585,7 @@ MSG="release\.yml: a job reads a secret in a workflow triggered by workflow_run"
 MSG="scans\.json: the environment name 'a/b' must be letters" case_ fail "an environment name that would change an API path" bad_env_name
 MSG="scans\.json: protection_rules must be \[\"branch_policy\"\]: apply sets no reviewers" case_ fail "a protection rule apply cannot write" bad_env_rules
 
-echo "repository-settings: plan and apply"
+section "repository-settings: plan and apply"
 MSG="^would: create ruleset 'checks';would: create ruleset 'review';would: delete ruleset 'Protect main' \(id 7\): no file names it;would: set delete_branch_on_merge=true$" \
     MODE=plan NOCALLS='(^|;)(POST|PUT|PATCH|DELETE) ' case_ pass "plan lists the changes, creates before deletes, and writes nothing" before
 MSG="Nothing to change" MODE=apply NOCALLS='(^|;)(POST|PUT|PATCH|DELETE) ' case_ pass "apply when GitHub holds the files writes nothing" as_is
@@ -569,8 +618,21 @@ MSG="by hand: the app 'renovate' \(app id 2740\) is installed on o but in no fil
 MSG="by hand: the app 'builder' differs.*nothing apply can change; the rest is by hand" MODE=plan \
     NOCALLS='(^|;)(POST|PUT|PATCH|DELETE) ' case_ fail "plan with only an app difference changes nothing" app_wider
 
+report
 if [ "$failures" -gt 0 ]; then
     echo "::error::$failures of $n cases failed (backlog #0-113)"
     exit 1
 fi
+rc=0
+self=$(SETTINGS_SELF_TEST=stop "$0" 2>&1) || rc=$?
+if [ "$rc" -ne 1 ] || ! grep -q "::error::case 1 stopped before its verdict" <<<"$self"; then
+    echo "::error::a case that stops in its setup did not fail the run (exit $rc): $self"; exit 1
+fi
+echo "  ok: a case that stops in its setup fails the run"
+rc=0
+self=$(SETTINGS_JOBS=0 "$0" 2>&1) || rc=$?
+if [ "$rc" -ne 2 ] || ! grep -q "::error::SETTINGS_JOBS must be a positive number, not: 0" <<<"$self"; then
+    echo "::error::SETTINGS_JOBS=0 was not refused (exit $rc): $self"; exit 1
+fi
+echo "  ok: SETTINGS_JOBS=0 is refused before any case runs"
 echo "All $n cases passed."

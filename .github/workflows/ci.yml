@@ -742,12 +742,31 @@ jobs:
       - name: Set up Node
         uses: ./.github/actions/setup-node
 
-      - name: Pinned tool script tests
-        run: |
-          set -euo pipefail
+      # Backlog #0-343: this job's test scripts that need no tool installed below and no token run at once, one per
+      # processor (four on this runner), through run-parallel.sh (#0-339): each one's output in a group of its own, in
+      # this order, with its time and result. One after another they took ~60-80 s of the job, the repository
+      # settings cases (now in parallel themselves) the most. The checks stay steps of their own, so a red step still
+      # names the check that failed; a new test script of this job goes on this list (check-test-scripts.rb sees it
+      # here, #0-340). Of the scripts here:
+      # - test-install-pinned-tool.sh, test-check-pinned-tools.sh, test-watch-signing-keys.sh: the pinned tools'
+      #   scripts (ADR-0033).
+      # - test-check-factory-copies.sh, backlog #0-268, ADR-0061: profitbuild/factory copies this repository's tool pins,
+      #   its actions' SHAs, three scripts, the item lock's cases (at a path of its own, #0-278), its setup-node action
+      #   and zizmor.yml, .node-version and the session's denies, and `factory` names no product (ADR-0060 D5), so the
+      #   check that keeps the copies equal lives in this job ("The factory's copies match their originals").
+      # - test-check-claude-code-expectations.sh, backlog #0-301 AC6: the cases of the check that the pinned factory
+      #   expects the Claude Code the images install (the check runs on the pinned version's checkout, below).
+      # - test-repository-settings.sh: its cases need no token, so .github/scripts/ci-local.sh runs them and skips the
+      #   check below that needs one (backlog #0-166).
+      - name: Lint script tests (parallel)
+        run: >-
+          .github/scripts/run-parallel.sh
           .github/scripts/test-install-pinned-tool.sh
           .github/scripts/test-check-pinned-tools.sh
           .github/scripts/test-watch-signing-keys.sh
+          .github/scripts/test-check-factory-copies.sh
+          .github/scripts/test-check-claude-code-expectations.sh
+          .github/scripts/test-repository-settings.sh
 
       # Every `*_SHA256` pin in every workflow (this job's, kubeconform's,
       # the Snyk CLI's), each against its release: GitHub's digest, then the
@@ -844,18 +863,6 @@ jobs:
           .github/scripts/test-runtime-setup.sh
           ruby .github/scripts/check-runtime-setup.rb
 
-      # Backlog #0-268, ADR-0061: profitbuild/factory copies this repository's tool pins, its actions' SHAs, three
-      # scripts, the item lock's cases (at a path of its own, #0-278), its setup-node action and zizmor.yml,
-      # .node-version and the session's denies, and `factory` names no
-      # product (ADR-0060 D5), so the check that keeps the copies equal lives here. Its cases first.
-      - name: Factory copies script tests
-        run: .github/scripts/test-check-factory-copies.sh
-
-      # Backlog #0-301 AC6: the cases of the check that the pinned factory expects the Claude Code the images install
-      # (the check itself runs on the pinned version's checkout, after the adapter's step below).
-      - name: Claude Code expectations script tests
-        run: .github/scripts/test-check-claude-code-expectations.sh
-
       # factory@main, cloned without a token (the repository is public). This repository leads (ADR-0061): on a pull
       # request, a difference fails only when the pull request changes a compared file and main (HEAD^1, the merge
       # commit's first parent, checked out beside) does not have it already: the owner mirrors the change in `factory`
@@ -886,11 +893,6 @@ jobs:
           set -euo pipefail
           "${RUNNER_TEMP}/lint-tools/zizmor" --offline --persona regular --format github .
 
-      # Its cases need no token, so they are a step of their own: .github/scripts/ci-local.sh runs them, and skips the
-      # check below, which needs one (backlog #0-166).
-      - name: Repository settings script tests
-        run: .github/scripts/test-repository-settings.sh
-
       # Backlog #0-113, ADR-0034: the ruleset guarding main, the repository
       # settings and its admins are files in .github/repository-settings/;
       # this fails when GitHub's differ from them, in either direction, and
@@ -911,7 +913,7 @@ jobs:
       # step that holds a token, and run even when this one is red: no
       # step that holds a token may come after them), so a GitHub outage
       # or a changed setting hides no lint finding. Its
-      # cases run first, in the step above.
+      # cases run first, in "Lint script tests (parallel)" near the top of the job.
       - name: The repository settings match .github/repository-settings/
         env:
           GH_TOKEN: ${{ github.token }}

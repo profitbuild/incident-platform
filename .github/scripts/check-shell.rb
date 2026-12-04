@@ -26,10 +26,17 @@
 # and a composite action anywhere but .github/actions/<name>/action.y(a)ml (one level: deeper, or elsewhere,
 # its steps are not read; every local action is there today).
 #
+# The scripts are checked in batches, one per processor (SHELLCHECK_JOBS=<n> to choose), each a shellcheck of its own in
+# a thread (backlog #0-343): one call over all of them took ~26 s of Lint Workflows on one of the runner's four cores.
+# --external-sources reads what a script sources in every batch, so a finding does not depend on the split; the findings
+# are sorted by file, line, column and code (one call's own order is shellcheck's, not the list's), so the report does
+# not depend on it either.
+#
 # A shellcheck that cannot run, a file that cannot be read and an action that is not YAML all fail the check.
 # Usage: ruby check-shell.rb <shellcheck> [<repository root>] (CI: lint-workflows, after its own cases in
 # test-check-shell.sh). Runs on the Ruby of .ruby-version (ADR-0040).
 # ============================================================
+require 'etc'
 require 'json'
 require 'open3'
 require_relative 'run-blocks'
@@ -75,8 +82,17 @@ stop!("git ls-files failed in #{ROOT}: #{err.lines.first.to_s.strip}") unless st
 files = files.split("\0")
 stop!("no tracked .sh file under #{ROOT}: run from the repository root") if files.empty?
 
-# 1. The scripts.
-shellcheck(['--', *files]).each do |c|
+# 1. The scripts, in batches (backlog #0-343). A batch whose shellcheck fails stops the check: stop! prints its error
+# and exits in its thread, and the SystemExit, which `rescue nil` does not catch, ends the process at the first join
+# that meets it (exit 1, fail closed); the batches still running end with it. Findings are sorted and made unique: a
+# finding shellcheck reported in a sourced file read by two batches would otherwise come twice.
+jobs = (ENV['SHELLCHECK_JOBS'] || Etc.nprocessors).to_i
+stop!("SHELLCHECK_JOBS must be a positive number, not: #{ENV['SHELLCHECK_JOBS']}") unless jobs.positive?
+Thread.report_on_exception = false
+batches = files.each_slice((files.size / jobs.to_f).ceil).to_a
+threads = batches.map { |batch| Thread.new { shellcheck(['--', *batch]) } }
+threads.each { |t| t.join rescue nil }
+threads.map(&:value).flatten(1).sort_by { |c| [c['file'].to_s, c['line'].to_i, c['column'].to_i, c['code'].to_i] }.uniq.each do |c|
   fail!(c['file'], finding(c), line: c['line'], col: c['column'])
 end
 
