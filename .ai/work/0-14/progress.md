@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-14-oncall-by-slack-roles`; base `d1a0f6303b8f1159cfea13d606dc65a37606c340`
 NEXT: architect
+- [architect] plan: add `.requestMatchers("/api/v1/oncall/by-slack/*").hasAnyRole(SERVICE, ADMIN)` to oncall-service `SecurityConfig` after the #0-1 by-user matcher (same pattern), a `BySlackEndpoint` nested class in `OncallScheduleControllerSecurityTest` (RESPONDER/INGESTOR/no-role 403, SERVICE/ADMIN 200/204, 401) plus real-token by-slack cases in `OncallServiceTokenAuthenticationTest`, Javadoc/OpenAPI of `SecurityConfig` and `OncallScheduleController` and the test's role matrix updated, README "Infrastructure Hardening" Application bullet + #0-352 gap line; ADR: none (follows #0-1's precedent); modules: oncall-service, root; rules: SEC-10, SEC-11, SEC-14, SEC-12, ARC-10, GEN-01, GEN-08, GEN-24, DOC-01, DOC-10, DOC-11
+NEXT: implementer
