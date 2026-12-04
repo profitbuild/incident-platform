@@ -81,6 +81,14 @@
    - the review dimensions and their triggers, and the product's rule files;
    - the verifier's domains, the CI workflow the preflight reads, and the base branch.
 
+   *Amended by step 3 (backlog #0-345, review round 1):* the review dimensions' triggers, like the gate and
+   `changedPaths`, are the profile's (`plugins/autopilot/profiles/<profile>/`, its `paths` script), not the
+   configuration's: a trigger reads the stack's files (a Flyway migration, a POM). The dimensions a profile may add are
+   the ones the workflow runs a reviewer for (`PANEL_ON_DEMAND`), and its `profile.json` names them
+   (`plugins/autopilot/schemas/profile.schema.json`). The configuration names the modules, with `sharedModules` for those
+   every other one builds on. The profile's contract (its four scripts, their arguments and answers) is in
+   `.ai/context/migration/plugin.md`, "The profile's contract"; the decisions of that step (D1–D5) in its step 3 record.
+
    The gate and `changedPaths` are named by the profile, not by a path: once the scripts are the plugin's, the
    session runner reaches them through `autopilot:factory-ops`, and no path of the product can name them (the
    spike). `.factory/adapter.json` stays only for the paused dispatcher. Where both exist, a check keeps `queue`,

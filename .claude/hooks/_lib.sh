@@ -606,13 +606,17 @@ run_branch() {
 }
 
 # The factory's own scripts must be exactly what the base branch has: the item branch is untrusted code,
-# and a gate that the branch can rewrite is no gate. Prints a reason and returns 1 when they differ.
+# and a gate that the branch can rewrite is no gate. Prints a reason and returns 1 when they differ. The plugin's
+# directory too (backlog #0-345): the gate runs its profile's scripts (plugins/autopilot/profiles/<profile>/).
 # Its twin: scripts/factory/resume-item.sh makes the same comparison on a branch before it is checked out (backlog
 # #0-253, so a resume never switches to a branch this guard would refuse): change both together.
 factory_scripts_intact() {
     local base; base=$(base_ref)
     git rev-parse --verify --quiet "$base" >/dev/null 2>&1 || { echo "base ref $base not found"; return 1; }
-    if ! git diff --quiet "$base" -- scripts/factory 2>/dev/null; then echo "scripts/factory differs from $base"; return 1; fi
-    if [ -n "$(git ls-files --others --exclude-standard -- scripts/factory 2>/dev/null)" ]; then echo "untracked files in scripts/factory"; return 1; fi
+    local d
+    for d in scripts/factory plugins/autopilot; do
+        if ! git diff --quiet "$base" -- "$d" 2>/dev/null; then echo "$d differs from $base"; return 1; fi
+        if [ -n "$(git ls-files --others --exclude-standard -- "$d" 2>/dev/null)" ]; then echo "untracked files in $d"; return 1; fi
+    done
     return 0
 }

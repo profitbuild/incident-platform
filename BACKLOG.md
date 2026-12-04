@@ -5268,6 +5268,14 @@ AC2. Behaviour unchanged (Factory guards, one live item).
 AC3. `.factory/adapter.json`'s `gate.command`, `changedPaths.command` and `trustedPaths` name the moved scripts, and
      its check at `v0.1.6` still passes (ADR-0070 decision 3).
 
+**Approach (planned 2026-12-04, the owner: D1–D5 as recommended).** The profile is a directory of scripts with a JSON
+contract (`build`, `paths`, `compile`, `preflight`, named in its `profile.json`), run by the core with the base commit's
+configuration; `changed-paths`' answer carries the profile's `dimensions`, `humanReasons` and `details`, which the
+workflow reads; the modules are the configuration's (`sharedModules` added); `trustedPaths` gain `plugins/autopilot/`,
+the commands move with the scripts in #0-346. The guards (`guard-tests.sh`'s Maven patterns, `guard-migrations.sh`) move
+to the profile with the other hooks in #0-346, not here (the owner, 2026-12-04: the hooks' checks are rewritten once,
+there). Record: `.ai/context/migration/plugin.md`, step 3.
+
 ---
 
 ### 0-346. The autopilot's scripts and hooks are not in a plugin
@@ -5284,6 +5292,9 @@ AC2. `guard-factory-scripts` refuses a script whose resolved path is outside the
      rule's path pattern is wide, ADR-0070 point 6).
 AC3. Behaviour unchanged (Factory guards, the hooks' tests, one live item).
 AC4. `.factory/adapter.json`'s commands and `trustedPaths` name the scripts' new paths, and its check still passes.
+AC5. The stack's guards are the profile's (`plugins/autopilot/profiles/spring-boot/hooks/`): `guard-tests.sh`'s Maven
+     and Surefire patterns and `guard-migrations.sh` (moved here from #0-345 by the owner, 2026-12-04); the core keeps
+     the stack-neutral ones (`--no-verify`, `git commit -n`).
 
 ---
 

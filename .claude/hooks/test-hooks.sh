@@ -399,6 +399,13 @@ expect 2 "base from LOCK older than the script" "$FS" -- "$(ops_call factory-ops
 (cd "$WORK/repo" && echo "R1 $(git rev-parse HEAD)" > .ai/runs/LOCK && git branch -f main HEAD~1)
 expect 0 "base from LOCK, main moved back"  "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
 (cd "$WORK/repo" && git branch -f main feat/x && rm .ai/runs/LOCK)
+# Backlog #0-345: the gate runs the plugin's profile scripts, so they are held to the base as scripts/factory is.
+(cd "$WORK/repo" && mkdir -p plugins/autopilot/profiles/p && echo x > plugins/autopilot/profiles/p/build.sh && git add -A \
+    && git -c user.email=t@t -c user.name=t commit -q -m plugin && git branch -f main HEAD && echo "exit 0" >> plugins/autopilot/profiles/p/build.sh)
+expect 2 "modified profile script"        "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
+(cd "$WORK/repo" && git checkout -q -- plugins/autopilot && echo x > plugins/autopilot/profiles/p/evil.sh)
+expect 2 "untracked profile script"       "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
+(cd "$WORK/repo" && rm plugins/autopilot/profiles/p/evil.sh)
 # Backlog #0-326: the continuous session's wait is the main session's alone.
 expect 0 "the main session runs the wait"           "$FS" -- "$(ops_call '' '.claude/scripts/wait-merge.sh 719')"
 for who in implementer implementer-light shipper factory-ops review-general picker; do

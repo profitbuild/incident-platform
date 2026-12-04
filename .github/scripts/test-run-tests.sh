@@ -28,8 +28,12 @@ ANSWERS="$WORK/answers"; mkdir -p "$ANSWERS"; answered=0
 keep() { answered=$((answered+1)); printf '%s' "$1" > "$ANSWERS/$(printf '%03d' "$answered").json"; }
 
 mkdir -p "$WORK/repo/scripts/factory" "$WORK/repo/.ai/rules"
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_protected.sh "$SRC"/scripts/factory/changed-paths.sh \
-   "$SRC"/scripts/factory/run-tests.sh "$SRC"/scripts/factory/maven-settings.xml "$WORK/repo/scripts/factory/"
+cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_protected.sh "$SRC"/scripts/factory/_config.sh \
+   "$SRC"/scripts/factory/changed-paths.sh "$SRC"/scripts/factory/run-tests.sh "$WORK/repo/scripts/factory/"
+# The product's configuration and its profile (backlog #0-345): the scripts read them from the base commit.
+mkdir -p "$WORK/repo/plugins/autopilot/profiles" "$WORK/repo/.factory"
+cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$WORK/repo/plugins/autopilot/profiles/"
+cp "$SRC/.factory/autopilot.json" "$WORK/repo/.factory/"
 cp "$SRC/.ai/rules/protected-paths.md" "$WORK/repo/.ai/rules/"
 
 # The stub Maven: `verify` writes one surefire report and a jacoco.csv per module of -pl (MVN_MODE changes
@@ -51,7 +55,7 @@ if [ "$goal" = dependency:tree ]; then
     exit 0
 fi
 echo "[INFO] stub verify $mods"
-# The gate's Maven call is _common.sh's factory_mvn (backlog #0-181): the environment's options never reach Maven.
+# The gate's Maven call is the spring-boot profile's factory_mvn (lib.sh; backlog #0-181, #0-345): the environment's options never reach Maven.
 [ -n "${MAVEN_OPTS:-}${JAVA_TOOL_OPTIONS:-}" ] && { echo "[ERROR] the environment's options reached Maven"; exit 1; }
 [ "$mode" = nodocker ] && { echo "[ERROR] Could not find a valid Docker environment"; echo "BUILD FAILURE"; exit 1; }
 [ "$mode" = fail ] && { echo "[ERROR] Tests run: 3, Failures: 1"; echo "BUILD FAILURE"; exit 1; }
@@ -148,7 +152,7 @@ LAST_OPTS=$(MAVEN_OPTS=-DskipTests JAVA_TOOL_OPTIONS=-Dx MVN_MODE=ok FACTORY_BAS
 keep "$LAST_OPTS"
 if jq -e '.status == "pass"' <<<"$LAST_OPTS" >/dev/null; then ok "MAVEN_OPTS and JAVA_TOOL_OPTIONS do not reach Maven (factory_mvn, #0-181)"
 else fail "the environment reached Maven: $LAST_OPTS"; fi
-expect "no Docker: stop for a human, not fixable (_common.sh's MAVEN_ENV_ERRORS)" '.status == "stop" and .artifact == null' nodocker 0-1 1-11
+expect "no Docker: stop for a human, not fixable (the profile's MAVEN_ENV_ERRORS, lib.sh)" '.status == "stop" and .artifact == null' nodocker 0-1 1-11
 expect "a green build whose reports hold failures (testFailureIgnore) passes" '.status == "pass"' ignored 0-1 1-9
 artifact "the artifact reports the failures from the reports, not the exit code" '.totals == {tests:7, failures:1, errors:1, skipped:1}'
 
@@ -172,6 +176,9 @@ expect "--working-tree tests the dirty tree" '.status == "pass"' ok --working-tr
 artifact "--working-tree records dirty: true" '.dirty == true and .totals.tests == 7'
 expect "--working-tree: a build that adds an untracked file: stop" '.status == "stop" and (.summary[0] | test("changed the working tree"))' untracked --working-tree manual 2
 rm -f generated.txt
+echo "review/aaaaaaaa $(git rev-parse HEAD) $(git rev-parse HEAD)" > .ai/runs/SEED
+expect "--working-tree during a /seed-bugs run: stop" '.status == "stop" and (.summary[0] | test("a /seed-bugs run is recorded"))' ok --working-tree manual 8
+rm -f .ai/runs/SEED
 : > .ai/runs/LOCK
 expect "--working-tree while an autopilot run holds the lock: stop" '.status == "stop" and (.summary[0] | test("manual /review only"))' ok --working-tree manual 3
 rm -f .ai/runs/LOCK
@@ -188,6 +195,28 @@ echo "run-tests.sh: nothing to build"
 branch README.md
 expect "no Maven module changed: pass with an artifact" '.status == "pass" and .artifact != null' ok 0-1 3-0
 artifact "the artifact says nothing was built" '.modules == "" and .built == [] and .totals.tests == 0 and (.note | test("nothing to build"))'
+
+echo "run-tests.sh: the configured profile builds (backlog #0-345)"
+branch notification-service/src/main/java/x/A.java
+cp -R plugins/autopilot/profiles/spring-boot "$WORK/spring-boot.saved"
+printf '#!/usr/bin/env bash\necho not json\n' > plugins/autopilot/profiles/spring-boot/build.sh
+git -c user.email=t@t -c user.name=t commit -qam "a build that answers nothing" 
+expect "a profile build with no answer of its own: stop" '.status == "stop" and (.summary[0] | test("the profile.s build gave no answer"))' ok 0-1 4-0
+git reset -q --hard HEAD~1
+printf '#!/usr/bin/env bash\necho '"'"'{"status":"pass","exitCode":1,"summary":[],"tests":{},"coverage":{}}'"'"'\n' > plugins/autopilot/profiles/spring-boot/build.sh
+git -c user.email=t@t -c user.name=t commit -qam "a build that passes a red exit"
+expect "a profile build that says pass with a non-zero exit: stop" '.status == "stop" and (.summary[0] | test("the profile.s build gave no answer"))' ok 0-1 4-1
+git reset -q --hard HEAD~1
+mkdir -p billing-service/src && echo '<project/>' > billing-service/pom.xml && echo 'class B {}' > billing-service/src/B.java
+expect "--working-tree: a module the configuration does not name stops" '.status == "stop" and (.summary[0] | test("does not name would not be built: billing-service"))' ok --working-tree manual 7
+rm -rf billing-service
+git checkout -q main
+jq '.profile = "quarkus"' .factory/autopilot.json > "$WORK/cfg" && mv "$WORK/cfg" .factory/autopilot.json
+git -c user.email=t@t -c user.name=t commit -qam "a profile the plugin does not hold"
+branch notification-service/src/main/java/x/A.java
+expect "a profile the plugin does not hold, on the base: stop" '.status == "stop" and (.summary[0] | test("no profile quarkus"))' ok 0-1 5-0
+git checkout -q main && git reset -q --hard HEAD~1
+rm -rf "$WORK/spring-boot.saved"
 
 echo "check-gate-answers.mjs: a refusal is told from a check that did not happen (#0-280)"
 CHECKER="$SRC/.github/scripts/check-gate-answers.mjs"

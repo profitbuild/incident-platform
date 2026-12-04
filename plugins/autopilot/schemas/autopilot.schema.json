@@ -9,6 +9,7 @@
     "profile",
     "baseBranch",
     "modules",
+    "sharedModules",
     "areas",
     "branchPrefixes",
     "labels",
@@ -43,6 +44,14 @@
         "pattern": "^[a-z0-9][a-z0-9-]*$"
       },
       "description": "The product's build modules: the values a **Touches:** line and the architect's plan may name."
+    },
+    "sharedModules": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true,
+      "description": "The modules every other module builds on (the profile's reach: a change to one of them builds and tests every module). Each is one of `modules`; may be empty."
     },
     "areas": {
       "type": "array",

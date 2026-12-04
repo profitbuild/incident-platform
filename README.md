@@ -485,7 +485,7 @@ security boundary, so every rule that matters is also enforced outside the model
   for the shell (`.claude/hooks/guard-protected-bash.sh`), stop an item before review when committed
   (`scripts/factory/changed-paths.sh`, which reads the list from the base commit and refuses to run without
   it), and need the owner's review on a PR (`.github/CODEOWNERS`, effective once the protection rule
-  requires it). Factory scripts run only while identical to `main` (`guard-factory-scripts.sh`). The shell
+  requires it). Factory scripts run only while identical to `main`, the plugin's `plugins/autopilot/` too since #0-345 (`guard-factory-scripts.sh`). The shell
   guard's `git grep` and label checks, and the reviewers' `git grep` check in `readonly-bash.sh`, refuse the
   command when the check itself fails (backlog #0-130), and so do the guards' other checks since #0-132: they match
   with bash's own regex over the whole command (`finds` in `_lib.sh`), so a grep that fails or is missing, or a
@@ -514,7 +514,8 @@ security boundary, so every rule that matters is also enforced outside the model
   `-fn`, `exec:` goals, another `settings.xml`, …), the test gate tests the committed HEAD of a clean tree (its
   `--working-tree` mode, which the manual `/review` uses on uncommitted changes, is refused while an autopilot
   run holds the lock) with
-  its own Maven settings (`scripts/factory/maven-settings.xml`, no `~/.mavenrc`, no `MAVEN_OPTS`: nothing an
+  its own Maven settings (the spring-boot profile's `plugins/autopilot/profiles/spring-boot/maven-settings.xml`,
+  backlog #0-345; no `~/.mavenrc`, no `MAVEN_OPTS`: nothing an
   agent's code can write in the home directory decides what runs), the file tools of an autopilot session
   write only inside the repository (`guard-write-in-repo.sh`), and applied Flyway migrations cannot be edited through the file tools in any session (`guard-migrations.sh`),
   except on a `/seed-bugs` run's `review/<8 hex>` branch with no autopilot lock, where the guard compares with the run's
@@ -914,7 +915,8 @@ security boundary, so every rule that matters is also enforced outside the model
   - The product's commands (`run-tests.sh`, `changed-paths.sh`) run only in the task container, from the base's blobs
     of `trustedPaths` unpacked into a fresh directory there; a file they read beside themselves is the base's
     (`maven-settings.xml` through `_common.sh`'s `FACTORY_SCRIPTS_DIR`, fixed here: it was read relative to the clone,
-    so a branch could point Maven at its own settings); `changed-paths.sh` is advisory, and no refusal rests on it.
+    so a branch could point Maven at its own settings; since #0-345 the profile's, beside its scripts, and
+    `plugins/autopilot/` is one of the `trustedPaths`); `changed-paths.sh` is advisory, and no refusal rests on it.
     The gate's answer there is the agent's side, not a boundary: the clone's `./mvnw` and `.mvn/` are the branch's,
     and the agent's tests run as the uid that unpacked the scripts, so a branch can forge it; the PR's CI, on a fresh
     runner, is the gate that counts.

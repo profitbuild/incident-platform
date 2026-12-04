@@ -57,6 +57,28 @@ The product keeps:
 
 After: #0-322 (a Claude Code bump in one command) and #0-312 (Anthropic's key watched), in the plugin.
 
+## The profile's contract
+
+A profile is a directory, `plugins/autopilot/profiles/<name>/`, named by the configuration's `profile` and described
+by its `profile.json` (`plugins/autopilot/schemas/profile.schema.json`, checked by `check-autopilot-config.sh`). The
+core (`scripts/factory/`) loads it with `_config.sh`'s `profile_load` (the configuration of the run's base commit; fail
+closed) and runs its scripts with `profile_run`: `bash <script>`, from the repository's root, with the configuration in
+`AUTOPILOT_CONFIG`. A script reads its own files beside itself, never by a path relative to the clone. Its answer is
+one JSON object on stdout, and the core refuses (stops the gate, errors the path gate, refuses the compile) an answer
+not of this shape:
+
+| Script | Arguments | Answer |
+|---|---|---|
+| `build` | `<modules, comma-separated> <log> <dependency-tree file> <marker file>` | `{status: pass\|fixable\|stop, exitCode, summary: [lines], tests: {<module>: {suites, tests, failures, errors, skipped}}, coverage: {<module>: {lineMissed, lineCovered, ratio}}}`; `pass` only with `exitCode` 0 |
+| `paths modules` | the files on stdin | `{modules: [...], allModules: bool, unknownModules: [...]}` |
+| `paths diff <base> <merge base>` | the branch's files on stdin | `{modules, allModules, dimensions: [...], ruleFiles: [...], docs: [...], humanReasons: [...], details: {...}}` |
+| `compile` | `<change head> <folded head> <log>` | `{ok: true, compiled: bool, modules, reason?}` or `{ok: false, reason}` |
+| `preflight` | none | one reason per line, nothing when the machine is ready |
+
+The core keeps what is the run's: the tree before and after a build, the gate's answer and artifact, the stack-neutral
+paths (protected, CLAUDE.md, the ready flag, areas), the run's refusals. `dimensions` must be among the profile's own
+`dimensions`, themselves among the workflow's `PANEL_ON_DEMAND`; `humanReasons` reach the item's stop word for word.
+
 ## Step 1: the decision (#0-332)
 
 **Record (2026-12-04, PR #742; the owner, in an interactive session: `/research 0-332`, a spike, a plan, two
@@ -107,4 +129,37 @@ review rounds):**
   its settings generator comes (step 5), whichever first; until then the two are kept to the same rules by hand
   (review round 2).
 - **Live test:** after the merge, `/backlog-autopilot 0-14` from the autopilot's clone; its result is recorded here.
+
+## Step 3: the spring-boot profile (#0-345)
+
+**Record (2026-12-04; the owner, in an interactive session: a plan with decisions D1–D5, then review):**
+- **Done:**
+  - `plugins/autopilot/profiles/spring-boot/`: `profile.json` (its scripts, the dimensions it may
+    add), `lib.sh` (the modules from the configuration, `factory_mvn`, `MAVEN_ENV_ERRORS`), `build.sh` (`mvnw verify`,
+    Surefire and JaCoCo read, `dependency:tree`), `paths.sh` (modules; Flyway, entity, k8s, POM, deleted-test and
+    `@Disabled` triggers and reasons; performance and docs rule files), `compile.sh` (a plant's `test-compile`),
+    `preflight.sh` (Docker), and `maven-settings.xml` moved here. D1: scripts with a JSON contract, not a sourced
+    library: a profile may be written in another language, and it cannot change the core's variables.
+  - The core runs the configured profile (`_config.sh` `profile_load`/`profile_run`, the profile of the base commit's
+    configuration, fail closed): `run-tests.sh` keeps the tree checks, the answer and the artifact; `changed-paths.sh`
+    keeps the stack-neutral fields and adds the profile's `dimensions`, `humanReasons` and `details` (D2); the workflow
+    reads those names, and refuses a dimension no reviewer runs for; `seed-compile.sh` keeps the run's refusals; the
+    preflight adds the profile's needs.
+  - The modules are the configuration's, with a new field `sharedModules` (D4): `changed-paths.sh`'s own list is gone,
+    and a top-level directory with a `pom.xml` the configuration does not name stops the item for the owner.
+  - `adapter.json`'s `trustedPaths` hold `plugins/autopilot/` (D5): the gate runs the profile's scripts, so the
+    dispatcher hands over the base's copy; its commands stay where they are until step 4a. The session's guard
+    (`factory_scripts_intact`, and `resume-item.sh`'s twin) holds `plugins/autopilot/` to the base as it holds
+    `scripts/factory/`.
+  - `changed-paths.sh --working-tree` and `run-tests.sh --working-tree` read the configuration of the working tree: the
+    manual `/review` of a change to the configuration itself (refused under a run's lock, as before).
+- **Why:** the Maven gate, the triggers and the Flyway and Maven reasons were written into the core: another stack would
+  have edited it.
+- **Not done, and where:** the guards (`guard-tests.sh`'s Maven patterns, `guard-migrations.sh`) stay in
+  `.claude/hooks/` until the hooks move into the plugin (step 4a, the owner's decision of 2026-12-04): the checks of
+  the hooks (`check-hook-entries.rb`'s path rule and `REQUIRED`, `test-hooks.sh`'s `FAILS_CLOSED` table over
+  `.claude/hooks/*.sh`, `test-hook-entries.sh`) assume that directory, and step 4a rewrites them once for the plugin's
+  `hooks.json`; moving two guards now would have rewritten them twice; the path-to-area
+  mapping (`docs/`, `k8s/`, `.github/`) and `/review`'s gates 4 and 5 are the product's and the skills', step 4c and 4b.
+- **Live test:** after the merge, `/backlog-autopilot 0-46` from the autopilot's clone; its result is recorded here.
 

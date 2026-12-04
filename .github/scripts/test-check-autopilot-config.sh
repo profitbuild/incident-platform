@@ -16,11 +16,13 @@ fail() { echo "::error::$1"; failures=$((failures + 1)); }
 # fresh <name> — a root holding the files the check reads, as the repository has them.
 fresh() {
     R="$WORK/$1"
-    mkdir -p "$R/scripts/factory" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/.claude/hooks"
+    mkdir -p "$R/scripts/factory" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/plugins/autopilot/profiles" "$R/.claude/hooks"
     cp "$SRC/scripts/factory/_config.sh" "$R/scripts/factory/"
     cp "$SRC/.factory/autopilot.json" "$SRC/.factory/adapter.json" "$R/.factory/"
-    cp "$SRC/plugins/autopilot/schemas/autopilot.schema.json" "$R/plugins/autopilot/schemas/"
+    cp "$SRC/plugins/autopilot/schemas/autopilot.schema.json" "$SRC/plugins/autopilot/schemas/profile.schema.json" "$R/plugins/autopilot/schemas/"
+    cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$R/plugins/autopilot/profiles/"
     cp "$SRC/.claude/hooks/webfetch-allowlist.sh" "$SRC/.claude/hooks/_lib.sh" "$R/.claude/hooks/"
+    mkdir -p "$R/.claude/workflows" && cp "$SRC/.claude/workflows/backlog-autopilot.js" "$R/.claude/workflows/"
 }
 # change <file under the root> <jq program>
 change() { jq "$2" "$R/$1" > "$R/$1.new" && mv "$R/$1.new" "$R/$1"; }
@@ -54,6 +56,8 @@ fresh two;           { cat "$R/.factory/autopilot.json"; cat "$R/.factory/autopi
 expect fail "two objects in one file" "exactly one JSON object, it holds 2"
 fresh dupmodule;     change .factory/autopilot.json '.modules += ["shared"]'
 expect fail "a module named twice" "modules is not a non-empty list of distinct module names"
+fresh sharedunknown; change .factory/autopilot.json '.sharedModules += ["nowhere"]'
+expect fail "a shared module that is not a module" "sharedModules is not a list of distinct names of modules"
 fresh overlap;       change .factory/autopilot.json '.areas += ["shared"]'
 expect fail "a name both a module and an area" "a name is both a module and an area"
 fresh labelspace;    change .factory/autopilot.json '.labels.blocked = " blocked"'
@@ -62,6 +66,18 @@ fresh dashbranch;    change .factory/autopilot.json '.baseBranch = "--prune"'
 expect fail "a base branch git would read as an option" "baseBranch is not a branch name"
 fresh dotbranch;     change .factory/autopilot.json '.baseBranch = "a..b"'
 expect fail "a base branch with .." "baseBranch is not a branch name"
+fresh noprofile;     change .factory/autopilot.json '.profile = "quarkus"'
+expect fail "a profile the plugin does not hold" "plugins/autopilot/profiles/quarkus/profile.json: cannot read it as JSON"
+fresh noscript;      rm "$R/plugins/autopilot/profiles/spring-boot/build.sh"
+expect fail "a script the profile names that is not there" "names build.sh, which is not a file there"
+fresh nopreflight;   change plugins/autopilot/profiles/spring-boot/profile.json 'del(.scripts.preflight)'
+expect fail "a profile that does not name the four scripts" "scripts does not name exactly build, paths, compile and preflight"
+fresh newdim;        change plugins/autopilot/profiles/spring-boot/profile.json '.dimensions += ["frontend"]'
+expect fail "a dimension no reviewer runs for" "dimension frontend is not one the workflow runs a reviewer for"
+fresh pschema;       change plugins/autopilot/schemas/profile.schema.json '.properties.scripts.required += ["deploy"]'
+expect fail "the profile schema requires a script the check does not" "requires other fields or scripts than this check"
+fresh wrongname;     change plugins/autopilot/profiles/spring-boot/profile.json '.name = "spring"'
+expect fail "a profile whose name is not its directory's" "its name is not spring-boot"
 fresh domains;       change .factory/autopilot.json '.verifierDomains += ["example.org/x/"]'
 expect fail "a verifier domain the hook does not allow" "the verifier's domains differ"
 

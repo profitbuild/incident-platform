@@ -103,5 +103,19 @@ if [ "$(jq -r .ok <<<"$out")" = true ] && [ "$(git rev-parse --abbrev-ref HEAD)"
 else fail "the same branch with main merged into it: got $out (on $(git rev-parse --abbrev-ref HEAD))"; fi
 git switch -q main
 
+# Backlog #0-345: the plugin's directory is compared as scripts/factory is (the gate runs its profile's scripts).
+git switch -q -c fix/0-29-stale-plugin
+mkdir -p .ai/work/0-29 && printf '# #0-29 x\n' > .ai/work/0-29/progress.md
+git add -A && git commit -qm start-0-29
+git switch -q main
+mkdir -p plugins/autopilot/profiles/p && printf '# a newer profile script\n' > plugins/autopilot/profiles/p/build.sh
+git add -A && git commit -qm newer-profile
+moved=$(git rev-parse HEAD)
+out=$(run "$moved" fix/0-29-stale-plugin)
+if [ "$(jq -r .ok <<<"$out")" = false ] && jq -e '.reasons[0] | contains("plugins/autopilot differs from the base commit")' <<<"$out" >/dev/null \
+   && [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then
+    ok "a branch with the old plugin: refused before the switch"
+else fail "a branch with the old plugin: got $out (on $(git rev-parse --abbrev-ref HEAD))"; fi
+
 if [ "$failures" -gt 0 ]; then echo "$failures resume-item test(s) failed."; exit 1; fi
 echo "All resume-item tests passed."

@@ -258,7 +258,10 @@ plugin's profile, the modules and areas a **Touches:** line may name, each Type'
 workflow the preflight reads, the base branch, the verifier's domains, and the queue, protected list and gate contract
 it shares with the paused dispatcher's `adapter.json`. Each run reads it from its base commit and does not start
 without a valid one; Factory guards' "The autopilot's configuration holds" checks it against its schema
-(`plugins/autopilot/schemas/autopilot.schema.json`), against `adapter.json` and against the verifier's hook.
+(`plugins/autopilot/schemas/autopilot.schema.json`), against `adapter.json` and against the verifier's hook. What the
+product's stack means (how the gate builds and reads its reports, which changes call the migration or k8s reviewer, which
+ones only the owner may approve, what the machine needs) is its profile's, `plugins/autopilot/profiles/<profile>/`
+(backlog #0-345; `spring-boot` here): the core runs the profile's scripts, read beside it, never the branch's copy.
 
 ```bash
 # inside the devcontainer, on a clean main

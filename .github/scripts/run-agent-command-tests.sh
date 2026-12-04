@@ -16,7 +16,8 @@
 #   - .github/scripts/run-agent-command-tests.sh    this script, which decides whether they run
 #   - .github/workflows/factory-guards.yml          the job that runs them
 #   - .ruby-version, .github/actions/setup-ruby/    the Ruby they run on (ADR-0040)
-#   - .ai/rules/protected-paths.md, scripts/factory/  read or named by the hooks of the repository itself, not by the
+#   - .ai/rules/protected-paths.md, scripts/factory/, plugins/autopilot/ (since backlog #0-345)
+#                                                    read or named by the hooks of the repository itself, not by the
 #     copies the cases make today; listed so that a hook which starts reading them through its copy is still covered
 # A path missing here lets a change that breaks the tests pass a pull request untested (main's push still runs them):
 # a new input of the check or its tests is added here in the same change.
@@ -44,6 +45,7 @@ INPUTS=(
     .ruby-version
     .ai/rules/protected-paths.md
     scripts/factory/
+    plugins/autopilot/
 )
 
 list=""

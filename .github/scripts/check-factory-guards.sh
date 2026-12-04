@@ -91,7 +91,7 @@ while IFS= read -r f; do
     if grep -qE 'skipTests|maven\.test\.skip|testFailureIgnore|<skip>[[:space:]]*true|haltOnFailure|jacoco\.skip|<excludes?>' <<<"$added_pom"; then
         flag "$f" "adds a property that skips or excludes tests or coverage"
     fi
-    # Same patterns as scripts/factory/changed-paths.sh: a lowered <minimum> or a deleted rule weakens the
+    # Same patterns as the spring-boot profile's paths.sh (plugins/autopilot/profiles/spring-boot/, #0-345): a lowered <minimum> or a deleted rule weakens the
     # coverage check as much as a skip property.
     changed_pom=$({ git diff "$mb" "$head" -- "$f" | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' || true; })
     if grep -qE '<(minimum|maximum|counter|value|element|limits?|rules?|phase|includes?)([[:space:]/>])|<goal>[[:space:]]*check[[:space:]]*</goal>' <<<"$changed_pom"; then

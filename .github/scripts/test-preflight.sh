@@ -27,6 +27,7 @@ mkdir -p "$WORK/bin" "$WORK/repo/scripts/factory"
 cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/preflight.sh \
     "$SRC"/scripts/factory/settings-hash.sh "$WORK/repo/scripts/factory/"
 mkdir -p "$WORK/repo/.factory" && cp "$SRC"/.factory/autopilot.json "$WORK/repo/.factory/"   # backlog #0-344
+mkdir -p "$WORK/repo/plugins/autopilot/profiles" && cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$WORK/repo/plugins/autopilot/profiles/"   # #0-345
 
 # gh: authenticated, no autopilot-stop issue, every label present, no merged autopilot PR today; runs
 # from $RUNS (a JSON array, newest first).
@@ -325,6 +326,10 @@ with_config() {
 with_config rm "no configuration stops" "$green" "$(has ".factory/autopilot.json is missing on")"
 with_config '.labels.stop = 42 | .x = 1' "an invalid configuration stops, naming why" "$green" \
     '.ok == false and any(.reasons[]; contains("unknown field x")) and any(.reasons[]; contains("labels does not name"))'
+with_config '.profile = "quarkus"' "a profile the plugin does not hold stops" "$green" "$(has "no profile for the configuration: no profile quarkus")"
+printf '#!/bin/sh\nexit 1\n' > "$WORK/bin/docker"
+expect "the profile's machine check: no Docker stops (spring-boot's preflight.sh)" "$green" "$(has "Docker is not reachable (Testcontainers tests need it)")"
+printf '#!/bin/sh\nexit 0\n' > "$WORK/bin/docker"
 with_config '.labels.stop = "factory-halt"' "a stop label the configuration names, missing on GitHub, stops" "$green" \
     "$(has "label 'factory-halt' does not exist")"
 with_config '.baseBranch = "develop"' "the configured base branch is the one required" "$green" \

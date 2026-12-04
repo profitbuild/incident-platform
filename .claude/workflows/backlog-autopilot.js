@@ -69,6 +69,10 @@ const MAX_TEST_FIXES = 2          // fix-tests attempts per gate before the item
 const MAX_AGENT_CALLS = 45        // budget per item; a runaway item stops instead of eating the limit
 
 const PANEL_ALWAYS = ['general', 'architecture', 'security', 'performance', 'docs']
+// The dimensions a profile may add to the panel when its paths script names them (changed-paths.sh's `dimensions`,
+// backlog #0-345: the spring-boot profile's migration and k8s). One it names beyond these stops the item: no reviewer
+// would run for it.
+const PANEL_ON_DEMAND = ['migration', 'k8s']
 const CORE_RULE_FILES = ['general', 'architecture', 'security']          // the implementer always reads these in full
 const RULE_FILE_OF = { GEN: 'general', ARC: 'architecture', SEC: 'security', PERF: 'performance', MIG: 'migration', K8S: 'k8s', DOC: 'docs',
   // factory.md (FAC-S for security, FAC-A for architecture; backlog #0-161). No plan lists one today: the architect
@@ -239,11 +243,9 @@ const TESTS = answerOf({ status: { type: 'string', enum: ['pass', 'fixable', 'st
 const STRINGS = { type: 'array', items: { type: 'string' } }
 const PATHS = answerOf({ base: { type: 'string' }, mergeBase: { type: 'string' }, head: { type: 'string' }, files: STRINGS,
   delta: STRINGS, modules: STRINGS, areas: STRINGS, ruleFiles: STRINGS, protectedTouched: STRINGS,
-  migrationTouched: { type: 'boolean' }, editedAppliedMigrations: STRINGS, k8sOrBuildTouched: { type: 'boolean' },
-  pomSupplyChainChange: { type: 'boolean' }, pomSupplyChainLines: { type: 'string' }, allModules: { type: 'boolean' },
-  deletedTests: STRINGS, disabledTestsAdded: { type: 'number' }, docsTouched: { type: 'boolean' },
-  readyFlagAdded: { type: 'boolean' }, buildConfigChanged: STRINGS, claudeMdOutsideBlocks: { type: 'boolean' },
-  needsHuman: { type: 'boolean' } })
+  allModules: { type: 'boolean' }, dimensions: STRINGS, humanReasons: STRINGS, details: { type: 'object' },
+  docsTouched: { type: 'boolean' }, readyFlagAdded: { type: 'boolean' }, buildConfigChanged: STRINGS,
+  claudeMdOutsideBlocks: { type: 'boolean' }, needsHuman: { type: 'boolean' } })
 const FINDING = {
   type: 'object', required: ['id', 'ruleId', 'issue', 'impact'],
   properties: { id: { type: 'string' }, ruleId: { type: 'string' }, file: { type: 'string' }, line: { type: ['number', 'null'] },
@@ -435,16 +437,15 @@ async function pathGate(previousSha) {
   if (!p) return { ok: false, reason: 'changed-paths returned no result' }
   // Fail closed: with no `required` keys, an answer that is not the script's own (_common.sh's failure) must not read
   // as "nothing needs a human".
-  if (typeof p.needsHuman !== 'boolean' || !Array.isArray(p.files)) {
+  if (typeof p.needsHuman !== 'boolean' || !Array.isArray(p.files) || !Array.isArray(p.dimensions) || !Array.isArray(p.humanReasons)) {
     return { ok: false, reason: `changed-paths gave no answer of its own: ${String(failureOf(p) ?? 'no needsHuman').slice(0, 300)}` }
   }
+  const unknown = p.dimensions.filter((d) => !PANEL_ON_DEMAND.includes(d))
+  if (unknown.length) return { ok: false, reason: `the profile names review dimensions no reviewer runs for: ${unknown.join(', ').slice(0, 200)}` }
   if (p.needsHuman) {
     const why = [
       p.protectedTouched?.length ? `human-owned paths changed: ${p.protectedTouched.join(', ')}` : null,
-      p.editedAppliedMigrations?.length ? `applied migrations edited: ${p.editedAppliedMigrations.join(', ')}` : null,
-      p.pomSupplyChainChange ? 'POM adds a plugin, repository or dependency' : null,
-      p.deletedTests?.length ? `tests deleted: ${p.deletedTests.join(', ')}` : null,
-      p.disabledTestsAdded ? `${p.disabledTestsAdded} @Disabled added` : null,
+      ...p.humanReasons,
       p.readyFlagAdded ? 'a backlog item was marked ready' : null,
       p.buildConfigChanged?.length ? `build configuration changed: ${p.buildConfigChanged.join(', ')}` : null,
       p.claudeMdOutsideBlocks ? 'CLAUDE.md changed outside its agent-editable blocks' : null,
@@ -891,8 +892,8 @@ async function main() {
 
     if (round === 1) {
       dimensions = [...PANEL_ALWAYS]
-      if (pg.paths.migrationTouched) dimensions.push('migration')
-      if (pg.paths.k8sOrBuildTouched) dimensions.push('k8s')
+      // The profile's, in the panel's order (backlog #0-345: the workflow read the spring-boot fields by name).
+      for (const d of PANEL_ON_DEMAND) if (pg.paths.dimensions.includes(d)) dimensions.push(d)
       if (params.localReview) {
         record.local = await ops('local-review.sh', [item.id, base.ref], LOCAL_REVIEW, 'local second opinion')
       }

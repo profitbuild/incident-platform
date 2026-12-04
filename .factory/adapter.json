@@ -14,7 +14,7 @@
   "protectedPaths": {
     "file": ".ai/rules/protected-paths.md"
   },
-  "trustedPaths": ["scripts/factory/", ".factory/"],
+  "trustedPaths": ["scripts/factory/", ".factory/", "plugins/autopilot/"],
   "taskImage": ".devcontainer/task.json",
   "profile": "spring-boot",
   "factoryVersion": "v0.1.6"
