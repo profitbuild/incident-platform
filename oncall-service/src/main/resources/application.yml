@@ -71,6 +71,18 @@ server:
     include-message: never
     include-binding-errors: never
 
+# Backlog #0-73 (ADR-0074): the OpenAPI document and Swagger UI are off in
+# every packaged configuration. shared's PUBLIC_PATHS still permits their
+# paths, so off means 404, not 401. docker-compose and the k8s dev overlay turn
+# them on with SPRINGDOC_API_DOCS_ENABLED and SPRINGDOC_SWAGGER_UI_ENABLED, a
+# local run with these two keys in application-local.yml (README "Step 2").
+# Literals, not ${VAR:false}: the environment already overrides a packaged key.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 management:
   metrics:
     tags:

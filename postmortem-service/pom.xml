@@ -120,8 +120,8 @@
 		</dependency>
 		<!-- Serves the OpenAPI document and Swagger UI built from PostmortemController's
 		     @Operation annotations, which had only the annotations jar before and were never
-		     served. Same as the other services with an HTTP API; public in every profile
-		     until backlog #0-73. Brings swagger-annotations-jakarta with it. -->
+		     served. Same as the other services with an HTTP API; served only where enabled,
+		     off in application.yml (backlog #0-73). Brings swagger-annotations-jakarta with it. -->
 		<dependency>
 			<groupId>org.springdoc</groupId>
 			<artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>

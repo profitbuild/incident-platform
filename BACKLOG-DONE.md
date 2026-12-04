@@ -203,6 +203,7 @@ resolvable.
 | 0-345 | Step 3 of the plugin migration: the `spring-boot` profile (`plugins/autopilot/profiles/spring-boot/`: build, paths, compile, preflight, `profile.json` and its schema), the core stack-neutral (`dimensions`, `humanReasons`, `details`), `sharedModules`, `trustedPaths` + `plugins/autopilot/`; the guards moved to #0-346 (AC5); live test #0-46 (PR #747, one round); details in [the section](#0-345-the-autopilots-maven-gate-and-triggers-are-not-a-profile) | PR #746 |
 | 0-28 | An hourly ShedLock'd `NotificationScheduler.purgeTerminalQueueEntries` deletes SENT/FAILED `notification_queue` rows 30 days after `processed_at` and UNDELIVERABLE ones after 90 days, never PENDING, at most 1000 per run oldest first, count logged at INFO; retentions validated (7-day floor, UNDELIVERABLE not shorter); platform-wide native DELETE; no migration or index; ADR-0072; details in [the section](#0-28-notification_queue-rows-are-never-purged) | PR #749 |
 | 0-86 | auth-service scans through `@SpringBootApplication(scanBasePackages = {auth, shared}, exclude = UserDetailsServiceAutoConfiguration)` instead of a plain `@ComponentScan`, so Boot's `TypeExcludeFilter` applies and a `@SpringBootTest` no longer loads `AuthApiTestApplication`/`AuthWebMvcTestConfig` (the slice's no-op `TokenRevocationChecker` and mock `MfaSessionStatusService` stayed out); `shared` still scanned; ADR-0073; the six other services are a later item; details in [the section](#0-86-integration-tests-load-the-web-slice-test-configuration) | PR #753 |
+| 0-73 | springdoc is off in the packaged `application.yml` of the six services that have it (auth, ingestion, incident, notification, oncall, postmortem): `/v3/api-docs` and `/swagger-ui` answer 404 by default, a test per service; on only where the environment sets `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` (docker-compose, the k8s dev overlay; `application-local.yml` for local runs); `PUBLIC_PATHS` unchanged (owner's Q1); ADR-0074; README "Infrastructure Hardening" gap closed; the six copies are #0-360; details in [the section](#0-73-swagger-ui-and-the-openapi-document-are-public-in-every-profile) | PR #755 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6274,3 +6275,52 @@ postmortem; escalation, notification and postmortem first), a later item; the st
 updated by the change and checked in review, not an AC (not mechanically checkable). ADR-0048 read: it describes the
 plain `@ComponentScan` as the reason the walk tests carry their own nested application, which they keep; no ArchUnit rule
 covers scanning. README "Infrastructure Hardening" unchanged: no control added, removed or weakened.
+
+### 0-73. Swagger UI and the OpenAPI document are public in every profile
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #755 (2026-12-04): the autopilot built it (run 20261204-194452, six APPROVE, tests PASS) and stopped BLOCKED on 4 claims about rendered k8s manifests its verifier could not settle; the owner rendered them (all hold: dev sets both keys to "true", base, staging and prod none) and took the draft over by hand, with the dev-only test keys allowed on their lines for Secret Scan (found in the 2026-09-30 infrastructure security audit)
+**Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
+**Touches:** auth-service, ingestion-service, incident-service, notification-service, oncall-service, postmortem-service (each src/main/resources/application.yml and a test; postmortem's OpenApiDocumentTest), k8s (k8s/overlays/dev, k8s/base/infrastructure/app-config.yml), docker (docker/docker-compose.yml), root (README.md "Infrastructure Hardening" and its Swagger line, README "Step 2"; impact: the six services' backend, no frontend, API: /v3/api-docs and /swagger-ui stop being served outside local, compose and the dev cluster, no migration)
+
+**Problem.** `SharedSecurityAutoConfiguration.PUBLIC_PATHS` permits `/v3/api-docs/**`, `/swagger-ui/**` and
+`/swagger-ui.html` in every service and profile, and springdoc runs with its defaults (enabled) in every service that
+has it: auth, ingestion, incident, notification, oncall and postmortem. escalation-service has no HTTP API and no springdoc. An unauthenticated caller gets the full API description of each of those services, including internal
+endpoints. The Ingress routes only `/api/v1/*` and
+`/ws` today, which hides it from outside the cluster, but that is a routing detail, not a control.
+
+**Approach.** Disable springdoc outside `local`/`dev` (`springdoc.api-docs.enabled=false`,
+`springdoc.swagger-ui.enabled=false` by default, enabled in those profiles). Those properties go in each of the six
+services' `application.yml` (and a dev-profile file where the k8s dev overlay should show the docs). The public paths
+are in `shared`'s `PUBLIC_PATHS`, so dropping them, or permitting them only when springdoc is enabled, changes all
+seven services at once.
+
+**Acceptance criteria.**
+AC1. With the default configuration, `GET /v3/api-docs` and `GET /swagger-ui/index.html` answer 404 in each of the six
+     services (auth, ingestion, incident, notification, oncall, postmortem): a test per service that loads springdoc's
+     auto-configuration (a plain `@WebMvcTest` does not), each `application.yml` setting
+     `springdoc.api-docs.enabled: false` and `springdoc.swagger-ui.enabled: false`.
+AC2. With `springdoc.api-docs.enabled=true` and `springdoc.swagger-ui.enabled=true`, `/v3/api-docs` still describes the
+     endpoints: postmortem's `OpenApiDocumentTest` sets the two properties and keeps its assertions.
+AC3. `docker/docker-compose.yml` and the rendered dev overlay (`kubectl kustomize k8s/overlays/dev`) set
+     `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` to `true`; the rendered base, staging and prod set
+     neither (`kubectl kustomize k8s/overlays/prod | grep SPRINGDOC` prints nothing).
+
+**Owner's check.** After the merge, `make dev-up` and open `http://localhost:8082/swagger-ui.html`: it loads, and
+`/v3/api-docs` returns the JSON. Start a service without the two variables (its `application.yml` only) and request
+`/v3/api-docs`: 404. `kubectl kustomize k8s/overlays/prod | grep SPRINGDOC` prints nothing.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written. The Approach's "dev-profile file" breaks the
+invariant that nothing under `src/main/resources` carries a Spring profile (CLAUDE.md, `infrastructure.md`); no criteria,
+Risk, Complexity, Touches, owner's check or impact; the size (six services, k8s, docker, README) beyond one service and
+`shared`. Premises confirmed in code: springdoc 2.8.17 on by default in the six services (no `springdoc.*` key in any
+`application.yml`), `PUBLIC_PATHS` permits the paths in every chain, escalation has no springdoc, the Ingress routes only
+`/api/v1/*` and `/ws`, postmortem's `OpenApiDocumentTest` expects the document without a token. The owner's answers
+(2026-12-04, the recommendations): Q1 `PUBLIC_PATHS` stays as it is (a disabled springdoc answers 404; no change to
+`shared` or a filter chain, so Risk medium and no split; the second layer, 401 when disabled, is knowingly not taken:
+a later item if wanted); Q2 enabled by environment variables, `SPRINGDOC_API_DOCS_ENABLED` and
+`SPRINGDOC_SWAGGER_UI_ENABLED`, in the dev overlay's ConfigMap (as `SPRING_PROFILES_ACTIVE` there) and in
+`docker-compose.yml`, and in the gitignored `application-local.yml` for `spring-boot:run` (README "Step 2" says so);
+Q3 the docs only in compose, the dev cluster and local runs; Q4 README's Swagger line (around line 201) says "when
+enabled (local, compose, dev)". The size is accepted as one PR: the same two keys and a test in each service. README
+"Infrastructure Hardening": the gap line of #0-73 becomes a control (a deliverable checked in review, not an AC). No new
+`.github/` check: AC3 is a render the review or the owner runs.

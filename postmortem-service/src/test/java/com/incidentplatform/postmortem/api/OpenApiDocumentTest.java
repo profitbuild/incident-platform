@@ -28,14 +28,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * The OpenAPI document of postmortem-service is generated from
- * {@link PostmortemController}'s annotations and served without a token.
+ * {@link PostmortemController}'s annotations and, where springdoc is enabled,
+ * served without a token.
  *
  * <p>Until springdoc was added, the controller's {@code @Operation} annotations
  * were compiled against the annotations jar alone and nothing served them. This
  * test fails if the dependency, {@link OpenApiConfig} or the
- * {@code PUBLIC_PATHS} permit in {@link SecurityConfig} goes missing. That the
- * document is public in every profile is backlog #0-73; when that is fixed,
- * this test moves to the profile that keeps it.
+ * {@code PUBLIC_PATHS} permit in {@link SecurityConfig} goes missing.
+ *
+ * <p>The document is served only when {@code springdoc.api-docs.enabled} and
+ * {@code springdoc.swagger-ui.enabled} are {@code true}, as docker-compose and
+ * the k8s dev overlay set them; {@code application.yml} sets both to
+ * {@code false} (backlog #0-73, ADR-0074), so this test sets them, and
+ * {@code PostmortemApiDocsDisabledByDefaultTest} pins the default.
  *
  * <p>{@code @WebMvcTest} does not load springdoc's auto-configuration, so the
  * three classes that build and serve the document are imported explicitly.
@@ -56,7 +61,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.secret=test-secret-key-minimum-64-characters-long-for-hs256-algorithm-padding",
         "jwt.access-token-ttl=PT15M",
         "jwt.service-token-ttl=PT1H",
-        "spring.application.name=postmortem-service"
+        "spring.application.name=postmortem-service",
+        "springdoc.api-docs.enabled=true",
+        "springdoc.swagger-ui.enabled=true"
 })
 @DisplayName("postmortem-service OpenAPI document")
 class OpenApiDocumentTest {
