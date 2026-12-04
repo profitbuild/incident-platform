@@ -217,7 +217,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Blocked (superseded, ADR-0055) |
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
-| [0-340](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | Nothing checks that every test script runs in Factory guards | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
 
 ---
@@ -5078,35 +5077,6 @@ dead-letters a record because an added field is absent.
 **Acceptance criteria (draft).**
 AC1. `architecture.md` has the rule, citing ADR-0067, with a check and an example of each violation.
 AC2. The rule's id is in the review procedure's rule list wherever the other ARC ids are listed.
-
----
-
-### 0-340. Nothing checks that every test script runs in Factory guards
-
-**Type:** ci · **Priority:** Low · **Status:** Open. From the architecture review of #0-339 (round 1, 2026-12-03: its
-`ruleGap`).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-339
-**Touches:** ci (.github/workflows/factory-guards.yml, .github/scripts/check-test-scripts.rb, .github/scripts/test-check-test-scripts.sh, .github/scripts/test-scripts-exempt.txt, .github/scripts/run-blocks.rb, .github/scripts/check-rule-claims.rb: owner-only), .ai/decisions/0069 (new), .ai/decisions/0068 (status), .ai/context/infrastructure.md
-
-**Problem.** Factory guards runs the factory's test scripts by name: about twenty as steps of their own and, since
-#0-339, ten as the list of one step ("Factory script tests (parallel)"). Nothing compares those names with the test
-scripts that exist (`.github/scripts/test-*.sh`, `.claude/hooks/test-hooks.sh`). A new test script left off both, or
-one dropped from the list while a step is edited, passes every check untested, and its own green run locally says
-nothing about CI.
-
-**Approach (decided 2026-12-04, plan approved by the owner).** `.github/scripts/check-test-scripts.rb`, a step of
-Factory guards after its own cases (`test-check-test-scripts.sh`): every `.github/scripts/test-*.{sh,rb,mjs}` and
-`.claude/hooks/test-*.sh` is run by a `run:` block of any workflow or composite action (wider than the draft's Factory
-guards and Lint Workflows: build-and-test, PostgreSQL Roles and the k8s job run test scripts too), as
-`RunBlocks.runs_script?` reads "run" (moved from `check-rule-claims.rb` into `run-blocks.rb`, so both checks share
-it), or is exempted in `.github/scripts/test-scripts-exempt.txt` with its reason (`test-agent-commands.sh`, run by
-`run-agent-command-tests.sh`). A stale exemption, and a step naming a test script that does not exist, fail too.
-ADR-0069 records it.
-
-**Acceptance criteria (draft).**
-AC1. A test script that no step runs and no exemption names fails the check, naming it; one a step's list names passes.
-AC2. An exemption without its reason, or naming a script that does not exist, fails.
-AC3. Its test shows both, and the check runs in Factory guards on every event.
 
 ---
 

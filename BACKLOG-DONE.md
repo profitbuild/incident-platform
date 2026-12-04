@@ -195,6 +195,7 @@ resolvable.
 | 0-338 | The agent command check tests run only the hooks each case needs (`check-agent-commands.rb --hooks-for <agents>|none`; every other rule still covers every form; the repository's hooks run whole in the step after them): the step went from 82 s to 7 s in ci-local.sh (360 s on the runner before); a push still runs them all, the backstop for an input missing from the selector's list; details in [the section](#0-338-factory-guards-agent-command-check-tests-take-six-minutes) | PR #737 |
 | 0-339 | Factory guards runs its ten heaviest test scripts in one step, one per processor (`run-parallel.sh`, report in order, fail closed; structural checks stay steps); details in [the section](#0-339-factory-guards-runs-its-forty-steps-one-after-another) | PR #738 |
 | 0-341 | build-and-test skips its Maven steps on a pull request that changes nothing the build reads (`needs-maven.sh`, a fail-closed skip-list; structural checks always run; smoke test only with `maven`; ADR-0068); AC1 measured on the first factory-only PR after it; details in [the section](#0-341-build-test--coverage-runs-maven-on-a-pull-request-that-changes-nothing-maven-reads) | PR #739 |
+| 0-340 | Every test script runs in CI or is exempted with a runner that a step runs (`check-test-scripts.rb` in Factory guards; `RunBlocks.runs_script?` shared with `check-rule-claims.rb`; ADR-0069); details in [the section](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | PR #740 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -5931,3 +5932,32 @@ AC1. A pull request that changes only factory files (like #738) runs build-and-t
 AC2. A file the script does not know, a module's file, a POM, `.mvn/`, `ci.yml`, a composite action, `docker/` or
      `k8s/` runs the full build; the script's own cases (run before it in detect-changes) show each.
 AC3. Every push to `main` still runs the full build, and the smoke test never runs without the jars.
+
+---
+
+### 0-340. Nothing checks that every test script runs in Factory guards
+
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #740 (2026-12-04). From the architecture review of #0-339 (round 1, 2026-12-03: its
+`ruleGap`).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-339
+**Touches:** ci (.github/workflows/factory-guards.yml, .github/scripts/check-test-scripts.rb, .github/scripts/test-check-test-scripts.sh, .github/scripts/test-scripts-exempt.txt, .github/scripts/run-blocks.rb, .github/scripts/check-rule-claims.rb: owner-only), .ai/decisions/0069 (new), .ai/decisions/0068 (status), .ai/context/infrastructure.md
+
+**Problem.** Factory guards runs the factory's test scripts by name: about twenty as steps of their own and, since
+#0-339, ten as the list of one step ("Factory script tests (parallel)"). Nothing compares those names with the test
+scripts that exist (`.github/scripts/test-*.sh`, `.claude/hooks/test-hooks.sh`). A new test script left off both, or
+one dropped from the list while a step is edited, passes every check untested, and its own green run locally says
+nothing about CI.
+
+**Approach (decided 2026-12-04, plan approved by the owner).** `.github/scripts/check-test-scripts.rb`, a step of
+Factory guards after its own cases (`test-check-test-scripts.sh`): every `.github/scripts/test-*.{sh,rb,mjs}` and
+`.claude/hooks/test-*.sh` is run by a `run:` block of any workflow or composite action (wider than the draft's Factory
+guards and Lint Workflows: build-and-test, PostgreSQL Roles and the k8s job run test scripts too), as
+`RunBlocks.runs_script?` reads "run" (moved from `check-rule-claims.rb` into `run-blocks.rb`, so both checks share
+it), or is exempted in `.github/scripts/test-scripts-exempt.txt` with its reason (`test-agent-commands.sh`, run by
+`run-agent-command-tests.sh`). A stale exemption, and a step naming a test script that does not exist, fail too.
+ADR-0069 records it.
+
+**Acceptance criteria (draft).**
+AC1. A test script that no step runs and no exemption names fails the check, naming it; one a step's list names passes.
+AC2. An exemption without its reason, or naming a script that does not exist, fails.
+AC3. Its test shows both, and the check runs in Factory guards on every event.
