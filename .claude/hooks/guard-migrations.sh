@@ -6,7 +6,8 @@
 #
 # Registered in .claude/settings.json (every session) and .claude/settings.autopilot.json.
 # Base: the commit recorded by the autopilot's preflight (.ai/runs/LOCK), else on a /seed-bugs run's branch the run's
-# base (.ai/runs/SEED, backlog #0-172: migration_base_ref), else $FACTORY_BASE_REF, else origin/main, else main.
+# base (.ai/runs/SEED, backlog #0-172: migration_base_ref), else $FACTORY_BASE_REF, else origin's default branch
+# (origin/HEAD, backlog #0-344), else origin/main, else main.
 # Fails open with a warning if neither jq nor python3 is installed (interactive sessions must not break);
 # the autopilot's devcontainer has jq; the same for a base ref that does not exist (below). Every other
 # failure refuses (backlog #0-162): a parser that fails, a git that fails, a crash, a helper that does not load.

@@ -20,7 +20,7 @@
 set -uo pipefail
 
 # Prefixes no Maven step reads. `.github/` comes with its exceptions, matched before it.
-skip_re='^(\.claude/|\.ai/|docs/|scripts/factory/|scripts/factory-admin/|\.devcontainer/|\.factory/|\.github/keys/|\.github/repository-settings/|\.github/scripts/|\.github/workflows/|\.github/CODEOWNERS$|\.github/zizmor\.yml$|\.ruby-version$|\.node-version$|LICENSE$)'
+skip_re='^(\.claude/|\.ai/|docs/|scripts/factory/|scripts/factory-admin/|\.devcontainer/|\.factory/|plugins/autopilot/|\.github/keys/|\.github/repository-settings/|\.github/scripts/|\.github/workflows/|\.github/CODEOWNERS$|\.github/zizmor\.yml$|\.ruby-version$|\.node-version$|LICENSE$)'
 build_github_re='^(\.github/workflows/ci\.yml$|\.github/actions/|\.github/scripts/(test-|check-)?(no-local-config-in-jars|maven-wrapper-sum)\.sh$|\.github/scripts/test-log-collection\.sh$)'
 
 count=0

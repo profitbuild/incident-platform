@@ -32,6 +32,7 @@ set -uo pipefail
 . "$(dirname "$0")/_common.sh"
 . "$(dirname "$0")/_backlog.sh"
 . "$(dirname "$0")/_protected.sh"
+. "$(dirname "$0")/_config.sh"
 
 refuse() { jq -n --arg r "$1" '{ok: false, reasons: [$r]}'; exit 0; }
 made=""      # the branch, once this script created it
@@ -68,6 +69,10 @@ git show-ref --verify --quiet "refs/heads/$branch" && refuse "the branch $branch
 # the start checks the same fields the choice did, and text in an item that quotes `**Status:** Open` or
 # `**Autopilot:** ready` counts for nothing (review round 1 of #0-209: a parser of its own here refused #0-209 itself).
 # The protected-path regex is what backlog_json needs to fill `protected`; next-item.sh judges that field, not this.
+# The configuration from the base commit (backlog #0-344): the branch prefixes backlog_json reads, as next-item.sh's.
+cfg_err=$(config_load "$base" 2>&1 >/dev/null) \
+    || refuse "the configuration on the base commit is missing or invalid: $(tr '\n' ';' <<<"$cfg_err")"
+config_load "$base" 2>/dev/null
 item_re=$({ protected_paths protected "$base" && protected_paths build-config "$base"; } | paths_regex free) \
     || refuse "cannot read the lists of .ai/rules/protected-paths.md on the base commit"
 entries=$(git show "$base:BACKLOG.md" | backlog_json "$item_re" | jq -c --arg id "$item" '[.[] | select(.id == $id)]') \
@@ -80,7 +85,7 @@ title=$(jq -r '.[0].title' <<<"$entries")
 # next-item.sh skips an item whose status is not Open, for the same reason: the two must agree, or the item is chosen,
 # refused here and chosen again on every run, until the breaker stops the autopilot (review round 1 of #0-209).
 case "$status" in Open*) ;; *) refuse "#$item's status is not Open on the base commit: ${status:0:80}" ;; esac
-# The branch's prefix is the one its **Type:** gives (BRANCH_PREFIX_OF, _backlog.sh; backlog #0-195), read from the
+# The branch's prefix is the one its **Type:** gives (.factory/autopilot.json branchPrefixes, backlog #0-195, #0-344), read from the
 # base commit as next-item.sh read it: the workflow names the branch with that prefix, so another one here means the
 # two disagree, and the start is refused before the branch exists.
 prefix=$(jq -r '.[0].branchPrefix // ""' <<<"$entries") type=$(jq -r '.[0].type' <<<"$entries")

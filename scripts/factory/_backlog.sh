@@ -23,21 +23,25 @@
 # Ids are bare ("0-25"), without "#". The order of an item is its row in the open-items table.
 # ============================================================
 
-# Values allowed in **Touches:** (and in the architect's planned modules) — the Maven modules of the root
-# POM, plus areas outside them. scripts/factory/changed-paths.sh maps a diff onto the same vocabulary, so
-# the three can be compared (.ai/rules/planning.md, "Touches"):
+# Values allowed in **Touches:** (and in the architect's planned modules) — the product's modules, plus areas outside
+# them (.factory/autopilot.json `modules` and `areas`, KNOWN_MODULES below). scripts/factory/changed-paths.sh still maps a
+# diff onto its own list of this product's modules: nothing compares the two until the spring-boot profile takes it over
+# (step 3 of .ai/context/migration/plugin.md, #0-345); a module only in the configuration maps to `root` there, and the
+# item then stops on the Touches/diff comparison (review round 1 of #0-344). The names below are those both use
+# (.ai/rules/planning.md, "Touches"):
 #   root   files at the repository root (pom.xml, README.md, CLAUDE.md, Makefile), .ai/context/,
 #          architecture-tests/
 #   docs   docs/          k8s   k8s/          docker   docker/          ci   .github/, scripts/
 # Read by the scripts that source this file (check-queue.sh), not here (backlog #0-149).
 # shellcheck disable=SC2034
-# The prefix of an item's branch, by its **Type:** (backlog #0-195): the one table. next-item.sh hands it to the
-# workflow, which names the branch `<prefix>/<item>-<slug>` with the picker's slug, and start-item.sh refuses a branch
-# with another prefix. Fixed: the picker chose the prefix from a table in its own definition, and four runs gave a
-# `security` item `feat/` (one shipped as PR #587, one ended the run when the picker tried to rename the branch).
-# `design` has none on purpose: next-item.sh never chooses a design item. A type not listed has none either, so a
-# misspelt one stops the item before it starts instead of getting a guessed prefix.
-BRANCH_PREFIX_OF='{"bug":"fix","security":"fix","tech-debt":"refactor","ci":"ci","docs":"docs","performance":"perf"}'
+# The prefix of an item's branch, by its **Type:** (backlog #0-195): the one table, BRANCH_PREFIX_OF, set by
+# config_load (_config.sh) from the product's .factory/autopilot.json `branchPrefixes` (backlog #0-344; it was this
+# file's literal before). next-item.sh hands it to the workflow, which names the branch `<prefix>/<item>-<slug>` with the
+# picker's slug, and start-item.sh refuses a branch with another prefix. Fixed: the picker chose the prefix from a table
+# in its own definition, and four runs gave a `security` item `feat/` (one shipped as PR #587, one ended the run when
+# the picker tried to rename the branch). `design` has none on purpose: next-item.sh never chooses a design item. A
+# type not listed has none either, so a misspelt one stops the item before it starts instead of getting a guessed
+# prefix. backlog_json needs it set: a caller runs config_load first.
 
 # The lock of an item by a branch's name (backlog #0-278 AC11, ADR-0060 D8 as amended): item 0-N is held by a branch
 # whose name contains /0-N- (a slash, the item, a dash), and by no other. A jq definition, put in front of next-item.sh's
@@ -48,7 +52,7 @@ BRANCH_PREFIX_OF='{"bug":"fix","security":"fix","tech-debt":"refactor","ci":"ci"
 # shellcheck disable=SC2016 # $locks and $id are jq's variables, not the shell's
 LOCKED_BY_JQ='def lockedBy($id): [$locks[] | select(contains("/" + $id + "-"))] | first // null;'
 
-KNOWN_MODULES='["shared","service-parent","auth-service","ingestion-service","incident-service","notification-service","escalation-service","postmortem-service","oncall-service","root","docs","k8s","docker","ci"]'
+# KNOWN_MODULES, the values above, is the configuration's `modules` plus `areas`, set by config_load (backlog #0-344).
 
 # trim() and field(<line>, <name>): the value of `**<name>:**` on a line, up to the next ` · `, without backticks.
 # Defined once, and put in front of every awk program below that reads a field (review round 2 of #0-220: backlog_json

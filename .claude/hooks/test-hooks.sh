@@ -106,6 +106,10 @@ expect 0 "read .node-version"            "$P" -- "$(bash_call 'cat .node-version
 expect 2 "redirect into the adapter"     "$P" -- "$(bash_call 'echo {} > .factory/adapter.json')"
 expect 2 "remove the adapter's dir"      "$P" -- "$(bash_call 'rm -r .factory')"
 expect 0 "read the adapter"              "$P" -- "$(bash_call 'cat .factory/adapter.json')"
+# Backlog #0-344: the plugin's directory, by any spelling (review round 1: a trailing slash let `git rm -r` through).
+expect 2 "git rm the plugin's dir"       "$P" -- "$(bash_call 'git rm -r -q plugins/autopilot')"
+expect 2 "git mv the plugin's dir"       "$P" -- "$(bash_call 'git mv plugins/autopilot x')"
+expect 2 "write into the plugin"         "$P" -- "$(bash_call 'echo {} > plugins/autopilot/schemas/autopilot.schema.json')"
 # Labels (backlog #0-126): the audits count a `human:*` label as the owner's word, so an autopilot session may
 # add or remove only the shipper's own labels, on both commands that set them, in every form gh accepts.
 expect 0 "shipper creates a labelled PR"        "$P" -- "$(bash_call 'gh pr create --draft --base main --head fix/0-1-x --label autopilot --label blocked --body-file /tmp/b')"
@@ -157,12 +161,14 @@ expect 2 "a globbed command name"               "$P" -- "$(bash_call 'g? pr edit
 expect 2 "a bracket glob in the command name"   "$P" -- "$(bash_call '/opt/homebrew/bin/g[h] pr edit 12 --add-label human:agree')"
 expect 0 "a glob in an unrelated command"       "$P" -- "$(bash_call 'ls docs/*.md')"
 # The allow-lists are copies of the labels the shipper sets and removes: every label its definition names must be
-# allowed, and the preflight must check that each allowed one exists. Read as one line, as a value can wrap.
+# allowed, and the preflight must check that each allowed one exists: it checks the labels the product's configuration
+# names (.factory/autopilot.json `labels`, backlog #0-344), so they are compared here. Read as one line, as a value can
+# wrap.
 . "$HOOKS/_lib.sh"
 shipper_text=$(tr '\n' ' ' < "$HOOKS/../agents/shipper.md")
 shipper_add=$(grep -oE -- '--(add-)?label +[a-z-]+' <<<"$shipper_text" | awk '{print $2}' | sort -u)
 shipper_remove=$(grep -oE -- '--remove-label +[a-z-]+' <<<"$shipper_text" | awk '{print $2}' | sort -u)
-preflight_labels=$(grep -E '^[[:space:]]*for l in ' "$HOOKS/../../scripts/factory/preflight.sh" | head -1)
+preflight_labels=$(jq -r '.labels[]' "$HOOKS/../../.factory/autopilot.json" 2>/dev/null | tr '\n' ' ')
 missing=""
 for l in $shipper_add; do case " $GH_LABELS_ALLOWED " in *" $l "*) ;; *) missing="$missing add:$l" ;; esac; done
 for l in $shipper_remove; do case " $GH_LABELS_REMOVABLE " in *" $l "*) ;; *) missing="$missing remove:$l" ;; esac; done

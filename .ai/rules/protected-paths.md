@@ -48,7 +48,8 @@ directory and everything under it; any other path is one file.
 - `scripts/factory/` — the autopilot's deterministic gates
 - `scripts/factory-admin/` — the owner's tools (breaker and audit counter reset, the local implementer, the seed-run scan)
 - `.devcontainer/` — the sandbox and its firewall
-- `.factory/` — the product's adapter: the dispatcher's gate, its trusted paths and the factory version it runs (backlog #0-278)
+- `.factory/` — the product's adapter: the dispatcher's gate, its trusted paths and the factory version it runs (backlog #0-278), and the autopilot's configuration (`autopilot.json`, backlog #0-344)
+- `plugins/autopilot/` — the factory's plugin, built here before it moves to `profitbuild/factory` (ADR-0070, backlog #0-344)
 <!-- protected:end -->
 
 ## Build configuration

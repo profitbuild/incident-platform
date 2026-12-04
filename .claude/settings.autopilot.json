@@ -77,6 +77,8 @@
       "Write(./.devcontainer/**)",
       "Edit(./.factory/**)",
       "Write(./.factory/**)",
+      "Edit(./plugins/autopilot/**)",
+      "Write(./plugins/autopilot/**)",
       "Edit(./mvnw)",
       "Write(./mvnw)",
       "Edit(./mvnw.cmd)",
@@ -279,6 +281,6 @@
     "FACTORY_AUDIT_EVERY": "10",
     "FACTORY_MAX_BLOCKED": "2",
     "FACTORY_MAX_MERGES_PER_DAY": "5",
-    "FACTORY_SETTINGS_SHA256": "2386ab5ab41e88574b95732f3ff687d2d0e4f792c1e4dcfc6f2d4d24af7c4760"
+    "FACTORY_SETTINGS_SHA256": "0050c364e7df5265bc117d7580cf2273f0a0defa5f3914a1c5209089dbf69a20"
   }
 }

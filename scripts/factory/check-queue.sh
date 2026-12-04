@@ -23,6 +23,7 @@ cd "$(git rev-parse --show-toplevel 2>/dev/null)" || { echo '{"valid":false,"err
 command -v jq >/dev/null 2>&1 || { echo '{"valid":false,"errors":["jq is not installed"]}'; exit 1; }
 . "$HERE/_backlog.sh"
 . "$HERE/_protected.sh"
+. "$HERE/_config.sh"
 
 ref=""
 if [ "${1:-}" = "--ref" ]; then
@@ -40,6 +41,11 @@ if ! has_file .ai/plan/queue.md; then
     echo '{"valid":true,"present":false,"errors":[],"warnings":[],"rows":0,"openRows":0}'
     exit 0
 fi
+# The product's configuration (backlog #0-344): its modules and areas are the values a Touches line may name, its
+# branch prefixes what backlog_json reads; from the same ref as the files, or the working tree.
+cfg_err=$(config_load "$ref" 2>&1 >/dev/null) \
+    || { jq -n --arg r "$cfg_err" '{valid:false, errors:["the configuration is not usable: " + ($r | gsub("\n"; "; "))]}'; exit 1; }
+config_load "$ref" 2>/dev/null
 item_re=$({ protected_paths protected "$ref" && protected_paths build-config "$ref"; } | paths_regex free) \
     || { echo '{"valid":false,"errors":["cannot read the lists of .ai/rules/protected-paths.md"]}'; exit 1; }
 backlog=$(read_file BACKLOG.md | backlog_json "$item_re") || { echo '{"valid":false,"errors":["cannot read BACKLOG.md"]}'; exit 1; }
@@ -63,7 +69,7 @@ result=$(jq -n --argjson items "$backlog" --argjson 'done' "$done_ids" --argjson
       ($open[] | select(.it.autopilot == "human-only") | "#\(.item) is human-only: the autopilot never runs it, so it cannot be queued"),
       ($open[] | select(.it.type == "design") | "#\(.item) is a design item: decide it (ADR) and queue its implementation item instead"),
       ($open[] | select(.it.type != "design" and .it.branchPrefix == null)
-         | "#\(.item): its type (Type: \(if .it.type == "" then "none" else .it.type[0:40] end)) has no branch prefix: next-item.sh would never start it (BRANCH_PREFIX_OF, _backlog.sh; backlog #0-195)"),
+         | "#\(.item): its type (Type: \(if .it.type == "" then "none" else .it.type[0:40] end)) has no branch prefix: next-item.sh would never start it (.factory/autopilot.json branchPrefixes; backlog #0-195, #0-344)"),
       ($open[] | select(.it.protected | length > 0)
          | "#\(.item) names \(.it.protected | join(", ")) in Touches, a path the autopilot may not write (.ai/rules/protected-paths.md): make it human-only or split it"),
       ($open[] as $r | $r.it.dependsOn[] as $d

@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "autopilot.schema.json",
+  "title": "A product's configuration for the autopilot plugin (.factory/autopilot.json)",
+  "description": "What the autopilot needs to know of a product (ADR-0070 decision 3, backlog #0-344). Every field is required and no other is allowed, and the file holds exactly one object. Read from the run's base commit (scripts/factory/_config.sh); the exception is the base branch's own name, which the preflight reads from the checkout it is on, validated, to know which branch to fetch. The validator in _config.sh is binding: this schema describes it for a product's authors, and check-autopilot-config.sh holds its `required` to the validator's fields; a rule only the validator states (no name both a module and an area) is in the field's description.",
+  "type": "object",
+  "required": [
+    "version",
+    "profile",
+    "baseBranch",
+    "modules",
+    "areas",
+    "branchPrefixes",
+    "labels",
+    "ciWorkflow",
+    "queue",
+    "protectedPaths",
+    "gate",
+    "verifierDomains"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "description": "The version of this schema the file follows."
+    },
+    "profile": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "description": "The plugin's profile for the product's stack (profiles/<name>/): its gate, path triggers and guards. `spring-boot`; `react` follows (#0-333)."
+    },
+    "baseBranch": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)[A-Za-z0-9._][A-Za-z0-9._/-]*$",
+      "description": "The branch the autopilot starts from and opens pull requests against. Not starting with - or / (git would read an option), no .."
+    },
+    "modules": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]*$"
+      },
+      "description": "The product's build modules: the values a **Touches:** line and the architect's plan may name."
+    },
+    "areas": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*$"
+      },
+      "description": "The other values a **Touches:** line may name: places outside the modules (e.g. root, docs, k8s, docker, ci). No name is both a module and an area."
+    },
+    "branchPrefixes": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-z]+$"
+      },
+      "description": "An item's branch prefix by its **Type:** (lower case). A type not listed has none, and the autopilot does not start such an item.",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9-]*$"
+      }
+    },
+    "labels": {
+      "type": "object",
+      "required": [
+        "autopilot",
+        "shadow",
+        "blocked",
+        "riskHigh",
+        "needsDecision",
+        "stop"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "autopilot": {
+          "type": "string",
+          "pattern": "^[^\\s][^\\n]*$"
+        },
+        "shadow": {
+          "type": "string",
+          "pattern": "^[^\\s][^\\n]*$"
+        },
+        "blocked": {
+          "type": "string",
+          "pattern": "^[^\\s][^\\n]*$"
+        },
+        "riskHigh": {
+          "type": "string",
+          "pattern": "^[^\\s][^\\n]*$"
+        },
+        "needsDecision": {
+          "type": "string",
+          "pattern": "^[^\\s][^\\n]*$"
+        },
+        "stop": {
+          "type": "string",
+          "pattern": "^[^\\s][^\\n]*$"
+        }
+      },
+      "description": "The names of the labels the autopilot sets and reads; the preflight refuses to start while one is missing."
+    },
+    "ciWorkflow": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9._-]+\\.ya?ml$",
+      "description": "The workflow file whose latest run of a push to the base branch must be green for a run to start."
+    },
+    "queue": {
+      "type": "object",
+      "required": [
+        "kind",
+        "files"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "backlog-md"
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^\\n]+$"
+          }
+        }
+      },
+      "description": "Where the work comes from. Equal to .factory/adapter.json's `queue` where both exist."
+    },
+    "protectedPaths": {
+      "type": "object",
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "description": "The file listing the paths no agent writes. Equal to .factory/adapter.json's where both exist."
+    },
+    "gate": {
+      "type": "object",
+      "required": [
+        "contract"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "gate.schema.json"
+        }
+      },
+      "description": "The contract of the test gate's answer (the dispatcher's gate.schema.json). The gate's command is the profile's, not a path here (ADR-0070 decision 3)."
+    },
+    "verifierDomains": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9.-]+\\.[a-z]+/"
+      },
+      "description": "The URL prefixes the verifier may fetch (host and path). The hook, the settings and the devcontainer's firewall hold the same list (check-web-access.sh)."
+    }
+  }
+}

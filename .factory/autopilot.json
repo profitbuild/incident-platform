@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "profile": "spring-boot",
+  "baseBranch": "main",
+  "modules": ["shared", "service-parent", "auth-service", "ingestion-service", "incident-service",
+              "notification-service", "escalation-service", "postmortem-service", "oncall-service"],
+  "areas": ["root", "docs", "k8s", "docker", "ci"],
+  "branchPrefixes": {"bug": "fix", "security": "fix", "tech-debt": "refactor", "ci": "ci", "docs": "docs",
+                     "performance": "perf"},
+  "labels": {"autopilot": "autopilot", "shadow": "shadow", "blocked": "blocked", "riskHigh": "risk-high",
+             "needsDecision": "needs-decision", "stop": "autopilot-stop"},
+  "ciWorkflow": "ci.yml",
+  "queue": {"kind": "backlog-md", "files": ["BACKLOG.md", ".ai/plan/queue.md"]},
+  "protectedPaths": {"file": ".ai/rules/protected-paths.md"},
+  "gate": {"contract": "gate.schema.json"},
+  "verifierDomains": ["api.osv.dev/v1/", "osv.dev/vulnerability/", "github.com/advisories/",
+                      "repo1.maven.org/maven2/", "tomcat.apache.org/security-", "spring.io/security/"]
+}

@@ -554,7 +554,7 @@ git_runtime_unsafe() {
 
 # The base an autopilot run compares against is the commit the preflight recorded in .ai/runs/LOCK
 # (`<runId> <sha>`), not a ref: a ref can be moved by the session (`git fetch . HEAD:refs/remotes/origin/main`,
-# a local branch named origin/main), a recorded sha cannot. Outside a run: $FACTORY_BASE_REF, origin/main, main.
+# a local branch named origin/main), a recorded sha cannot. Outside a run: $FACTORY_BASE_REF, origin's default branch (origin/HEAD), origin/main, main.
 base_ref() {
     local root lock sha
     root=$(git rev-parse --show-toplevel 2>/dev/null) || root=.
@@ -564,6 +564,14 @@ base_ref() {
         case "$sha" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) echo "$sha"; return ;; esac
     fi
     if [ -n "${FACTORY_BASE_REF:-}" ]; then echo "$FACTORY_BASE_REF"; return; fi
+    # The base branch's ref (backlog #0-344, review round 1): origin's default branch as git records it
+    # (refs/remotes/origin/HEAD), else main. Never the working tree's .factory/autopilot.json, which an agent's branch
+    # could change. The autopilot has no allow rule for `git remote` or `git symbolic-ref`, which move it, and during a
+    # run the LOCK's sha above comes first; the preflight stops when this branch is not the configuration's baseBranch.
+    # scripts/factory/_common.sh and .claude/hooks/_lib.sh hold this same rule.
+    local head
+    head=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
+    if [ -n "$head" ] && git rev-parse --verify --quiet "$head" >/dev/null 2>&1; then echo "$head"; return; fi
     if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null 2>&1; then echo refs/remotes/origin/main; else echo refs/heads/main; fi
 }
 

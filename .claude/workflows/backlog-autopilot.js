@@ -136,7 +136,7 @@ const SAFE = /^[A-Za-z0-9._\/:-]+$/
 // test-autopilot-workflow.mjs fails when the two differ (backlog #0-216: four copies, nothing comparing them).
 const ITEM_BRANCH = /^[a-z]+\/(0-[0-9]+)-[A-Za-z0-9._-]+$/
 // The picker's part of a new item's branch (backlog #0-195): lowercase words joined by hyphens, as picker.md asks. The
-// prefix is code's: next-item.sh reads it from the item's **Type:** on the base commit (_backlog.sh, BRANCH_PREFIX_OF).
+// prefix is code's: next-item.sh reads it from the item's **Type:** on the base commit (.factory/autopilot.json branchPrefixes, backlog #0-344).
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+){0,7}$/
 const PREFIX = /^[a-z]+$/
 function q(value) {
