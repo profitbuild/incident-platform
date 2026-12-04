@@ -2,7 +2,7 @@
 # Main guard — a red main stops the autopilot (backlog #0-113)
 #
 # When CI fails on main, open (once) an issue labelled `autopilot-stop`. The autopilot's preflight
-# (scripts/factory/preflight.sh) refuses to start while such an issue is open, and also reads main's
+# (plugins/autopilot/scripts/preflight.sh) refuses to start while such an issue is open, and also reads main's
 # latest CI result itself, so this issue is the visible, remote half of the stop: closable from a phone,
 # and a place to note what broke. Reverting is the owner's decision, not automated: the failing commit is
 # not always the one to revert.

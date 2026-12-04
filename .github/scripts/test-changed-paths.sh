@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/changed-paths.sh — the path gate of the autopilot, the areas a diff reaches
+# Tests for plugins/autopilot/scripts/changed-paths.sh — the path gate of the autopilot, the areas a diff reaches
 # (compared with Touches and the architect's plan) and the rule files it calls for (the implementer's
 # self-check). Each case starts a branch from main in a temporary repository, commits files, and checks
 # the JSON. Run: .github/scripts/test-changed-paths.sh   (also run by .github/workflows/factory-guards.yml)
@@ -12,9 +12,9 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0
 
-mkdir -p "$WORK/repo/scripts/factory" "$WORK/repo/.ai/rules"
-cp "$SRC/scripts/factory/_common.sh" "$SRC/scripts/factory/_protected.sh" "$SRC/scripts/factory/_config.sh" \
-   "$SRC/scripts/factory/changed-paths.sh" "$WORK/repo/scripts/factory/"
+mkdir -p "$WORK/repo/plugins/autopilot/scripts" "$WORK/repo/.ai/rules"
+cp "$SRC/plugins/autopilot/scripts/_common.sh" "$SRC/plugins/autopilot/scripts/_protected.sh" "$SRC/plugins/autopilot/scripts/_config.sh" \
+   "$SRC/plugins/autopilot/scripts/changed-paths.sh" "$WORK/repo/plugins/autopilot/scripts/"
 # The product's configuration and its profile (backlog #0-345): the scripts read them from the base commit.
 mkdir -p "$WORK/repo/plugins/autopilot/profiles" "$WORK/repo/.factory"
 cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$WORK/repo/plugins/autopilot/profiles/"
@@ -38,7 +38,7 @@ case_() {
         mkdir -p "$(dirname "$path")"; printf '%s\n' "$content" > "$path"
     done
     git add -A && git -c user.email=t@t -c user.name=t commit -q -m t
-    local out; out=$(scripts/factory/changed-paths.sh main)
+    local out; out=$(plugins/autopilot/scripts/changed-paths.sh main)
     if printf '%s' "$out" | jq -e "$expr" >/dev/null 2>&1; then echo "  ok: $name"
     else echo "::error::$name: '$expr' is false for: $(printf '%s' "$out" | jq -c '{areas, ruleFiles, needsHuman, protectedTouched}')"; failures=$((failures+1)); fi
 }
@@ -85,7 +85,7 @@ case_ "workflow file is ci and human-owned" '.needsHuman and .areas == ["ci"]' -
 git checkout -q -B feat/0-1-t main
 echo 'create table a(x int);' > notification-service/src/main/resources/db/migration/V1__a.sql
 git -c user.email=t@t -c user.name=t commit -qam edit
-out=$(scripts/factory/changed-paths.sh main)
+out=$(plugins/autopilot/scripts/changed-paths.sh main)
 if printf '%s' "$out" | jq -e '.needsHuman and (.details.editedAppliedMigrations | length == 1) and (.humanReasons | any(startswith("applied migrations edited: notification-service/")))' >/dev/null; then echo "  ok: edited applied migration"
 else echo "::error::edited applied migration not flagged"; failures=$((failures+1)); fi
 
@@ -99,7 +99,7 @@ coverage_case() {
     git checkout -q -B feat/0-1-t main
     printf '%s' "$content" > pom.xml
     git -c user.email=t@t -c user.name=t commit -qam t
-    local got; got=$(scripts/factory/changed-paths.sh main | jq -r '.needsHuman')
+    local got; got=$(plugins/autopilot/scripts/changed-paths.sh main | jq -r '.needsHuman')
     if [ "$got" = "$want" ]; then echo "  ok: $name"; else echo "::error::$name: needsHuman=$got, expected $want"; failures=$((failures+1)); fi
     # The CI half of the same rule (check-factory-guards.sh, rule 6) must agree: the two scripts hold the
     # pattern twice, and only this keeps them equal.
@@ -128,6 +128,7 @@ case_ "a Kubernetes manifest calls the k8s dimension" '(.dimensions == ["k8s"]) 
 case_ "a Maven module the configuration does not name is the owner's" \
       '.needsHuman and (.humanReasons | index("a Maven module the configuration does not name: billing-service")) and .modules == []' -- \
       'billing-service/pom.xml=<project/>' 'billing-service/src/main/java/b/B.java=class B {}'
+case_ "the factory's plugin is the ci area (#0-346)" '.areas == ["ci"]' -- 'plugins/autopilot/scripts/x.sh=echo'
 case_ "an area is a configured module, not a directory named like one" '.areas == ["root"] and .modules == []' -- \
       'reports-service/notes.txt=x'
 case_ "an @Disabled added is the profile's reason" \
@@ -142,7 +143,7 @@ git checkout -q main
 jq '.dimensions = ["migration"]' plugins/autopilot/profiles/spring-boot/profile.json > pj.tmp && mv pj.tmp plugins/autopilot/profiles/spring-boot/profile.json
 git -c user.email=t@t -c user.name=t commit -qam "k8s undeclared"
 git checkout -q -B feat/0-1-t main && mkdir -p k8s && echo 'kind: x' > k8s/a.yaml && git add -A && git -c user.email=t@t -c user.name=t commit -q -m t
-out=$(scripts/factory/changed-paths.sh main)
+out=$(plugins/autopilot/scripts/changed-paths.sh main)
 if printf '%s' "$out" | jq -e '.error | test("does not declare: k8s")' >/dev/null 2>&1; then echo "  ok: a dimension profile.json does not declare is refused"
 else echo "::error::an undeclared dimension: expected an error, got $(printf '%s' "$out" | head -c 200)"; failures=$((failures+1)); fi
 git checkout -q main && git -c user.email=t@t -c user.name=t revert --no-edit HEAD >/dev/null
@@ -151,26 +152,26 @@ git checkout -q main
 jq '.profile = "quarkus"' .factory/autopilot.json > cfg.tmp && mv cfg.tmp .factory/autopilot.json
 git -c user.email=t@t -c user.name=t commit -qam "unknown profile"
 git checkout -q -B feat/0-1-t main && echo x > notes.txt && git add notes.txt && git -c user.email=t@t -c user.name=t commit -q -m t
-out=$(scripts/factory/changed-paths.sh main)
+out=$(plugins/autopilot/scripts/changed-paths.sh main)
 if printf '%s' "$out" | jq -e '.error | test("no profile quarkus")' >/dev/null 2>&1; then echo "  ok: an unknown profile on the base: fail closed"
 else echo "::error::an unknown profile on the base: expected an error, got $out"; failures=$((failures+1)); fi
-out=$(scripts/factory/changed-paths.sh --working-tree main)
+out=$(plugins/autopilot/scripts/changed-paths.sh --working-tree main)
 if printf '%s' "$out" | jq -e '.error | test("no profile quarkus")' >/dev/null 2>&1; then echo "  ok: --working-tree reads the working tree's configuration"
 else echo "::error::--working-tree: expected the working tree's (unknown) profile, got $(printf '%s' "$out" | head -c 200)"; failures=$((failures+1)); fi
 git checkout -q main && git -c user.email=t@t -c user.name=t revert --no-edit HEAD >/dev/null
 mkdir -p .ai/runs && echo "run $(git rev-parse HEAD)" > .ai/runs/LOCK
-out=$(scripts/factory/changed-paths.sh --working-tree main)
+out=$(plugins/autopilot/scripts/changed-paths.sh --working-tree main)
 if printf '%s' "$out" | jq -e '.error | test("manual /review only")' >/dev/null 2>&1; then echo "  ok: --working-tree is refused while a run holds the lock"
 else echo "::error::--working-tree under a lock: expected a refusal, got $(printf '%s' "$out" | head -c 200)"; failures=$((failures+1)); fi
 rm -f .ai/runs/LOCK
 echo "review/aaaaaaaa $(git rev-parse HEAD) $(git rev-parse HEAD)" > .ai/runs/SEED
-out=$(scripts/factory/changed-paths.sh --working-tree main)
+out=$(plugins/autopilot/scripts/changed-paths.sh --working-tree main)
 if printf '%s' "$out" | jq -e '.error | test("a /seed-bugs run is recorded")' >/dev/null 2>&1; then echo "  ok: --working-tree is refused during a /seed-bugs run"
 else echo "::error::--working-tree during a seed run: expected a refusal, got $(printf '%s' "$out" | head -c 200)"; failures=$((failures+1)); fi
 rm -f .ai/runs/SEED
 git rm -q .factory/autopilot.json && git -c user.email=t@t -c user.name=t commit -qm "no configuration"
 git checkout -q -B feat/0-1-t main && echo y > notes2.txt && git add notes2.txt && git -c user.email=t@t -c user.name=t commit -q -m t
-out=$(scripts/factory/changed-paths.sh main)
+out=$(plugins/autopilot/scripts/changed-paths.sh main)
 if printf '%s' "$out" | jq -e '.error | test("autopilot.json is missing")' >/dev/null 2>&1; then echo "  ok: no configuration on the base: fail closed"
 else echo "::error::no configuration on the base: expected an error, got $(printf '%s' "$out" | head -c 200)"; failures=$((failures+1)); fi
 git checkout -q main && git -c user.email=t@t -c user.name=t revert --no-edit HEAD >/dev/null
@@ -181,7 +182,7 @@ case_ "audit decisions are human-owned" '.needsHuman and (.protectedTouched | in
 case_ "the wrapper is build configuration" '.needsHuman and (.buildConfigChanged | index("mvnw"))' -- 'mvnw=#!/bin/sh'
 git checkout -q main && git rm -q .ai/rules/protected-paths.md && git -c user.email=t@t -c user.name=t commit -q -m "no list"
 git checkout -q -B feat/0-1-t main && echo x > notes.txt && git add notes.txt && git -c user.email=t@t -c user.name=t commit -q -m t
-out=$(scripts/factory/changed-paths.sh main)   # exits 1 here; under pipefail a pipe into jq would read as false
+out=$(plugins/autopilot/scripts/changed-paths.sh main)   # exits 1 here; under pipefail a pipe into jq would read as false
 if printf '%s' "$out" | jq -e '.error | test("protected-paths.md")' >/dev/null 2>&1; then echo "  ok: no list on the base: fail closed"
 else echo "::error::no list on the base: expected an error"; failures=$((failures+1)); fi
 

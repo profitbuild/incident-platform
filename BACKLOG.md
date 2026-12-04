@@ -21,7 +21,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
   index row `Blocked (superseded, ADR-NNNN)`.
 - **Type:** `bug` · `security` · `design` (a decision is needed before implementation) · `tech-debt` ·
   `performance` · `ci` · `docs`. The type gives an autopilot item's branch prefix; the table is `BRANCH_PREFIX_OF` in
-  `scripts/factory/_backlog.sh`, and an item of a type it does not list is never chosen (backlog #0-195).
+  `.factory/autopilot.json` (`branchPrefixes`, read by `plugins/autopilot/scripts/_backlog.sh`'s callers), and an item of a type it does not list is never chosen (backlog #0-195).
 - **Autopilot fields** (optional; an item without them is never picked by the autopilot). A second
   line under the Type/Priority/Status line, and a third with the predicted reach:
   `**Autopilot:** ready | proposed | not-ready | human-only · **Risk:** low | high · **Complexity:** low | medium | high · **Depends on:** #0-N, …`
@@ -216,8 +216,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
-| [0-344](#0-344-the-autopilot-reads-no-configuration-of-its-product) | The autopilot reads no configuration of its product | ci | High | Open |
-| [0-345](#0-345-the-autopilots-maven-gate-and-triggers-are-not-a-profile) | The autopilot's Maven gate and triggers are not a profile | ci | High | Open |
 | [0-346](#0-346-the-autopilots-scripts-and-hooks-are-not-in-a-plugin) | The autopilot's scripts and hooks are not in a plugin | ci | High | Open |
 | [0-347](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | The autopilot's agents, workflows and skills are not in a plugin | ci | High | Open |
 | [0-348](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | The plugin's agents and core rules still name this product | ci | High | Open |
@@ -2309,7 +2307,7 @@ AC3. README "Infrastructure Hardening" no longer lists this gap.
 **Type:** ci · **Priority:** Low · **Status:** Open — `nonBlocking` FAC-A03 of review-architecture in the `/review` of
 #0-170 (2026-10-25)
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-170
-**Touches:** factory (.claude/workflows/seed-bugs.js, scripts/factory/seed-record.sh: the row writer since #0-177), ci
+**Touches:** factory (.claude/workflows/seed-bugs.js, plugins/autopilot/scripts/seed-record.sh: the row writer since #0-177), ci
 (.github/scripts/test-autopilot-workflow.mjs), .ai/rules/audit.md (owner)
 
 **Problem.** `seed-bugs.js` writes a row to `.ai/audit/benchmark/results.md` only for a MEASURED run; a FAILED or
@@ -2384,7 +2382,7 @@ have failed if it had not. A Factory guards check could read `patterns.md`'s "Ru
 **Type:** security · **Priority:** Low · **Status:** Blocked — superseded by migration stage 5 (ADR-0055, 2026-11-13); was Open. From #0-182 (owner, 2026-10-27): B took the render away
 from the k8s reviewer; this is how to bring it back safely, if the owner's manual review misses it.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-182
-**Touches:** factory (scripts/factory/ or .claude/hooks/: a render script and its test, readonly-bash.sh,
+**Touches:** factory (plugins/autopilot/scripts/ or .claude/hooks/: a render script and its test, readonly-bash.sh,
 .claude/agents/review-k8s.md, both settings files), .ai/rules/review/_common.md and factory.md (owner), security
 (README "Infrastructure Hardening")
 
@@ -2442,7 +2440,7 @@ AC3. README's known gap sentence names the outcome.
 the host's own per-replica job, not its plant at 148-165, and `seed-bugs.js` failed the run ("the seeder's line is not
 in its edit", #0-181), rightly.
 **Autopilot:** not-ready · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (scripts/factory/return-to-main.sh, .claude/workflows/seed-bugs.js,
+**Touches:** factory (plugins/autopilot/scripts/return-to-main.sh, .claude/workflows/seed-bugs.js,
 .github/scripts/test-seed-branch.sh, .github/scripts/test-autopilot-workflow.mjs), docs (ADR-0044, docs/ai-factory.md)
 
 **Problem.** Every failure after the seeder's edit (`seed-check.sh` refuses it, the line is not in it, an `also`
@@ -2501,7 +2499,7 @@ already does (only a service that accepts keys adds it). #0-191's tests show the
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 7 (ADR-0055, 2026-11-13); was Open. Found by `/plan-backlog` on 2026-11-02 (owner: record it in the
 queue PR).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** ci (scripts/factory/_backlog.sh, scripts/factory/check-queue.sh, .github/scripts/test-queue.sh, .github/workflows/factory-guards.yml), root (BACKLOG.md)
+**Touches:** ci (plugins/autopilot/scripts/_backlog.sh, plugins/autopilot/scripts/check-queue.sh, .github/scripts/test-queue.sh, .github/workflows/factory-guards.yml), root (BACKLOG.md)
 
 **Problem.** PR #578 (`/ready #0-199`) gave #0-199 a Touches line with a parenthesis inside a module's parentheses
 (`root (…, .ai/decisions/0048-….md (Status line), …)`). Factory guards passed it: its "Execution queue is consistent"
@@ -2574,7 +2572,7 @@ preflight, and the cost of a second Maven/Docker cache.
 
 **Type:** ci · **Priority:** Low · **Status:** Open (carried out by migration stage 4, ADR-0055; moved from stage 3 on 2026-11-17, see "Stage 3" below); Owner, 2026-11-03 (what the factory keeps of a run, for the audits).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
-**Touches:** ci (.claude/workflows/backlog-autopilot.js, scripts/factory/state.sh, .github/scripts/test-autopilot-workflow.mjs,
+**Touches:** ci (.claude/workflows/backlog-autopilot.js, plugins/autopilot/scripts/state.sh, .github/scripts/test-autopilot-workflow.mjs,
 .github/scripts/test-factory-state.sh, .claude/agents/shipper.md, .claude/skills/ship-record/), docs (docs/ai-factory.md)
 
 **Migration (ADR-0063, 2026-11-21):** step M3.3; built by #0-306 (the trace per agent call) and closed with it.
@@ -2755,7 +2753,7 @@ AC2. `docs/ai-factory.md` names it as a step after updating Claude Code in the d
 
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From the review of #0-209 (round 2), named in ADR-0051.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (scripts/factory/start-item.sh, .github/scripts/test-start-item.sh)
+**Touches:** factory (plugins/autopilot/scripts/start-item.sh, .github/scripts/test-start-item.sh)
 
 **Problem.** `start-item.sh` copies `.ai/work/_template/` with `cp -R`, which copies a symlink in the template as a
 link; the item's commit then holds a link the next agents read through. The template is on `main` (owner-reviewed),
@@ -2832,7 +2830,7 @@ form; its test shows both failures and a valid ledger.
 **Type:** ci · **Priority:** Low · **Status:** Open. Found 2026-11-12 checking PR #604 (which agents read
 `.ai/context/infrastructure.md` "Log pipeline").
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** root (.ai/rules/review/security.md (owner)), ci (scripts/factory/changed-paths.sh, .github/scripts/)
+**Touches:** root (.ai/rules/review/security.md (owner)), ci (plugins/autopilot/scripts/changed-paths.sh, .github/scripts/)
 
 **Problem.** The docker-compose log pipeline has security rules: Loki and Alloy have no authentication, and Grafana
 reads every tenant's logs. Grafana is not on `default`, the pipeline sits on the internal `logs` and `docker-api`
@@ -2902,7 +2900,7 @@ started (#0-194).
 
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. Split from #0-195's second case (owner, 2026-11-12).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/workflows/backlog-autopilot.js, possibly scripts/factory/next-item.sh,
+**Touches:** factory (.claude/workflows/backlog-autopilot.js, possibly plugins/autopilot/scripts/next-item.sh,
 .github/scripts/test-autopilot-workflow.mjs), root (BACKLOG.md)
 
 **Problem.** A run started with `branch` (resume) skips `next-item.sh` and the plan, so `record.scope =
@@ -2921,7 +2919,7 @@ was skipped, not that it predicted nothing.
 
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. Found while implementing #0-220 (2026-11-12), on PR #581.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** ci (scripts/factory/audit-data.sh, .github/scripts/test-audit-data.sh), factory (.claude/agents/shipper.md,
+**Touches:** ci (plugins/autopilot/scripts/audit-data.sh, .github/scripts/test-audit-data.sh), factory (.claude/agents/shipper.md,
 .claude/skills/ship-record/SKILL.md)
 
 **Problem.** The draft PR of an item BLOCKED before any scope was measured says `Scope: not measured.` in prose (#581),
@@ -3093,7 +3091,7 @@ each case is a test of the check.
 
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From the architecture review (FAC-A03) of #0-169 (2026-11-13).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-169
-**Touches:** factory (.claude/hooks/factory-ops-bash.sh, .claude/hooks/test-hooks.sh, scripts/factory/audit-data.sh,
+**Touches:** factory (.claude/hooks/factory-ops-bash.sh, .claude/hooks/test-hooks.sh, plugins/autopilot/scripts/audit-data.sh,
 .claude/agents/audit-pipeline.md)
 
 **Problem.** Since #0-169 the hook refuses every factory-ops call after the run's first one. A refusal is the signal
@@ -3114,7 +3112,7 @@ audit's data lists the count of the period.
 
 **Type:** security · **Priority:** Medium · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From review round 2 of #0-235 (owner, 2026-11-13).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
-**Touches:** factory (scripts/factory/ (state.sh, preflight.sh, seed-branch.sh, return-to-main.sh, _common.sh and their
+**Touches:** factory (plugins/autopilot/scripts/ (state.sh, preflight.sh, seed-branch.sh, return-to-main.sh, _common.sh and their
 tests), .claude/hooks/ (_lib.sh `base_ref`/`run_branch`/`seed_record`, guard-git-push.sh, factory-ops-bash.sh,
 guard-protected-bash.sh, test-hooks.sh), .claude/settings.autopilot.json, .devcontainer/), root (.ai/rules/protected-paths.md
 (owner), .ai/decisions/ (ADR-0034, 0044, 0047, 0052, 0053, 0054 and a new one), .gitignore), docs (README.md
@@ -3378,7 +3376,7 @@ item shows it).
 **Type:** ci · **Priority:** Medium · **Status:** Open. Proposed in the analysis of tstack (2026-11-16), from the
 runs of 2026-11-15/16.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (.claude/workflows/backlog-autopilot.js, scripts/factory/, .github/scripts/
+**Touches:** factory (.claude/workflows/backlog-autopilot.js, plugins/autopilot/scripts/, .github/scripts/
 test-autopilot-workflow.mjs: owner-only), docs (docs/ai-factory.md)
 
 **Problem.** Four factory defects were found only by runs of real items in the build VM: #0-248's and #0-252's
@@ -3404,7 +3402,7 @@ AC3. `docs/ai-factory.md` says when to run it.
 **Type:** ci · **Priority:** Medium · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 1, and the benchmark's correlation (proposal C).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** ADR-0055 stage 3 (#0-204,
 #0-205: the baseline it is measured against); adoption in stage 5 (the review VM)
-**Touches:** factory (scripts/factory/local-review.sh, .claude/skills/seed-bugs/, .ai/audit/benchmark/:
+**Touches:** factory (plugins/autopilot/scripts/local-review.sh, .claude/skills/seed-bugs/, .ai/audit/benchmark/:
 owner-only), docs (docs/ai-factory.md)
 
 **Migration (ADR-0063, 2026-11-21):** step M6 (the review zone), with #0-294.
@@ -3915,7 +3913,7 @@ AC4. README "Infrastructure Hardening" names the proxy and what a leaked task to
 
 **Type:** ci · **Priority:** Medium · **Status:** Open (ADR-0063, 2026-11-21).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-288, #0-289, the `/seed-bugs` baseline of P-25..P-27 on the old panel
-**Touches:** .claude/ (workflows/backlog-autopilot.js, agents shipper, picker, architect, implementer and implementer-light, skills/backlog-autopilot), scripts/factory/ (next-item.sh, start-item.sh, resume-item.sh and what only they use), .github/scripts/test-autopilot-workflow.mjs (the autopilot's tests; the dimension-list comparison), .ai/rules/protected-paths.md's runtime list, scripts/factory-admin/build-vm/ (rollback-*.sh): all owner-only; the repository `profitbuild/factory` (daemon.mjs, environment.mjs); decisions (ADR-0052, ADR-0034 amended, ADR-0053 superseded); .github/repository-settings/ (the bot's access); root (README "Infrastructure Hardening")
+**Touches:** .claude/ (workflows/backlog-autopilot.js, agents shipper, picker, architect, implementer and implementer-light, skills/backlog-autopilot), plugins/autopilot/scripts/ (next-item.sh, start-item.sh, resume-item.sh and what only they use), .github/scripts/test-autopilot-workflow.mjs (the autopilot's tests; the dimension-list comparison), .ai/rules/protected-paths.md's runtime list, scripts/factory-admin/build-vm/ (rollback-*.sh): all owner-only; the repository `profitbuild/factory` (daemon.mjs, environment.mjs); decisions (ADR-0052, ADR-0034 amended, ADR-0053 superseded); .github/repository-settings/ (the bot's access); root (README "Infrastructure Hardening")
 
 **Amended 2026-12-04 (ADR-0070):** the session runner (`/backlog-autopilot`, its agents and skills) is no longer
 removed at M4: it becomes the factory's target, the `autopilot` plugin (`.ai/context/migration/plugin.md`). What this
@@ -3969,7 +3967,7 @@ AC5. The ADR states the fallback record of who moved a task to Ready, if the spi
 
 **Type:** ci · **Priority:** High · **Status:** Open (ADR-0063, 2026-11-21).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-291
-**Touches:** scripts/factory-admin/ (a new backlog-to-issues script and its test), .claude/ (skills ready and plan-backlog, agents ready-checker and planner), .ai/plan/, scripts/factory/check-queue.sh: owner-only; BACKLOG.md, BACKLOG-DONE.md, CLAUDE.md, .ai/context/migration.md
+**Touches:** scripts/factory-admin/ (a new backlog-to-issues script and its test), .claude/ (skills ready and plan-backlog, agents ready-checker and planner), .ai/plan/, plugins/autopilot/scripts/check-queue.sh: owner-only; BACKLOG.md, BACKLOG-DONE.md, CLAUDE.md, .ai/context/migration.md
 
 **Problem.** `BACKLOG.md` (over 400 KB) is the queue, written by `/ready`, the planner and every item's PR; with two
 build slots and a Project it would be a second source of the queue.
@@ -4379,7 +4377,7 @@ AC4. The dispatcher's `protectedPaths` parser is tested against a copy of `.ai/r
 
 **Type:** ci · **Priority:** Medium · **Status:** Open (ADR-0063, 2026-11-21).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-305
-**Touches:** the repository `profitbuild/factory` (dispatcher/src/flow/, a per-call summary), factory (scripts/factory/audit-data.sh and its test: owner-only)
+**Touches:** the repository `profitbuild/factory` (dispatcher/src/flow/, a per-call summary), factory (plugins/autopilot/scripts/audit-data.sh and its test: owner-only)
 
 **Problem.** Nothing records which agent call added which commit, how long it took or what it cost (#0-204), and
 `audit-data.sh` counts PRs by the bot's login only.
@@ -4906,7 +4904,7 @@ AC3. `docs/ai-factory.md` "Setup" and the ADRs say how the token is minted and r
 **Type:** ci · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 3 of
 `.ai/context/migration/interim.md`).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-329
-**Touches:** factory (`scripts/factory/next-item.sh` and the scripts that read `BACKLOG.md`, `.claude/skills/ready/`,
+**Touches:** factory (`plugins/autopilot/scripts/next-item.sh` and the scripts that read `BACKLOG.md`, `.claude/skills/ready/`,
 `.claude/agents/picker.md`, `.claude/agents/shipper.md`, their tests: owner-only), rules (`.ai/rules/ready.md`,
 `.ai/rules/planning.md`: owner-only), docs (`docs/ai-factory.md`, `.ai/README.md`), settings (the repository's labels)
 
@@ -4982,7 +4980,7 @@ AC4. One frontend item of the new product goes through the whole run, recorded; 
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the review of #0-227 (architecture, round 1, 2026-12-02;
 the owner asked for it as its own item).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-227
-**Touches:** factory (scripts/factory/resume-item.sh, .claude/workflows/backlog-autopilot.js, .claude/agents/shipper.md,
+**Touches:** factory (plugins/autopilot/scripts/resume-item.sh, .claude/workflows/backlog-autopilot.js, .claude/agents/shipper.md,
 .claude/skills/ship-record/SKILL.md, .claude/hooks/_lib.sh's removable labels, their tests under .github/scripts/ and
 .claude/hooks/: owner-only), docs (docs/ai-factory.md, ADR-0051)
 
@@ -5013,7 +5011,7 @@ AC3. Tests in the workflow's and the scripts' tests show it; docs and ADR-0051 s
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the review of the skills' handoff to `/myship`
 (architecture, round 1, 2026-12-03).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** factory (scripts/factory/_backlog.sh, .github/scripts/test-queue.sh: owner-only)
+**Touches:** factory (plugins/autopilot/scripts/_backlog.sh, .github/scripts/test-queue.sh: owner-only)
 
 **Problem.** `_backlog.sh` (`:86`) takes an item's `**Touches:**` from the one line that starts with it; a value wrapped
 onto the next line is dropped without a word. From what is left it derives `modules` (the scope measured) and
@@ -5041,7 +5039,7 @@ AC3. `.github/scripts/test-queue.sh` shows both, and a one-line value still pass
 **Type:** security · **Priority:** Low · **Status:** Open. Found while moving the factory to a clone of its own
 (2026-12-03, the owner's phase 0 steps).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.devcontainer/devcontainer.json, scripts/factory/notify.sh, the devcontainer's checks and their tests under .github/scripts/: owner-only), docs (docs/ai-factory.md "Setup" 1 and 5)
+**Touches:** factory (.devcontainer/devcontainer.json, plugins/autopilot/scripts/notify.sh, the devcontainer's checks and their tests under .github/scripts/: owner-only), docs (docs/ai-factory.md "Setup" 1 and 5)
 
 **Problem.** The topic is the ntfy channel's only secret: whoever knows it reads the factory's pushes and can send the
 owner false ones. `devcontainer.json` passes it as `containerEnv` (`FACTORY_NTFY_TOPIC: ${localEnv:…}`), and
@@ -5109,57 +5107,6 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ---
 
-### 0-344. The autopilot reads no configuration of its product
-
-**Type:** ci · **Priority:** High · **Status:** Open. Step 2 of `.ai/context/migration/plugin.md` (ADR-0070).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-332 · **Follow-up of:** #0-332
-**Touches:** factory (`.factory/autopilot.json`, `plugins/autopilot/schemas/autopilot.schema.json`, `scripts/factory/` (`_config.sh`, `_common.sh`, `_backlog.sh`, `next-item.sh`, `start-item.sh`, `check-queue.sh`, `preflight.sh`), `.github/scripts/check-autopilot-config.sh` and its test, the tests of the changed scripts, `factory-guards.yml`, `.ai/rules/protected-paths.md` with its copies: owner-only), docs (`.ai/context/migration/plugin.md`, `docs/ai-factory.md`, README)
-
-**Problem.** The scripts hard-code what belongs to the product: the modules (`KNOWN_MODULES`, `modules_of`), the
-branch prefixes (`BRANCH_PREFIX_OF`), the labels, the CI workflow the preflight reads (`ci.yml`), the base branch, the
-verifier's domains. A second product would need the scripts edited.
-
-**Acceptance criteria (draft).**
-AC1. `.factory/autopilot.json` (validated by `autopilot.schema.json`) holds them, and the scripts read them from it;
-     the autopilot's behaviour on incident-platform is unchanged (Factory guards, and one live item recorded in
-     `plugin.md`).
-AC2. A check fails when `autopilot.json`'s `queue`, `protectedPaths` or gate contract differ from `adapter.json`'s,
-     where both exist; the gate and `changedPaths` are named by the profile, not by a path (ADR-0070 decision 3).
-AC3. A missing or invalid configuration stops the preflight with its reason (fail closed).
-
-**Approach (planned 2026-12-04, the owner).** `scripts/factory/_config.sh` reads the file from the base commit and
-validates it; the scripts that held the product's names read them from it; a Factory guards check holds the file to its
-schema, to `adapter.json` and to the verifier's hook; `plugins/autopilot/` becomes Owner-only. What is Maven's goes to
-the profile (#0-345), the hooks and agents' text to #0-346 and #0-348.
-
----
-
-### 0-345. The autopilot's Maven gate and triggers are not a profile
-
-**Type:** ci · **Priority:** High · **Status:** Open. Step 3 of `.ai/context/migration/plugin.md` (ADR-0070).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-344 · **Follow-up of:** #0-332
-**Touches:** factory (`plugins/autopilot/profiles/spring-boot/`, `scripts/factory/run-tests.sh`, `changed-paths.sh`, `seed-compile.sh`, `.claude/hooks/guard-tests.sh`, `guard-migrations.sh`, `.claude/workflows/backlog-autopilot.js`, their tests: owner-only)
-
-**Problem.** The Maven gate, the migration, k8s and POM triggers, the Maven and Flyway guards are written into the
-core: another stack would mean editing it.
-
-**Acceptance criteria (draft).**
-AC1. They live in `profiles/spring-boot/`, chosen by the configuration's profile; `changed-paths`' answer has neutral
-     field names, the profile maps them.
-AC2. Behaviour unchanged (Factory guards, one live item).
-AC3. `.factory/adapter.json`'s `gate.command`, `changedPaths.command` and `trustedPaths` name the moved scripts, and
-     its check at `v0.1.6` still passes (ADR-0070 decision 3).
-
-**Approach (planned 2026-12-04, the owner: D1–D5 as recommended).** The profile is a directory of scripts with a JSON
-contract (`build`, `paths`, `compile`, `preflight`, named in its `profile.json`), run by the core with the base commit's
-configuration; `changed-paths`' answer carries the profile's `dimensions`, `humanReasons` and `details`, which the
-workflow reads; the modules are the configuration's (`sharedModules` added); `trustedPaths` gain `plugins/autopilot/`,
-the commands move with the scripts in #0-346. The guards (`guard-tests.sh`'s Maven patterns, `guard-migrations.sh`) move
-to the profile with the other hooks in #0-346, not here (the owner, 2026-12-04: the hooks' checks are rewritten once,
-there). Record: `.ai/context/migration/plugin.md`, step 3.
-
----
-
 ### 0-346. The autopilot's scripts and hooks are not in a plugin
 
 **Type:** ci · **Priority:** High · **Status:** Open. Step 4a of `.ai/context/migration/plugin.md` (ADR-0070).
@@ -5178,6 +5125,13 @@ AC5. The stack's guards are the profile's (`plugins/autopilot/profiles/spring-bo
      and Surefire patterns and `guard-migrations.sh` (moved here from #0-345 by the owner, 2026-12-04); the core keeps
      the stack-neutral ones (`--no-verify`, `git commit -n`).
 
+**Approach (planned 2026-12-04, the owner: D1–D4 as recommended, after spike 4a.0).** Two pull requests: 4a.1 moves
+`scripts/factory/` to `plugins/autopilot/scripts/` (the workflows name the script only, `factory-ops` says where the
+scripts live; the resolved-path check of AC2); 4a.2 moves the hooks into the plugin's `hooks.json`, loaded through a
+directory marketplace in `.claude/settings.json` (D1; spike: not from a `--settings` file), every hook refusing a
+`CLAUDE_PLUGIN_ROOT` that is not this repository's `plugins/autopilot` (the spike's risk), with AC5.
+`scripts/factory-admin/` stays in the product until step 8 (D4). Record: `.ai/context/migration/plugin.md`, step 4a.
+
 ---
 
 ### 0-347. The autopilot's agents, workflows and skills are not in a plugin
@@ -5191,6 +5145,11 @@ AC5. The stack's guards are the profile's (`plugins/autopilot/profiles/spring-bo
 **Acceptance criteria (draft).**
 AC1. They are the plugin's, as `autopilot:<agent>` and `/autopilot:<workflow>`; every check naming agents follows.
 AC2. Behaviour unchanged (Factory guards, the workflow's tests, one live item).
+
+**Note (review round 1 of #0-346, 4a.1).** The workflows already name the script only (`Run the factory script:
+<name> <arguments>`); here `factory-ops`' body says `${CLAUDE_PLUGIN_ROOT}/scripts/` instead of
+`plugins/autopilot/scripts/`, an absolute path, so `factory-ops-bash.sh` (relative paths only, and a case that
+refuses an absolute one) changes in the same step, with its test.
 
 ---
 

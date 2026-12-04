@@ -14,7 +14,7 @@
 #
 # What it never copies (#0-205 AC2): a file's content, a tool's output, a message's text, or a command's arguments
 # beyond one word: a command is reduced to its program, and to its first subcommand only for a program known to take one (`git diff`,
-# `./mvnw verify`, `scripts/factory/state.sh record`): any other program's first word may be a value (`echo <secret>`,
+# `./mvnw verify`, `plugins/autopilot/scripts/state.sh record`): any other program's first word may be a value (`echo <secret>`,
 # `mysql -p <secret>`, review round 1 of #0-205, SEC-31), so it is kept bare. Every path and program that still looks
 # like a credential (a GitHub, Anthropic, AWS or Slack token, a JWT) is replaced by "[redacted]". The one word is the
 # first that is not an option, so an option's value before the subcommand takes its place (`git -C repo status` gives
@@ -68,7 +68,7 @@ def program:
    | until((length == 0) or (.[0] | test("^[A-Za-z_][A-Za-z0-9_]*=") | not); .[1:])) as $w
   | if ($w | length) == 0 then "" else
       ($w[0] | (split("/") | last) as $b | (subcommands | index([$b]) != null)
-               or test("(^|/)scripts/factory(-admin)?/[A-Za-z0-9_.-]+\\.sh$")) as $takes
+               or test("(^|/)(plugins/autopilot/scripts|scripts/factory-admin)/[A-Za-z0-9_.-]+\\.sh$")) as $takes
       | ($w[1:] | map(select(startswith("-") | not)) | .[0] // "") as $sub
       | ($w[0] | clean) + (if $takes and ($sub | test("^[a-z]([a-z-]{0,22}[a-z])?$")) then " " + $sub else "" end)
     end;

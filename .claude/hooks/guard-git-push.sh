@@ -8,7 +8,7 @@
 # run's own branch: a ruleset on a personal repository cannot say "this account, its own branches only".
 # Fixed (backlog #0-131): any feature branch was allowed, the owner's open PR included, so a commit the bot
 # pushed there was in the owner's PR (and an escape marker in it counted as the owner's, #0-129). The branch is
-# the third field of .ai/runs/LOCK, written by scripts/factory/state.sh when the workflow has validated the
+# the third field of .ai/runs/LOCK, written by plugins/autopilot/scripts/state.sh when the workflow has validated the
 # picker's answer (run_branch in _lib.sh); no lock, or no branch in it, refuses every push. Fails closed.
 # ============================================================
 set -uo pipefail

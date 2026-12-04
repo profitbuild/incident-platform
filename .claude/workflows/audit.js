@@ -51,7 +51,7 @@ const AUDIT_DATA = answerOf({ file: { type: 'string' }, prs: { type: 'number' },
   owner: { type: ['string', 'null'] }, readyPrs: { type: 'number' }, cases: { type: 'number' }, transcriptsDir: { type: 'string' } })
 const NOTIFIED = answerOf({ sent: { type: 'boolean' }, reason: { type: 'string' } })
 // Every factory script goes through here, so the test that no answer goes untyped sees each call.
-const ops = (script, argv, schema, label) => as('factory-ops', `Run exactly: scripts/factory/${script}${argv.map((a) => ` '${a}'`).join('')}`,
+const ops = (script, argv, schema, label) => as('factory-ops', `Run the factory script: ${script}${argv.map((a) => ` '${a}'`).join('')}`,
   { schema, label })
 const runAll = (thunks) => parallel(thunks)
 

@@ -224,7 +224,7 @@ want_settings=$("$(dirname "$0")"/settings-hash.sh .claude/settings.autopilot.js
 if [ -z "${FACTORY_SETTINGS_SHA256:-}" ]; then
     add "the session was not started with .claude/settings.autopilot.json (FACTORY_SETTINGS_SHA256 is not set): start it with claude --settings .claude/settings.autopilot.json (backlog #0-194)"
 elif [ -z "$want_settings" ]; then
-    add "cannot hash .claude/settings.autopilot.json and .claude/settings.json (scripts/factory/settings-hash.sh failed)"
+    add "cannot hash .claude/settings.autopilot.json and .claude/settings.json (plugins/autopilot/scripts/settings-hash.sh failed)"
 elif [ "$FACTORY_SETTINGS_SHA256" != "$want_settings" ]; then
     add "the session's settings are not main's .claude/settings.autopilot.json and .claude/settings.json (changed since the session started, or other files were loaded): start a new session (backlog #0-194)"
 fi

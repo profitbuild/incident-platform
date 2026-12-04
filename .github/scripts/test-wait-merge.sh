@@ -16,14 +16,14 @@ fail() { echo "::error::$1"; failures=$((failures+1)); }
 R=$WORK/repo
 git init -q -b main "$R"
 cd "$R" || exit 1
-mkdir -p .claude/scripts scripts/factory
+mkdir -p .claude/scripts plugins/autopilot/scripts
 cp "$SRC"/.claude/scripts/wait-merge.sh .claude/scripts/
 NOTIFIED=$WORK/notified
-cat > scripts/factory/notify.sh <<EOF
+cat > plugins/autopilot/scripts/notify.sh <<EOF
 #!/usr/bin/env bash
 echo "\$*" >> "$NOTIFIED"
 EOF
-chmod +x scripts/factory/notify.sh
+chmod +x plugins/autopilot/scripts/notify.sh
 
 # The fake gh: each `gh pr view` takes the next line of $WORK/states: a state, or `fail` (gh fails).
 FAKE=$WORK/bin

@@ -3,7 +3,7 @@
 # Checks that every escape marker in the backlog is one the audits can read.
 #   check-escape-markers.sh [file...]        (default: BACKLOG.md BACKLOG-DONE.md)
 # A line with `**Escaped from:** <stage>` (MARKER_ATTEMPT, in any case, bold or not) must be a marker exactly as
-# written, `**Fixes:** #0-<digits>` before `**Escaped from:**` (MARKER), both read from scripts/factory/_marker.sh,
+# written, `**Fixes:** #0-<digits>` before `**Escaped from:**` (MARKER), both read from plugins/autopilot/scripts/_marker.sh,
 # the one definition audit-data.sh uses too. Otherwise it fails with the file and line. The convention's own prose
 # (`**Escaped from:** <stage>`, `#0-N`) has no stage and passes.
 # Fixed (backlog #0-128): such a line was neither in the audits' raw `escaped` list nor a case, so neither audit saw
@@ -16,9 +16,9 @@ set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "::error::not inside the repository"; exit 1; }
 cd "$ROOT" || exit 1
 MARKER="" MARKER_ATTEMPT=""
-. scripts/factory/_marker.sh 2>/dev/null || { echo "::error::cannot read scripts/factory/_marker.sh"; exit 1; }
+. plugins/autopilot/scripts/_marker.sh 2>/dev/null || { echo "::error::cannot read plugins/autopilot/scripts/_marker.sh"; exit 1; }
 if [ -z "$MARKER" ] || [ -z "$MARKER_ATTEMPT" ]; then
-    echo "::error::scripts/factory/_marker.sh defines no MARKER or MARKER_ATTEMPT"; exit 1
+    echo "::error::plugins/autopilot/scripts/_marker.sh defines no MARKER or MARKER_ATTEMPT"; exit 1
 fi
 [ $# -gt 0 ] || set -- BACKLOG.md BACKLOG-DONE.md
 

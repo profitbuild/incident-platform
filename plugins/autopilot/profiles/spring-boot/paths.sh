@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# What a change means for the spring-boot profile (backlog #0-345): scripts/factory/changed-paths.sh gives the files
+# What a change means for the spring-boot profile (backlog #0-345): plugins/autopilot/scripts/changed-paths.sh gives the files
 # and the stack-neutral answer, this adds what only a Maven / Spring Boot / Flyway product means. One JSON object:
 #   paths.sh modules              the files on stdin (one per line) -> {"modules": [...], "allModules": bool,
 #                                 "unknownModules": [...]} (directories with a pom.xml the configuration does not name)

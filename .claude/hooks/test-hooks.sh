@@ -280,12 +280,12 @@ expect 2 "outside the repository"            "$W" .ai/decisions/ .ai/work/ -- "$
 expect 2 "architect code"                "$W" .ai/decisions/ .ai/work/ -- "$(file_call Edit svc/src/main/java/A.java)"
 
 O="$HOOKS/factory-ops-bash.sh"
-mkdir -p "$WORK/repo/scripts/factory" && printf '#!/bin/sh\n' > "$WORK/repo/scripts/factory/preflight.sh"
+mkdir -p "$WORK/repo/plugins/autopilot/scripts" && printf '#!/bin/sh\n' > "$WORK/repo/plugins/autopilot/scripts/preflight.sh"
 echo "factory-ops-bash"
-expect 2 "an untracked factory script"   "$O" -- "$(bash_call 'scripts/factory/preflight.sh --json')"
-expect 2 "a missing factory script"      "$O" -- "$(bash_call 'scripts/factory/nope.sh')"
+expect 2 "an untracked factory script"   "$O" -- "$(bash_call 'plugins/autopilot/scripts/preflight.sh --json')"
+expect 2 "a missing factory script"      "$O" -- "$(bash_call 'plugins/autopilot/scripts/nope.sh')"
 expect 2 "anything else"                 "$O" -- "$(bash_call 'git push origin main')"
-expect 2 "chained"                       "$O" -- "$(bash_call 'scripts/factory/preflight.sh; rm -rf /')"
+expect 2 "chained"                       "$O" -- "$(bash_call 'plugins/autopilot/scripts/preflight.sh; rm -rf /')"
 
 GP="$HOOKS/guard-git-push.sh"
 echo "guard-git-push"
@@ -319,7 +319,7 @@ expect 2 "fetch from another remote"      "$GP" -- "$(bash_call 'git fetch evil 
 expect 2 "write the lock"                 "$P" -- "$(bash_call 'echo x > .ai/runs/LOCK')"
 # Backlog #0-131 (review round 3): git's writing options into a protected path are writes too.
 expect 2 "git log --output into the lock" "$P" -- "$(bash_call 'git log -1 --output=.ai/runs/LOCK')"
-expect 2 "git show --output into scripts/factory" "$P" -- "$(bash_call 'git show HEAD:README.md --output=scripts/factory/state.sh')"
+expect 2 "git show --output into plugins/autopilot/scripts" "$P" -- "$(bash_call 'git show HEAD:README.md --output=plugins/autopilot/scripts/state.sh')"
 expect 0 "git log without --output"      "$P" -- "$(bash_call 'git log -1 -- .ai/rules/')"
 # Backlog #0-168: the alternatives of the flattened `protected=` regex, one by one where nothing else probes them.
 expect 2 "write the run state"            "$P" -- "$(bash_call 'echo {} > .ai/runs/state.json')"
@@ -382,29 +382,29 @@ ops_call() {
     else jq -cn --arg a "$1" --arg c "$2" '{agent_type: $a, tool_name: "Bash", tool_input: {command: $c}}'; fi
 }
 echo "guard-factory-scripts"
-(cd "$WORK/repo" && mkdir -p scripts/factory && printf '#!/bin/sh\necho ok\n' > scripts/factory/preflight.sh && git add -A && git -c user.email=t@t -c user.name=t commit -q -m factory && git branch -f main HEAD)
-expect 0 "intact factory script"          "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
+(cd "$WORK/repo" && mkdir -p plugins/autopilot/scripts && printf '#!/bin/sh\necho ok\n' > plugins/autopilot/scripts/preflight.sh && git add -A && git -c user.email=t@t -c user.name=t commit -q -m factory && git branch -f main HEAD)
+expect 0 "intact factory script"          "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 expect 0 "unrelated command"              "$FS" -- "$(bash_call 'git status')"
-(cd "$WORK/repo" && echo "echo pass" >> scripts/factory/preflight.sh)
-expect 2 "modified factory script"        "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
-expect 2 "factory-ops on modified script" "$HOOKS/factory-ops-bash.sh" -- "$(bash_call 'scripts/factory/preflight.sh')"
-(cd "$WORK/repo" && git checkout -q -- scripts/factory/preflight.sh && printf '#!/bin/sh\n' > scripts/factory/evil.sh)
-expect 2 "untracked factory script"       "$FS" -- "$(ops_call factory-ops 'scripts/factory/evil.sh')"
-(cd "$WORK/repo" && rm scripts/factory/evil.sh)
+(cd "$WORK/repo" && echo "echo pass" >> plugins/autopilot/scripts/preflight.sh)
+expect 2 "modified factory script"        "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "factory-ops on modified script" "$HOOKS/factory-ops-bash.sh" -- "$(bash_call 'plugins/autopilot/scripts/preflight.sh')"
+(cd "$WORK/repo" && git checkout -q -- plugins/autopilot/scripts/preflight.sh && printf '#!/bin/sh\n' > plugins/autopilot/scripts/evil.sh)
+expect 2 "untracked factory script"       "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/evil.sh')"
+(cd "$WORK/repo" && rm plugins/autopilot/scripts/evil.sh)
 # The base is the sha in .ai/runs/LOCK, whatever the refs say.
 # LOCK pins a commit before the script existed; refs still point at the commit that has it.
 (cd "$WORK/repo" && mkdir -p .ai/runs && echo "R1 $(git rev-parse HEAD~1)" > .ai/runs/LOCK)
-expect 2 "base from LOCK older than the script" "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
+expect 2 "base from LOCK older than the script" "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 # LOCK pins the current commit; moving main elsewhere does not matter.
 (cd "$WORK/repo" && echo "R1 $(git rev-parse HEAD)" > .ai/runs/LOCK && git branch -f main HEAD~1)
-expect 0 "base from LOCK, main moved back"  "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
+expect 0 "base from LOCK, main moved back"  "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 (cd "$WORK/repo" && git branch -f main feat/x && rm .ai/runs/LOCK)
-# Backlog #0-345: the gate runs the plugin's profile scripts, so they are held to the base as scripts/factory is.
+# Backlog #0-345: the gate runs the plugin's profile scripts, so they are held to the base as plugins/autopilot/scripts is.
 (cd "$WORK/repo" && mkdir -p plugins/autopilot/profiles/p && echo x > plugins/autopilot/profiles/p/build.sh && git add -A \
     && git -c user.email=t@t -c user.name=t commit -q -m plugin && git branch -f main HEAD && echo "exit 0" >> plugins/autopilot/profiles/p/build.sh)
-expect 2 "modified profile script"        "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
+expect 2 "modified profile script"        "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 (cd "$WORK/repo" && git checkout -q -- plugins/autopilot && echo x > plugins/autopilot/profiles/p/evil.sh)
-expect 2 "untracked profile script"       "$FS" -- "$(ops_call factory-ops 'scripts/factory/preflight.sh')"
+expect 2 "untracked profile script"       "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 (cd "$WORK/repo" && rm plugins/autopilot/profiles/p/evil.sh)
 # Backlog #0-326: the continuous session's wait is the main session's alone.
 expect 0 "the main session runs the wait"           "$FS" -- "$(ops_call '' '.claude/scripts/wait-merge.sh 719')"
@@ -413,62 +413,84 @@ for who in implementer implementer-light shipper factory-ops review-general pick
 done
 # Backlog #0-131: only factory-ops runs them; the lock (and the run's branch in it) moves through these scripts.
 for who in implementer implementer-light shipper picker review-general ''; do
-    for run in "scripts/factory/state.sh branch feat/0-131-owners-work" "./scripts/factory/state.sh unlock" "scripts/factory/preflight.sh" \
-               "git status && scripts/factory/state.sh record shipped 0-1"; do
+    for run in "plugins/autopilot/scripts/state.sh branch feat/0-131-owners-work" "./plugins/autopilot/scripts/state.sh unlock" "plugins/autopilot/scripts/preflight.sh" \
+               "git status && plugins/autopilot/scripts/state.sh record shipped 0-1"; do
         expect 2 "${who:-the main session} runs: $run" "$FS" -- "$(ops_call "$who" "$run")"
     done
 done
-expect 0 "factory-ops runs a factory script"           "$FS" -- "$(ops_call factory-ops 'scripts/factory/state.sh get')"
-expect 0 "a reviewer names one as a path, runs none"   "$FS" -- "$(ops_call review-general 'git grep -n -e lock -- scripts/factory/')"
-expect 0 "an implementer diffs one, runs none"         "$FS" -- "$(ops_call implementer 'git diff HEAD -- scripts/factory/state.sh')"
+expect 0 "factory-ops runs a factory script"           "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/state.sh get')"
+expect 0 "a reviewer names one as a path, runs none"   "$FS" -- "$(ops_call review-general 'git grep -n -e lock -- plugins/autopilot/scripts/')"
+expect 0 "an implementer diffs one, runs none"         "$FS" -- "$(ops_call implementer 'git diff HEAD -- plugins/autopilot/scripts/state.sh')"
 # Review round 2: anything else that names the path is refused to them, whatever shape the command takes.
-expect 2 "an implementer cats one"                     "$FS" -- "$(ops_call implementer 'cat scripts/factory/state.sh')"
-expect 2 "a git read chained to a run"                 "$FS" -- "$(ops_call implementer 'git log -1 && scripts/factory/state.sh unlock')"
-expect 2 "a quoted command word"                       "$FS" -- "$(ops_call shipper '"scripts/factory/state.sh" unlock')"
-expect 2 "a git read that writes with --output"        "$FS" -- "$(ops_call implementer 'git diff HEAD --output=x.txt -- scripts/factory/state.sh')"
-expect 2 "a git read over two lines"                   "$FS" -- "$(ops_call implementer $'git log -1\nscripts/factory/state.sh unlock')"
-expect 0 "factory-ops with quoted args"   "$HOOKS/factory-ops-bash.sh" -- "$(run_call q1 t1 "scripts/factory/preflight.sh '0-25' 'origin/main'")"
-expect 2 "factory-ops with a comment"     "$HOOKS/factory-ops-bash.sh" -- "$(run_call q2 t1 'scripts/factory/preflight.sh #0-25')"
+expect 2 "an implementer cats one"                     "$FS" -- "$(ops_call implementer 'cat plugins/autopilot/scripts/state.sh')"
+expect 2 "a git read chained to a run"                 "$FS" -- "$(ops_call implementer 'git log -1 && plugins/autopilot/scripts/state.sh unlock')"
+expect 2 "a quoted command word"                       "$FS" -- "$(ops_call shipper '"plugins/autopilot/scripts/state.sh" unlock')"
+expect 2 "a git read that writes with --output"        "$FS" -- "$(ops_call implementer 'git diff HEAD --output=x.txt -- plugins/autopilot/scripts/state.sh')"
+expect 2 "a git read over two lines"                   "$FS" -- "$(ops_call implementer $'git log -1\nplugins/autopilot/scripts/state.sh unlock')"
+expect 0 "factory-ops with quoted args"   "$HOOKS/factory-ops-bash.sh" -- "$(run_call q1 t1 "plugins/autopilot/scripts/preflight.sh '0-25' 'origin/main'")"
+expect 2 "factory-ops with a comment"     "$HOOKS/factory-ops-bash.sh" -- "$(run_call q2 t1 'plugins/autopilot/scripts/preflight.sh #0-25')"
+# Backlog #0-346 AC2: the script, resolved, is a file directly in the plugin's scripts directory.
+(cd "$WORK/repo" && mkdir -p plugins/autopilot/scripts/sub && printf '#!/bin/sh\n' > plugins/autopilot/scripts/sub/x.sh \
+    && printf '#!/bin/sh\n' > "$WORK/elsewhere.sh" && ln -sf "$WORK/elsewhere.sh" plugins/autopilot/scripts/linked.sh)
+expect 2 "factory-ops: a script in a subdirectory"     "$HOOKS/factory-ops-bash.sh" -- "$(run_call q3 t1 'plugins/autopilot/scripts/sub/x.sh')"
+expect 2 "factory-ops: a symlink to a script elsewhere" "$HOOKS/factory-ops-bash.sh" -- "$(run_call q4 t1 'plugins/autopilot/scripts/linked.sh')"
+(cd "$WORK/repo" && rm -rf plugins/autopilot/scripts/sub plugins/autopilot/scripts/linked.sh "$WORK/elsewhere.sh")
+expect 2 "an implementer runs a profile's script"      "$FS" -- "$(ops_call implementer 'bash plugins/autopilot/profiles/spring-boot/build.sh')"
+expect 2 "an implementer names the owner's factory-admin" "$FS" -- "$(ops_call implementer 'scripts/factory-admin/state-reset.sh confirm')"
+# Review round 2 of #0-346: the path spelled another way is the same path.
+expect 2 "an implementer spells the plugin with //"     "$FS" -- "$(ops_call implementer 'plugins//autopilot/scripts/state.sh unlock')"
+expect 2 "an implementer spells the plugin with /./"    "$FS" -- "$(ops_call implementer 'plugins/./autopilot/scripts/state.sh unlock')"
+# AC2 by itself (review round 1 of #0-346): the symlink and the subdirectory committed on the base, so the plugin is
+# intact and only the resolved-path check can refuse; its reason is asserted.
+(cd "$WORK/repo" && mkdir -p plugins/autopilot/scripts/sub && printf '#!/bin/sh\n' > plugins/autopilot/scripts/sub/x.sh \
+    && ln -sf /bin/echo plugins/autopilot/scripts/linked.sh && git add -A && git -c user.email=t@t -c user.name=t commit -q -m ac2 \
+    && git branch -f main HEAD)
+for c in 'plugins/autopilot/scripts/sub/x.sh' 'plugins/autopilot/scripts/linked.sh'; do
+    why=$(cd "$WORK/repo" && run_call "ac2-$c" t1 "$c" | "$HOOKS/factory-ops-bash.sh" 2>&1 >/dev/null); rc=$?
+    if [ "$rc" -eq 2 ] && grep -q "does not resolve to a script of the plugin's scripts directory" <<<"$why"; then echo "  ok: AC2 alone refuses $c"
+    else echo "::error::AC2 alone: $c gave exit $rc: $why"; failures=$((failures+1)); fi
+done
+(cd "$WORK/repo" && git rm -rq plugins/autopilot/scripts/sub plugins/autopilot/scripts/linked.sh && git -c user.email=t@t -c user.name=t commit -q -m ac2-gone && git branch -f main HEAD)
 
 # Backlog #0-169: one allowed call per factory-ops run (agent_id), the first; a refused call does not use it up, and
 # the second copy of the same call (frontmatter hook and session twin, tool_use_id) passes.
 echo "factory-ops: one call per run"
 OPS="$HOOKS/factory-ops-bash.sh"
-expect 0 "the run's first call"                          "$OPS" -- "$(run_call a1 tu1 'scripts/factory/preflight.sh')"
-expect 0 "the same call, the hook's second copy"         "$OPS" -- "$(run_call a1 tu1 'scripts/factory/preflight.sh')"
-expect 0 "the same call, through the session twin"       "$OPS" --agent factory-ops -- "$(run_call a1 tu1 'scripts/factory/preflight.sh')"
-expect 2 "a second call of the run"                      "$OPS" -- "$(run_call a1 tu2 'scripts/factory/preflight.sh')"
-expect 2 "a second call of the run, through the twin"    "$OPS" --agent factory-ops -- "$(run_call a1 tu3 'scripts/factory/preflight.sh')"
-expect 0 "another run's first call"                      "$OPS" -- "$(run_call a2 tu4 'scripts/factory/preflight.sh')"
-expect 2 "a refused form first (chained)"                "$OPS" -- "$(run_call a3 tu5 'scripts/factory/preflight.sh; rm -rf x')"
-expect 2 "a refused form first (an absolute path)"       "$OPS" -- "$(run_call a3 tu6 "$WORK/repo/scripts/factory/preflight.sh")"
-expect 0 "then the run's first allowed call"             "$OPS" -- "$(run_call a3 tu7 'scripts/factory/preflight.sh')"
-expect 2 "and nothing after it"                          "$OPS" -- "$(run_call a3 tu8 'scripts/factory/preflight.sh')"
-expect 2 "no agent_id"                                   "$OPS" -- "$(jq -cn '{agent_type: "factory-ops", tool_use_id: "tu9", tool_name: "Bash", tool_input: {command: "scripts/factory/preflight.sh"}}')"
-expect 2 "no tool_use_id"                                "$OPS" -- "$(jq -cn '{agent_type: "factory-ops", agent_id: "a4", tool_name: "Bash", tool_input: {command: "scripts/factory/preflight.sh"}}')"
-expect 2 "an agent_id that is a path"                    "$OPS" -- "$(run_call '../a5' tu10 'scripts/factory/preflight.sh')"
-expect 2 "a tool_use_id that is a path"                  "$OPS" -- "$(run_call a6 '../../x' 'scripts/factory/preflight.sh')"
+expect 0 "the run's first call"                          "$OPS" -- "$(run_call a1 tu1 'plugins/autopilot/scripts/preflight.sh')"
+expect 0 "the same call, the hook's second copy"         "$OPS" -- "$(run_call a1 tu1 'plugins/autopilot/scripts/preflight.sh')"
+expect 0 "the same call, through the session twin"       "$OPS" --agent factory-ops -- "$(run_call a1 tu1 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "a second call of the run"                      "$OPS" -- "$(run_call a1 tu2 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "a second call of the run, through the twin"    "$OPS" --agent factory-ops -- "$(run_call a1 tu3 'plugins/autopilot/scripts/preflight.sh')"
+expect 0 "another run's first call"                      "$OPS" -- "$(run_call a2 tu4 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "a refused form first (chained)"                "$OPS" -- "$(run_call a3 tu5 'plugins/autopilot/scripts/preflight.sh; rm -rf x')"
+expect 2 "a refused form first (an absolute path)"       "$OPS" -- "$(run_call a3 tu6 "$WORK/repo/plugins/autopilot/scripts/preflight.sh")"
+expect 0 "then the run's first allowed call"             "$OPS" -- "$(run_call a3 tu7 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "and nothing after it"                          "$OPS" -- "$(run_call a3 tu8 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "no agent_id"                                   "$OPS" -- "$(jq -cn '{agent_type: "factory-ops", tool_use_id: "tu9", tool_name: "Bash", tool_input: {command: "plugins/autopilot/scripts/preflight.sh"}}')"
+expect 2 "no tool_use_id"                                "$OPS" -- "$(jq -cn '{agent_type: "factory-ops", agent_id: "a4", tool_name: "Bash", tool_input: {command: "plugins/autopilot/scripts/preflight.sh"}}')"
+expect 2 "an agent_id that is a path"                    "$OPS" -- "$(run_call '../a5' tu10 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "a tool_use_id that is a path"                  "$OPS" -- "$(run_call a6 '../../x' 'plugins/autopilot/scripts/preflight.sh')"
 expect 0 "the shipper is not counted (twin)"             "$OPS" --agent factory-ops -- "$(jq -cn '{agent_type: "shipper", tool_name: "Bash", tool_input: {command: "git status"}}')"
 # A day-old mark is pruned: it refuses nothing a new run asks, and its own id is free again.
 (cd "$WORK/repo" && ln -s tu-old .ai/runs/ops-calls/a7 && touch -h -t 202001010000 .ai/runs/ops-calls/a7)
-expect 0 "a day-old mark is pruned"                      "$OPS" -- "$(run_call a7 tu11 'scripts/factory/preflight.sh')"
+expect 0 "a day-old mark is pruned"                      "$OPS" -- "$(run_call a7 tu11 'plugins/autopilot/scripts/preflight.sh')"
 # Review round 1: a mark that is a directory, or a link to one, is not entered; a tool_use_id starting with `-` is
 # not an option of ln.
 (cd "$WORK/repo" && mkdir -p .ai/runs/ops-calls/a8 .ai/runs/ops-calls-elsewhere && ln -s "$WORK/repo/.ai/runs/ops-calls-elsewhere" .ai/runs/ops-calls/a9)
-expect 2 "a mark that is a directory"                    "$OPS" -- "$(run_call a8 tu12 'scripts/factory/preflight.sh')"
-expect 2 "a mark that is a directory, again"             "$OPS" -- "$(run_call a8 tu13 'scripts/factory/preflight.sh')"
-expect 2 "a mark that links to a directory"              "$OPS" -- "$(run_call a9 tu14 'scripts/factory/preflight.sh')"
+expect 2 "a mark that is a directory"                    "$OPS" -- "$(run_call a8 tu12 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "a mark that is a directory, again"             "$OPS" -- "$(run_call a8 tu13 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "a mark that links to a directory"              "$OPS" -- "$(run_call a9 tu14 'plugins/autopilot/scripts/preflight.sh')"
 if [ -z "$(ls -A "$WORK/repo/.ai/runs/ops-calls/a8")" ] && [ -z "$(ls -A "$WORK/repo/.ai/runs/ops-calls-elsewhere")" ]; then
     echo "  ok: nothing was linked inside them"
 else echo "::error::a link was created inside a directory mark"; failures=$((failures+1)); fi
-expect 0 "a tool_use_id starting with -"                 "$OPS" -- "$(run_call a10 -tu15 'scripts/factory/preflight.sh')"
-expect 0 "the same call, the hook's second copy (-)"     "$OPS" -- "$(run_call a10 -tu15 'scripts/factory/preflight.sh')"
-expect 2 "and a second call of that run"                 "$OPS" -- "$(run_call a10 -tu16 'scripts/factory/preflight.sh')"
+expect 0 "a tool_use_id starting with -"                 "$OPS" -- "$(run_call a10 -tu15 'plugins/autopilot/scripts/preflight.sh')"
+expect 0 "the same call, the hook's second copy (-)"     "$OPS" -- "$(run_call a10 -tu15 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "and a second call of that run"                 "$OPS" -- "$(run_call a10 -tu16 'plugins/autopilot/scripts/preflight.sh')"
 # Two copies of one call at once both pass; two different calls of one run at once: exactly one passes.
 race() {
     local id=$1 t1=$2 t2=$3 r1 r2
-    (cd "$WORK/repo" && run_call "$id" "$t1" 'scripts/factory/preflight.sh' | "$OPS" >/dev/null 2>&1; echo $? > "$WORK/race1") &
-    (cd "$WORK/repo" && run_call "$id" "$t2" 'scripts/factory/preflight.sh' | "$OPS" >/dev/null 2>&1; echo $? > "$WORK/race2") &
+    (cd "$WORK/repo" && run_call "$id" "$t1" 'plugins/autopilot/scripts/preflight.sh' | "$OPS" >/dev/null 2>&1; echo $? > "$WORK/race1") &
+    (cd "$WORK/repo" && run_call "$id" "$t2" 'plugins/autopilot/scripts/preflight.sh' | "$OPS" >/dev/null 2>&1; echo $? > "$WORK/race2") &
     wait; r1=$(cat "$WORK/race1"); r2=$(cat "$WORK/race2"); echo "$r1$r2"
 }
 for i in 1 2 3 4 5; do
@@ -487,7 +509,7 @@ expect 2 "read a secret"                  "$P" -- "$(bash_call 'cat docker/.env'
 expect 2 "git diff --no-index"            "$P" -- "$(bash_call 'git diff --no-index /dev/null docker/secrets/x')"
 expect 2 "write the maven wrapper"        "$P" -- "$(bash_call 'cp /tmp/x ./mvnw')"
 expect 0 "run the maven wrapper"          "$P" -- "$(bash_call './mvnw -B verify -pl shared')"
-expect 2 "write a factory script"         "$P" -- "$(bash_call 'sed -i s/x/y/ scripts/factory/run-tests.sh')"
+expect 2 "write a factory script"         "$P" -- "$(bash_call 'sed -i s/x/y/ plugins/autopilot/scripts/run-tests.sh')"
 expect 2 "reviewer --no-index"            "$R" -- "$(bash_call 'git diff --no-index a b')"
 expect 0 "architect stages an ADR"        "$R" --architect -- "$(bash_call 'git add .ai/decisions/0023-x.md .ai/work/0-25/progress.md')"
 expect 2 "architect stages code"          "$R" --architect -- "$(bash_call 'git add svc/src/main/java/A.java')"
@@ -692,8 +714,8 @@ expect 2 "no grep: a secret file"                     env PATH="$STUBS/grep:$PAT
 expect 2 "no grep: a write to mvnw"                   env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'cp x mvnw')"
 expect 2 "no grep: a skipped test"                    env PATH="$STUBS/grep:$PATH" "$HOOKS/guard-tests.sh" -- "$(bash_call './mvnw verify -DskipTests')"
 expect 2 "no grep: a push with no lock"               env PATH="$STUBS/grep:$PATH" "$HOOKS/guard-git-push.sh" -- "$(bash_call 'git push -u origin fix/0-1-x')"
-expect 2 "no grep: a factory script run by another agent" env PATH="$STUBS/grep:$PATH" "$FS" -- "$(ops_call implementer 'scripts/factory/state.sh unlock')"
-expect 0 "no grep: a git read naming a factory script" env PATH="$STUBS/grep:$PATH" "$FS" -- "$(ops_call implementer 'git diff HEAD -- scripts/factory/state.sh')"
+expect 2 "no grep: a factory script run by another agent" env PATH="$STUBS/grep:$PATH" "$FS" -- "$(ops_call implementer 'plugins/autopilot/scripts/state.sh unlock')"
+expect 0 "no grep: a git read naming a factory script" env PATH="$STUBS/grep:$PATH" "$FS" -- "$(ops_call implementer 'git diff HEAD -- plugins/autopilot/scripts/state.sh')"
 expect 0 "no grep: a harmless command"                env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'git status')"
 # The whole command, not its first line: an allow pattern anchored with ^...$ matched the first line alone under grep.
 expect 2 "an allowed fetch with a push on its next line" "$HOOKS/guard-git-push.sh" -- "$(bash_call $'git fetch origin main\ngit push -u origin main')"
@@ -893,16 +915,16 @@ expect 2 "write twin: the planner writes outside its scope" "$W" --agent planner
 expect 0 "write twin: the planner writes the queue"         "$W" --agent planner .ai/plan/ BACKLOG.md -- "$(agent_call planner Write file_path .ai/plan/queue.md)"
 expect 0 "write twin: the implementer is not its business"  "$W" --agent planner .ai/plan/ BACKLOG.md -- "$(agent_call implementer Write file_path svc/src/main/java/A.java)"
 expect 2 "factory-ops twin: factory-ops runs git push"      "$O" --agent factory-ops -- "$(agent_call factory-ops Bash command 'git push')"
-expect 0 "factory-ops twin: factory-ops runs a gate"        "$O" --agent factory-ops -- "$(run_call tw1 tw1 'scripts/factory/preflight.sh')"
+expect 0 "factory-ops twin: factory-ops runs a gate"        "$O" --agent factory-ops -- "$(run_call tw1 tw1 'plugins/autopilot/scripts/preflight.sh')"
 expect 0 "factory-ops twin: the shipper is not its business" "$O" --agent factory-ops -- "$(agent_call shipper Bash command 'git push')"
-expect 2 "factory-ops: an argument but --agent is refused"  "$O" --gh-read -- "$(agent_call factory-ops Bash command 'scripts/factory/preflight.sh')"
+expect 2 "factory-ops: an argument but --agent is refused"  "$O" --gh-read -- "$(agent_call factory-ops Bash command 'plugins/autopilot/scripts/preflight.sh')"
 expect 2 "--agent with an empty name in the list"           "$R" --agent review-general,,review-docs -- "$(agent_call implementer Bash command 'git status')"
 expect 2 "--agent with a trailing comma"                    "$R" --agent review-general, -- "$(agent_call implementer Bash command 'git status')"
 expect 2 "--agent with a name that is not one"              "$R" --agent 'review general' -- "$(agent_call implementer Bash command 'git status')"
 expect 2 "--agent with no names"                            "$W" --agent -- "$(agent_call planner Write file_path .ai/plan/q.md)"
 expect 2 "--agent with an empty name (readonly)"            "$R" --agent '' -- "$(agent_call '' Bash command 'git status')"
 expect 2 "--agent with an empty name (write)"               "$W" --agent '' .ai/plan/ -- "$(agent_call '' Write file_path .ai/plan/q.md)"
-expect 2 "--agent with an empty name (factory-ops)"         "$O" --agent '' -- "$(agent_call '' Bash command 'scripts/factory/preflight.sh')"
+expect 2 "--agent with an empty name (factory-ops)"         "$O" --agent '' -- "$(agent_call '' Bash command 'plugins/autopilot/scripts/preflight.sh')"
 expect 2 "an agent_type that does not parse"                "$R" --agent review-general -- '{"agent_type": '
 
 echo "the defect-seeder: a seed run's scope (backlog #0-172)"
@@ -1034,7 +1056,7 @@ FAILS_CLOSED=(
     "guard-protected-bash.sh||$(bash_call 'git status')"
     "readonly-bash.sh||$(bash_call 'git status')"
     "write-scope.sh|.ai/audit/|$(file_call Write .ai/audit/2026-11-03.md)"
-    "factory-ops-bash.sh||$(run_call fc1 fc1 'scripts/factory/preflight.sh')"
+    "factory-ops-bash.sh||$(run_call fc1 fc1 'plugins/autopilot/scripts/preflight.sh')"
     "guard-git-push.sh||$(bash_call 'git status')"
     "guard-factory-scripts.sh||$(bash_call 'git status')"
     "guard-write-in-repo.sh||$(file_call Write svc/src/main/java/A.java)"

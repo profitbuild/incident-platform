@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # The product's configuration for the autopilot holds (backlog #0-344, ADR-0070 decision 3):
-#   1. .factory/autopilot.json passes scripts/factory/_config.sh's validation, the one every run uses;
+#   1. .factory/autopilot.json passes plugins/autopilot/scripts/_config.sh's validation, the one every run uses;
 #   2. the validator checks exactly the fields the schema requires (CONFIG_REQUIRED against
 #      plugins/autopilot/schemas/autopilot.schema.json's `required`), so the two cannot drift;
 #   3. where .factory/adapter.json exists (the paused dispatcher's), its `queue`, `protectedPaths.file` and
@@ -25,8 +25,8 @@ HOOK=.claude/hooks/webfetch-allowlist.sh
 failures=0
 fail() { echo "::error::$*"; failures=$((failures + 1)); }
 
-# shellcheck source=scripts/factory/_config.sh
-. scripts/factory/_config.sh || { echo "::error::cannot read scripts/factory/_config.sh"; exit 1; }
+# shellcheck source=plugins/autopilot/scripts/_config.sh
+. plugins/autopilot/scripts/_config.sh || { echo "::error::cannot read plugins/autopilot/scripts/_config.sh"; exit 1; }
 
 if why=$(config_load 2>&1 >/dev/null); then config_load 2>/dev/null
 else while IFS= read -r r; do [ -n "$r" ] && fail "$r"; done <<<"$why"; fi

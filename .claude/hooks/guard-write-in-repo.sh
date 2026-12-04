@@ -6,7 +6,7 @@
 # (permissions of later sessions), ~/.m2/settings.xml or ~/.mavenrc (what the test gate's Maven runs);
 # ~/.claude and ~/.m2 are volumes, so such a change would outlive the run and a container rebuild.
 # Code the agent runs (its tests) can still write anywhere the container lets it: this closes the file
-# tools, and the test gate no longer reads the home directory (scripts/factory/run-tests.sh). The PR's
+# tools, and the test gate no longer reads the home directory (plugins/autopilot/scripts/run-tests.sh). The PR's
 # CI is the check that nothing here can forge. Fails closed.
 # ============================================================
 set -uo pipefail

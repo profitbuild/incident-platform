@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/state.sh, in a temporary repository (the real .ai/runs/state.json is never
+# Tests for plugins/autopilot/scripts/state.sh, in a temporary repository (the real .ai/runs/state.json is never
 # touched). Covers the breaker and audit counters and the history entry of each outcome, including the
-# stop stage and the "-" placeholder for "no PR" of a blocked item (backlog #0-122). And scripts/factory/isolation.sh,
+# stop stage and the "-" placeholder for "no PR" of a blocked item (backlog #0-122). And plugins/autopilot/scripts/isolation.sh,
 # the reader of the isolation probe's record, the other runtime state a script reads for the workflow (#0-252).
 # Run: .github/scripts/test-factory-state.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
@@ -20,11 +20,11 @@ expect_jq() {
     if printf '%s' "$2" | jq -e "$3" >/dev/null 2>&1; then ok "$1"; else fail "$1: '$3' is false for: $(printf '%s' "$2" | head -c 600)"; fi
 }
 
-mkdir -p "$WORK/repo/scripts/factory"
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/state.sh "$SRC"/scripts/factory/isolation.sh "$WORK/repo/scripts/factory/"
+mkdir -p "$WORK/repo/plugins/autopilot/scripts"
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/state.sh "$SRC"/plugins/autopilot/scripts/isolation.sh "$WORK/repo/plugins/autopilot/scripts/"
 cd "$WORK/repo" || exit 1
 git init -q -b main
-ST=scripts/factory/state.sh
+ST=plugins/autopilot/scripts/state.sh
 
 echo "state.sh"
 expect_jq "a missing state starts at zero" "$($ST get)" '.consecutiveBlocked == 0 and .shippedSinceAudit == 0 and .history == []'
@@ -113,7 +113,7 @@ echo '{not json' > .ai/runs/state.json
 expect_jq "an unreadable state trips the breaker" "$($ST get)" '.consecutiveBlocked == 99'
 
 echo "isolation.sh (backlog #0-252)"
-IS=scripts/factory/isolation.sh
+IS=plugins/autopilot/scripts/isolation.sh
 rm -rf .ai/runs/isolation .ai/runs/LOCK
 out=$($IS R7); rc=$?
 expect_refused "no lock: refused" "$out" "$rc" "no run holds .ai/runs/LOCK"

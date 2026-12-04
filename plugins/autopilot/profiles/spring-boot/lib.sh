@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # The spring-boot profile's helpers (backlog #0-345, ADR-0070): sourced by this profile's scripts, never by the core.
-# The core (scripts/factory/) runs a profile's scripts with the product's configuration in AUTOPILOT_CONFIG (read from
+# The core (plugins/autopilot/scripts/) runs a profile's scripts with the product's configuration in AUTOPILOT_CONFIG (read from
 # the run's base commit, _config.sh) and the repository's root as the working directory; this file reads the modules
 # from it, so no module name is written here or in the core.
 # ============================================================

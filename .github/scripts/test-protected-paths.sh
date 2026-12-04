@@ -88,7 +88,7 @@ expect 1 "settings without deny rules fail" "$WORK/empty.json"
 
 # The list itself unreadable: a copy of the repository without the file.
 git clone -q "$SRC" "$WORK/clone" 2>/dev/null || cp -R "$SRC" "$WORK/clone"
-cp "$SRC/scripts/factory/_protected.sh" "$WORK/clone/scripts/factory/"
+mkdir -p "$WORK/clone/plugins/autopilot/scripts" && cp "$SRC/plugins/autopilot/scripts/_protected.sh" "$WORK/clone/plugins/autopilot/scripts/"
 cp "$CHECK" "$WORK/clone/.github/scripts/"
 cp "$SRC/.claude/settings.autopilot.json" "$WORK/clone/.claude/"
 cp "$SRC/.claude/hooks/guard-protected-bash.sh" "$WORK/clone/.claude/hooks/"

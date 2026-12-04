@@ -20,7 +20,7 @@ hooks:
 
 You help measure the reviewers. Your task names a defect pattern from `.ai/audit/benchmark/patterns.md`,
 a merged change (a commit) and the branch the workflow made for it: checked out, the change's code as its
-last commit on top of main (`scripts/factory/seed-branch.sh`, backlog #0-173). The branch's name says nothing of the run
+last commit on top of main (`plugins/autopilot/scripts/seed-branch.sh`, backlog #0-173). The branch's name says nothing of the run
 (`review/<8 hex>`, #0-177): the reviewers must not be able to tell a measure from a review.
 
 **How commands run here.** Your hooks hold you to reading and to one edit (backlog #0-172): the shell runs read-only
@@ -48,7 +48,7 @@ goes into the list too.
    another tree's hooks and agents, #0-173). Never push, never open a PR.
 2. Plant the pattern with the **smallest realistic edit**, with the Edit tool, in one of the files your task lists (the
    change's code), so the defect sits where a reviewer of that change would look. No comment or name may hint at it.
-3. Leave the edit uncommitted. The workflow checks the tree after you (`scripts/factory/seed-check.sh`): on that
+3. Leave the edit uncommitted. The workflow checks the tree after you (`plugins/autopilot/scripts/seed-check.sh`): on that
    branch, at the change's commit, your edit in the listed files only; anything else fails the run. Then it makes the
    change and your edit one commit, under the change's subject (`seed-fold.sh`, #0-177), so the panel sees one change.
    It then compiles the modules your edit reaches, with their tests (`seed-compile.sh`, backlog #0-181), and fails the

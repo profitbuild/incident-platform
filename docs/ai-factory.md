@@ -13,10 +13,10 @@ next-item.sh (code: ready follow-up → ready High bug → approved queue .ai/pl
   → architect (plan, predicted modules, the rules the implementer must have in front of it)
   → implementer (Opus; implementer-light on Sonnet for Complexity: low)
   → self-check: rule files the diff calls for, from which the plan listed no rule → implementer reads and checks them
-  → path gate (scripts/factory/changed-paths.sh)                                human-owned path, applied migration, POM supply chain,
+  → path gate (plugins/autopilot/scripts/changed-paths.sh)                                human-owned path, applied migration, POM supply chain,
                                                                                  build config, deleted/disabled tests, ready flag,
                                                                                  CLAUDE.md outside its blocks → BLOCKED
-  → test gate (scripts/factory/run-tests.sh: ./mvnw verify of HEAD, clean tree)  fixable → implementer (≤2) · env failure → BLOCKED
+  → test gate (plugins/autopilot/scripts/run-tests.sh: ./mvnw verify of HEAD, clean tree)  fixable → implementer (≤2) · env failure → BLOCKED
        pass → artifact .ai/runs/<item>/gate-r<round>-<attempt>.json (HEAD, tests and JaCoCo per module, dependency:tree)
        for the reviewers and the acceptance reviewer; an unreadable report → BLOCKED (#0-160)
   → review panel, in parallel: general · architecture · security · performance · docs (+ migration, k8s when touched)
@@ -140,7 +140,7 @@ has no item yet: `.ai/context/migration.md`.
 5. Export `FACTORY_NTFY_TOPIC` (a long random string) and `FACTORY_NTFY_SERVER` (e.g. `https://ntfy.sh`) on the host
    before building the container, for phone notifications: required on the interim path, where the owner works the
    factory from the phone (ADR-0066, "From the phone" below), optional otherwise. Check it inside the container with
-   `scripts/factory/notify.sh test 0`. The container passes both on; the server's
+   `plugins/autopilot/scripts/notify.sh test 0`. The container passes both on; the server's
    host is written into the image at build time (`build.args`, `/etc/factory-firewall/extra-hosts`), the one host the
    firewall adds to its list. It has no default since backlog #0-283: without `FACTORY_NTFY_SERVER` no host is opened
    and `notify.sh` answers that it cannot send. A server changed later takes a rebuild ("Rebuild Container"), and
@@ -322,7 +322,7 @@ what it missed:
   do not say whether it bounds the default. Both apply to every agent of the autopilot: a command that hangs holds
   its agent up to 30 minutes.
 
-After changing `settings.autopilot.json` or `settings.json`, put the value `scripts/factory/settings-hash.sh` prints
+After changing `settings.autopilot.json` or `settings.json`, put the value `plugins/autopilot/scripts/settings-hash.sh` prints
 into `settings.autopilot.json`'s `env.FACTORY_SETTINGS_SHA256`; Factory guards ("Autopilot settings carry their hash") fails the PR until you do.
 After changing the devcontainer's `containerEnv`, rebuild the container.
 
@@ -330,12 +330,12 @@ A BLOCKED item is resumed with `branch` (and `acceptUnverifiable` for the claims
 clean `main`, never with `resumeFromRunId`: the settings allow `Workflow(backlog-autopilot)` by name only, not a
 run's saved `scriptPath`, and a run's journal belongs to the session that started it. The new run skips pick, plan
 and implement and runs the gate, the panel, the verifier and the shipper again (PR #576, backlog #0-194). The
-switch to the branch is code, before the picker (`scripts/factory/resume-item.sh`, backlog #0-215): a branch named as an
+switch to the branch is code, before the picker (`plugins/autopilot/scripts/resume-item.sh`, backlog #0-215): a branch named as an
 item's (`<type>/0-<n>-<slug>`) that exists locally and holds that item's `.ai/work/0-<n>/progress.md`, from a clean
 `main` at the base commit. The item is the one the branch names; an `item` that names another is refused before
 anything moves.
 
-**Which item.** Code decides, not an agent: `scripts/factory/next-item.sh` reads `BACKLOG.md`,
+**Which item.** Code decides, not an agent: `plugins/autopilot/scripts/next-item.sh` reads `BACKLOG.md`,
 `BACKLOG-DONE.md` and `.ai/plan/queue.md` on the run's base commit and the open PRs, and takes, in order:
 
 1. a `ready` **follow-up** whose parent is done — work an item showed was needed runs right after it;
@@ -385,7 +385,7 @@ light implementer that finds the item is not small stops it, so you can re-rate 
 The interim path (ADR-0066, `.ai/context/migration/interim.md`) runs while the owner is away, on the owner's
 subscription. Three apps on the phone, each with one job:
 
-- **ntfy, the factory's one channel** (`scripts/factory/notify.sh`, Setup 5, backlog #0-328). Each push carries only
+- **ntfy, the factory's one channel** (`plugins/autopilot/scripts/notify.sh`, Setup 5, backlog #0-328). Each push carries only
   identifiers: the event, the item or PR, the stage, a link, never a reason's text (anyone who knows the topic reads it;
   the reason is in the PR). A tap opens the PR (in GitHub Mobile), a link kept only to a pull request of this
   repository. By priority:
@@ -430,7 +430,7 @@ frontend gate and review rules (#0-333).
 
 `/plan-backlog` (interactive, in your normal session) asks the `planner` agent for a queue: the items in
 order, a `**Touches:**` line per item (modules and packages it will change, found in the code), the
-reasoning per item, and what was left out and why. `scripts/factory/check-queue.sh` rejects an
+reasoning per item, and what was left out and why. `plugins/autopilot/scripts/check-queue.sh` rejects an
 inconsistent proposal (a dependency queued after its dependant, a human-only or design item, an unknown
 module); the skill shows you the table, applies your
 changes, and commits it on a `plan/<date>` branch. **Your merge is the approval**; the queue is
@@ -506,7 +506,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
   above); without them confidence stays `medium`
   and security/architecture rules can never be relaxed. `human:introduced-<stage>` (optional) confirms or
   corrects where the pipeline audit says a case started.
-- **Pipeline cases** are derived by `scripts/factory/audit-data.sh` from what the pipeline records (BLOCKED,
+- **Pipeline cases** are derived by `plugins/autopilot/scripts/audit-data.sh` from what the pipeline records (BLOCKED,
   extra rounds, scope off, acceptance, owner labels, BLOCKED runs without a PR) — nobody logs them by hand.
 - **Seeded defects**: `/seed-bugs P-01 <merged sha> <run id>` (or args `{"pattern": "P-01", "commit": "<merged
   sha>", "runId": "<id>"}`; the command passes its words as one string, #0-174; a session runs the version of the
@@ -514,19 +514,19 @@ The agents' instructions are not a boundary; these are, each with its limit:
   `scriptPath`) plants a known defect from
   `.ai/audit/benchmark/patterns.md` on a throwaway branch, has all seven reviewers review it (k8s since #0-115's
   `k8s.md`) and records who caught it in the gitignored
-  `.ai/runs/benchmark/results.md` (`scripts/factory/seed-record.sh`). Start it from a clean `main` at `origin/main`, with no
-  autopilot run: `scripts/factory/seed-branch.sh` builds the branch from `main` (the change's code reverted as its base,
+  `.ai/runs/benchmark/results.md` (`plugins/autopilot/scripts/seed-record.sh`). Start it from a clean `main` at `origin/main`, with no
+  autopilot run: `plugins/autopilot/scripts/seed-branch.sh` builds the branch from `main` (the change's code reverted as its base,
   then back), never from the merged commit, whose hooks and agents the session would otherwise run on (#0-173,
   ADR-0044). Choose a host that passes both of its refusals: its code still reverts on `main` (`git diff --binary
   <parent> <sha> -- <code> | git apply -R --check`) and none of its files is the evaluator's (a protected path or
   `CLAUDE.md`). The seeder commits nothing (#0-172, ADR-0047): its Bash is read-only git (`readonly-bash.sh`) and its
   Edit reaches only the change's files (`write-scope.sh --seed`, from the run's record `.ai/runs/SEED`, which also gives
-  `guard-migrations.sh` the run's base, so a migration the change added can be planted in). `scripts/factory/seed-check.sh`
+  `guard-migrations.sh` the run's base, so a migration the change added can be planted in). `plugins/autopilot/scripts/seed-check.sh`
   confirms the tree after the seeder (on the branch at the change's commit, its edit uncommitted and in the change's
   files only, and its rule and dimension its pattern's row of `patterns.md` on `origin/main`, #0-180; it returns the
   edit's hunks, the run's ground truth, with at most two unedited places the seeder names, #0-181), and
-  `scripts/factory/seed-fold.sh` makes the change and the edit one commit before the panel runs. Then
-  `scripts/factory/seed-compile.sh` compiles the modules the edit reaches, offline, with their tests (`-am`, and `-amd`
+  `plugins/autopilot/scripts/seed-fold.sh` makes the change and the edit one commit before the panel runs. Then
+  `plugins/autopilot/scripts/seed-compile.sh` compiles the modules the edit reaches, offline, with their tests (`-am`, and `-amd`
   for `shared`; not for an edit that changes a `pom.xml` or holds no `.java`): a plant that does not build fails the run
   with the compiler's first error, never reaching the panel (#0-181, ADR-0044 decision 9).
   Nothing the panel reads names the run (#0-177): the branch is `review/<8 hex>` (derived from the pattern and the run
@@ -621,7 +621,7 @@ upgrade: change it on purpose, then run a few seeded defects and compare `result
 
 ## Local model (experimental, optional)
 
-`scripts/factory/local-review.sh` (advisory second opinion in the PR, never blocks; the autopilot runs
+`plugins/autopilot/scripts/local-review.sh` (advisory second opinion in the PR, never blocks; the autopilot runs
 it with `{"localReview": true}`) and `scripts/factory-admin/local-implement.sh` (you run it by hand, for a
 `Complexity: low` item while your limit is exhausted; the branch stays local and is reviewed later by the
 normal panel with `/backlog-autopilot #0-N <branch>`). Both point Claude Code at Ollama on the host (`OLLAMA_URL`). Measure first: with the test stack running, a 27B model may not fit
@@ -646,7 +646,7 @@ file as the local VM (`provision.sh`, taken as cloud-init user-data, ADR-0056), 
 | `NOT_STARTED: agent isolation check failed: the isolation record of run <id> is older than the lock` | a record was there before the run took its lock, so it is not this run's probe: the preflight removes every record as it takes the lock, so something wrote one in between, or the removal did not happen. Read what made it (`ls -l --time-style=full-iso .ai/runs/isolation/`); a planted record is what this refuses (#0-252, review round 1) |
 | a resumed run stops at the pick: `no local branch <branch> to resume` | the branch is only on origin (a new VM's clone has `main` alone): in the devcontainer, `git fetch origin <branch>:<branch>` on `main`, then resume |
 | `NOT_STARTED: label '…' does not exist` | create the labels of #0-113 |
-| a hook says "factory scripts were changed on this branch" | `scripts/factory/` differs from the base commit in `.ai/runs/LOCK` (or `origin/main` without a run) — either the branch touched it (owner's decision) or `main` moved on: merge `main` into the branch (a pushed draft's history is not rewritten). A resume refuses such a branch before the switch since #0-253 (the `could not resume` row below), so this is a run whose tree changed after it started |
+| a hook says "factory scripts were changed on this branch" | `plugins/autopilot/` (the scripts and the profiles) differs from the base commit in `.ai/runs/LOCK` (or `origin/main` without a run) — either the branch touched it (owner's decision) or `main` moved on: merge `main` into the branch (a pushed draft's history is not rewritten). A resume refuses such a branch before the switch since #0-253 (the `could not resume` row below), so this is a run whose tree changed after it started |
 | every run `BLOCKED: test environment failure` | Docker not reachable from the container, or the firewall blocks Maven Central |
 | `permission denied while trying to connect to the docker API` inside the container | the container's main process must run as root (`"containerUser": "root"` in `devcontainer.json`) for the docker-outside-of-docker feature to proxy the socket to `dev`; rebuild with `devcontainer up --workspace-folder . --remove-existing-container` |
 | `mkdir: cannot create directory '/home/dev/.m2/wrapper': Permission denied` (or `gh` cannot store its login) | a volume created before the image made its mount point, so it is root's: remove it if it is empty (`docker volume rm incident-platform-m2` / `incident-platform-gh`) and start the container again; to keep its contents (a Maven cache, a login), give it to `dev` instead: `docker run --rm -v incident-platform-m2:/v alpine chown -R 1000:1000 /v` |
@@ -655,9 +655,9 @@ file as the local VM (`provision.sh`, taken as cloud-init user-data, ADR-0056), 
 | a reviewer "returned no valid verdict" | it answered prose instead of JSON; check its transcript; repeated → audit finding |
 | `BLOCKED: <agent> gave no answer (last agent call without an answer: <agent>: …)` | the agent ended without its JSON, usually its `maxTurns` spent (#0-206): the item is stopped like any block (draft PR when the run has a branch, state recorded with the stage, notification). Read its transcript for where the turns went, often refused commands (a hook names what to use instead); resume the branch once fixed |
 | `BLOCKED: picker failed: …` | a command of the picker was refused or failed (#0-206), not an empty queue: the reason quotes it. The picker creates no branch since #0-209; were one named anyway, the reason says so (`next-item.sh` skips the item while that branch exists: delete it, or resume it with `branch`). On resume the item is the one the branch names, so the stop is recorded against it |
-| `BLOCKED: could not resume #0-N on <branch>: …` | `resume-item.sh` refused to switch to the branch (#0-215): the reason quotes it (a tree that is not a clean main at the base commit, no local branch of that name, a branch holding no `.ai/work/0-N/progress.md`, a branch whose `scripts/factory/` differs from the base: #0-253, before it the switch went through and the guard then refused the run's unlock, so the lock stayed; merge `main` into the branch, or GitHub Mobile's "Update branch" on its draft (the merge, not the rebase: a pushed draft's history is not rewritten) and then `git fetch origin <branch>:<branch>` on `main`, and resume). It changes nothing: the tree stays on main and the branch as it was. `…: no answer` means factory-ops ended without the script's answer: check `git status -sb` |
+| `BLOCKED: could not resume #0-N on <branch>: …` | `resume-item.sh` refused to switch to the branch (#0-215): the reason quotes it (a tree that is not a clean main at the base commit, no local branch of that name, a branch holding no `.ai/work/0-N/progress.md`, a branch whose `plugins/autopilot/` (the scripts and the profiles) differs from the base: #0-253, before it the switch went through and the guard then refused the run's unlock, so the lock stayed; merge `main` into the branch, or GitHub Mobile's "Update branch" on its draft (the merge, not the rebase: a pushed draft's history is not rewritten) and then `git fetch origin <branch>:<branch>` on `main`, and resume). It changes nothing: the tree stays on main and the branch as it was. `…: no answer` means factory-ops ended without the script's answer: check `git status -sb` |
 | `BLOCKED: could not start #0-N on <branch>: …` | `start-item.sh` refused to start the item (#0-209): the reason quotes it (a tree that is not a clean main at the base commit, a branch or `.ai/work/<item>` that exists, an item not `ready` or not `Open` on the base commit). It leaves no branch and no work directory behind, so once the cause is gone the next run can take the item again; if its own cleanup failed, the reason names the branch left. `could not start …: no answer` is the exception: factory-ops ended without the script's answer (killed, out of turns), and a branch it may have made is left: check `git branch --list '*/0-N-*'` |
 | `NOTHING_TO_DO` | the reason names the next queue row and why it cannot start: not `ready` on main, a dependency not done, a path the autopilot may not write ("make it human-only or split it"), or an open PR/branch (a lock — usually the previous item waiting for your merge). It also names each ready High bug that was passed over, and why (backlog #0-329). "The approved queue is done" → `/plan-backlog` |
-| `NOT_STARTED: the queue on main is invalid` | a merged change broke `.ai/plan/queue.md` (e.g. an item it lists was removed); `scripts/factory/check-queue.sh` names the rows — fix them or re-plan |
+| `NOT_STARTED: the queue on main is invalid` | a merged change broke `.ai/plan/queue.md` (e.g. an item it lists was removed); `plugins/autopilot/scripts/check-queue.sh` names the rows — fix them or re-plan |
 | a hook blocks a legitimate command | read the hook's message; the hooks are tested by `.claude/hooks/test-hooks.sh` — fix the hook and its test together |
 | an agent spends its turns on refused calls (`dontAsk`) | it composed a command its definition does not name (a pipe to cut output, `cat`, `sed -i`, an absolute path): the definition's "How commands run here" and its marked command list name the allowed forms, and Factory guards (`check-agent-commands.rb`, #0-207) checks each against the hooks and the allow rules; add a form the agent really needs to the list; if no rule matches it, a new allow rule in `settings.autopilot.json` is the owner's change (an Owner-only file, judged by FAC-S03), never a session's |

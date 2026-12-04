@@ -199,6 +199,8 @@ resolvable.
 | 0-343 | Lint Workflows runs its slow tests in parallel: repository settings cases in background subshells (`SETTINGS_JOBS`), shellcheck in batches (`SHELLCHECK_JOBS`, findings sorted), six offline test scripts in one `run-parallel.sh` step; AC1 measured on the next factory PRs: 96 s (#741), 95 s (#742), 118 s (#743), the spread close to 100 s (if it is passed again, `SETTINGS_JOBS=2` on the parallel step); details in [the section](#0-343-lint-workflows-runs-its-slow-tests-one-process-at-a-time) | PR #741 |
 | 0-14 | oncall-service's `GET /api/v1/oncall/by-slack/*` admits only `ROLE_SERVICE` and `ROLE_ADMIN` (URL matcher in `SecurityConfig`); RESPONDER, INGESTOR and a user with no role get 403, notification-service's service token still gets 200, README "Infrastructure Hardening" names it; the platform-wide default is #0-352; details in [the section](#0-14-get-by-slackid-is-open-to-any-authenticated-role) | PR #745 |
 | 0-46 | A personal API key carries no scope beyond its owner's role: each `ApiKeyScope` constant lists the roles that may hold it (`alerts:ingest` ADMIN/INGESTOR, `teams:write` ADMIN, the rest ADMIN/RESPONDER, any other role none); creation refuses the whole request with 403 before anything is stored, and `ApiKeyLookupServiceImpl` drops at use a stored scope the owner's current roles no longer allow (tenant keys unchanged); ADR-0071; README "Infrastructure Hardening" updated; details in [the section](#0-46-personal-api-keys-can-be-granted-scopes-their-owners-role-does-not-allow) | PR #747 |
+| 0-344 | Step 2 of the plugin migration: `.factory/autopilot.json` and its schema, `_config.sh` (`config_load` from the base commit, fail closed), the scripts read the branch prefixes, modules, labels, CI workflow and base branch from it, `check-autopilot-config.sh` in Factory guards, `plugins/autopilot/` Owner-only; live test #0-14 (PR #745, one round); details in [the section](#0-344-the-autopilot-reads-no-configuration-of-its-product) | PR #744 |
+| 0-345 | Step 3 of the plugin migration: the `spring-boot` profile (`plugins/autopilot/profiles/spring-boot/`: build, paths, compile, preflight, `profile.json` and its schema), the core stack-neutral (`dimensions`, `humanReasons`, `details`), `sharedModules`, `trustedPaths` + `plugins/autopilot/`; the guards moved to #0-346 (AC5); live test #0-46 (PR #747, one round); details in [the section](#0-345-the-autopilots-maven-gate-and-triggers-are-not-a-profile) | PR #746 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6125,3 +6127,50 @@ migration or a job and a rule for role changes: not this item); tenant keys are 
 latent bug, still worth fixing as a small item). Risk high (an authorization rule for credentials: the owner merges),
 Complexity medium. Impact: backend auth-service; no frontend in the repository (if a screen ever lists scopes by
 role, that is #0-333's); API: the create endpoint answers 403 where it answered 201, shapes unchanged; no migration.
+
+### 0-344. The autopilot reads no configuration of its product
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #744 (2026-12-04). Step 2 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-332 · **Follow-up of:** #0-332
+**Touches:** factory (`.factory/autopilot.json`, `plugins/autopilot/schemas/autopilot.schema.json`, `scripts/factory/` (`_config.sh`, `_common.sh`, `_backlog.sh`, `next-item.sh`, `start-item.sh`, `check-queue.sh`, `preflight.sh`), `.github/scripts/check-autopilot-config.sh` and its test, the tests of the changed scripts, `factory-guards.yml`, `.ai/rules/protected-paths.md` with its copies: owner-only), docs (`.ai/context/migration/plugin.md`, `docs/ai-factory.md`, README)
+
+**Problem.** The scripts hard-code what belongs to the product: the modules (`KNOWN_MODULES`, `modules_of`), the
+branch prefixes (`BRANCH_PREFIX_OF`), the labels, the CI workflow the preflight reads (`ci.yml`), the base branch, the
+verifier's domains. A second product would need the scripts edited.
+
+**Acceptance criteria (draft).**
+AC1. `.factory/autopilot.json` (validated by `autopilot.schema.json`) holds them, and the scripts read them from it;
+     the autopilot's behaviour on incident-platform is unchanged (Factory guards, and one live item recorded in
+     `plugin.md`).
+AC2. A check fails when `autopilot.json`'s `queue`, `protectedPaths` or gate contract differ from `adapter.json`'s,
+     where both exist; the gate and `changedPaths` are named by the profile, not by a path (ADR-0070 decision 3).
+AC3. A missing or invalid configuration stops the preflight with its reason (fail closed).
+
+**Approach (planned 2026-12-04, the owner).** `scripts/factory/_config.sh` reads the file from the base commit and
+validates it; the scripts that held the product's names read them from it; a Factory guards check holds the file to its
+schema, to `adapter.json` and to the verifier's hook; `plugins/autopilot/` becomes Owner-only. What is Maven's goes to
+the profile (#0-345), the hooks and agents' text to #0-346 and #0-348.
+
+### 0-345. The autopilot's Maven gate and triggers are not a profile
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #746 (2026-12-04). Step 3 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-344 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/profiles/spring-boot/`, `scripts/factory/run-tests.sh`, `changed-paths.sh`, `seed-compile.sh`, `.claude/hooks/guard-tests.sh`, `guard-migrations.sh`, `.claude/workflows/backlog-autopilot.js`, their tests: owner-only)
+
+**Problem.** The Maven gate, the migration, k8s and POM triggers, the Maven and Flyway guards are written into the
+core: another stack would mean editing it.
+
+**Acceptance criteria (draft).**
+AC1. They live in `profiles/spring-boot/`, chosen by the configuration's profile; `changed-paths`' answer has neutral
+     field names, the profile maps them.
+AC2. Behaviour unchanged (Factory guards, one live item).
+AC3. `.factory/adapter.json`'s `gate.command`, `changedPaths.command` and `trustedPaths` name the moved scripts, and
+     its check at `v0.1.6` still passes (ADR-0070 decision 3).
+
+**Approach (planned 2026-12-04, the owner: D1–D5 as recommended).** The profile is a directory of scripts with a JSON
+contract (`build`, `paths`, `compile`, `preflight`, named in its `profile.json`), run by the core with the base commit's
+configuration; `changed-paths`' answer carries the profile's `dimensions`, `humanReasons` and `details`, which the
+workflow reads; the modules are the configuration's (`sharedModules` added); `trustedPaths` gain `plugins/autopilot/`,
+the commands move with the scripts in #0-346. The guards (`guard-tests.sh`'s Maven patterns, `guard-migrations.sh`) move
+to the profile with the other hooks in #0-346, not here (the owner, 2026-12-04: the hooks' checks are rewritten once,
+there). Record: `.ai/context/migration/plugin.md`, step 3.

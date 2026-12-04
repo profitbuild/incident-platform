@@ -3,7 +3,7 @@
 //
 //   node .github/scripts/check-gate-answers.mjs <factory checkout> <answer.json>...
 //
-// scripts/factory/run-tests.sh prints one JSON object; `factory`'s dispatcher refuses any answer its
+// plugins/autopilot/scripts/run-tests.sh prints one JSON object; `factory`'s dispatcher refuses any answer its
 // `checkGateAnswer` (dispatcher/src/adapter.mjs, against schemas/gate.schema.json) refuses, so a field added to the
 // script here, renamed or dropped on one path, would stop every task's gate once the flow reads it (#0-301).
 // test-run-tests.sh hands this every answer its cases made, the real output of each path, and Lint Workflows the

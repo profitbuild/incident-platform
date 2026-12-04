@@ -42,7 +42,7 @@ run is decided here.
    PR yourself, nor offer to (the owner, 2026-12-03). `/myship` runs no tests (no module changed) and commits
    `docs(backlog): ready #0-N for the autopilot`. `ready` takes effect for the picker only once it is on `main`.
    The pipeline audit finds an item's `/ready` PR, and its "Ready check", by the item sections its merge changed
-   (`scripts/factory/audit-data.sh`, backlog #0-121, #0-220), and by the branch's name only when the merge is not in
+   (`plugins/autopilot/scripts/audit-data.sh`, backlog #0-121, #0-220), and by the branch's name only when the merge is not in
    its history.
 6. The `**Ready check.**` paragraph, a few lines: the checker's verdict per `ready.md` point, its recommendation,
    the questions it raised with the owner's answers (a "no" with its reason), and what the owner decided differently.

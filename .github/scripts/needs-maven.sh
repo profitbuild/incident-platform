@@ -5,7 +5,7 @@
 #   needs-maven.sh < <changed paths, one per line>      prints `true` or `false`; the reason on stderr
 #
 # Why: build-and-test (ci.yml) ran its whole Maven build, ~5.5 min of `verify`, on every pull request with a file that
-# is not Markdown, though most are the factory's own (.claude/, .ai/, scripts/factory/, .github/scripts/), which no
+# is not Markdown, though most are the factory's own (.claude/, .ai/, plugins/autopilot/scripts/, .github/scripts/), which no
 # module, POM or Maven step reads (PR #738: 372 s for nothing it tests). detect-changes now runs this on the pull
 # request's files, and build-and-test gates its Maven steps on the answer; its structural checks still run.
 #
@@ -20,7 +20,7 @@
 set -uo pipefail
 
 # Prefixes no Maven step reads. `.github/` comes with its exceptions, matched before it.
-skip_re='^(\.claude/|\.ai/|docs/|scripts/factory/|scripts/factory-admin/|\.devcontainer/|\.factory/|plugins/autopilot/|\.github/keys/|\.github/repository-settings/|\.github/scripts/|\.github/workflows/|\.github/CODEOWNERS$|\.github/zizmor\.yml$|\.ruby-version$|\.node-version$|LICENSE$)'
+skip_re='^(\.claude/|\.ai/|docs/|scripts/factory-admin/|\.devcontainer/|\.factory/|plugins/autopilot/|\.github/keys/|\.github/repository-settings/|\.github/scripts/|\.github/workflows/|\.github/CODEOWNERS$|\.github/zizmor\.yml$|\.ruby-version$|\.node-version$|LICENSE$)'
 build_github_re='^(\.github/workflows/ci\.yml$|\.github/actions/|\.github/scripts/(test-|check-)?(no-local-config-in-jars|maven-wrapper-sum)\.sh$|\.github/scripts/test-log-collection\.sh$)'
 
 count=0

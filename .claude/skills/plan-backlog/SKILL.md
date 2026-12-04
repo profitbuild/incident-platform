@@ -15,7 +15,7 @@ The owner approves the queue by merging it; until then nothing changes for the a
 3. List the open PRs for the planner (`gh pr list --state open --json number,headRefName,isDraft,title`),
    since it has no GitHub access.
 4. Invoke the `planner` agent with the focus and that list.
-5. Run `scripts/factory/check-queue.sh`. If `valid` is false, give the planner exactly the errors and let
+5. Run `plugins/autopilot/scripts/check-queue.sh`. If `valid` is false, give the planner exactly the errors and let
    it fix the queue (at most two times). Still invalid: show the errors to the owner and stop.
 6. Show the owner, in this order: the table, the warnings of `check-queue.sh`, the planner's summary,
    and `git diff --stat` plus the `BACKLOG.md` diff (Touches and Depends on lines only — anything else

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# The spring-boot profile's build for the test gate (backlog #0-345): scripts/factory/run-tests.sh decides what to
+# The spring-boot profile's build for the test gate (backlog #0-345): plugins/autopilot/scripts/run-tests.sh decides what to
 # build and writes the gate's answer and artifact; this runs Maven and reads what it produced. Prints one JSON object:
 #   {"status": "pass|fixable|stop", "exitCode", "summary": [lines], "tests": {<module>: counts}, "coverage": {...}}
 #   pass    — ./mvnw verify succeeded for the modules (tests + JaCoCo check), the reports read, dependency:tree written

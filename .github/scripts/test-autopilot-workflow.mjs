@@ -143,7 +143,7 @@ function fakeAgent(answers) {
   const agent = async (prompt, opts = {}) => {
     const type = opts.agentType
     let key = type
-    if (type === 'factory-ops') key = `ops:${(prompt.match(/scripts\/factory\/([\w.-]+)/) ?? [])[1]}`
+    if (type === 'factory-ops') key = `ops:${(prompt.match(/Run the factory script: ([\w.-]+)/) ?? [])[1]}`
     else if (opts.label === 'isolation check') key = 'isolation'
     calls.push({ key, type, label: opts.label, prompt, schema: opts.schema, opts })
     const n = calls.filter((c) => c.key === key).length
@@ -416,7 +416,7 @@ test('isolation: the probe is the exact command the hook records, for this run, 
   assert.ok(!/review-general\.md|\.claude\/agents/.test(iso.prompt), `its prompt names no definition file: ${iso.prompt}`)
   assert.ok(!('bare' in iso.opts), 'as() does not pass its own option on to agent()')
   const rec = calls.find((c) => c.key === 'ops:isolation.sh')
-  assert.match(rec.prompt, /Run exactly: scripts\/factory\/isolation\.sh 'run-1'/)
+  assert.match(rec.prompt, /Run the factory script: isolation\.sh 'run-1'/)
   assert.ok(calls.indexOf(iso) < calls.indexOf(rec), 'the record is read after the probe')
   const other = calls.find((c) => c.key === 'picker')
   assert.match(other.prompt, /\.claude\/agents\/picker\.md/, 'other agents keep the preamble')
@@ -505,7 +505,7 @@ test('the item: nothing to do, a malformed next item, a malformed or different p
 // backlog #0-206: what the runtime does when an agent ends without its structured answer (its maxTurns spent):
 // agent() throws. Runs wf_bc03d7e8-742 and wf_c1597fde-23e ended there, leaving the lock with no state.
 const ENDS_WITHOUT_ANSWER = () => { throw new Error('the agent ended without calling StructuredOutput (max turns reached)') }
-const stateCalls = (calls) => calls.filter((c) => c.key === 'ops:state.sh').map((c) => c.prompt.slice(c.prompt.indexOf('scripts/factory/')))
+const stateCalls = (calls) => calls.filter((c) => c.key === 'ops:state.sh').map((c) => c.prompt.slice(c.prompt.indexOf('state.sh')))
 
 test('an agent that ends without an answer stops the item: draft PR, state recorded with the stage, notified', async () => {
   for (const [type, stage, why] of [
@@ -519,7 +519,7 @@ test('an agent that ends without an answer stops the item: draft PR, state recor
     assert.ok(logs.some((l) => l.startsWith(`${type} ended without an answer: `)), `${type}: the log names the agent`)
     const draft = calls.find((c) => c.key === 'shipper')
     assert.ok(draft && /^Mode: blocked\./m.test(draft.prompt), `${type}: a draft PR of the branch`)
-    assert.ok(stateCalls(calls).includes(`scripts/factory/state.sh 'record' 'blocked' '0-1' 'https://github.com/o/r/pull/7' '${stage}' 'run-1'`),
+    assert.ok(stateCalls(calls).includes(`state.sh 'record' 'blocked' '0-1' 'https://github.com/o/r/pull/7' '${stage}' 'run-1'`),
       `${type}: the state recorded with the stage (record also releases the lock): ${stateCalls(calls).join(' | ')}`)
     assert.ok(calls.some((c) => c.key === 'ops:notify.sh' && c.prompt.includes("notify.sh 'blocked' '0-1'")), `${type}: notified`)
   }
@@ -536,7 +536,7 @@ test('a tolerated no-answer earlier in the run is not named in a later, unrelate
 test('a shipper that ends without an answer while stopping still records the state and notifies', async () => {
   const { outcome, calls } = await run({ answers: { architect: null, shipper: ENDS_WITHOUT_ANSWER } })
   assert.equal(outcome.outcome, 'BLOCKED')
-  assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'plan' 'run-1'"), stateCalls(calls).join(' | '))
+  assert.ok(stateCalls(calls).includes("state.sh 'record' 'blocked' '0-1' '-' 'plan' 'run-1'"), stateCalls(calls).join(' | '))
   assert.ok(keys(calls).includes('ops:notify.sh'))
 })
 
@@ -548,7 +548,7 @@ test("the picker's own failure stops the item at pick; a real none is still noth
   ]) {
     const { outcome, calls } = await run({ answers: { picker: pick } })
     assert.equal(outcome.outcome, 'BLOCKED'); assert.equal(outcome.item, '#0-1'); assert.match(outcome.reason, why)
-    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
+    assert.ok(stateCalls(calls).includes("state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
     assert.ok(!stateCalls(calls).some((s) => s.includes("'branch'")), 'no branch is recorded in the lock for a failed pick')
     assert.ok(!keys(calls).includes('shipper'), 'no draft PR: the run has no branch of its own to push')
     assert.ok(keys(calls).includes('ops:return-to-main.sh') && keys(calls).includes('ops:notify.sh'))
@@ -558,7 +558,7 @@ test("the picker's own failure stops the item at pick; a real none is still noth
   const resumed = await run({ args: { branch: 'fix/0-1-an-item', item: '#0-1' },
     answers: { picker: { none: false, failed: true, reason: 'gh refused', branch: 'fix/0-1-an-item' } } })
   assert.equal(resumed.outcome.outcome, 'BLOCKED'); assert.equal(resumed.outcome.reason, 'picker failed: gh refused')
-  assert.ok(stateCalls(resumed.calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"))
+  assert.ok(stateCalls(resumed.calls).includes("state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"))
   const thrown = await run({ answers: { picker: ENDS_WITHOUT_ANSWER } })
   assert.equal(thrown.outcome.outcome, 'BLOCKED'); assert.match(thrown.outcome.reason, /^picker gave no answer \(last agent call without an answer: picker: /)
   const none = await run({ answers: { picker: { none: true, reason: '#0-1 has no numbered acceptance criteria' } } })
@@ -829,7 +829,7 @@ test('the item starts in code: start-item.sh after the pick and before the lock,
   const { outcome, calls } = await run()
   assert.equal(outcome.outcome, 'SHIPPED')
   const at = calls.findIndex((c) => c.key === 'ops:start-item.sh')
-  assert.ok(calls[at]?.prompt.endsWith(`\nRun exactly: scripts/factory/start-item.sh '${BASE}' '0-1' 'fix/0-1-an-item' 'run-1'`), calls[at]?.prompt)
+  assert.ok(calls[at]?.prompt.endsWith(`\nRun the factory script: start-item.sh '${BASE}' '0-1' 'fix/0-1-an-item' 'run-1'`), calls[at]?.prompt)
   assert.ok(at > calls.findIndex((c) => c.key === 'picker'), 'after the picker named the branch')
   assert.ok(at < calls.findIndex((c) => /state\.sh 'branch'/.test(c.prompt)), 'before the lock records the branch')
   assert.match(calls.find((c) => c.key === 'picker').prompt, /do not create the branch/)
@@ -853,7 +853,7 @@ test('a resume switches in code: resume-item.sh before the picker, on resume onl
   const { outcome, calls } = await run({ args: { branch: 'fix/0-1-an-item', item: '#0-1' } })
   assert.equal(outcome.outcome, 'SHIPPED')
   const at = calls.findIndex((c) => c.key === 'ops:resume-item.sh')
-  assert.ok(calls[at]?.prompt.endsWith(`\nRun exactly: scripts/factory/resume-item.sh '${BASE}' 'fix/0-1-an-item'`), calls[at]?.prompt)
+  assert.ok(calls[at]?.prompt.endsWith(`\nRun the factory script: resume-item.sh '${BASE}' 'fix/0-1-an-item'`), calls[at]?.prompt)
   assert.ok(at >= 0 && at < calls.findIndex((c) => c.key === 'picker'), 'before the picker')
   assert.equal(calls.filter((c) => c.key === 'ops:resume-item.sh').length, 1)
   assert.match(calls.find((c) => c.key === 'picker').prompt, /do not switch or create a branch/)
@@ -866,7 +866,7 @@ test('a resume switches in code: resume-item.sh before the picker, on resume onl
   // A picker that fails on a resume without args.item is recorded against the branch's item, not lost (review of #0-215).
   const failed = await run({ args: { branch: 'fix/0-1-an-item' }, answers: { picker: { none: false, failed: true, reason: 'gh refused' } } })
   assert.equal(failed.outcome.outcome, 'BLOCKED'); assert.equal(failed.outcome.item, '#0-1')
-  assert.ok(stateCalls(failed.calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(failed.calls).join(' | '))
+  assert.ok(stateCalls(failed.calls).includes("state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(failed.calls).join(' | '))
 })
 
 test("a resume's arguments are checked before anything moves; a refused switch stops the item at pick (#0-215)", async () => {
@@ -883,8 +883,8 @@ test("a resume's arguments are checked before anything moves; a refused switch s
     [{ ok: false, reasons: ['no local branch fix/0-1-an-item to resume'] }, /: no local branch fix\/0-1-an-item to resume$/],
     // Backlog #0-253: a branch whose factory scripts are older than the base is refused before the switch, so the stop
     // runs on main, where guard-factory-scripts.sh lets the unlock, the return and the notification through.
-    [{ ok: false, reasons: ["the branch fix/0-1-an-item's scripts/factory differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"] },
-      /: the branch fix\/0-1-an-item's scripts\/factory differs from the base commit, .*: merge main into it, then resume$/],
+    [{ ok: false, reasons: ["the branch fix/0-1-an-item's plugins/autopilot differs from the base commit, so the guard would refuse the run's factory scripts after the switch: merge main into it, then resume"] },
+      /: the branch fix\/0-1-an-item's plugins\/autopilot differs from the base commit, .*: merge main into it, then resume$/],
     [{ error: 'resume-item.sh: Permission denied', exitCode: 126 }, /: resume-item\.sh: Permission denied$/],
     [{ ok: true, branch: 'fix/0-1-other', item: '0-1', head: SHA('d') }, /: no answer$/],
     [{ ok: true, branch: 'fix/0-1-an-item', item: '0-2', head: SHA('d') }, /: no answer$/],
@@ -895,7 +895,7 @@ test("a resume's arguments are checked before anything moves; a refused switch s
     const label = JSON.stringify(answer)
     assert.equal(outcome.outcome, 'BLOCKED', label); assert.equal(outcome.item, '#0-1', label)
     assert.match(outcome.reason, /^could not resume #0-1 on fix\/0-1-an-item/, label); assert.match(outcome.reason, why, label)
-    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
+    assert.ok(stateCalls(calls).includes("state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
     assert.ok(!keys(calls).includes('picker') && !keys(calls).includes('shipper'), label)
     assert.ok(keys(calls).includes('ops:return-to-main.sh') && keys(calls).includes('ops:notify.sh'), label)
   }
@@ -915,7 +915,7 @@ test('a start that fails stops the item at pick, recorded and notified, with no 
     const label = JSON.stringify(answer)
     assert.equal(outcome.outcome, 'BLOCKED', label); assert.equal(outcome.item, '#0-1', label)
     assert.match(outcome.reason, /^could not start #0-1 on fix\/0-1-an-item/, label); assert.match(outcome.reason, why, label)
-    assert.ok(stateCalls(calls).includes("scripts/factory/state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
+    assert.ok(stateCalls(calls).includes("state.sh 'record' 'blocked' '0-1' '-' 'pick' 'run-1'"), stateCalls(calls).join(' | '))
     assert.ok(!stateCalls(calls).some((s) => s.includes("'branch'")), `${label}: no branch recorded in the lock`)
     assert.ok(!keys(calls).includes('shipper') && !keys(calls).includes('architect'), label)
     assert.ok(keys(calls).includes('ops:return-to-main.sh') && keys(calls).includes('ops:notify.sh'), label)
@@ -969,7 +969,7 @@ test("the workflow's rule of an item's branch is the scripts' rule (#0-216)", as
   // stops a run at whichever copy is stricter. The same text first, then the same answers from both engines (bash's
   // ERE is not JavaScript's: a `\d` or a class the two read differently would pass the first check alone).
   const { ITEM_BRANCH } = await helpers()
-  const common = readFileSync(join(dirname(FILE), '../../scripts/factory/_common.sh'), 'utf8')
+  const common = readFileSync(join(dirname(FILE), '../../plugins/autopilot/scripts/_common.sh'), 'utf8')
   const shell = common.match(/^ITEM_BRANCH_RE='([^']+)'$/m)?.[1]
   assert.ok(shell, '_common.sh defines ITEM_BRANCH_RE')
   assert.equal(ITEM_BRANCH.source.replaceAll('\\/', '/'), shell)
@@ -1196,7 +1196,7 @@ test('an unsafe value never reaches a factory script', async () => {
 test('the agent budget: past 45 work-agent calls an agent answers nothing, and the stop names the budget', async () => {
   const h = await helpers({ answers: { implementer: { blocked: false, headSha: SHA('b') } } })
   for (let i = 0; i < 45; i++) assert.ok(await h.as('implementer', 'p'), `call ${i + 1} reaches the agent`)
-  assert.ok(await h.as('factory-ops', 'Run exactly: scripts/factory/state.sh'), 'factory-ops is not budgeted')
+  assert.ok(await h.as('factory-ops', 'Run the factory script: state.sh'), 'factory-ops is not budgeted')
   assert.ok(await h.as('shipper', 'p'), 'the shipper is not budgeted')
   const before = h.calls.length
   assert.equal(await h.as('implementer', 'p'), null, 'the 46th work-agent call')
@@ -1532,7 +1532,7 @@ test('seed-bugs: seed-record.sh accepts exactly the panel\'s dimensions (#0-177,
   // same dimensions as the audit's ALL and the rule files of the autopilot's RULE_FILE_OF, factory.md aside (#0-115's
   // k8s.md, review round 1): a new dimension added to one of the four would drift unseen in the others.
   const panel = SEED.match(/^const PANEL = \[([^\]]*)\]/m)[1].match(/'([a-z][a-z0-9]*)'/g).map((d) => d.slice(1, -1))
-  const record = readFileSync(join(dirname(FILE), '../../scripts/factory/seed-record.sh'), 'utf8')
+  const record = readFileSync(join(dirname(FILE), '../../plugins/autopilot/scripts/seed-record.sh'), 'utf8')
   const dims = record.match(/^DIMENSIONS=" ([a-z0-9 ]+) "$/m)[1].split(' ')
   assert.deepEqual([...dims].sort(), [...panel].sort())
   const audit = readFileSync(join(dirname(FILE), 'audit.js'), 'utf8')
@@ -1544,7 +1544,7 @@ test('seed-bugs: seed-record.sh accepts exactly the panel\'s dimensions (#0-177,
 
 test('seed-bugs: the branch the workflow names is one the scripts accept (#0-177, review round 2)', async () => {
   // The format lives twice, seedBranchOf in the workflow and SEED_BRANCH_RE in _common.sh: a drift refuses every run.
-  const common = readFileSync(join(dirname(FILE), '../../scripts/factory/_common.sh'), 'utf8')
+  const common = readFileSync(join(dirname(FILE), '../../plugins/autopilot/scripts/_common.sh'), 'utf8')
   const accepted = new RegExp(common.match(/^SEED_BRANCH_RE='([^']+)'$/m)[1])
   for (const args of [SEED_ARGS, { pattern: 'P-01', commit: 'abc1234', runId: 'sec-after-p01' }, { pattern: 'P-18', commit: 'abc1234', runId: 'x' }]) {
     const { calls } = await seed({ 'defect-seeder': TRUTH }, args)
@@ -2103,7 +2103,7 @@ test('every key a factory script prints is in the schema its workflow reads it w
   // would stop every run. So the keys are read from the scripts' own jq objects, not from examples written here.
   const auto = await schemasNamed(['PREFLIGHT', 'TESTS', 'PATHS', 'NEXT', 'STARTED', 'RESUMED', 'BACK_TO_MAIN', 'ISOLATION_RECORD', 'CLEANED'])
   const { AUDIT_DATA } = await auditSchemas(['AUDIT_DATA'])
-  const script = (name) => readFileSync(join(dirname(FILE), '../../scripts/factory', name), 'utf8')
+  const script = (name) => readFileSync(join(dirname(FILE), '../../plugins/autopilot/scripts', name), 'utf8')
   for (const [name, anchors, schema, label] of [
     ['preflight.sh', ['ok'], auto.PREFLIGHT, 'PREFLIGHT'], ['run-tests.sh', ['status'], auto.TESTS, 'TESTS'],
     ['changed-paths.sh', ['base', 'error'], auto.PATHS, 'PATHS'], ['next-item.sh', ['ok', 'skipped'], auto.NEXT, 'NEXT'],
@@ -2269,7 +2269,7 @@ test('factory-unlock: no word shows the lock, its run id releases it, any other 
     minutesSinceHeartbeat: 95, next: undefined })
   assert.match(shown.outcome.next, /check|\/workflows/)
   assert.match(shown.outcome.next, /\/factory-unlock 20261202-101500$/)
-  assert.deepEqual(shown.calls.map((c) => c.prompt), ["Run exactly: scripts/factory/state.sh 'lock'"])
+  assert.deepEqual(shown.calls.map((c) => c.prompt), ["Run the factory script: state.sh 'lock'"])
   assert.equal((await runOf(UNLOCK, {}, LOCKED_BY('R1'))).outcome.outcome, 'LOCKED', 'the object form, no run id')
 
   const none = await runOf(UNLOCK, '', { 'ops:state.sh': { locked: false } })
@@ -2277,7 +2277,7 @@ test('factory-unlock: no word shows the lock, its run id releases it, any other 
 
   const released = await runOf(UNLOCK, '20261202-101500', LOCKED_BY('20261202-101500'))
   assert.deepEqual(released.outcome, { outcome: 'UNLOCKED', runId: '20261202-101500' })
-  assert.deepEqual(released.calls.map((c) => c.prompt), ["Run exactly: scripts/factory/state.sh 'unlock' '20261202-101500'"])
+  assert.deepEqual(released.calls.map((c) => c.prompt), ["Run the factory script: state.sh 'unlock' '20261202-101500'"])
   assert.equal((await runOf(UNLOCK, { runId: 'R1' }, LOCKED_BY('R1'))).outcome.outcome, 'UNLOCKED', 'the object form')
 
   const refused = await runOf(UNLOCK, 'R2', LOCKED_BY('R1'))

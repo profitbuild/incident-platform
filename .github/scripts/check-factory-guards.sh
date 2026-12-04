@@ -10,7 +10,7 @@
 #   6. build configuration that decides what verification runs: a path of the build-config list of
 #      .ai/rules/protected-paths.md as it is on the merge base (its entries are named there
 #      only, not here, so this comment cannot drift from it;
-#      read through scripts/factory/_protected.sh, not copied here — backlog #0-122; an unreadable list is a
+#      read through plugins/autopilot/scripts/_protected.sh, not copied here — backlog #0-122; an unreadable list is a
 #      finding),
 #      a POM line that skips or excludes tests or coverage, or any added or removed line of the coverage
 #      check's configuration (<minimum>, <rule>, <limit>, the `check` goal, a <phase>, an <include>...;
@@ -75,7 +75,7 @@ fi
 # 6. build configuration — the list as it is on the merge base, so editing the list does not narrow it for
 # the same PR. The parser (_protected.sh) is this checkout's, like this script itself: a PR that changes
 # either can weaken the rule, which is why both are owner paths (CODEOWNERS, protected-paths.md).
-. "$(dirname "$0")/../../scripts/factory/_protected.sh"
+. "$(dirname "$0")/../../plugins/autopilot/scripts/_protected.sh"
 build_paths=()
 while IFS= read -r p; do [ -n "$p" ] && build_paths+=("$p"); done < <(protected_paths build-config "$mb" || true)
 if [ "${#build_paths[@]}" -eq 0 ]; then

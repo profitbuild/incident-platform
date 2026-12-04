@@ -99,7 +99,7 @@ does not keep them out (backlog #0-165, ADR-0042).
   `(^|/)k8s/|(^|/)Dockerfile(\.dockerignore)?$|(^|/)pom\.xml$|^\.dockerignore$`? If yes, add `review-k8s`.
   (`.dockerignore` decides what reaches every image's build context, and a `Dockerfile.dockerignore`
   replaces it for that Dockerfile's build, so both are reviewed with the Dockerfiles; the autopilot's
-  gate, `scripts/factory/changed-paths.sh`, matches them the same way.)
+  gate, `plugins/autopilot/scripts/changed-paths.sh`, matches them the same way.)
 
 If `4` or `5` was explicitly typed but its check finds no match, note it as skipped in the final report.
 `review-docs` (`6`) has no auto-gate here.
@@ -123,7 +123,7 @@ owner, as it should.
 
 ## Step 3: Run the test gate on the working tree
 
-Run `scripts/factory/run-tests.sh --working-tree manual 1` — the autopilot's gate (`./mvnw verify` of the
+Run `plugins/autopilot/scripts/run-tests.sh --working-tree manual 1` — the autopilot's gate (`./mvnw verify` of the
 affected modules), on the uncommitted changes. It prints JSON; on `pass` its `artifact` is
 `.ai/runs/manual/gate-r1.json`: the tested HEAD, per module the tests and the JaCoCo line coverage, and the
 `dependency:tree` file. The reviewers have no Maven and no network, so this file is how they check a claim

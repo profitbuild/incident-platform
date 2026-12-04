@@ -16,16 +16,16 @@
 #   Each with the PR's link when gh gave one.
 # The session stops on anything but MERGED; the push has already told the owner why.
 #
-# Why here and not under scripts/factory/: the main session runs it, and guard-factory-scripts.sh refuses every command
-# naming scripts/factory to anything but factory-ops (on purpose: the gates are factory-ops' alone). It reads only (gh
-# pr view) and pushes through scripts/factory/notify.sh, the factory's one channel (identifiers only, ADR-0066), which
+# Why here and not under plugins/autopilot/scripts/: the main session runs it, and guard-factory-scripts.sh refuses every command
+# naming plugins/autopilot/scripts to anything but factory-ops (on purpose: the gates are factory-ops' alone). It reads only (gh
+# pr view) and pushes through plugins/autopilot/scripts/notify.sh, the factory's one channel (identifiers only, ADR-0066), which
 # it runs as code, not as a command an agent composed. .claude/ is owner-only (CODEOWNERS, protected-paths.md).
 # Allowed to the autopilot session by settings.autopilot.json (`Bash(.claude/scripts/wait-merge.sh *)`).
 # Tested by .github/scripts/test-wait-merge.sh.
 # ============================================================
 set -uo pipefail
 root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo '{"state":"ERROR","reason":"not inside the repository"}'; exit 1; }
-NOTIFY="$root/scripts/factory/notify.sh"
+NOTIFY="$root/plugins/autopilot/scripts/notify.sh"
 INTERVAL=${FACTORY_WAIT_SECONDS:-60}
 HOURS=${FACTORY_WAIT_HOURS:-12}
 FAILS_IN_A_ROW=10

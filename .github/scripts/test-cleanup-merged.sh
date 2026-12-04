@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/cleanup-merged.sh (backlog #0-326), in a temporary repository with a bare origin and a
+# Tests for plugins/autopilot/scripts/cleanup-merged.sh (backlog #0-326), in a temporary repository with a bare origin and a
 # fake gh on PATH: a merged item's local branch goes and origin is checked; anything else (a PR not merged, a branch
 # that is not an item's, a local commit the PR does not hold, a bad argument, not on main) deletes nothing.
 # Run: .github/scripts/test-cleanup-merged.sh   (also run by .github/workflows/factory-guards.yml)
@@ -20,8 +20,8 @@ git init -q -b main "$R"
 cd "$R" || exit 1
 git config user.email t@t && git config user.name t
 git remote add origin "$WORK/origin.git"
-mkdir -p scripts/factory
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/cleanup-merged.sh scripts/factory/
+mkdir -p plugins/autopilot/scripts
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/cleanup-merged.sh plugins/autopilot/scripts/
 printf '.ai/runs/\n' > .gitignore
 git add -A && git commit -qm base && git push -q origin main
 
@@ -45,7 +45,7 @@ branch() {
     git rev-parse HEAD
     git switch -q main
 }
-run() { scripts/factory/cleanup-merged.sh "$@"; }
+run() { plugins/autopilot/scripts/cleanup-merged.sh "$@"; }
 has_local()  { git show-ref --verify --quiet "refs/heads/$1"; }
 has_remote() { [ -n "$(git ls-remote --heads origin "refs/heads/$1")" ]; }
 

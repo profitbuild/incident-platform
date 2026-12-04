@@ -479,11 +479,11 @@ security boundary, so every rule that matters is also enforced outside the model
 
 - **Human-owned paths**, one list: `.ai/rules/protected-paths.md` (backlog #0-122) — `.ai/rules/`, `.ai/plan/`
   (the approved order of work), `.ai/audit/decisions.md`, `.claude/`, `.github/`, `architecture-tests/`,
-  `AGENTS.md`, the gates' own files (`scripts/factory/`, `scripts/factory-admin/`, `.devcontainer/`, `.factory/`, and
+  `AGENTS.md`, the gates' own files (`plugins/autopilot/scripts/`, `scripts/factory-admin/`, `.devcontainer/`, `.factory/`, and
   the factory's plugin `plugins/autopilot/`, backlog #0-344) and the build configuration (`.mvn/`, `mvnw`, `mvnw.cmd`); `CLAUDE.md` outside its `agent-editable` blocks. They are
   denied to autopilot sessions for the file tools (`.claude/settings.autopilot.json`), guarded heuristically
   for the shell (`.claude/hooks/guard-protected-bash.sh`), stop an item before review when committed
-  (`scripts/factory/changed-paths.sh`, which reads the list from the base commit and refuses to run without
+  (`plugins/autopilot/scripts/changed-paths.sh`, which reads the list from the base commit and refuses to run without
   it), and need the owner's review on a PR (`.github/CODEOWNERS`, effective once the protection rule
   requires it). Factory scripts run only while identical to `main`, the plugin's `plugins/autopilot/` too since #0-345 (`guard-factory-scripts.sh`). The shell
   guard's `git grep` and label checks, and the reviewers' `git grep` check in `readonly-bash.sh`, refuse the
@@ -497,14 +497,14 @@ security boundary, so every rule that matters is also enforced outside the model
   backlog #0-237; not `github.repository_owner`, which in an organisation is the organisation) or the owner approved
   its current commit (only the owner's approval counts, not any organisation member's; with no owner readable, nothing
   passes). The same workflow
-  validates the execution queue against the backlog (`scripts/factory/check-queue.sh`) and fails when the
+  validates the execution queue against the backlog (`plugins/autopilot/scripts/check-queue.sh`) and fails when the
   deny rules, the shell-write hook or CODEOWNERS stop covering an entry of the protected-path list
   (`.github/scripts/check-protected-paths.sh`; it runs the hook against every entry rather than reading its
   regex), and, the other way (#0-168), when the deny rules or the hook protect a path the list lacks: a copy
   cannot claim a protection the code reading the list does not apply. The list also names the autopilot's
   runtime state (`.git/`, `.ai/runs/LOCK`, `.ai/runs/state.json`, `.ai/runs/ops-calls/`, `.ai/runs/isolation/`, `.ai/STOP`), so
   dropping its deny or hook entry fails too.
-- **The next item is chosen by code** (`scripts/factory/next-item.sh`), from the files on the run's base
+- **The next item is chosen by code** (`plugins/autopilot/scripts/next-item.sh`), from the files on the run's base
   commit: only `ready` items, dependencies done, no open PR or branch, in the order of the owner-approved
   queue, after a ready follow-up and a ready High bug (backlog #0-329). An item whose `**Touches:**` names a protected path (or a bare `ci`) never starts and cannot be
   queued, whatever its Risk: the autopilot could only stop it at the implementer (#0-42's run, draft PR
@@ -548,8 +548,8 @@ security boundary, so every rule that matters is also enforced outside the model
   hook `isolation-probe.sh` records the `agent_type` Claude Code gives that call, and the run stops `NOT_STARTED`
   unless it is review-general's (backlog #0-252, ADR-0058; before, the check read the agent's own answers, which the
   model could decline, #0-248). The workflow starts an
-  item in code (`scripts/factory/start-item.sh`, backlog #0-209) and switches a resumed run to the owner's branch in
-  code (`scripts/factory/resume-item.sh`, #0-215), so the picker writes nothing: it has no file-writing tool, the
+  item in code (`plugins/autopilot/scripts/start-item.sh`, backlog #0-209) and switches a resumed run to the owner's branch in
+  code (`plugins/autopilot/scripts/resume-item.sh`, #0-215), so the picker writes nothing: it has no file-writing tool, the
   `mkdir -p .ai/work/*` and `cp .ai/work/_template/* .ai/work/*` allow rules are gone, and its Bash is
   `readonly-bash.sh --picker` (read-only git, one `gh pr list` form, `ls .ai/work/0-<n>`; no branch, switch, commit or push,
   though it reads PR titles an outsider can write). The architect commits in one form only, `-m "<subject>"` with the
@@ -638,14 +638,14 @@ security boundary, so every rule that matters is also enforced outside the model
   `FACTORY_BOT_LOGIN`, the two `GIT_*_EMAIL` its noreply address), with the firewall down (`example.com` not refused,
   as `init-firewall.sh`'s self-test checks, so a firewall flushed after the container started refuses too), or in a
   session that did not load `main`'s `settings.autopilot.json` and `settings.json`: the first carries a hash of both
-  without that field (`scripts/factory/settings-hash.sh`), the session's env holds the value of the files it loaded,
+  without that field (`plugins/autopilot/scripts/settings-hash.sh`), the session's env holds the value of the files it loaded,
   and the two are compared after the preflight's fast-forward; Factory guards keeps the field equal to the files
   (backlog #0-194, ADR-0052). Every signal can be set
   by hand: it stops a mistake, not an adversary.
 - **Merge**: shadow mode does not rely on the agents — `gh pr merge` is denied to autopilot sessions and the only push
   a hook allows is `git push -u origin <type>/<branch>` of the run's own branch, which the workflow records in
   `.ai/runs/LOCK` (`state.sh branch`) once it has bound the picker's answer to the item (`<type>/<item>-…`, and on
-  resume to the branch the owner gave). Only the factory-ops agent runs `scripts/factory/`
+  resume to the branch the owner gave). Only the factory-ops agent runs `plugins/autopilot/scripts/`
   (`guard-factory-scripts.sh`, on `agent_type`), one command per task: `factory-ops-bash.sh` refuses every call of a
   factory-ops run after its first allowed one (keyed on `agent_id`, backlog #0-169, ADR-0053), so text a script
   printed from the branch cannot steer it into `state.sh unlock`, `branch` or `record`; and the autopilot refuses an
@@ -666,7 +666,7 @@ security boundary, so every rule that matters is also enforced outside the model
   it neither opens the issue nor counts as main's result in the preflight.
 - **Owner labels are verified** (backlog #0-126): the audits count a `human:*` label only when the owner added it
   (the one admin of `repository.json` on main, read from GitHub by `owner-login.sh --github`, backlog #0-237;
-  `scripts/factory/audit-data.sh` reads each PR's label events; a label by another account, with
+  `plugins/autopilot/scripts/audit-data.sh` reads each PR's label events; a label by another account, with
   no event, or while the owner cannot be read counts for nothing, and so does every label while the autopilot runs on
   the owner's own login; the report names them), and agents take labels only from that data, never from
   `gh pr view`. That check is the control. As a second line, the shell guard refuses an autopilot session's
@@ -687,7 +687,7 @@ security boundary, so every rule that matters is also enforced outside the model
   the owner cannot be read, or while the autopilot runs on the owner's login counts for nothing and is listed as
   unverified; the commit's author, committer or signature proves nothing. Factory guards also fails a malformed
   marker, one the audits could not read, in any spelling (`check-escape-markers.sh`, backlog #0-128), with the
-  pattern defined once in `scripts/factory/_marker.sh`. Since #0-131 the autopilot cannot push onto a branch of
+  pattern defined once in `plugins/autopilot/scripts/_marker.sh`. Since #0-131 the autopilot cannot push onto a branch of
   the owner's open PR, so a marker in an owner's PR is not one the bot slipped in.
 - **The review rules' labels are true** (backlog #0-184, ADR-0046): a rule marked "Enforced by" is not reviewed by
   hand, so Factory guards fails one whose script runs in no required job on a pull request, only under an `if:` that
@@ -708,7 +708,7 @@ security boundary, so every rule that matters is also enforced outside the model
   session shows (#0-214). The same check holds the allow list itself (backlog #0-235, ADR-0054): every `Bash(...)`
   allow rule of both settings files, and of the `allowed-tools` of a skill an autopilot agent preloads, starts with a
   prefix judged unable to remove or move a path it does not name (`SAFE_PREFIXES`, each as narrow as the rules it was
-  judged on), holds no shell operator, or is an exemption with its reason (`./mvnw`, #0-116; `scripts/factory/`,
+  judged on), holds no shell operator, or is an exemption with its reason (`./mvnw`, #0-116; `plugins/autopilot/scripts/`,
   factory-ops only; git's commands on the working tree, #0-236 at ADR-0055 stage 4). The runtime state
   (`.ai/runs/LOCK`, `state.json`, the factory-ops marks, `.ai/STOP`) is gitignored, so this is what keeps `rm -rf
   .ai/runs` out; `guard-protected-bash.sh` only sees a command that names a path. git's `add`, `rm`, `mv` and `switch`
@@ -909,7 +909,7 @@ security boundary, so every rule that matters is also enforced outside the model
   - The adapter, `.factory/adapter.json` (Owner-only), and every product file the dispatcher reads are blobs of the
     base commit of its own clone of `main`, never a checkout nor a task's branch; a symlink or a submodule on the way
     to a path it names, or at it, is refused; each command's script and the adapter itself lie under `trustedPaths`
-    (`scripts/factory/`, `.factory/`).
+    (`.factory/`, `plugins/autopilot/`; `scripts/factory/` until backlog #0-346 moved the scripts into the plugin).
   - A task branch that changes a path of `trustedPaths` is refused by the dispatcher's own `git diff-tree` of the base
     and the head, in a repository made from the task's bundle, before any gate runs.
   - The product's commands (`run-tests.sh`, `changed-paths.sh`) run only in the task container, from the base's blobs
@@ -1545,7 +1545,7 @@ preflight read every push's own run (#0-148).
 Runs on every push to `main`, and on every PR that changes more than Markdown (a PR touching only `.md`
 files — the backlog, `/ready`, runbooks — skips it, and the smoke test too: nothing the build, its tests or
 its check scripts read is Markdown; skipped at the job, so it still counts as passed for a required check).
-On a PR that changes nothing the build reads (the factory's `.claude/`, `.ai/`, `scripts/factory/`, most of
+On a PR that changes nothing the build reads (the factory's `.claude/`, `.ai/`, `plugins/autopilot/scripts/`, most of
 `.github/`), only its structural checks run and every Maven step below is skipped: Detect Changes' `maven`,
 from `.github/scripts/needs-maven.sh`, fail closed (backlog #0-341, ADR-0068):
 
@@ -1571,7 +1571,7 @@ A path filter (`dorny/paths-filter`) decides what the expensive downstream jobs 
 
 - **`services`** — which services changed. A change to `shared/**`, `service-parent/**` or the root `pom.xml` lists all 7, and so does every push to `main`. The smoke test (Job 4) runs when it is not empty. Until backlog #0-141 it was also the matrix of a job that built each changed service's image on its own runner; the smoke test builds all 7 from the same jars, so that job was removed.
 - **`infra`** — whether anything changed that could break the compose stack (`docker/**`, the services' Dockerfiles, `.dockerignore`, `k8s/**`, `application*.yml`, the root `pom.xml` and each service's `pom.xml`, `test-log-collection.sh`).
-- **`maven`** (pull requests only, backlog #0-341, ADR-0068) — whether the PR changes anything the Maven build reads: `needs-maven.sh` on the merge commit's files, after its own cases. A skip-list, fail closed: Markdown and the paths the build does not read (`.claude/`, `.ai/`, `docs/`, `scripts/factory*/`, `.devcontainer/`, `.factory/`, `.github/` except `ci.yml`, the composite actions, the Maven steps' scripts and `test-log-collection.sh`) skip, anything else builds. Every `infra` path and every script of a Maven step needs it (`test-needs-maven.sh` reads both from `ci.yml`).
+- **`maven`** (pull requests only, backlog #0-341, ADR-0068) — whether the PR changes anything the Maven build reads: `needs-maven.sh` on the merge commit's files, after its own cases. A skip-list, fail closed: Markdown and the paths the build does not read (`.claude/`, `.ai/`, `docs/`, `plugins/autopilot/`, `scripts/factory-admin/`, `.devcontainer/`, `.factory/`, `.github/` except `ci.yml`, the composite actions, the Maven steps' scripts and `test-log-collection.sh`) skip, anything else builds. Every `infra` path and every script of a Maven step needs it (`test-needs-maven.sh` reads both from `ci.yml`).
 
 ### Job 3 — Validate Kubernetes Manifests
 

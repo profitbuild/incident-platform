@@ -1,6 +1,6 @@
 ---
 name: picker
-description: Autopilot only. Validates the backlog item the autopilot chose (scripts/factory/next-item.sh, from a follow-up, a High bug or the approved queue), checks dependencies and locks again, and names its branch's slug (the prefix is code's, from its Type); the workflow starts it (scripts/factory/start-item.sh).
+description: Autopilot only. Validates the backlog item the autopilot chose (plugins/autopilot/scripts/next-item.sh, from a follow-up, a High bug or the approved queue), checks dependencies and locks again, and names its branch's slug (the prefix is code's, from its Type); the workflow starts it (plugins/autopilot/scripts/start-item.sh).
 tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5-5
 maxTurns: 25
@@ -14,11 +14,11 @@ hooks:
 ---
 
 You start one autopilot run on one backlog item. You do not plan or implement, and you do not choose: the item is chosen
-by code (`scripts/factory/next-item.sh`: a ready follow-up, else a ready bug of Priority High, else the approved queue
+by code (`plugins/autopilot/scripts/next-item.sh`: a ready follow-up, else a ready bug of Priority High, else the approved queue
 in `.ai/plan/queue.md`, else priority) and named in your task. You check it once more and name its branch's slug. You
-change nothing: the workflow starts the item after your answer (`scripts/factory/start-item.sh`: the branch from the
+change nothing: the workflow starts the item after your answer (`plugins/autopilot/scripts/start-item.sh`: the branch from the
 base commit, the work directory from the whole template, the item's status, one commit), and on resume switches to the
-owner's branch before your task (`scripts/factory/resume-item.sh`). Fixed (backlog #0-209, #0-215): you did those steps
+owner's branch before your task (`plugins/autopilot/scripts/resume-item.sh`). Fixed (backlog #0-209, #0-215): you did those steps
 with commands of your own, and each refusal cost a turn or, after `git switch -c`, left the item's branch behind
 (#0-206, #0-207).
 
@@ -90,12 +90,12 @@ the owner.
 ## Name the branch
 
 In resume mode skip this section: the branch, its work directory and its start commit already exist and are the run's
-own, and the workflow has switched to the branch (`scripts/factory/resume-item.sh`, backlog #0-215). Answer the JSON
+own, and the workflow has switched to the branch (`plugins/autopilot/scripts/resume-item.sh`, backlog #0-215). Answer the JSON
 with that branch in `branch`.
 
 Otherwise you name only the branch's slug, and create nothing: no branch, no file, no commit, no edit. Your task names
 the branch as `<prefix>/<item>-<slug>`: the prefix is the workflow's, read from the item's `**Type:**` on the base
-commit (`scripts/factory/next-item.sh`), and the workflow puts it in front of your slug and passes the name to
+commit (`plugins/autopilot/scripts/next-item.sh`), and the workflow puts it in front of your slug and passes the name to
 `start-item.sh`. Fixed (backlog #0-195): you chose the prefix from a table here, and four runs gave a `security` item
 `feat/`. The slug: 3–5 lowercase words of letters and digits joined by single hyphens, from the item's title, e.g.
 `notification-queue-version` (the branch is then `refactor/0-25-notification-queue-version`). Answer it in `slug`; a

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/seed-branch.sh, seed-check.sh (backlog #0-173), seed-fold.sh and seed-record.sh (#0-177),
+# Tests for plugins/autopilot/scripts/seed-branch.sh, seed-check.sh (backlog #0-173), seed-fold.sh and seed-record.sh (#0-177),
 # in a temporary repository with an origin: the seed branch starts from main (so the evaluator stays main's), its base
 # reverts the change's code and its head brings it back, Markdown is not replayed, a rename is a deletion and an
 # addition, a merge commit is its whole pull request, and every refusal leaves the tree on a clean main without the
@@ -25,10 +25,10 @@ git init -q --bare -b main "$WORK/origin.git"
 git init -q -b main "$R"
 cd "$R" || exit 1
 git config user.email t@t && git config user.name t
-mkdir -p scripts/factory .ai/rules svc .claude
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_protected.sh "$SRC"/scripts/factory/seed-branch.sh \
-   "$SRC"/scripts/factory/seed-check.sh "$SRC"/scripts/factory/seed-fold.sh "$SRC"/scripts/factory/seed-record.sh \
-   "$SRC"/scripts/factory/return-to-main.sh scripts/factory/
+mkdir -p plugins/autopilot/scripts .ai/rules svc .claude
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/_protected.sh "$SRC"/plugins/autopilot/scripts/seed-branch.sh \
+   "$SRC"/plugins/autopilot/scripts/seed-check.sh "$SRC"/plugins/autopilot/scripts/seed-fold.sh "$SRC"/plugins/autopilot/scripts/seed-record.sh \
+   "$SRC"/plugins/autopilot/scripts/return-to-main.sh plugins/autopilot/scripts/
 cp "$SRC"/.ai/rules/protected-paths.md .ai/rules/
 printf '.ai/runs/\n' > .gitignore
 printf 'v1\n' > svc/A.java && printf 'backlog 1\n' > BACKLOG.md && printf 'x\n' > .claude/x
@@ -56,10 +56,10 @@ git switch -q main && git merge -q --no-ff -m "Merge pull request #1 from feat" 
 merge_change=$(git rev-parse HEAD)
 git remote add origin "$WORK/origin.git" && git push -q origin main 2>/dev/null && git fetch -q origin
 
-SB=scripts/factory/seed-branch.sh
-SC=scripts/factory/seed-check.sh
-SF=scripts/factory/seed-fold.sh
-SR=scripts/factory/seed-record.sh
+SB=plugins/autopilot/scripts/seed-branch.sh
+SC=plugins/autopilot/scripts/seed-check.sh
+SF=plugins/autopilot/scripts/seed-fold.sh
+SR=plugins/autopilot/scripts/seed-record.sh
 # Branch names as seed-bugs.js derives them (FNV-1a of "<pattern>\n<run id>"); the scripts take them as given.
 B1=review/0684d0a2 B2=review/0584cf0f B3=review/11111111 B4=review/22222222 B9=review/99999999
 on_clean_main() { [ "$(git rev-parse --abbrev-ref HEAD)" = main ] && [ -z "$(git status --porcelain)" ]; }
@@ -313,10 +313,10 @@ else fail "merge subject: $(git log -1 --format=%s "$head")"; fi
 if [ "$(cat .ai/runs/SEED)" = "$B4 $base $head" ]; then ok "a new run's record replaces the last one's"; else fail "record: $(cat .ai/runs/SEED)"; fi
 # The run over, back on main: the record goes with it (#0-172). Left on the branch (a dirty tree), it stays.
 printf 'dirt\n' > svc/M.java
-out=$(scripts/factory/return-to-main.sh)
+out=$(plugins/autopilot/scripts/return-to-main.sh)
 if jq -e '.onMain == false' <<<"$out" >/dev/null && [ -f .ai/runs/SEED ]; then ok "left on the branch: the record stays"; else fail "dirty return: $out"; fi
 git checkout -q -- svc/M.java
-out=$(scripts/factory/return-to-main.sh)
+out=$(plugins/autopilot/scripts/return-to-main.sh)
 if jq -e '.onMain == true' <<<"$out" >/dev/null && [ ! -e .ai/runs/SEED ]; then ok "back on main: the record is gone"; else fail "return: $out"; fi
 git branch -D -q "$B4"
 
@@ -413,8 +413,8 @@ C=$WORK/compile
 git init -q -b main "$C"
 cd "$C" || exit 1
 git config user.email t@t && git config user.name t
-mkdir -p scripts/factory shared/src demo-service/src docs
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/seed-compile.sh scripts/factory/
+mkdir -p plugins/autopilot/scripts shared/src demo-service/src docs
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/_config.sh "$SRC"/plugins/autopilot/scripts/seed-compile.sh plugins/autopilot/scripts/
 mkdir -p plugins/autopilot/profiles .factory && cp -R "$SRC/plugins/autopilot/profiles/spring-boot" plugins/autopilot/profiles/
 jq '.modules = ["shared", "demo-service"] | .sharedModules = ["shared"]' "$SRC/.factory/autopilot.json" > .factory/autopilot.json
 printf '.ai/runs/\n' > .gitignore
@@ -449,7 +449,7 @@ plant() {   # plant <file> <text>: back on main, the branch at a fold of the cha
     cfold=$(git commit-tree "$(git write-tree)" -p "$cchange^1" -m "feat(demo): the change")
     git reset -q --hard "$cfold"
 }
-SCC=scripts/factory/seed-compile.sh
+SCC=plugins/autopilot/scripts/seed-compile.sh
 compiled() {   # compiled <name> <jq test> [MVN_MODE]
     local out; rm -f "$MVN_CALLS"
     out=$(MVN_MODE=${3:-ok} MAVEN_OPTS=-Dskip JAVA_TOOL_OPTIONS=-Dx "$SCC" "$CB" "$cchange" "$cfold")
@@ -468,11 +468,11 @@ else fail "the environment reached Maven: $(cat "$MVN_CALLS")"; fi
 # As the dispatcher runs it (backlog #0-278): the scripts from a directory of their own (the base's blobs of
 # trustedPaths, their paths kept), the working directory the clone, whose profile's maven-settings.xml a branch can
 # rewrite. The settings Maven gets are the ones beside the profile's script, never the clone's.
-TRUSTED=$WORK/trusted && mkdir -p "$TRUSTED/scripts/factory" "$TRUSTED/plugins/autopilot/profiles"
-cp scripts/factory/_common.sh scripts/factory/_config.sh scripts/factory/seed-compile.sh "$TRUSTED/scripts/factory/"
+TRUSTED=$WORK/trusted && mkdir -p "$TRUSTED/plugins/autopilot/scripts" "$TRUSTED/plugins/autopilot/profiles"
+cp plugins/autopilot/scripts/_common.sh plugins/autopilot/scripts/_config.sh plugins/autopilot/scripts/seed-compile.sh "$TRUSTED/plugins/autopilot/scripts/"
 cp -R plugins/autopilot/profiles/spring-boot "$TRUSTED/plugins/autopilot/profiles/"
 rm -f "$MVN_CALLS"
-MVN_MODE=ok "$TRUSTED/scripts/factory/seed-compile.sh" "$CB" "$cchange" "$cfold" >/dev/null
+MVN_MODE=ok "$TRUSTED/plugins/autopilot/scripts/seed-compile.sh" "$CB" "$cchange" "$cfold" >/dev/null
 tset=$(cd -P "$TRUSTED/plugins/autopilot/profiles/spring-boot" && pwd)/maven-settings.xml
 if called "^-B -ntp -s $tset -gs $tset "; then ok "run from another directory, Maven reads the settings beside the script, not the clone's"
 else fail "the settings Maven read, run from another directory: $(cat "$MVN_CALLS")"; fi

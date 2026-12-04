@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/resume-item.sh (backlog #0-215), in a temporary repository: a run resumes on the item's
+# Tests for plugins/autopilot/scripts/resume-item.sh (backlog #0-215), in a temporary repository: a run resumes on the item's
 # existing branch, and every refusal (a bad argument, a tree that is not a clean main at the base, a branch that does
-# not exist or that no run started, one whose scripts/factory is not the base's, #0-253) leaves the tree on a clean main.
+# not exist or that no run started, one whose plugins/autopilot/scripts is not the base's, #0-253) leaves the tree on a clean main.
 # Run: .github/scripts/test-resume-item.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
 set -uo pipefail
@@ -18,8 +18,8 @@ R=$WORK/repo
 git init -q -b main "$R"
 cd "$R" || exit 1
 git config user.email t@t && git config user.name t
-mkdir -p scripts/factory
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/resume-item.sh scripts/factory/
+mkdir -p plugins/autopilot/scripts
+cp "$SRC"/plugins/autopilot/scripts/_common.sh "$SRC"/plugins/autopilot/scripts/resume-item.sh plugins/autopilot/scripts/
 printf '.ai/runs/\n' > .gitignore
 printf '# Backlog\n' > BACKLOG.md
 git add -A && git commit -qm base
@@ -32,7 +32,7 @@ started=$(git rev-parse HEAD)
 git switch -q main
 git branch fix/0-26-no-work-dir
 
-run() { scripts/factory/resume-item.sh "$@"; }
+run() { plugins/autopilot/scripts/resume-item.sh "$@"; }
 
 # refused <name> <reason text> <args...> — answers ok:false with that reason, and the tree is as it was: on main at base,
 # with the same status (a dirty tree stays as dirty as it was).
@@ -85,12 +85,12 @@ git switch -q -c fix/0-28-stale-scripts
 mkdir -p .ai/work/0-28 && printf '# #0-28 x\n' > .ai/work/0-28/progress.md
 git add -A && git commit -qm start-0-28
 git switch -q main
-printf '# a newer factory script\n' > scripts/factory/newer.sh
+printf '# a newer factory script\n' > plugins/autopilot/scripts/newer.sh
 git add -A && git commit -qm newer-script
 moved=$(git rev-parse HEAD)
 out=$(run "$moved" fix/0-28-stale-scripts)
 if [ "$(jq -r .ok <<<"$out")" = false ] \
-   && jq -e '.reasons[0] | contains("scripts/factory differs from the base commit") and contains("merge main into it, then resume")' <<<"$out" >/dev/null \
+   && jq -e '.reasons[0] | contains("plugins/autopilot differs from the base commit") and contains("merge main into it, then resume")' <<<"$out" >/dev/null \
    && [ "$(git rev-parse --abbrev-ref HEAD)" = main ] && [ "$(git rev-parse HEAD)" = "$moved" ] \
    && [ -z "$(git status --porcelain --untracked-files=all)" ]; then
     ok "a branch with the old factory scripts: refused before the switch, naming the fix, the tree a clean main"
@@ -103,7 +103,7 @@ if [ "$(jq -r .ok <<<"$out")" = true ] && [ "$(git rev-parse --abbrev-ref HEAD)"
 else fail "the same branch with main merged into it: got $out (on $(git rev-parse --abbrev-ref HEAD))"; fi
 git switch -q main
 
-# Backlog #0-345: the plugin's directory is compared as scripts/factory is (the gate runs its profile's scripts).
+# Backlog #0-345: the plugin's directory is compared as plugins/autopilot/scripts is (the gate runs its profile's scripts).
 git switch -q -c fix/0-29-stale-plugin
 mkdir -p .ai/work/0-29 && printf '# #0-29 x\n' > .ai/work/0-29/progress.md
 git add -A && git commit -qm start-0-29

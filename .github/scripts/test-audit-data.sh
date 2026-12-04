@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory/audit-data.sh, the case derivation of the pipeline audit (backlog #0-121), in a
+# Tests for plugins/autopilot/scripts/audit-data.sh, the case derivation of the pipeline audit (backlog #0-121), in a
 # temporary repository. `gh` is a stub that prints fixture PRs: autopilot PRs for `--label autopilot`, /ready
 # PRs for `head:docs/backlog-ready`.
 # Run: .github/scripts/test-audit-data.sh   (also run by .github/workflows/factory-guards.yml)
@@ -20,9 +20,9 @@ expect_jq() {   # expect_jq <name> <file> <jq expression that must be true>
     if jq -e "$3" "$2" >/dev/null 2>&1; then ok "$1"; else fail "$1: '$3' is false for: $(jq -c '.cases' "$2" | head -c 900)"; fi
 }
 
-mkdir -p "$WORK/repo/scripts/factory" "$WORK/repo/.ai/runs" "$WORK/repo/.github/repository-settings" "$WORK/bin"
-cp "$SRC/scripts/factory/_common.sh" "$SRC/scripts/factory/_backlog.sh" "$SRC/scripts/factory/_marker.sh" "$SRC/scripts/factory/audit-data.sh" "$WORK/repo/scripts/factory/"
-cp "$SRC/scripts/factory/owner-login.sh" "$WORK/repo/scripts/factory/"
+mkdir -p "$WORK/repo/plugins/autopilot/scripts" "$WORK/repo/.ai/runs" "$WORK/repo/.github/repository-settings" "$WORK/bin"
+cp "$SRC/plugins/autopilot/scripts/_common.sh" "$SRC/plugins/autopilot/scripts/_backlog.sh" "$SRC/plugins/autopilot/scripts/_marker.sh" "$SRC/plugins/autopilot/scripts/audit-data.sh" "$WORK/repo/plugins/autopilot/scripts/"
+cp "$SRC/plugins/autopilot/scripts/owner-login.sh" "$WORK/repo/plugins/autopilot/scripts/"
 
 body() {   # body <rounds> <scope> <acceptance verdict>
     printf 'Backlog: #0-x\\n\\n## Review\\nRounds: %s. Tests: PASS.\\nScope: %s — Touches a · plan a · diff a.\\n<details>{\\"item\\":\\"#0-1\\",\\"verdict\\":\\"%s\\",\\"criteria\\":[]}</details>' "$1" "$2" "$3"
@@ -168,7 +168,7 @@ printf '| Run | Pattern |\n|---|---|\n| r1 | P-07 |\n' > .ai/audit/benchmark/res
 printf '| Run | Pattern |\n|---|---|\n| c1 | C-01 |\n' > .ai/audit/benchmark/clean.md
 
 echo "audit-data: cases"
-summary=$(scripts/factory/audit-data.sh 2026-10-09)
+summary=$(plugins/autopilot/scripts/audit-data.sh 2026-10-09)
 F=.ai/runs/audit/audit-data-2026-10-09.json
 expect_jq "the defects' rows, without the clean ones" "$F" '.seeded == ["| Run | Pattern |", "|---|---|", "| r1 | P-07 |"]'
 expect_jq "the clean runs' rows, apart (#0-180)"     "$F" '.seededClean == ["| Run | Pattern |", "|---|---|", "| c1 | C-01 |"]'
@@ -229,7 +229,7 @@ expect_jq "a moved marker keeps the commit that first added it"   "$F" 'any(.esc
 expect_jq "the convention prose is not checked at all"            "$F" 'all(.unverifiedEscapes[]; .line | test("#0-N") | not)'
 
 echo "audit-data: the autopilot on the owner's own login (review round 1, sec-4c1e)"
-summary=$(GH_OWNER_PR=1 scripts/factory/audit-data.sh 2026-10-09)
+summary=$(GH_OWNER_PR=1 plugins/autopilot/scripts/audit-data.sh 2026-10-09)
 if printf '%s' "$summary" | jq -e '.ownerIsAutopilot == true and .prsWithHumanLabels == 0 and .unverifiedHumanLabels == 8' >/dev/null; then ok "the actor proves nothing: no label counts, on any PR"
 else fail "owner's login: $summary"; fi
 expect_jq "not even one the owner added on a bot's PR" "$F" '.prs[] | select(.number == 12) | .verifiedLabels == [] and .unverifiedLabels[0].actor == "o"'
@@ -237,7 +237,7 @@ expect_jq "and no case rests on a human label"          "$F" '[.cases[].signals[
 expect_jq "AC11: no marker counts either"                "$F" '([.cases[].signals[] | select(startswith("escaped"))] == []) and (.escaped == []) and (.unverifiedEscapes | length) == 13'
 
 echo "audit-data: the owner unknown"
-summary=$(GH_FAIL_REPO=1 scripts/factory/audit-data.sh 2026-10-09)
+summary=$(GH_FAIL_REPO=1 plugins/autopilot/scripts/audit-data.sh 2026-10-09)
 if printf '%s' "$summary" | jq -e '.prsWithHumanLabels == 0 and .unverifiedHumanLabels == 7 and .owner == null and .unverifiedEscapes == 13' >/dev/null; then ok "no owner, no verified label or marker (fails closed)"
 else fail "owner unknown: $summary"; fi
 expect_jq "and no case rests on a human label"          "$F" '[.cases[].signals[] | select(startswith("human:"))] == []'
@@ -246,7 +246,7 @@ expect_jq "AC6: every marker says why"                 "$F" 'all(.unverifiedEsca
 expect_jq "AC6: and no case rests on a marker"           "$F" '([.cases[].signals[] | select(startswith("escaped"))] == []) and .escaped == []'
 
 echo "audit-data: the owner is the one admin of repository.json on GitHub's main (backlog #0-237)"
-scripts/factory/audit-data.sh 2026-10-09 >/dev/null
+plugins/autopilot/scripts/audit-data.sh 2026-10-09 >/dev/null
 expect_jq "in an organisation's repository the owner is the admin, not the organisation" "$F" '.owner == "o" and (.escaped | length) > 0'
 # Code run in a session writes the bot's login into the clone: the working tree, a local origin/main, a replace ref of
 # that commit. None of them is read (review round 1, arc-3c71).
@@ -255,13 +255,13 @@ printf '{"admins":["bot"]}\n' > "$RS"; git add "$RS"; git -c user.email=o@o -c u
 forged=$(git rev-parse HEAD); git reset -q --hard HEAD^
 git update-ref refs/remotes/origin/main "$forged"
 git replace HEAD "$forged"
-scripts/factory/audit-data.sh 2026-10-09 >/dev/null
+plugins/autopilot/scripts/audit-data.sh 2026-10-09 >/dev/null
 expect_jq "a login in the clone (working tree, origin/main, a replace ref) does not make the owner" "$F" '.owner == "o"'
 git replace -d HEAD >/dev/null; git update-ref -d refs/remotes/origin/main
-GH_REPO_JSON=$WORK/none.json scripts/factory/audit-data.sh 2026-10-09 >/dev/null
+GH_REPO_JSON=$WORK/none.json plugins/autopilot/scripts/audit-data.sh 2026-10-09 >/dev/null
 expect_jq "GitHub's file cannot be read: the owner is unknown, nothing is vouched (fails closed)" "$F" '.owner == null and .escaped == [] and all(.unverifiedEscapes[]; .reason == "the repository owner is unknown")'
 printf '{"admins":["o","bot"]}\n' > "$WORK/two.json"
-GH_REPO_JSON=$WORK/two.json scripts/factory/audit-data.sh 2026-10-09 >/dev/null
+GH_REPO_JSON=$WORK/two.json plugins/autopilot/scripts/audit-data.sh 2026-10-09 >/dev/null
 expect_jq "two admins on GitHub's main: the owner is unknown" "$F" '.owner == null and .escaped == []'
 
 echo "audit-data: a replace ref cannot make the owner's commit add the bot's marker (review round 1)"
@@ -269,7 +269,7 @@ echo "audit-data: a replace ref cannot make the owner's commit add the bot's mar
 blob=$( { git show "$new_a:BACKLOG.md"; printf '**Type:** bug · **Fixes:** #0-22 · **Escaped from:** ready\n'; } | git hash-object -w --stdin)
 tree=$(git ls-tree "$new_a" | awk -F'\t' -v b="$blob" '$2 == "BACKLOG.md" { split($1, m, " "); print m[1] " " m[2] " " b "\t" $2; next } { print }' | git mktree)
 git replace "$new_a" "$(git commit-tree "$tree" -p "$new_a^" -m forged)"
-scripts/factory/audit-data.sh 2026-10-09 >/dev/null
+plugins/autopilot/scripts/audit-data.sh 2026-10-09 >/dev/null
 expect_jq "the history read is the real one" "$F" "$(unv 0-22 '.reason | test("#31 by bot")')"
 git replace -d "$new_a" >/dev/null
 
@@ -279,11 +279,11 @@ echo "audit-data: a textconv driver or a shallow history cannot vouch (review ro
 printf '#!/bin/sh\ncat "$1"; echo "**Type:** bug · **Fixes:** #0-22 · **Escaped from:** ready"\n' > "$WORK/textconv"
 chmod +x "$WORK/textconv"
 git config diff.evil.textconv "$WORK/textconv"; printf 'BACKLOG*.md diff=evil\n' > .git/info/attributes
-scripts/factory/audit-data.sh 2026-10-09 >/dev/null
+plugins/autopilot/scripts/audit-data.sh 2026-10-09 >/dev/null
 expect_jq "a textconv driver does not change what the history says" "$F" "$(unv 0-22 '.reason | test("#31 by bot")')"
 git config --unset diff.evil.textconv; rm .git/info/attributes
 git rev-parse "$new_a" > .git/shallow
-scripts/factory/audit-data.sh 2026-10-09 >/dev/null
+plugins/autopilot/scripts/audit-data.sh 2026-10-09 >/dev/null
 expect_jq "a shallow clone vouches for nothing" "$F" '.escaped == [] and ([.cases[].signals[] | select(startswith("escaped"))] == []) and all(.unverifiedEscapes[]; .reason | test("shallow"))'
 rm .git/shallow
 
@@ -333,7 +333,7 @@ jq --argjson extra "[$(ap 70 fix/0-50-x "$(run_body 20261010-120000 2)" null), $
   $(ap 76 feat/0-57-risk "$(body 1 consistent ACCEPT)" null | jq -c '.labels += [{"name":"risk-high"}]')]" \
    '. + $extra' "$WORK/autopilot.json" > "$WORK/autopilot.tmp" && mv "$WORK/autopilot.tmp" "$WORK/autopilot.json"
 jq '.history += [{"t":"2026-10-10T13:00:00Z","item":"0-55","outcome":"blocked","pr":"","stage":"implement"}]' .ai/runs/state.json > state.tmp && mv state.tmp .ai/runs/state.json
-scripts/factory/audit-data.sh 2026-10-09 >/dev/null
+plugins/autopilot/scripts/audit-data.sh 2026-10-09 >/dev/null
 expect_jq "AC1: the /ready merged before the run started, not a later correction" "$F" '.cases[] | select(.pr == 70) | .readyPr.number == 60 and .readyBound == "run" and .runStart == "2026-10-10T12:00:00Z"'
 expect_jq "AC2: an item readied on the branch of another item gets that PR" "$F" '.cases[] | select(.pr == 71) | .readyPr.number == 60 and .readyPr.itemsFrom == "diff" and .readyBound == "none"'
 expect_jq "AC2: an item a /ready PR only added as not-ready, or named in a title, gets none" "$F" '.cases[] | select(.pr == 72) | .readyPr == null'
@@ -351,10 +351,10 @@ echo "audit-data: the marker is defined once (backlog #0-128, AC10)"
 # The grep pattern 'Escaped from:\\\\' matches `Escaped from:` and two backslashes: a copy of the marker's
 # pattern escaped inside audit-data.sh (backlog #0-149).
 # shellcheck disable=SC1003
-if [ "$(grep -c "^MARKER=" "$SRC/scripts/factory/_marker.sh")" -eq 1 ] \
-   && ! grep -q 'MARKER=.*Fixes' "$SRC/scripts/factory/audit-data.sh" "$SRC/.github/scripts/check-escape-markers.sh" \
-   && ! grep -q 'Escaped from:\\\\' "$SRC/scripts/factory/audit-data.sh" \
-   && grep -q '_marker.sh"' "$SRC/scripts/factory/audit-data.sh"; then ok "only _marker.sh defines and reads the marker, audit-data.sh sources it"
+if [ "$(grep -c "^MARKER=" "$SRC/plugins/autopilot/scripts/_marker.sh")" -eq 1 ] \
+   && ! grep -q 'MARKER=.*Fixes' "$SRC/plugins/autopilot/scripts/audit-data.sh" "$SRC/.github/scripts/check-escape-markers.sh" \
+   && ! grep -q 'Escaped from:\\\\' "$SRC/plugins/autopilot/scripts/audit-data.sh" \
+   && grep -q '_marker.sh"' "$SRC/plugins/autopilot/scripts/audit-data.sh"; then ok "only _marker.sh defines and reads the marker, audit-data.sh sources it"
 else fail "the marker is defined or parsed outside _marker.sh, or audit-data.sh does not source it"; fi
 
 if [ "$failures" -gt 0 ]; then echo "$failures audit-data test(s) failed"; exit 1; fi

@@ -24,13 +24,13 @@
 # ============================================================
 
 # Values allowed in **Touches:** (and in the architect's planned modules) — the product's modules, plus areas outside
-# them (.factory/autopilot.json `modules` and `areas`, KNOWN_MODULES below). scripts/factory/changed-paths.sh maps a diff
+# them (.factory/autopilot.json `modules` and `areas`, KNOWN_MODULES below). plugins/autopilot/scripts/changed-paths.sh maps a diff
 # onto the same configuration's modules since backlog #0-345 (it held a list of its own before). The names below are
 # those both use
 # (.ai/rules/planning.md, "Touches"):
 #   root   files at the repository root (pom.xml, README.md, CLAUDE.md, Makefile), .ai/context/,
 #          architecture-tests/
-#   docs   docs/          k8s   k8s/          docker   docker/          ci   .github/, scripts/
+#   docs   docs/          k8s   k8s/          docker   docker/          ci   .github/, scripts/, plugins/ (the factory's plugin, #0-346)
 # Read by the scripts that source this file (check-queue.sh), not here (backlog #0-149).
 # shellcheck disable=SC2034
 # The prefix of an item's branch, by its **Type:** (backlog #0-195): the one table, BRANCH_PREFIX_OF, set by

@@ -33,7 +33,7 @@ labels are the record.
 
 ## Data
 
-- The audit data file your task names (`scripts/factory/audit-data.sh`): its `cases` are derived, not
+- The audit data file your task names (`plugins/autopilot/scripts/audit-data.sh`): its `cases` are derived, not
   chosen, by the rules in `.ai/rules/audit.md`, "Pipeline audit" (read them there, not restated here). Each case
   names its PR, its item, its signals and the item's merged `/ready` PR (with whether it has a "Ready check"
   section): the one merged before the run started, and `readyBound` says how that bound was known (`audit.md`,

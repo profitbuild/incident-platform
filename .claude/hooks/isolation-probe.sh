@@ -15,7 +15,7 @@
 #      first probe of a run wins and a later one (another agent, a retry) cannot replace it, as factory-ops-bash.sh's
 #      marks (ADR-0053); only for the run that holds .ai/runs/LOCK, so a probe naming another run records nothing;
 #   3. refuses the command (exit 2), recorded or not: it never runs, and the agent is told to answer.
-# scripts/factory/isolation.sh reads the record for the workflow. Every other command passes untouched: this is not a
+# plugins/autopilot/scripts/isolation.sh reads the record for the workflow. Every other command passes untouched: this is not a
 # guard, and a reviewer's `git grep isolation-probe` must not be refused.
 #
 # Fixed (backlog #0-252): the isolation check asked review-general to copy the opening of its own system prompt

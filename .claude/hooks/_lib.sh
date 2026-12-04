@@ -420,7 +420,7 @@ gh_label_unsafe() {
 }
 
 # seed_record — the /seed-bugs run on the checked-out branch (backlog #0-172): `<base> <head>` from .ai/runs/SEED
-# (`<branch> <base> <head>`, written by scripts/factory/seed-branch.sh, removed by return-to-main.sh), when HEAD is
+# (`<branch> <base> <head>`, written by plugins/autopilot/scripts/seed-branch.sh, removed by return-to-main.sh), when HEAD is
 # on the `review/<8 hex>` branch it names. Nothing on any other branch, so a record a crashed run left behind speaks
 # for its own branch only (seed-branch.sh refuses a branch that exists). Returns 2 when the record exists but cannot
 # be read, names a branch or commits that are not ones, or, on its branch, commits this repository does not hold
@@ -568,7 +568,7 @@ base_ref() {
     # (refs/remotes/origin/HEAD), else main. Never the working tree's .factory/autopilot.json, which an agent's branch
     # could change. The autopilot has no allow rule for `git remote` or `git symbolic-ref`, which move it, and during a
     # run the LOCK's sha above comes first; the preflight stops when this branch is not the configuration's baseBranch.
-    # scripts/factory/_common.sh and .claude/hooks/_lib.sh hold this same rule.
+    # plugins/autopilot/scripts/_common.sh and .claude/hooks/_lib.sh hold this same rule.
     local head
     head=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
     if [ -n "$head" ] && git rev-parse --verify --quiet "$head" >/dev/null 2>&1; then echo "$head"; return; fi
@@ -591,7 +591,7 @@ migration_base_ref() {
 }
 
 # run_branch — the feature branch the workflow recorded for this run's item: the third field of .ai/runs/LOCK
-# (`<runId> <sha> <branch>`, written by scripts/factory/state.sh branch, backlog #0-131). Nothing outside a run,
+# (`<runId> <sha> <branch>`, written by plugins/autopilot/scripts/state.sh branch, backlog #0-131). Nothing outside a run,
 # or before the workflow recorded it. Like the sha, it is written by a factory script, which only factory-ops runs
 # (guard-factory-scripts.sh), and the autopilot refuses an agent's writes to the lock itself (its denies, and
 # guard-protected-bash.sh, git's --output included), except code run through ./mvnw (#0-116) and a command shaped
@@ -608,15 +608,13 @@ run_branch() {
 # The factory's own scripts must be exactly what the base branch has: the item branch is untrusted code,
 # and a gate that the branch can rewrite is no gate. Prints a reason and returns 1 when they differ. The plugin's
 # directory too (backlog #0-345): the gate runs its profile's scripts (plugins/autopilot/profiles/<profile>/).
-# Its twin: scripts/factory/resume-item.sh makes the same comparison on a branch before it is checked out (backlog
+# Its twin: plugins/autopilot/scripts/resume-item.sh makes the same comparison on a branch before it is checked out (backlog
 # #0-253, so a resume never switches to a branch this guard would refuse): change both together.
 factory_scripts_intact() {
     local base; base=$(base_ref)
     git rev-parse --verify --quiet "$base" >/dev/null 2>&1 || { echo "base ref $base not found"; return 1; }
-    local d
-    for d in scripts/factory plugins/autopilot; do
-        if ! git diff --quiet "$base" -- "$d" 2>/dev/null; then echo "$d differs from $base"; return 1; fi
-        if [ -n "$(git ls-files --others --exclude-standard -- "$d" 2>/dev/null)" ]; then echo "untracked files in $d"; return 1; fi
-    done
+    # The whole plugin: its scripts (scripts/factory/ before backlog #0-346) and its profiles' (#0-345).
+    if ! git diff --quiet "$base" -- plugins/autopilot 2>/dev/null; then echo "plugins/autopilot differs from $base"; return 1; fi
+    if [ -n "$(git ls-files --others --exclude-standard -- plugins/autopilot 2>/dev/null)" ]; then echo "untracked files in plugins/autopilot"; return 1; fi
     return 0
 }
