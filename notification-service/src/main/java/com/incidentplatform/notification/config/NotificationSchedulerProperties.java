@@ -29,7 +29,27 @@ import java.time.Duration;
  *     lookup-retry-window: ${NOTIFICATION_LOOKUP_RETRY_WINDOW:PT10M}
  *     processing-budget: ${NOTIFICATION_SCHEDULER_PROCESSING_BUDGET:PT2M30S}
  *     batch-size: ${NOTIFICATION_SCHEDULER_BATCH_SIZE:200}
+ *     queue-retention: ${NOTIFICATION_QUEUE_RETENTION:P30D}
+ *     undeliverable-queue-retention: ${NOTIFICATION_QUEUE_UNDELIVERABLE_RETENTION:P90D}
+ *     queue-purge-batch-size: ${NOTIFICATION_QUEUE_PURGE_BATCH_SIZE:1000}
+ *     queue-purge-interval-ms: ${NOTIFICATION_QUEUE_PURGE_INTERVAL_MS:3600000}
  * }</pre>
+ *
+ * <p>{@code queue-purge-interval-ms}, like {@code interval-ms}, is read only by
+ * {@code @Scheduled} and is not a component of this record.
+ *
+ * <h2>Backlog #0-28: the queue's retentions never undercut the duplicate guard</h2>
+ * {@code NotificationScheduler.purgeTerminalQueueEntries} deletes terminal
+ * {@code notification_queue} rows once they are older than
+ * {@link #queueRetention} (SENT, FAILED) or {@link #undeliverableQueueRetention}
+ * (UNDELIVERABLE), by {@code processed_at} (ADR-0072). The queue row is the
+ * consumer's first duplicate guard (ADR-0017): {@code incidents.lifecycle} is kept
+ * 24 hours, and a row purged while its event can still be redelivered would let
+ * that event enqueue again and notify a second time. So the compact constructor
+ * refuses, at startup, a retention below {@link #MIN_QUEUE_RETENTION} (7 days,
+ * far above the topic's retention), and an UNDELIVERABLE retention shorter than the
+ * SENT/FAILED one (an operator investigates UNDELIVERABLE rows; they are kept
+ * longer, never shorter).
  */
 @ConfigurationProperties(prefix = "notification.scheduler")
 @Validated
@@ -82,6 +102,58 @@ public record NotificationSchedulerProperties(
          * (backlog #0-10). Default: 200.
          */
         @Min(value = 1, message = "notification.scheduler.batch-size must be at least 1")
-        int batchSize
+        int batchSize,
 
-) {}
+        /**
+         * How long a SENT or FAILED queue row is kept after it was processed
+         * ({@code processed_at}) before the purge deletes it (backlog #0-28).
+         * At least {@link #MIN_QUEUE_RETENTION}. Default: P30D.
+         */
+        Duration queueRetention,
+
+        /**
+         * How long an UNDELIVERABLE queue row is kept after it was given up
+         * ({@code processed_at}) before the purge deletes it (backlog #0-28).
+         * At least {@link #queueRetention}. Default: P90D.
+         */
+        Duration undeliverableQueueRetention,
+
+        /**
+         * At most this many queue rows are deleted per purge run, oldest
+         * {@code processed_at} first; the rest wait for the next run (backlog
+         * #0-28). Default: 1000.
+         */
+        @Min(value = 1, message = "notification.scheduler.queue-purge-batch-size must be at least 1")
+        int queuePurgeBatchSize
+
+) {
+
+    /**
+     * The shortest retention of a terminal queue row (backlog #0-28): well above
+     * the 24 hours {@code incidents.lifecycle} is kept, so a redelivered event
+     * still finds its row and is not enqueued and sent again.
+     */
+    public static final Duration MIN_QUEUE_RETENTION = Duration.ofDays(7);
+
+    public NotificationSchedulerProperties {
+        atLeastTheFloor(queueRetention, "notification.scheduler.queue-retention");
+        atLeastTheFloor(undeliverableQueueRetention, "notification.scheduler.undeliverable-queue-retention");
+        if (undeliverableQueueRetention.compareTo(queueRetention) < 0) {
+            throw new IllegalArgumentException(
+                    "notification.scheduler.undeliverable-queue-retention must be at least "
+                            + "notification.scheduler.queue-retention (" + queueRetention + "), was "
+                            + undeliverableQueueRetention);
+        }
+    }
+
+    private static void atLeastTheFloor(Duration retention, String key) {
+        if (retention == null) {
+            throw new IllegalArgumentException(key + " must not be null");
+        }
+        if (retention.compareTo(MIN_QUEUE_RETENTION) < 0) {
+            throw new IllegalArgumentException(key + " must be at least " + MIN_QUEUE_RETENTION
+                    + " (the queue row is the duplicate guard of an incidents.lifecycle event that can still be "
+                    + "redelivered), was " + retention);
+        }
+    }
+}

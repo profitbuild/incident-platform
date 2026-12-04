@@ -2,6 +2,7 @@ package com.incidentplatform.notification.scheduler;
 
 import com.incidentplatform.notification.channel.SlackApiClient;
 import com.incidentplatform.notification.channel.SlackNotificationChannel;
+import com.incidentplatform.notification.config.NotificationSchedulerProperties;
 import com.incidentplatform.notification.support.ApplicationYml;
 import io.github.resilience4j.retry.RetryRegistry;
 import io.github.resilience4j.springboot3.retry.autoconfigure.RetryAutoConfiguration;
@@ -56,6 +57,29 @@ class NotificationSchedulerDefaultsTest {
                     final Duration send = call.multipliedBy(SlackNotificationChannel.MAX_CALLS_PER_SEND);
                     assertThatCode(() -> NotificationScheduler.validated(budget, send))
                             .doesNotThrowAnyException();
+                });
+    }
+
+    /**
+     * Backlog #0-28 (ADR-0072): the shipped retentions, batch and interval of the
+     * queue purge, bound into the record itself, so its constructor's checks
+     * (the 7-day floor, UNDELIVERABLE at least SENT/FAILED) run on them.
+     */
+    @Test
+    @DisplayName("the queue purge's defaults: P30D, P90D, 1000 rows, hourly, and they pass the record's checks")
+    void queueRetentionDefaults() {
+        new ApplicationContextRunner()
+                .withInitializer(context -> ApplicationYml.only(context.getEnvironment()))
+                .run(context -> {
+                    final Binder yml = Binder.get(context.getEnvironment());
+                    final NotificationSchedulerProperties properties = yml.bind(
+                            "notification.scheduler", NotificationSchedulerProperties.class).get();
+
+                    assertThat(properties.queueRetention()).isEqualTo(Duration.ofDays(30));
+                    assertThat(properties.undeliverableQueueRetention()).isEqualTo(Duration.ofDays(90));
+                    assertThat(properties.queuePurgeBatchSize()).isEqualTo(1000);
+                    assertThat(yml.bind("notification.scheduler.queue-purge-interval-ms", Long.class).get())
+                            .isEqualTo(3_600_000L);
                 });
     }
 }

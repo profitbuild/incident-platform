@@ -80,6 +80,10 @@ import java.util.UUID;
  * entry someone else closed. The in-memory entry keeps what was loaded: the
  * scheduler's retry window, the one reader of a field written here, treats a
  * missing first failure as "now".
+ *
+ * <h2>The queue's retention (backlog #0-28, ADR-0072)</h2>
+ * {@link #purgeTerminalEntries} is the scheduler's one delete: terminal entries
+ * past their retention, a capped batch per call.
  */
 @Service
 public class NotificationPersistenceService {
@@ -183,6 +187,21 @@ public class NotificationPersistenceService {
                         + "notified (" + reason + ")",
                 Map.of("eventType", entry.getEventType(), "reason", reason.name()));
         return true;
+    }
+
+    /**
+     * Deletes at most {@code limit} terminal queue entries past their retention
+     * (backlog #0-28, ADR-0072): SENT and FAILED processed before
+     * {@code terminalCutoff}, UNDELIVERABLE processed before
+     * {@code undeliverableCutoff}; never a PENDING one. Platform-wide, see
+     * {@code NotificationQueueRepository.deleteTerminalProcessedBefore}. Here so
+     * that {@code NotificationScheduler} writes no repository itself (backlog #42).
+     *
+     * @return the number of entries deleted
+     */
+    @Transactional
+    public int purgeTerminalEntries(Instant terminalCutoff, Instant undeliverableCutoff, int limit) {
+        return queueRepository.deleteTerminalProcessedBefore(terminalCutoff, undeliverableCutoff, limit);
     }
 
     /**

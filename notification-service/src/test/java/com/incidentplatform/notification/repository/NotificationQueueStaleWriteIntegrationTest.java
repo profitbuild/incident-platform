@@ -305,7 +305,7 @@ class NotificationQueueStaleWriteIntegrationTest {
         final NotificationScheduler scheduler = new NotificationScheduler(queueRepository, notificationService,
                 persistenceService, mock(SlackMessageStore.class), workGuard,
                 new NotificationSchedulerProperties(Duration.ZERO, Duration.ofDays(7), Duration.ofMinutes(10),
-                        Duration.ofMinutes(1), 50),
+                        Duration.ofMinutes(1), 50, Duration.ofDays(30), Duration.ofDays(90), 1000),
                 List.of());
 
         scheduler.processPendingNotifications();

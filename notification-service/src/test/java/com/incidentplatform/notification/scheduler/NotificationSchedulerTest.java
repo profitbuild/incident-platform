@@ -73,11 +73,15 @@ class NotificationSchedulerTest {
             tenantId -> knownAccess.getOrDefault(tenantId, TenantAccess.FULL), meterRegistry);
 
     private static final String TENANT_ID = "test-tenant";
+    private static final Duration QUEUE_RETENTION = Duration.ofDays(30);
+    private static final Duration UNDELIVERABLE_QUEUE_RETENTION = Duration.ofDays(90);
+    private static final int QUEUE_PURGE_BATCH = 1000;
 
     @BeforeEach
     void setUp() {
         final NotificationSchedulerProperties properties =
-                new NotificationSchedulerProperties(Duration.ofSeconds(30), Duration.ofDays(7), Duration.ofMinutes(10), Duration.ofMinutes(3), 200);
+                new NotificationSchedulerProperties(Duration.ofSeconds(30), Duration.ofDays(7), Duration.ofMinutes(10), Duration.ofMinutes(3), 200,
+                        QUEUE_RETENTION, UNDELIVERABLE_QUEUE_RETENTION, QUEUE_PURGE_BATCH);
         scheduler = new NotificationScheduler(
                 queueRepository, notificationService, persistenceService,
                 messageStore, workGuard, properties, List.of());
@@ -115,7 +119,8 @@ class NotificationSchedulerTest {
         given(guard.mayRun(anyString())).willReturn(true);
         final NotificationScheduler prefetching = new NotificationScheduler(queueRepository, notificationService,
                 persistenceService, messageStore, guard, new NotificationSchedulerProperties(Duration.ofSeconds(30),
-                Duration.ofDays(7), Duration.ofMinutes(10), Duration.ofMinutes(3), 200), List.of());
+                Duration.ofDays(7), Duration.ofMinutes(10), Duration.ofMinutes(3), 200,
+                QUEUE_RETENTION, UNDELIVERABLE_QUEUE_RETENTION, QUEUE_PURGE_BATCH), List.of());
         final NotificationQueueEntry entry = buildPendingEntry();
         given(queueRepository.findPendingOlderThan(any(), any())).willReturn(List.of(entry));
 
@@ -137,7 +142,8 @@ class NotificationSchedulerTest {
         }).given(guard).prefetch(org.mockito.ArgumentMatchers.any());
         final NotificationScheduler tight = new NotificationScheduler(queueRepository, notificationService,
                 persistenceService, messageStore, guard, new NotificationSchedulerProperties(Duration.ofSeconds(30),
-                Duration.ofDays(7), Duration.ofMinutes(10), Duration.ofMillis(20), 200), List.of());
+                Duration.ofDays(7), Duration.ofMinutes(10), Duration.ofMillis(20), 200,
+                QUEUE_RETENTION, UNDELIVERABLE_QUEUE_RETENTION, QUEUE_PURGE_BATCH), List.of());
         final NotificationQueueEntry first = buildPendingEntry();
         final NotificationQueueEntry second = buildPendingEntry();
         given(queueRepository.findPendingOlderThan(any(), any())).willReturn(List.of(first, second));
@@ -325,7 +331,8 @@ class NotificationSchedulerTest {
 
         private NotificationSchedulerProperties props(Duration budget) {
             return new NotificationSchedulerProperties(Duration.ofSeconds(30), Duration.ofDays(7),
-                    Duration.ofMinutes(10), budget, 200);
+                    Duration.ofMinutes(10), budget, 200,
+                    QUEUE_RETENTION, UNDELIVERABLE_QUEUE_RETENTION, QUEUE_PURGE_BATCH);
         }
 
         @Test
@@ -427,7 +434,8 @@ class NotificationSchedulerTest {
             final NotificationScheduler tight = new NotificationScheduler(
                     queueRepository, notificationService, persistenceService, messageStore, workGuard,
                     new NotificationSchedulerProperties(Duration.ofSeconds(30), Duration.ofDays(7),
-                            Duration.ofMinutes(10), Duration.ofNanos(1), 200), List.of());
+                            Duration.ofMinutes(10), Duration.ofNanos(1), 200,
+                            QUEUE_RETENTION, UNDELIVERABLE_QUEUE_RETENTION, QUEUE_PURGE_BATCH), List.of());
             final NotificationQueueEntry first = buildPendingEntry();
             final NotificationQueueEntry second = buildPendingEntry();
             final NotificationQueueEntry third = buildPendingEntry();
@@ -579,6 +587,91 @@ class NotificationSchedulerTest {
             scheduler.cleanupOldSlackMessageTs();
 
             then(messageStore).should().deleteOlderThan(any(Instant.class));
+        }
+    }
+
+    /**
+     * Backlog #0-28 (ADR-0072): the purge passes both cutoffs and the batch to
+     * the persistence service and logs the count. What the DELETE matches is
+     * {@code NotificationQueuePurgeIntegrationTest}'s, on Postgres.
+     */
+    @Nested
+    @DisplayName("purgeTerminalQueueEntries (backlog #0-28)")
+    class PurgeTerminalQueueEntries {
+
+        private ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent> appender;
+        private ch.qos.logback.classic.Logger logger;
+
+        @BeforeEach
+        void captureLogs() {
+            logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(NotificationScheduler.class);
+            appender = new ch.qos.logback.core.read.ListAppender<>();
+            appender.start();
+            logger.addAppender(appender);
+        }
+
+        @AfterEach
+        void detach() {
+            logger.detachAppender(appender);
+        }
+
+        private List<ch.qos.logback.classic.spi.ILoggingEvent> purgeInfoLines() {
+            return appender.list.stream()
+                    .filter(e -> e.getLevel() == ch.qos.logback.classic.Level.INFO)
+                    .filter(e -> e.getFormattedMessage().startsWith("Notification queue purge:"))
+                    .toList();
+        }
+
+        @Test
+        @DisplayName("passes now minus each retention and the configured batch, and logs the deleted count at INFO")
+        void purgeLogsTheDeletedCountAtInfo() {
+            given(persistenceService.purgeTerminalEntries(any(), any(), org.mockito.ArgumentMatchers.anyInt()))
+                    .willReturn(7);
+
+            final Instant before = Instant.now();
+            scheduler.purgeTerminalQueueEntries();
+            final Instant after = Instant.now();
+
+            final org.mockito.ArgumentCaptor<Instant> terminal = org.mockito.ArgumentCaptor.forClass(Instant.class);
+            final org.mockito.ArgumentCaptor<Instant> undeliverable =
+                    org.mockito.ArgumentCaptor.forClass(Instant.class);
+            then(persistenceService).should().purgeTerminalEntries(
+                    terminal.capture(), undeliverable.capture(), eq(QUEUE_PURGE_BATCH));
+            assertThat(terminal.getValue())
+                    .isBetween(before.minus(QUEUE_RETENTION), after.minus(QUEUE_RETENTION));
+            assertThat(undeliverable.getValue())
+                    .isBetween(before.minus(UNDELIVERABLE_QUEUE_RETENTION), after.minus(UNDELIVERABLE_QUEUE_RETENTION));
+
+            assertThat(purgeInfoLines()).singleElement().satisfies(line -> assertThat(line.getFormattedMessage())
+                    .contains("deleted 7 terminal entries")
+                    .contains(QUEUE_RETENTION.toString())
+                    .contains(UNDELIVERABLE_QUEUE_RETENTION.toString())
+                    .doesNotContain("next run"));
+        }
+
+        @Test
+        @DisplayName("a run that deleted a whole batch says the rest waits for the next run")
+        void fullBatchSaysTheRestWaits() {
+            given(persistenceService.purgeTerminalEntries(any(), any(), org.mockito.ArgumentMatchers.anyInt()))
+                    .willReturn(QUEUE_PURGE_BATCH);
+
+            scheduler.purgeTerminalQueueEntries();
+
+            assertThat(purgeInfoLines()).singleElement().satisfies(line -> assertThat(line.getFormattedMessage())
+                    .contains("deleted " + QUEUE_PURGE_BATCH + " terminal entries")
+                    .contains("the rest waits for the next run"));
+        }
+
+        @Test
+        @DisplayName("nothing deleted: no INFO line")
+        void nothingDeletedLogsNoInfo() {
+            given(persistenceService.purgeTerminalEntries(any(), any(), org.mockito.ArgumentMatchers.anyInt()))
+                    .willReturn(0);
+
+            scheduler.purgeTerminalQueueEntries();
+
+            assertThat(purgeInfoLines()).isEmpty();
+            then(queueRepository).shouldHaveNoInteractions();
         }
     }
 
