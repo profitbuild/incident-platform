@@ -226,6 +226,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-349](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | A product cannot install the plugin and get its settings | ci | High | Open |
 | [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
 | [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
+| [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 
 ---
 
@@ -355,6 +356,8 @@ auth-service, with `aud` and scopes.
 ### 0-14. `GET /by-slack/{id}` is open to any authenticated role
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** oncall-service (config, api tests), root (README.md "Infrastructure Hardening")
 
 **Problem.** oncall-service's `SecurityConfig` has exact-path rules only for `/current` and
 `/current/all`, so `/api/v1/oncall/by-slack/{slackUserId}` falls through to
@@ -369,6 +372,36 @@ one service it still reaches every `authenticated()`-only route, and a controlle
 
 **Decide.** The intended roles per route, and whether the shared chain should deny `ServicePrincipal`
 by default and let each service opt routes in, rather than each service excepting itself.
+
+**Scope (2026-12-04, `/ready`, the owner):** this item is the narrow half, `/by-slack` restricted to SERVICE and
+ADMIN. The platform-wide half ("Wider than oncall", the shared chain's default for `ServicePrincipal`) is #0-352, a
+design item.
+
+**Acceptance criteria.**
+AC1. A security test of oncall-service sends `GET /api/v1/oncall/by-slack/{slackUserId}` as RESPONDER, INGESTOR and a
+     user with no platform role, and each gets 403.
+AC2. The same test as SERVICE (a service token, as notification-service's `OncallClientImpl` sends) and as ADMIN gets
+     200 or 204, so the Slack ACK lookup keeps working.
+AC3. `SecurityConfig` has a matcher for `/api/v1/oncall/by-slack/*` with SERVICE and ADMIN; the existing test that
+     expects 204 for SERVICE still passes, and no Javadoc (`SecurityConfig`, `OncallScheduleController`) still says
+     "authenticated only" for this route.
+AC4. README "Infrastructure Hardening" names the restriction (or records the gap as closed).
+
+**Owner's check.** After the merge, call `GET /api/v1/oncall/by-slack/<slack-id>` with a RESPONDER user's JWT and
+expect 403, then with an ADMIN token and expect 200 or 204; then press ACK on an incident's Slack message and see the
+incident acknowledged as before.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written (a `Decide` item, no criteria, no Risk, Complexity
+or Touches, no owner's check, no impact). Premises confirmed in the code: the route falls through to
+`authenticatedExceptPurposeTokens()` (`SecurityConfig.java:97-98`), no `@PreAuthorize` on `findBySlackUserId`, the
+response holds `userId`, `userName`, `tenantId`, `slackUserId` and its tenant comes from `TenantContext` (no
+cross-tenant read); the only caller is notification-service's `OncallClientImpl:147` (a service token); the repository
+has no frontend. The checker proposed a split and the roles; the owner decided: the split (this item narrow, the
+platform-wide default #0-352), SERVICE and ADMIN, AC1–AC4 as drafted, Risk high (access control on a route another
+service calls: the owner merges), Complexity low, README "Infrastructure Hardening" in Touches (a security control
+narrowed). Not asked further: the `aud` scoping (#0-11 already binds a service token to its service), and the "500
+instead of 403" claim, which belongs to #0-352. Impact: backend oncall-service only; no frontend, API narrowed for any
+caller other than notification-service, no migration.
 
 ---
 
@@ -474,6 +507,8 @@ Related: #0-20 (tenant-owned fallback contact).
 ### 0-28. `notification_queue` rows are never purged
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
+**Touches:** notification-service (scheduler, repository, config; src/main/resources/application.yml; their tests)
 
 **Problem.** Nothing deletes queue rows in any status: SENT and FAILED were never purged, and since #0-18 UNDELIVERABLE rows
 accumulate as well. The partial index `idx_notification_queue_status_created (status, created_at) WHERE status = 'PENDING'`
@@ -482,6 +517,39 @@ keeps the scheduler fast, but the table only grows, and an operator browsing UND
 **Approach.** A ShedLock-protected retention job (delete terminal rows older than a configurable age, keeping UNDELIVERABLE
 longer), like `NotificationScheduler`'s existing `slack_message_ts` cleanup. Decide retention with the audit requirements in
 mind: the audit events are the compliance record, the queue is a work queue.
+
+**Acceptance criteria.**
+AC1. A job in `NotificationScheduler`, `@Scheduled` hourly and `@SchedulerLock` with a lock name of its own, deletes
+     `notification_queue` rows in SENT or FAILED whose `processed_at` is older than their retention (default 30 days);
+     a Testcontainers Postgres test shows older rows deleted and younger rows kept.
+AC2. UNDELIVERABLE rows have their own, longer retention (default 90 days); a test shows such a row between the two
+     retentions kept and one older than its retention deleted.
+AC3. PENDING rows are never deleted, whatever their age (test).
+AC4. The retentions are properties of `NotificationSchedulerProperties`, validated: neither below 7 days (the
+     duplicate guard: `incidents.lifecycle` is kept 24 h, and a purged row would let a redelivered event enqueue and
+     send again), and UNDELIVERABLE's at least SENT/FAILED's; defaults in `application.yml`, no profile, no secret;
+     a test of the validation.
+AC5. One run deletes at most a batch (default 1000 rows) and logs the count at INFO; a test shows the limit.
+AC6. A bulk delete carries `@Modifying(flushAutomatically = true, clearAutomatically = true)`; the delete is
+     platform-wide, with no tenant filter, as `slack_message_ts`'s cleanup is, and says so in a comment (housekeeping of
+     terminal rows, no tenant content read).
+
+**Owner's check.** Start notification-service with short retentions (e.g. 7 days in a test with rows backdated), or
+on a long-running environment wait for an hourly run: the INFO log reports the deleted count, SENT/FAILED rows older
+than their retention are gone, PENDING rows remain.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written (no criteria, retention, index, tenant scope and
+schedule open; no Risk, Complexity, Touches, owner's check or impact). Premises confirmed: nothing deletes queue rows
+(only conditional UPDATEs in `NotificationQueueRepository` and `SlackMessageTsRepository.deleteByCreatedAtBefore`),
+the cleanup to mirror (`NotificationScheduler.java:373`), the PENDING-only partial index (V3), UNDELIVERABLE (V6),
+`processed_at` set on terminal rows. The owner decided: retention SENT/FAILED 30 days, UNDELIVERABLE 90 days, a floor
+of 7 days (Kafka keeps `incidents.lifecycle` 24 h, `docker-compose.yml` `KAFKA_LOG_RETENTION_HOURS`; a replay from the
+dead-letter topic later than the floor could still send twice: accepted, the queue is a work queue, the audit events
+the record); configuration values, no ADR; no index in this item (a Flyway `CREATE INDEX` locks the table and
+`CONCURRENTLY` cannot run in its transaction: a separate item if ever needed, so no migration); a platform-wide delete
+as an accepted housekeeping exception, like the Slack cleanup; hourly, batches of 1000, ShedLock. README
+"Infrastructure Hardening": not needed (no security control). Risk medium (it deletes data, terminal rows only),
+Complexity medium. Impact: backend notification-service; no frontend, no API, no migration.
 
 ---
 
@@ -788,6 +856,8 @@ should say so there.
 ### 0-46. Personal API keys can be granted scopes their owner's role does not allow
 
 **Type:** bug · **Priority:** Low · **Status:** Open (found in #0-16 review, by reading the code, not run)
+**Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** auth-service (domain `ApiKeyScope`, service `ApiKeyService`, `ApiKeyLookupServiceImpl`, their tests), root (README.md "Infrastructure Hardening")
 
 **Problem.** `ApiKeyScope.allowedForRole` decides which scopes a PERSONAL key may carry, and its own Javadoc
 says a personal key "cannot be granted scopes beyond what the owner's tenant-level role permits". But it
@@ -807,6 +877,43 @@ bug as soon as a scope guards a route without a role check.
 **Work.** Derive "allowed for role" from the same rule the endpoint enforces (e.g. `alerts:ingest` requires
 `INGESTOR` or `ADMIN`), handle every role in `SecurityRoles`, and decide what happens to existing personal
 keys whose scopes their owner no longer qualifies for (reject at use, or revoke). Test per role and scope.
+
+**Acceptance criteria.**
+AC1. Regression test, failing before the fix: creating a PERSONAL key with `alerts:ingest` as a user whose only role
+     is `ROLE_RESPONDER` is refused with 403 `FORBIDDEN`, and nothing is stored.
+AC2. `alerts:ingest` is allowed on a PERSONAL key only when its owner has `ROLE_INGESTOR` or `ROLE_ADMIN`, the rule of
+     `AlertIngestionController`'s `@PreAuthorize`; a `ROLE_INGESTOR` owner gets `alerts:ingest` and no other scope.
+AC3. A test per role (`ROLE_ADMIN`, `ROLE_RESPONDER`, `ROLE_INGESTOR`) and per `ApiKeyScope` constant pins the allowed
+     or refused outcome; a role the mapping does not know (e.g. `ROLE_SERVICE`) gets no scope. The mapping stays a table
+     in `ApiKeyScope`, aligned by hand with the endpoints' rules, its Javadoc saying so.
+AC4. Creation with a list holding one allowed and one refused scope is refused as a whole, and nothing is persisted.
+AC5. A PERSONAL key already stored with a scope its owner's current roles do not allow is refused that scope at use:
+     `ApiKeyLookupServiceImpl` leaves it out of the key's authorities (test). Tenant (non-PERSONAL) keys are unchanged.
+AC6. README "Infrastructure Hardening" describes the rule (a personal key carries no scope beyond its owner's role).
+
+**Reproduction.** The class of problem: a credential can carry more rights than its owner has. Found by reading the
+code, not run.
+1. Sign in as a user of a test tenant whose only role is RESPONDER.
+2. Create a PERSONAL API key with the scope `alerts:ingest`.
+Expected: 403, because the owner's own token cannot ingest alerts.
+Evidence: `ApiKeyScope.allowedForRole` returns true for `alerts:ingest` and `ROLE_RESPONDER` (`ApiKeyScope.java:117-123`,
+its Javadoc "Available to RESPONDER+"), and `ApiKeyService` creates the key when any of the owner's roles allows each
+scope (`ApiKeyService.java:131-143`); so the key is created (201) with the scope stored. No tenant data.
+
+**Owner's check.** As a user with only RESPONDER, create a PERSONAL key with `scopes: ["alerts:ingest"]` through the
+API-key create endpoint (`ApiKeyController`): expect 403 "exceeds your role permissions". Repeat as an INGESTOR or an
+ADMIN user: expect 201.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written (no criteria, no reproduction, no Risk, Complexity,
+Touches, owner's check or impact; "reject at use, or revoke" open). Premises confirmed: the RESPONDER default branch
+(`ApiKeyScope.java:117-123`), the creation check (`ApiKeyService.java:131-143`), INGESTOR owners getting no scope; the
+introspection and team-route claims are from Javadoc, not traced. The owner decided (the checker's questions):
+`ROLE_INGESTOR` owners get only `alerts:ingest`; the mapping stays a hand-kept table in `ApiKeyScope` (deriving it from
+each service's `@PreAuthorize` is not practical); existing keys are refused at use, not revoked (revoking would need a
+migration or a job and a rule for role changes: not this item); tenant keys are not affected; Priority stays Low (a
+latent bug, still worth fixing as a small item). Risk high (an authorization rule for credentials: the owner merges),
+Complexity medium. Impact: backend auth-service; no frontend in the repository (if a screen ever lists scopes by
+role, that is #0-333's); API: the create endpoint answers 403 where it answered 201, shapes unchanged; no migration.
 
 ---
 
@@ -5247,4 +5354,21 @@ AC2. incident-platform installs it from that marketplace, pinned by `ref` or `sh
      dispatcher's pins and checks are unchanged.
 AC3. What `.factory/adapter.json` names once the scripts leave this repository is decided and recorded (thin scripts
      in the product, or left to the dispatcher's resumption), and its check still passes.
+
+---
+
+### 0-352. An authenticated-only route admits every principal type
+
+**Type:** design · **Priority:** Low · **Status:** Open. Split from #0-14 by its `/ready` (2026-12-04, the owner).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
+**Touches:** shared (security), all services (config), root (.ai/decisions/, README.md "Infrastructure Hardening")
+
+**Problem.** #0-14's "Wider than oncall": a route that is only `authenticated()` accepts every principal type. Since
+#0-11 a service token authenticates only in the service its `aud` names, but within that service it reaches every
+`authenticated()`-only route, and a controller that dereferences `@AuthenticationPrincipal UserPrincipal` would fail
+with a 500 instead of a 403 for a service caller (from code reading, not run; #0-15 states the same).
+
+**Decide (an ADR).** Whether the shared chain denies `ServicePrincipal` by default and lets each service opt routes in,
+or each route names its roles; then an inventory of the routes that dereference `UserPrincipal`, and one item per
+service.
 
