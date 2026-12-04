@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-86-integration-tests-web-slice-config`; base `b2ebf3937b2c55b3408e17b9ef9d4d6d6d51cc7a`
 NEXT: architect
+- [architect] plan: AuthServiceApplication to @SpringBootApplication(scanBasePackages auth+shared, exclude UserDetailsServiceAutoConfiguration) without @ComponentScan; AuthApiTestApplication gets @TestComponent (Boot's filter does not drop a @SpringBootConfiguration); nested ApplicationScan test in AuthRepositoryIntegrationTest for AC1/AC2; @Fallback workaround and leak comments updated; ADR: 0073 (Proposed); modules: auth-service, root; rules: GEN-01, GEN-06, GEN-08, GEN-20, GEN-24, ARC-03, ARC-05, SEC-10, SEC-12, SEC-14, DOC-01, DOC-10, DOC-11
+NEXT: implementer
