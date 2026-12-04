@@ -197,7 +197,8 @@ which compares the VM's provisioning marker with this checkout: recreate it.
 3. **No devcontainer on the VM any more** (backlog #0-313, ADR-0062 point 5 as amended, 2026-11-23): the VM gives
    Anthropic's hosts to `dispatcher`'s uid alone, so a devcontainer of `factory`'s daemon can neither log Claude Code
    in nor call the model. `rollback-start.sh` and `rollback-exec.sh` refuse, saying so. The old path
-   (`/backlog-autopilot`) runs in your devcontainer on the Mac (Setup above) until M4 removes it; so does `/seed-bugs`'
+   (`/backlog-autopilot`) runs in your devcontainer on the Mac (Setup above), the factory's target since ADR-0070 (it
+   becomes the `autopilot` plugin, `.ai/context/migration/plugin.md`); so does `/seed-bugs`'
    baseline for M4. The clone `create.sh` makes in `/home/factory/incident-platform` stays, for work by hand as
    `factory` (step 2).
 4. **Claude's key for the dispatcher's proxy** (#0-313; once per VM, and at each rotation): the Console workspace of the

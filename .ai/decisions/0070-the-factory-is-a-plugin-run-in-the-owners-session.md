@@ -1,0 +1,192 @@
+# ADR-0070: The factory is the `autopilot` plugin, run in the owner's session, for any Java and React product
+
+- **Status:** Proposed
+- **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
+- **Date:** 2026-12-04
+- **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
+  session)
+- **Reversible:** yes — until step 8 the plugin is a directory of this repository; the old path's files move into it
+  step by step, each step a `git revert`
+
+## Context
+
+- **What runs today.** The factory runs as `/backlog-autopilot`, made continuous, in the owner's Claude Code session
+  on the owner's subscription (ADR-0066). The migration to ADR-0055's target (a dispatcher on a build VM calling
+  agents in task containers through a credential proxy) is paused inside M2. ADR-0063 D1 removes the session runner at
+  M4, and ADR-0066 point 5 has it designed for itself.
+- **The owner's goal, 2026-12-04:** one factory to build at least one production application on, attachable to any
+  Java and React project. Nothing built now should be thrown away. The dispatcher may come in two to four months.
+- **What the session runner is made of:**
+  - workflows: 1,696 lines, `backlog-autopilot.js` 1,039 of them;
+  - 21 agents (1,322 lines) and the factory's skills;
+  - hooks: 1,449 lines;
+  - `scripts/factory/`: 2,540 lines;
+  - the rules in `.ai/rules/`;
+  - about 8,950 lines of CI tests in Factory guards.
+- **What in it is this product's** (the inventory of #0-332's research):
+  - the Maven gate (`run-tests.sh`, `modules_of`, `factory_mvn`);
+  - `changed-paths.sh`'s triggers (Flyway, k8s, POM, Kafka/JPA);
+  - `guard-tests.sh` and `guard-migrations.sh`;
+  - `KNOWN_MODULES` and `BRANCH_PREFIX_OF`;
+  - the verifier's domains;
+  - the implementer's, architect's and shipper's text;
+  - five review dimensions;
+  - `preflight.sh`'s `ci.yml` and `docker info`;
+  - `Bash(./mvnw *)`.
+
+  It reads `.factory/adapter.json` nowhere.
+- **`profitbuild/factory`** (`v0.1.6`, read on 2026-12-04):
+  - Its root is the migration's plugin. The dispatcher mounts the whole root as `/opt/factory` and loads it with
+    `--plugin-dir`.
+  - `dispatcher/test/plugin.test.mjs` allows exactly three agents (`factory:architect`, `factory:implementer`,
+    `factory:implementer-light`), and the init check refuses any other plugin agent (`dispatcher/src/flow/call.mjs`).
+  - Those agents never commit and answer JSON through `StructuredOutput`. They read `/workspace/CLAUDE.md`.
+  - `schemas/adapter.schema.json` is closed (`additionalProperties: false`).
+  - This repository's CI ties the adapter's `factoryVersion` tag to `provision.sh`'s `FACTORY_COMMIT`.
+- **Claude Code plugins** (its documentation, 2026-12-04):
+  - What a plugin can ship: workflows, agents, skills, hooks and `bin/`.
+  - What it cannot ship: settings or permission rules.
+  - What its agents ignore: frontmatter `hooks`, `permissionMode` and `mcpServers`.
+  - How a project gets it: each clone or devcontainer installs it (`claude plugin install … --scope project`), pinned
+    by a marketplace `ref` or `sha`.
+- **The spike of 2026-12-04** (Claude Code 2.1.336, `claude -p --plugin-dir <dir> --permission-mode dontAsk`, a
+  minimal plugin in a scratch directory):
+  - A plugin workflow calls a plugin agent by its namespaced type (`agentType: '<plugin>:<agent>'`).
+  - A plugin `PreToolUse` hook fires for that agent's Bash and receives `agent_type: '<plugin>:<agent>'`; its exit 2
+    refuses the command, and the agent sees the refusal.
+  - `skills:` in a plugin agent preloads the plugin's skill.
+  - `${CLAUDE_PLUGIN_ROOT}` in an agent's definition is replaced by the plugin's absolute path, so the agent runs the
+    plugin's scripts. It is not replaced in a workflow's script, and it is not in the Bash environment.
+  - An allow rule with a path pattern (`Bash(bash */plugin/scripts/*)`) matches that absolute path in `dontAsk`.
+
+## Decision
+
+1. **The session runner is the factory's target runner.** It is the Claude Code plugin `autopilot`: its agents are
+   `autopilot:<agent>`, its workflows `/autopilot:<workflow>`. It runs in the owner's session on the owner's
+   subscription, as ADR-0066 point 1 says, and is complete, efficient and safe for building production systems. The
+   dispatcher of ADR-0055 and ADR-0060 is optional, for later. This amends ADR-0063 D1 (nothing removes it at M4) and
+   ADR-0066 points 5 and 6 (it is not interim). ADR-0055's target stands for the dispatcher when it resumes.
+2. **Where it lives.**
+   - It is first built in this repository, in `plugins/autopilot/` (its own `.claude-plugin/plugin.json`), step by
+     step, each step tested by Factory guards and by a real backlog item.
+   - Then it moves by `git mv` to `profitbuild/factory/plugins/autopilot/`, with a `marketplace.json` entry: a second
+     plugin of that repository, never its root, which is the dispatcher's plugin.
+   - It is pinned apart from the dispatcher, by the marketplace's `ref` or `sha`, never by the adapter's
+     `factoryVersion` (tied to `FACTORY_COMMIT`).
+   - The migration's `agents/`, `schemas/` and `dispatcher/` stay untouched.
+3. **The product's configuration** is one self-contained file, `.factory/autopilot.json`, validated by
+   `autopilot.schema.json` in the plugin. It holds:
+   - the profile, and the gate, `changedPaths`, `protectedPaths` and `queue`;
+   - the modules and their pattern, the branch prefix of each type, and the labels;
+   - the review dimensions and their triggers, and the product's rule files;
+   - the verifier's domains, the CI workflow the preflight reads, and the base branch.
+
+   The gate and `changedPaths` are named by the profile, not by a path: once the scripts are the plugin's, the
+   session runner reaches them through `autopilot:factory-ops`, and no path of the product can name them (the
+   spike). `.factory/adapter.json` stays only for the paused dispatcher. Where both exist, a check keeps `queue`,
+   `protectedPaths` and the gate's contract equal (review round 1 of #0-332: the commands cannot be compared once
+   the scripts move). The gate's answer keeps the dispatcher's contract, `gate.schema.json`, so both runners read one
+   shape.
+   **`adapter.json` follows the moved scripts.** Steps 3 and 4a change its `gate.command`, `changedPaths.command` and
+   `trustedPaths` to the scripts' new paths under `plugins/autopilot/`, which stays in this repository until step 8,
+   so a resumed dispatcher still finds them in `/workspace`. That is the one change the steps make to the
+   dispatcher's files, still checked by ADR-0061's schema check at `v0.1.6`. Step 8 decides what `adapter.json`
+   names once the plugin leaves this repository (thin scripts in the product, or the dispatcher's resumption).
+4. **The boundary.**
+   - **The plugin holds:**
+     - the workflows and the agents;
+     - the factory's skills (`review-procedure`, `ship-record`, `write-adr`, `autopilot-continuous`, `ready`,
+       `plan-backlog`, `review`, `accept`, `apply-audit`);
+     - the hooks, the scripts and the profiles;
+     - the core rules (`implementation`, `ready`, `planning`, `acceptance`, `audit`, `review/_common`, `review/factory`,
+       the protected-path format);
+     - the work templates, the schema, `bin/` and the tests.
+   - **The product holds:**
+     - `.factory/autopilot.json`;
+     - `.claude/settings.autopilot.json`, which a plugin cannot ship; `bin/autopilot-settings` writes and checks it
+       from the configuration;
+     - the review dimensions' rules (`.ai/rules/review/<dimension>.md`), `CLAUDE.md` and the backlog;
+     - its devcontainer's image.
+   - The owner's own skills (`myship`, `research`) are no part of it.
+5. **Profiles.**
+   - `profiles/spring-boot/`: the Maven gate, the module pattern, the migration, k8s and POM triggers, `guard-tests`,
+     `guard-migrations` and `seed-compile`.
+   - `profiles/react/` (#0-333): the same shape (gate: lint, type check, unit, end-to-end smoke; triggers; guards; the
+     frontend review rules). It is built as architecture, its functions implemented, and tested thoroughly only once
+     the backend works through the plugin.
+6. **What the spike fixes:**
+   - **Scripts.** A script is run by `autopilot:factory-ops`, whose definition names `${CLAUDE_PLUGIN_ROOT}/scripts/`.
+     The workflow names the script, never a path.
+   - **Guards.** Each agent's guards move from its frontmatter into the plugin's `hooks/hooks.json`, keyed on
+     `agent_type` `autopilot:<agent>`, as the `--agent` twins of the settings files already are.
+   - **The scripts' guard.** The allow rule for the plugin's scripts is a path pattern, so it is wide.
+     `guard-factory-scripts` refuses a script whose resolved path is not under the pinned plugin's own directory.
+   - **CI checks.** Every check that names agents (`check-hook-entries.rb`, `check-agent-commands.rb`,
+     `check-web-access.sh`, the isolation probe, `isolation.sh`) moves to `autopilot:<agent>` with them.
+7. **The steps** are `.ai/context/migration/plugin.md`'s, each a pull request with its record:
+   1. this decision;
+   2. the configuration;
+   3. the `spring-boot` profile;
+   4. the move into the plugin:
+      - 4a: scripts and hooks;
+      - 4b: agents, workflows and skills;
+      - 4c: product-neutral text;
+   5. the settings, the install and the docs;
+   6. a second repository;
+   7. the `react` profile;
+   8. the move to `profitbuild/factory`.
+
+   After each of steps 2 to 5, one backlog item goes through the autopilot.
+
+## Alternatives considered
+
+- **Straight into `profitbuild/factory`.** Every change of the factory would be written from that repository's
+  devcontainer with its dev app's token and reviewed as `factory#<n>`. The repository's CI tests no bash or Ruby, and
+  only the owner may change its workflows. Each live test would need a new pin. The boundary would be drawn without
+  the working runner beside it. It is kept as step 8, once the boundary is proven.
+- **Merged into the migration's plugin, the root of `profitbuild/factory`.** That plugin allows exactly three agents,
+  and the dispatcher's init check refuses any other. Its agents never commit and answer JSON. C's hooks would load
+  into every dispatcher call. It would break the paused dispatcher and mix two contracts.
+- **A new repository for the plugin.** It is clean, but it is a second factory repository with its own ruleset, CI,
+  apps and pins, which would have to merge with `profitbuild/factory` later. The owner wants one factory repository.
+- **The configuration as `adapter.json` plus `autopilot.json`.** Every product would fill the dispatcher's
+  `repository`, `trustedPaths`, `taskImage` and `factoryVersion`, which mean nothing to the session runner. Its
+  configuration would be split over two schemas in two plugins, and a shared field could change only with a
+  dispatcher release.
+- **`adapter.json` widened in the dispatcher's schema.** A new `factory` tag would move the frozen `FACTORY_COMMIT`
+  (this repository's CI ties them), and every change of the session runner's configuration would be a release of the
+  dispatcher.
+- **One `adapter.json` validated by the plugin's schema, the dispatcher's check off while it sleeps.** It removes a
+  working control (ADR-0061's "The adapter keeps its factory version's schema"), and `v0.1.6` could no longer read the
+  file the dispatcher would resume with.
+- **The plugin agents shared with the dispatcher (`factory:*`).** The contracts differ:
+  - who commits (the agent here, the runner there);
+  - the answer (a schema-bound object here, `StructuredOutput` there);
+  - where the repository is (the session's directory here, `/workspace` there);
+  - the frontmatter keys the dispatcher's test allows.
+
+  The two converge, or not, when the dispatcher resumes; that is that decision's question, not this one's.
+
+## Consequences
+
+- **The old path's files move into `plugins/autopilot/` over steps 3 to 4c.** In between, each step keeps the
+  autopilot's behaviour, and Factory guards and one live item show it.
+- **A product starts with:** `.factory/autopilot.json`, the generated settings, its review dimensions' rules, its
+  `CLAUDE.md`, a backlog and the plugin installed in its devcontainer (`plugin.md`, step 5).
+- **The paused dispatcher keeps its plugin, schemas, pins and checks** (`FACTORY_COMMIT`, ADR-0061's copies and
+  checks); `adapter.json` changes only the paths of the scripts that move (decision 3). Its resumption is a new
+  decision, which reads this plugin.
+- **Phase 3 of `migration/interim.md`** (#0-236, #0-316, #0-212, #0-330, #0-331, #0-263, #0-264) is done in the
+  plugin's form only. Phase 4 is `plugin.md`. Phase 2's exit, the owner's week, gives way to a live item after each
+  step.
+- **Left open:**
+  - the agents' contracts converging with the dispatcher's;
+  - `adapter.json`'s future once the dispatcher resumes;
+  - the plugin's own CI in `profitbuild/factory` (step 8).
+- **A reviewer recognises a violation as:**
+  - an agent, skill or hook of this plugin at the root of `profitbuild/factory`;
+  - a field of the session runner in `adapter.json`;
+  - the plugin pinned through `factoryVersion`;
+  - a per-agent guard only in an agent's frontmatter, which a plugin agent ignores;
+  - a product's name, module or stack in the plugin's core rather than in a profile or the product's configuration;
+  - a script run from a path outside the pinned plugin.
