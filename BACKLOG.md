@@ -1082,6 +1082,8 @@ need no published ports for that; only the ports a developer opens in a browser 
 ### 0-73. Swagger UI and the OpenAPI document are public in every profile
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open (found in the 2026-09-30 infrastructure security audit)
+**Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
+**Touches:** auth-service, ingestion-service, incident-service, notification-service, oncall-service, postmortem-service (each src/main/resources/application.yml and a test; postmortem's OpenApiDocumentTest), k8s (k8s/overlays/dev, k8s/base/infrastructure/app-config.yml), docker (docker/docker-compose.yml), root (README.md "Infrastructure Hardening" and its Swagger line, README "Step 2"; impact: the six services' backend, no frontend, API: /v3/api-docs and /swagger-ui stop being served outside local, compose and the dev cluster, no migration)
 
 **Problem.** `SharedSecurityAutoConfiguration.PUBLIC_PATHS` permits `/v3/api-docs/**`, `/swagger-ui/**` and
 `/swagger-ui.html` in every service and profile, and springdoc runs with its defaults (enabled) in every service that
@@ -1094,6 +1096,37 @@ endpoints. The Ingress routes only `/api/v1/*` and
 services' `application.yml` (and a dev-profile file where the k8s dev overlay should show the docs). The public paths
 are in `shared`'s `PUBLIC_PATHS`, so dropping them, or permitting them only when springdoc is enabled, changes all
 seven services at once.
+
+**Acceptance criteria.**
+AC1. With the default configuration, `GET /v3/api-docs` and `GET /swagger-ui/index.html` answer 404 in each of the six
+     services (auth, ingestion, incident, notification, oncall, postmortem): a test per service that loads springdoc's
+     auto-configuration (a plain `@WebMvcTest` does not), each `application.yml` setting
+     `springdoc.api-docs.enabled: false` and `springdoc.swagger-ui.enabled: false`.
+AC2. With `springdoc.api-docs.enabled=true` and `springdoc.swagger-ui.enabled=true`, `/v3/api-docs` still describes the
+     endpoints: postmortem's `OpenApiDocumentTest` sets the two properties and keeps its assertions.
+AC3. `docker/docker-compose.yml` and the rendered dev overlay (`kubectl kustomize k8s/overlays/dev`) set
+     `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` to `true`; the rendered base, staging and prod set
+     neither (`kubectl kustomize k8s/overlays/prod | grep SPRINGDOC` prints nothing).
+
+**Owner's check.** After the merge, `make dev-up` and open `http://localhost:8082/swagger-ui.html`: it loads, and
+`/v3/api-docs` returns the JSON. Start a service without the two variables (its `application.yml` only) and request
+`/v3/api-docs`: 404. `kubectl kustomize k8s/overlays/prod | grep SPRINGDOC` prints nothing.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written. The Approach's "dev-profile file" breaks the
+invariant that nothing under `src/main/resources` carries a Spring profile (CLAUDE.md, `infrastructure.md`); no criteria,
+Risk, Complexity, Touches, owner's check or impact; the size (six services, k8s, docker, README) beyond one service and
+`shared`. Premises confirmed in code: springdoc 2.8.17 on by default in the six services (no `springdoc.*` key in any
+`application.yml`), `PUBLIC_PATHS` permits the paths in every chain, escalation has no springdoc, the Ingress routes only
+`/api/v1/*` and `/ws`, postmortem's `OpenApiDocumentTest` expects the document without a token. The owner's answers
+(2026-12-04, the recommendations): Q1 `PUBLIC_PATHS` stays as it is (a disabled springdoc answers 404; no change to
+`shared` or a filter chain, so Risk medium and no split; the second layer, 401 when disabled, is knowingly not taken:
+a later item if wanted); Q2 enabled by environment variables, `SPRINGDOC_API_DOCS_ENABLED` and
+`SPRINGDOC_SWAGGER_UI_ENABLED`, in the dev overlay's ConfigMap (as `SPRING_PROFILES_ACTIVE` there) and in
+`docker-compose.yml`, and in the gitignored `application-local.yml` for `spring-boot:run` (README "Step 2" says so);
+Q3 the docs only in compose, the dev cluster and local runs; Q4 README's Swagger line (around line 201) says "when
+enabled (local, compose, dev)". The size is accepted as one PR: the same two keys and a test in each service. README
+"Infrastructure Hardening": the gap line of #0-73 becomes a control (a deliverable checked in review, not an AC). No new
+`.github/` check: AC3 is a render the review or the owner runs.
 
 ---
 
@@ -1201,6 +1234,8 @@ has no record of, on every deployed database. Then either:
 ### 0-86. Integration tests load the web-slice test configuration
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open (found while implementing #0-83)
+**Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
+**Touches:** auth-service (AuthServiceApplication; the api and repository tests, AuthWebMvcTestConfig, AuthApiTestApplication; impact: backend auth-service only, no frontend, no API change, no migration)
 
 **Problem.** `AuthServiceApplication` declares its own `@ComponentScan("com.incidentplatform.auth",
 "com.incidentplatform.shared")`. That replaces the scan `@SpringBootApplication` would do, including
@@ -1216,6 +1251,36 @@ Worked around by giving the slice's beans their own names and `@Fallback`.
 (`TypeExcludeFilter`, `AutoConfigurationExcludeFilter`) and move `AuthApiTestApplication` out of the
 scanned package. Then check that no integration test relied on the leaked beans. Other services
 with an explicit `@ComponentScan` may have the same issue.
+
+**Acceptance criteria.**
+AC1. In the `@SpringBootTest` context of `AuthRepositoryIntegrationTest` no bean of `AuthWebMvcTestConfig` or
+     `AuthApiTestApplication` exists: the `TokenRevocationChecker` is not the slice's no-op and `MfaSessionStatusService`
+     is the real class, not a mock; a test asserts it (it fails before the fix).
+AC2. `AuthServiceApplication` still scans `com.incidentplatform.shared` in production: a test over the application's
+     own configuration finds a bean of `shared` (e.g. `GlobalExceptionHandler`).
+AC3. `./mvnw verify -pl auth-service -am` passes: every `@WebMvcTest` slice, `ApiKeyDenyByDefaultTest` (ADR-0048's walk)
+     and `AuthRepositoryIntegrationTest` are green without a change to their assertions.
+
+**Owner's check.** Run `./mvnw verify -pl auth-service -am` and see it green; then start the service with the local
+profile (`./mvnw spring-boot:run -pl auth-service -Dspring-boot.run.profiles=local`) and log in: `POST
+/api/v1/auth/login` answers 200 with a token, and `GET /actuator/health` on the management port 8097 answers `UP`, so
+the production scan still loads `shared` and the real `TokenRevocationService`.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written (no criteria, an open choice between two approaches,
+the other services' scope open; no Risk, Complexity, Touches, owner's check or impact). Premises: the explicit
+`@ComponentScan` dropping `TypeExcludeFilter` and the leaked no-op `TokenRevocationChecker` confirmed by reading the code
+and three comments in the tests, not by a run (AC1's test fails first); `shared` still scanned after the change is AC2.
+The owner's answers (2026-12-04, the recommendations): the approach is `@SpringBootApplication(scanBasePackages = {auth,
+shared}, exclude = UserDetailsServiceAutoConfiguration)` in place of the explicit `@ComponentScan` (it keeps Boot's
+`TypeExcludeFilter`; the alternative, `@ComponentScan` with Boot's exclude filters, is more to keep); `AuthApiTestApplication`
+is not moved unless AC1 shows it must be; once the leak closes, `AuthRepositoryIntegrationTest` may need a
+`TokenRevocationChecker` of its own (the real one needs Redis): the implementer decides, in the test only. Out of scope:
+the six other services with an explicit `@ComponentScan` (escalation, incident, ingestion, notification, oncall,
+postmortem; escalation, notification and postmortem first), a later item; the stale Javadoc and workarounds of the leak
+(`AuthWebMvcTestConfig`'s `@Fallback` and names, comments in `ApiKeyDenyByDefaultTest` and `PlatformRateLimiterTest`) are
+updated by the change and checked in review, not an AC (not mechanically checkable). ADR-0048 read: it describes the
+plain `@ComponentScan` as the reason the walk tests carry their own nested application, which they keep; no ArchUnit rule
+covers scanning. README "Infrastructure Hardening" unchanged: no control added, removed or weakened.
 
 ---
 
