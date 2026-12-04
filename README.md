@@ -1314,6 +1314,8 @@ Summary; details in [Resilience & Security](#security).
   tenant keys (backlog #0-16).
 - **Service identity**: service tokens carry the tenant as a signed claim and an `aud` naming the one service that
   accepts them; the only tenant-less token is the API-key introspection purpose token, accepted on one route.
+  oncall-service's service-to-service lookups (`/current`, `/current/by-user/*` (#0-1) and `/by-slack/*` (#0-14))
+  admit only `ROLE_SERVICE` and `ROLE_ADMIN`.
 - **Every route refuses an unauthenticated caller** (backlog #0-191, ADR-0048): `IncidentDenyByDefaultTest` and
   `IngestionDenyByDefaultTest` walk every route and method of their service's `RequestMappingHandlerMapping` through
   its real `SecurityConfig` and require 401 with no `Authorization`, 401 or 403 with a real purpose token, and 401
@@ -1401,6 +1403,8 @@ Open items from the audit and earlier, most important first within each area. Ea
   - Mutable image tags in k8s and compose, and k8s third-party images not tracked by Renovate: backlog #0-71.
 - **Application**
   - Swagger UI and the OpenAPI documents are public in every profile: backlog #0-73.
+  - A route left at the catch-all (`authenticatedExceptPurposeTokens()`) still admits every principal type, service
+    tokens included, within the service its `aud` names: backlog #0-352.
   - Whether `/dev/token` should also need an explicit switch besides the dev profile is open: backlog #0-77.
   - A suspended tenant's work that came due before a service could see the suspension (its status cache, up to
     10 s) has already gone; the pause covers everything after. The end of a pause is when the sync sees the

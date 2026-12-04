@@ -30,6 +30,11 @@ import org.springframework.web.cors.CorsConfigurationSource;
  *       {@code /current} does not cover a sub-path, so without its own matcher
  *       it would fall through to the generic "any authenticated user" rule
  *       below and any role could read it.</li>
+ *   <li>{@code /api/v1/oncall/by-slack/*} — restricted to {@code ROLE_SERVICE}
+ *       and {@code ROLE_ADMIN} (backlog #0-14). Called by notification-service's
+ *       {@code OncallClientImpl} to resolve a Slack ACK click to a user. It is
+ *       an internal lookup, and before this rule it fell through to the generic
+ *       "any authenticated user" rule, so any role could read it.</li>
  *   <li>{@code /api/v1/oncall/current/all} — {@code ROLE_RESPONDER} and
  *       {@code ROLE_ADMIN}. Backs the admin panel's "Currently on-call"
  *       display. Previously had no dedicated rule — being a different exact
@@ -52,7 +57,6 @@ import org.springframework.web.cors.CorsConfigurationSource;
  * <ul>
  *   <li>{@code GET /schedules}, {@code GET /schedules/{id}} — ROLE_RESPONDER or ROLE_ADMIN</li>
  *   <li>{@code POST /schedules}, {@code DELETE /schedules/{id}} — ROLE_ADMIN only</li>
- *   <li>{@code GET /by-slack/{slackUserId}} — authenticated only (ROLE_SERVICE allowed)</li>
  * </ul>
  *
  * <h2>CORS</h2>
@@ -90,6 +94,11 @@ public class SecurityConfig {
                         // through to the anyRequest() rule and any role
                         // could read a user's email and phone number.
                         .requestMatchers("/api/v1/oncall/current/by-user/*")
+                        .hasAnyRole(SecurityRoles.SERVICE, SecurityRoles.ADMIN)
+                        // Backlog #0-14: internal Slack-ACK lookup for
+                        // notification-service; without this line the path fell
+                        // through to the catch-all and any role could read it.
+                        .requestMatchers("/api/v1/oncall/by-slack/*")
                         .hasAnyRole(SecurityRoles.SERVICE, SecurityRoles.ADMIN)
                         // Backlog #0-16: not authenticated() — a purpose token (tenant-less,
                         // valid for one operation) is denied here even if this service's

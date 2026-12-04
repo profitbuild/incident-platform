@@ -3,6 +3,7 @@ package com.incidentplatform.oncall.security;
 import com.incidentplatform.oncall.api.OncallScheduleController;
 import com.incidentplatform.oncall.config.SecurityConfig;
 import com.incidentplatform.oncall.dto.CurrentOncallResponse;
+import com.incidentplatform.oncall.dto.SlackUserLookupResponse;
 import com.incidentplatform.oncall.service.OncallScheduleService;
 import com.incidentplatform.shared.audit.AuditEventPublisher;
 import com.incidentplatform.shared.events.IncidentEventKafkaSender;
@@ -202,6 +203,52 @@ class OncallServiceTokenAuthenticationTest {
                                 + jwtUtils.generateServiceToken("notification-service", TENANT_ID,
                                         ServiceNames.ONCALL_SERVICE)))
                 .andExpect(status().isBadRequest());
+
+        then(service).shouldHaveNoInteractions();
+    }
+
+    // ── GET /by-slack/{slackUserId} (backlog #0-14) ───────────────────────
+
+    @Test
+    @DisplayName("by-slack: 200 for a service token, and the lookup uses the tenant from the token")
+    void bySlackServiceTokenReachesTheController() throws Exception {
+        given(service.findBySlackUserId(TENANT_ID, "U123")).willReturn(Optional.of(
+                new SlackUserLookupResponse("user-2", "Sam", TENANT_ID, "U123")));
+
+        mockMvc.perform(get("/api/v1/oncall/by-slack/U123")
+                        .header("Authorization", "Bearer "
+                                + jwtUtils.generateServiceToken("notification-service", TENANT_ID,
+                                        ServiceNames.ONCALL_SERVICE))
+                        .header("X-Tenant-Id", "some-other-tenant"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.userId").value("user-2"));
+
+        then(service).should().findBySlackUserId(TENANT_ID, "U123");
+        then(service).should(never()).findBySlackUserId("some-other-tenant", "U123");
+    }
+
+    @Test
+    @DisplayName("by-slack: 403 for a real user token with ROLE_RESPONDER")
+    void bySlackResponderTokenIsForbidden() throws Exception {
+        final String userToken = jwtUtils.generateToken(UUID.randomUUID(), TENANT_ID,
+                "user@acme.com", List.of(SecurityRoles.ROLE_RESPONDER), List.of(), List.of());
+
+        mockMvc.perform(get("/api/v1/oncall/by-slack/U123")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+
+        then(service).shouldHaveNoInteractions();
+    }
+
+    @Test
+    @DisplayName("by-slack: 403 for a real user token with no roles")
+    void bySlackTokenWithoutRoleIsForbidden() throws Exception {
+        final String userToken = jwtUtils.generateToken(UUID.randomUUID(), TENANT_ID,
+                "user@acme.com", List.of(), List.of(), List.of());
+
+        mockMvc.perform(get("/api/v1/oncall/by-slack/U123")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
 
         then(service).shouldHaveNoInteractions();
     }

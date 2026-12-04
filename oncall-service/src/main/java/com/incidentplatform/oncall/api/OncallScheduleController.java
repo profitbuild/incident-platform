@@ -367,9 +367,9 @@ public class OncallScheduleController {
      * {@code notification-service} using a service token ({@code ROLE_SERVICE}).
      * {@code ROLE_SERVICE} is not granted {@code ROLE_RESPONDER} or
      * {@code ROLE_ADMIN}, so adding {@code @PreAuthorize("hasRole('RESPONDER')")}
-     * would break the inter-service call. The endpoint is protected by
-     * {@code anyRequest().authenticated()} at the URL level — only a valid
-     * JWT (service or user token) can reach it.
+     * would break the inter-service call. The endpoint is restricted at the
+     * URL level in {@code SecurityConfig} to {@code ROLE_SERVICE} and
+     * {@code ROLE_ADMIN} (backlog #0-14), like {@link #getCurrentByUserId}.
      *
      * <p>Returns 204 No Content when no matching schedule is found.
      */
@@ -377,11 +377,12 @@ public class OncallScheduleController {
     @Operation(summary = "Find on-call schedule by Slack user ID",
             description = "Called by notification-service to resolve Slack ACK " +
                     "button clicks to internal system user IDs. " +
-                    "Requires a valid service or user JWT.")
+                    "Requires ROLE_SERVICE or ROLE_ADMIN.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "User found in on-call schedule"),
             @ApiResponse(responseCode = "204", description = "No matching schedule found"),
-            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT token")
+            @ApiResponse(responseCode = "401", description = "Missing or invalid JWT token"),
+            @ApiResponse(responseCode = "403", description = "Not a service or admin token")
     })
     public ResponseEntity<SlackUserLookupResponse> findBySlackUserId(
             @PathVariable String slackUserId) {
@@ -409,8 +410,8 @@ public class OncallScheduleController {
      * the caller holds {@code ROLE_SERVICE}, which is neither RESPONDER nor
      * ADMIN. The URL-level rule in {@code SecurityConfig} restricts this path
      * to SERVICE and ADMIN, because the response carries email and phone
-     * number and, unlike {@code /by-slack}, must not fall through to
-     * {@code anyRequest().authenticated()}.
+     * number and so must not fall through to the catch-all rule (as
+     * {@code /by-slack} did until backlog #0-14).
      *
      * <p>Returns 204 No Content when the user is not on call right now.
      *

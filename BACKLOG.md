@@ -59,7 +59,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-5](#0-5-testcontainers-and-kafka-test-jars-ship-in-every-service-jar) | Testcontainers and Kafka test jars ship in every service jar | tech-debt | Medium | Open |
 | [0-6](#0-6-untracked-todos-need-a-backlog-reference) | Untracked `TODO`s need a backlog reference | tech-debt | Low | Open |
 | [0-13](#0-13-asymmetric-service-tokens-or-mtls-for-service-identity) | Asymmetric service tokens or mTLS for service identity | design | Medium | Open |
-| [0-14](#0-14-by-slack-is-open-to-any-authenticated-role) | `GET /by-slack/{id}` is open to any authenticated role | tech-debt | Low | Open |
 | [0-15](#0-15-incidentackclient-is-not-authorized-on-the-status-endpoint) | `IncidentAckClient` is not authorized on the status endpoint | bug | Medium | Open |
 | [0-17](#0-17-alert-on-service_client_fallback_totalreasonauth) | Alert on `service_client_fallback_total{reason="auth"}` | tech-debt | Medium | Open |
 | [0-20](#0-20-tenant-owned-fallback-contact) | Tenant-owned fallback contact | design | Medium | Open |
@@ -350,58 +349,6 @@ identity, with authorization policy at the mesh. (4) OAuth2 client-credentials t
 auth-service, with `aud` and scopes.
 
 **Deliverable.** A recorded decision (an ADR, per `.ai/README.md`). Implementation becomes its own item.
-
----
-
-### 0-14. `GET /by-slack/{id}` is open to any authenticated role
-
-**Type:** tech-debt · **Priority:** Low · **Status:** Open
-**Autopilot:** ready · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** oncall-service (config, api tests), root (README.md "Infrastructure Hardening")
-
-**Problem.** oncall-service's `SecurityConfig` has exact-path rules only for `/current` and
-`/current/all`, so `/api/v1/oncall/by-slack/{slackUserId}` falls through to
-`anyRequest().authenticated()` and any role can read it. It returns less data than `/current`, but it
-is an internal service-to-service lookup.
-
-**Wider than oncall.** The same holds platform-wide: an endpoint that is only `authenticated()`
-accepts every principal type. Since backlog #0-11 a service token authenticates, but only in the
-service named in its `aud` claim, so an oncall-bound token cannot reach auth-service any more. Within
-one service it still reaches every `authenticated()`-only route, and a controller that dereferences
-`@AuthenticationPrincipal UserPrincipal` fails with a 500 instead of a 403 for a service caller.
-
-**Decide.** The intended roles per route, and whether the shared chain should deny `ServicePrincipal`
-by default and let each service opt routes in, rather than each service excepting itself.
-
-**Scope (2026-12-04, `/ready`, the owner):** this item is the narrow half, `/by-slack` restricted to SERVICE and
-ADMIN. The platform-wide half ("Wider than oncall", the shared chain's default for `ServicePrincipal`) is #0-352, a
-design item.
-
-**Acceptance criteria.**
-AC1. A security test of oncall-service sends `GET /api/v1/oncall/by-slack/{slackUserId}` as RESPONDER, INGESTOR and a
-     user with no platform role, and each gets 403.
-AC2. The same test as SERVICE (a service token, as notification-service's `OncallClientImpl` sends) and as ADMIN gets
-     200 or 204, so the Slack ACK lookup keeps working.
-AC3. `SecurityConfig` has a matcher for `/api/v1/oncall/by-slack/*` with SERVICE and ADMIN; the existing test that
-     expects 204 for SERVICE still passes, and no Javadoc (`SecurityConfig`, `OncallScheduleController`) still says
-     "authenticated only" for this route.
-AC4. README "Infrastructure Hardening" names the restriction (or records the gap as closed).
-
-**Owner's check.** After the merge, call `GET /api/v1/oncall/by-slack/<slack-id>` with a RESPONDER user's JWT and
-expect 403, then with an ADMIN token and expect 200 or 204; then press ACK on an incident's Slack message and see the
-incident acknowledged as before.
-
-**Ready check.** `ready-checker` (2026-12-04): not ready as written (a `Decide` item, no criteria, no Risk, Complexity
-or Touches, no owner's check, no impact). Premises confirmed in the code: the route falls through to
-`authenticatedExceptPurposeTokens()` (`SecurityConfig.java:97-98`), no `@PreAuthorize` on `findBySlackUserId`, the
-response holds `userId`, `userName`, `tenantId`, `slackUserId` and its tenant comes from `TenantContext` (no
-cross-tenant read); the only caller is notification-service's `OncallClientImpl:147` (a service token); the repository
-has no frontend. The checker proposed a split and the roles; the owner decided: the split (this item narrow, the
-platform-wide default #0-352), SERVICE and ADMIN, AC1–AC4 as drafted, Risk high (access control on a route another
-service calls: the owner merges), Complexity low, README "Infrastructure Hardening" in Touches (a security control
-narrowed). Not asked further: the `aud` scoping (#0-11 already binds a service token to its service), and the "500
-instead of 403" claim, which belongs to #0-352. Impact: backend oncall-service only; no frontend, API narrowed for any
-caller other than notification-service, no migration.
 
 ---
 

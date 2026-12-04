@@ -197,6 +197,7 @@ resolvable.
 | 0-341 | build-and-test skips its Maven steps on a pull request that changes nothing the build reads (`needs-maven.sh`, a fail-closed skip-list; structural checks always run; smoke test only with `maven`; ADR-0068); AC1 met on PR #740, the first factory-only PR after it: build-and-test 14 s (was 372 s on #738), every Maven step skipped; details in [the section](#0-341-build-test--coverage-runs-maven-on-a-pull-request-that-changes-nothing-maven-reads) | PR #739 |
 | 0-340 | Every test script runs in CI or is exempted with a runner that a step runs (`check-test-scripts.rb` in Factory guards; `RunBlocks.runs_script?` shared with `check-rule-claims.rb`; ADR-0069); details in [the section](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | PR #740 |
 | 0-343 | Lint Workflows runs its slow tests in parallel: repository settings cases in background subshells (`SETTINGS_JOBS`), shellcheck in batches (`SHELLCHECK_JOBS`, findings sorted), six offline test scripts in one `run-parallel.sh` step; AC1 measured on the next factory PRs: 96 s (#741), 95 s (#742), 118 s (#743), the spread close to 100 s (if it is passed again, `SETTINGS_JOBS=2` on the parallel step); details in [the section](#0-343-lint-workflows-runs-its-slow-tests-one-process-at-a-time) | PR #741 |
+| 0-14 | oncall-service's `GET /api/v1/oncall/by-slack/*` admits only `ROLE_SERVICE` and `ROLE_ADMIN` (URL matcher in `SecurityConfig`); RESPONDER, INGESTOR and a user with no role get 403, notification-service's service token still gets 200, README "Infrastructure Hardening" names it; the platform-wide default is #0-352; details in [the section](#0-14-get-by-slackid-is-open-to-any-authenticated-role) | PR #745 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6007,3 +6008,55 @@ AC3. `check-shell.rb` reports the same findings, at the same file, line and colu
      shellcheck cannot run still fails the check.
 AC4. `ci-local.sh --job lint-workflows` runs the changed steps, and `check-test-scripts.rb` still sees every test
      script run.
+
+---
+
+### 0-14. `GET /by-slack/{id}` is open to any authenticated role
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #745 (2026-12-04)
+**Autopilot:** ready · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** oncall-service (config, api tests), root (README.md "Infrastructure Hardening")
+
+**Problem.** oncall-service's `SecurityConfig` has exact-path rules only for `/current` and
+`/current/all`, so `/api/v1/oncall/by-slack/{slackUserId}` falls through to
+`anyRequest().authenticated()` and any role can read it. It returns less data than `/current`, but it
+is an internal service-to-service lookup.
+
+**Wider than oncall.** The same holds platform-wide: an endpoint that is only `authenticated()`
+accepts every principal type. Since backlog #0-11 a service token authenticates, but only in the
+service named in its `aud` claim, so an oncall-bound token cannot reach auth-service any more. Within
+one service it still reaches every `authenticated()`-only route, and a controller that dereferences
+`@AuthenticationPrincipal UserPrincipal` fails with a 500 instead of a 403 for a service caller.
+
+**Decide.** The intended roles per route, and whether the shared chain should deny `ServicePrincipal`
+by default and let each service opt routes in, rather than each service excepting itself.
+
+**Scope (2026-12-04, `/ready`, the owner):** this item is the narrow half, `/by-slack` restricted to SERVICE and
+ADMIN. The platform-wide half ("Wider than oncall", the shared chain's default for `ServicePrincipal`) is #0-352, a
+design item.
+
+**Acceptance criteria.**
+AC1. A security test of oncall-service sends `GET /api/v1/oncall/by-slack/{slackUserId}` as RESPONDER, INGESTOR and a
+     user with no platform role, and each gets 403.
+AC2. The same test as SERVICE (a service token, as notification-service's `OncallClientImpl` sends) and as ADMIN gets
+     200 or 204, so the Slack ACK lookup keeps working.
+AC3. `SecurityConfig` has a matcher for `/api/v1/oncall/by-slack/*` with SERVICE and ADMIN; the existing test that
+     expects 204 for SERVICE still passes, and no Javadoc (`SecurityConfig`, `OncallScheduleController`) still says
+     "authenticated only" for this route.
+AC4. README "Infrastructure Hardening" names the restriction (or records the gap as closed).
+
+**Owner's check.** After the merge, call `GET /api/v1/oncall/by-slack/<slack-id>` with a RESPONDER user's JWT and
+expect 403, then with an ADMIN token and expect 200 or 204; then press ACK on an incident's Slack message and see the
+incident acknowledged as before.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written (a `Decide` item, no criteria, no Risk, Complexity
+or Touches, no owner's check, no impact). Premises confirmed in the code: the route falls through to
+`authenticatedExceptPurposeTokens()` (`SecurityConfig.java:97-98`), no `@PreAuthorize` on `findBySlackUserId`, the
+response holds `userId`, `userName`, `tenantId`, `slackUserId` and its tenant comes from `TenantContext` (no
+cross-tenant read); the only caller is notification-service's `OncallClientImpl:147` (a service token); the repository
+has no frontend. The checker proposed a split and the roles; the owner decided: the split (this item narrow, the
+platform-wide default #0-352), SERVICE and ADMIN, AC1–AC4 as drafted, Risk high (access control on a route another
+service calls: the owner merges), Complexity low, README "Infrastructure Hardening" in Touches (a security control
+narrowed). Not asked further: the `aud` scoping (#0-11 already binds a service token to its service), and the "500
+instead of 403" claim, which belongs to #0-352. Impact: backend oncall-service only; no frontend, API narrowed for any
+caller other than notification-service, no migration.
