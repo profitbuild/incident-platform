@@ -4081,4 +4081,57 @@ class AuthRepositoryIntegrationTest {
                     java.sql.Timestamp.class, key.getId()).toInstant()).isEqualTo(t2);
         }
     }
+
+    /**
+     * Backlog #0-86, ADR-0073: {@code AuthServiceApplication} used to declare a
+     * plain {@code @ComponentScan}, which drops Boot's {@code TypeExcludeFilter};
+     * this {@code @SpringBootTest} then scanned the test sources too and loaded
+     * the web slice's {@code AuthApiTestApplication} and, through its
+     * {@code @Import}, {@code AuthWebMvcTestConfig}: a {@code @Primary} no-op
+     * revocation checker and a mock MFA session lookup next to the real ones.
+     * The context here is the application's own configuration, so these tests
+     * also show that its scan still reaches {@code com.incidentplatform.shared}.
+     */
+    @Nested
+    @DisplayName("the application's own context (backlog #0-86)")
+    class ApplicationScan {
+
+        @Test
+        @DisplayName("holds no bean of the web slice's test configuration, only the real services")
+        void webSliceConfigurationIsNotLoaded() {
+            assertThat(applicationContext.getBeanNamesForType(
+                    com.incidentplatform.auth.api.AuthApiTestApplication.class)).isEmpty();
+            assertThat(applicationContext.getBeanNamesForType(
+                    com.incidentplatform.auth.api.AuthWebMvcTestConfig.class)).isEmpty();
+
+            final var revocationCheckers = applicationContext.getBeansOfType(
+                    com.incidentplatform.shared.security.TokenRevocationChecker.class);
+            assertThat(revocationCheckers).hasSize(1);
+            assertThat(org.springframework.aop.support.AopUtils.getTargetClass(
+                    revocationCheckers.values().iterator().next()))
+                    .isEqualTo(com.incidentplatform.auth.service.TokenRevocationService.class);
+
+            final var mfaSessionLookups = applicationContext.getBeansOfType(MfaSessionStatusService.class);
+            assertThat(mfaSessionLookups).hasSize(1);
+            final MfaSessionStatusService only = mfaSessionLookups.values().iterator().next();
+            assertThat(Mockito.mockingDetails(only).isMock()).isFalse();
+            assertThat(only).isSameAs(mfaSessionStatusService);
+        }
+
+        @Test
+        @DisplayName("still scans com.incidentplatform.shared, and shared's default chain backs off")
+        void sharedPackageIsScanned() {
+            assertThat(applicationContext.getBeansOfType(
+                    com.incidentplatform.shared.exception.GlobalExceptionHandler.class)).hasSize(1);
+            // Found only by the scan of shared.audit, a package the web slice's
+            // application never listed: a leaked slice scan cannot provide it.
+            assertThat(applicationContext.getBeansOfType(
+                    com.incidentplatform.shared.audit.AuditOutbox.class).values()).containsExactly(auditOutbox);
+            // SharedSecurityAutoConfiguration now loads only as auto-configuration:
+            // the one chain is SecurityConfig's, the default one backed off.
+            assertThat(applicationContext.getBeanNamesForType(
+                    org.springframework.security.web.SecurityFilterChain.class))
+                    .containsExactly("securityFilterChain");
+        }
+    }
 }
