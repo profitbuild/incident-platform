@@ -46,6 +46,12 @@ import java.util.List;
  * Prevents concurrent execution across multiple notification-service instances.
  * Only one instance processes the outbox at a time — prevents duplicate
  * notifications.
+ *
+ * <h2>Housekeeping jobs</h2>
+ * Two hourly jobs, each under a ShedLock name of its own:
+ * {@link #cleanupOldSlackMessageTs} and, since backlog #0-28,
+ * {@link #purgeTerminalQueueEntries}, which deletes terminal queue rows past
+ * their retention (ADR-0072).
  */
 @Component
 @EnableConfigurationProperties(NotificationSchedulerProperties.class)
@@ -76,6 +82,9 @@ public class NotificationScheduler {
     private final Duration processingBudget;
     private final int batchSize;
     private final Duration slackMessageTsRetention;
+    private final Duration queueRetention;
+    private final Duration undeliverableQueueRetention;
+    private final int queuePurgeBatchSize;
 
     public NotificationScheduler(
             NotificationQueueRepository queueRepository,
@@ -95,6 +104,9 @@ public class NotificationScheduler {
         this.processingBudget = validated(properties.processingBudget(), worstCaseSends(channels));
         this.batchSize = properties.batchSize();
         this.slackMessageTsRetention = properties.slackMessageTsRetention();
+        this.queueRetention = properties.queueRetention();
+        this.undeliverableQueueRetention = properties.undeliverableQueueRetention();
+        this.queuePurgeBatchSize = properties.queuePurgeBatchSize();
     }
 
     /**
@@ -388,6 +400,59 @@ public class NotificationScheduler {
                     deleted, slackMessageTsRetention);
         } else {
             log.debug("Slack message ts cleanup: nothing to delete");
+        }
+    }
+
+    /**
+     * Deletes terminal {@code notification_queue} rows past their retention
+     * (backlog #0-28, ADR-0072): SENT and FAILED once {@code processed_at} is
+     * older than {@code queue-retention} (default 30 days), UNDELIVERABLE once it
+     * is older than {@code undeliverable-queue-retention} (default 90 days: an
+     * operator investigates those). PENDING rows are never deleted, whatever
+     * their age: they are work still to do.
+     *
+     * <p>By {@code processed_at}, not {@code created_at}: an entry that stayed
+     * PENDING for long (an on-call outage, backlog #0-19; a paused tenant, #0-82)
+     * would otherwise be deleted soon after it was closed. The cutoffs are taken
+     * from the JVM's clock, the one {@code markSent}, {@code markFailed} and
+     * {@code markUndeliverable} write {@code processed_at} with. Both retentions
+     * are at least 7 days ({@code NotificationSchedulerProperties}): the queue row
+     * is the consumer's duplicate guard for an {@code incidents.lifecycle} event,
+     * which the topic keeps 24 hours.
+     *
+     * <p>One run is one capped DELETE ({@code queue-purge-batch-size}, default
+     * 1000, oldest first) through {@link NotificationPersistenceService} (the
+     * scheduler writes no repository itself, backlog #42); a larger backlog drains
+     * over later runs. One bounded statement finishes well inside the 4-minute
+     * lock, so the job needs no processing budget, unlike
+     * {@link #processPendingNotifications}. Its lock name is its own, so it never
+     * holds back the outbox processor or the Slack cleanup. A failure propagates to
+     * Spring's scheduler, which logs it; the next run tries again.
+     */
+    @Scheduled(
+            fixedDelayString = "${notification.scheduler.queue-purge-interval-ms:3600000}",
+            initialDelayString = "90000"
+    )
+    @SchedulerLock(
+            name = "notification-service:purgeNotificationQueue",
+            lockAtMostFor = "4m",
+            lockAtLeastFor = "10s"
+    )
+    public void purgeTerminalQueueEntries() {
+        final Instant now = Instant.now();
+        final int deleted = persistenceService.purgeTerminalEntries(
+                now.minus(queueRetention), now.minus(undeliverableQueueRetention), queuePurgeBatchSize);
+
+        if (deleted >= queuePurgeBatchSize) {
+            log.info("Notification queue purge: deleted {} terminal entries (SENT/FAILED older than {}, "
+                            + "UNDELIVERABLE older than {}), the batch limit: the rest waits for the next run",
+                    deleted, queueRetention, undeliverableQueueRetention);
+        } else if (deleted > 0) {
+            log.info("Notification queue purge: deleted {} terminal entries (SENT/FAILED older than {}, "
+                            + "UNDELIVERABLE older than {})",
+                    deleted, queueRetention, undeliverableQueueRetention);
+        } else {
+            log.debug("Notification queue purge: nothing to delete");
         }
     }
 }

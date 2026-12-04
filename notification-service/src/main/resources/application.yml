@@ -225,6 +225,15 @@ notification:
     # deletes its own rows immediately.
     slack-message-ts-retention: ${NOTIFICATION_SLACK_TS_RETENTION:P7D}
     slack-ts-cleanup-interval-ms: ${NOTIFICATION_SLACK_TS_CLEANUP_INTERVAL_MS:3600000}
+    # Backlog #0-28 (ADR-0072): SENT/FAILED queue rows are deleted this long after processed_at.
+    # At least P7D, checked at startup: the row is the duplicate guard of an incidents.lifecycle event (kept 24 h).
+    queue-retention: ${NOTIFICATION_QUEUE_RETENTION:P30D}
+    # Backlog #0-28: UNDELIVERABLE queue rows are kept longer (an operator investigates them); at least queue-retention.
+    undeliverable-queue-retention: ${NOTIFICATION_QUEUE_UNDELIVERABLE_RETENTION:P90D}
+    # Backlog #0-28: at most this many queue rows are deleted per purge run, oldest first; the rest wait for the next.
+    queue-purge-batch-size: ${NOTIFICATION_QUEUE_PURGE_BATCH_SIZE:1000}
+    # Backlog #0-28: how often the queue purge runs (hourly).
+    queue-purge-interval-ms: ${NOTIFICATION_QUEUE_PURGE_INTERVAL_MS:3600000}
 
 oncall-service:
   base-url: ${ONCALL_SERVICE_URL:http://localhost:8086}

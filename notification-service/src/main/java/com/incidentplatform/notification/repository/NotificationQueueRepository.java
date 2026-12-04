@@ -178,6 +178,46 @@ public interface NotificationQueueRepository
                             @Param("now") Instant now);
 
     /**
+     * Deletes terminal entries past their retention (backlog #0-28, ADR-0072):
+     * SENT and FAILED whose {@code processed_at} is before
+     * {@code terminalCutoff}, UNDELIVERABLE whose {@code processed_at} is before
+     * {@code undeliverableCutoff}, at most {@code limit} rows, oldest
+     * {@code processed_at} first. PENDING is never named, so a PENDING row is
+     * never matched whatever its age, and neither is a terminal row without a
+     * {@code processed_at} ({@code NULL < x} is not true).
+     *
+     * <p><b>Platform-wide on purpose, no tenant predicate</b> (the one statement
+     * of this repository without one): it is housekeeping of terminal rows by
+     * age, the same for every tenant, like {@code slack_message_ts}'s cleanup
+     * ({@code SlackMessageTsRepository.deleteByCreatedAtBefore}). It reads no
+     * tenant content and returns only a count; no tenant's request reaches it,
+     * only {@code NotificationScheduler.purgeTerminalQueueEntries}.
+     *
+     * <p>One capped statement, {@code DELETE ... WHERE id IN (SELECT id ...
+     * LIMIT n)} as {@code AuditOutbox.purgeSentOlderThan} bounds its own: JPQL
+     * has no {@code LIMIT} in a DELETE, hence native. No index serves the
+     * predicate (only PENDING has one, V3): an hourly statement capped at a batch,
+     * over a table the purge itself keeps to about a month, is not a hot path, and
+     * an index would be a migration of its own (ADR-0072, point 6).
+     *
+     * <p>Flush before, clear after (ADR-0010), as every bulk statement here.
+     *
+     * @return the number of rows deleted
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            DELETE FROM notification_queue
+             WHERE id IN (SELECT id FROM notification_queue
+                           WHERE (status IN ('SENT', 'FAILED') AND processed_at < :terminalCutoff)
+                              OR (status = 'UNDELIVERABLE' AND processed_at < :undeliverableCutoff)
+                           ORDER BY processed_at
+                           LIMIT :limit)
+            """, nativeQuery = true)
+    int deleteTerminalProcessedBefore(@Param("terminalCutoff") Instant terminalCutoff,
+                                      @Param("undeliverableCutoff") Instant undeliverableCutoff,
+                                      @Param("limit") int limit);
+
+    /**
      * Idempotency check — prevents duplicate queue entries for the same
      * incident + event + escalation level combination. Called by the
      * consumer before enqueue.
