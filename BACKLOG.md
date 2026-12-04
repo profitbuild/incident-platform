@@ -450,7 +450,7 @@ Related: #0-20 (tenant-owned fallback contact).
 
 ### 0-28. `notification_queue` rows are never purged
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261204-144638
 **Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
 **Touches:** notification-service (scheduler, repository, config; src/main/resources/application.yml; their tests)
 
