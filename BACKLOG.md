@@ -64,7 +64,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-20](#0-20-tenant-owned-fallback-contact) | Tenant-owned fallback contact | design | Medium | Open |
 | [0-22](#0-22-the-operator-alert-is-email-only) | The operator alert is email only | tech-debt | Low | Open |
 | [0-24](#0-24-on-call-contacts-are-not-verified-against-tenant-membership) | On-call contacts are not verified against tenant membership | design | Medium | Open |
-| [0-28](#0-28-notification_queue-rows-are-never-purged) | `notification_queue` rows are never purged | tech-debt | Low | Open |
 | [0-31](#0-31-auth-service-identityconfig-split-evaluated-and-deferred) | auth-service identity/config split — evaluated and deferred | design | Low | Open |
 | [0-32](#0-32-no-notification-channel-is-retried-after-a-failed-send) | No notification channel is retried after a failed send | design | Medium | Open |
 | [0-33](#0-33-unify-caching-on-caffeine-once-a-third-cache-appears) | Unify caching on Caffeine once a third cache appears | tech-debt | Low | Open |
@@ -445,55 +444,6 @@ platform. Found by security review of #0-18.
 text, or verify the address on creation (a confirmation email). Hardening in the same area: `SlackNotificationChannel.isSlackUserId` is only `startsWith("U")`; a stricter shape (for
 example `^U[A-Z0-9]{8,}$`) would narrow what a tenant-controlled id can address, and the router shares the predicate.
 Related: #0-20 (tenant-owned fallback contact).
-
----
-
-### 0-28. `notification_queue` rows are never purged
-
-**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261204-144638
-**Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
-**Touches:** notification-service (scheduler, repository, config; src/main/resources/application.yml; their tests)
-
-**Problem.** Nothing deletes queue rows in any status: SENT and FAILED were never purged, and since #0-18 UNDELIVERABLE rows
-accumulate as well. The partial index `idx_notification_queue_status_created (status, created_at) WHERE status = 'PENDING'`
-keeps the scheduler fast, but the table only grows, and an operator browsing UNDELIVERABLE rows has no index for them.
-
-**Approach.** A ShedLock-protected retention job (delete terminal rows older than a configurable age, keeping UNDELIVERABLE
-longer), like `NotificationScheduler`'s existing `slack_message_ts` cleanup. Decide retention with the audit requirements in
-mind: the audit events are the compliance record, the queue is a work queue.
-
-**Acceptance criteria.**
-AC1. A job in `NotificationScheduler`, `@Scheduled` hourly and `@SchedulerLock` with a lock name of its own, deletes
-     `notification_queue` rows in SENT or FAILED whose `processed_at` is older than their retention (default 30 days);
-     a Testcontainers Postgres test shows older rows deleted and younger rows kept.
-AC2. UNDELIVERABLE rows have their own, longer retention (default 90 days); a test shows such a row between the two
-     retentions kept and one older than its retention deleted.
-AC3. PENDING rows are never deleted, whatever their age (test).
-AC4. The retentions are properties of `NotificationSchedulerProperties`, validated: neither below 7 days (the
-     duplicate guard: `incidents.lifecycle` is kept 24 h, and a purged row would let a redelivered event enqueue and
-     send again), and UNDELIVERABLE's at least SENT/FAILED's; defaults in `application.yml`, no profile, no secret;
-     a test of the validation.
-AC5. One run deletes at most a batch (default 1000 rows) and logs the count at INFO; a test shows the limit.
-AC6. A bulk delete carries `@Modifying(flushAutomatically = true, clearAutomatically = true)`; the delete is
-     platform-wide, with no tenant filter, as `slack_message_ts`'s cleanup is, and says so in a comment (housekeeping of
-     terminal rows, no tenant content read).
-
-**Owner's check.** Start notification-service with short retentions (e.g. 7 days in a test with rows backdated), or
-on a long-running environment wait for an hourly run: the INFO log reports the deleted count, SENT/FAILED rows older
-than their retention are gone, PENDING rows remain.
-
-**Ready check.** `ready-checker` (2026-12-04): not ready as written (no criteria, retention, index, tenant scope and
-schedule open; no Risk, Complexity, Touches, owner's check or impact). Premises confirmed: nothing deletes queue rows
-(only conditional UPDATEs in `NotificationQueueRepository` and `SlackMessageTsRepository.deleteByCreatedAtBefore`),
-the cleanup to mirror (`NotificationScheduler.java:373`), the PENDING-only partial index (V3), UNDELIVERABLE (V6),
-`processed_at` set on terminal rows. The owner decided: retention SENT/FAILED 30 days, UNDELIVERABLE 90 days, a floor
-of 7 days (Kafka keeps `incidents.lifecycle` 24 h, `docker-compose.yml` `KAFKA_LOG_RETENTION_HOURS`; a replay from the
-dead-letter topic later than the floor could still send twice: accepted, the queue is a work queue, the audit events
-the record); configuration values, no ADR; no index in this item (a Flyway `CREATE INDEX` locks the table and
-`CONCURRENTLY` cannot run in its transaction: a separate item if ever needed, so no migration); a platform-wide delete
-as an accepted housekeeping exception, like the Slack cleanup; hourly, batches of 1000, ShedLock. README
-"Infrastructure Hardening": not needed (no security control). Risk medium (it deletes data, terminal rows only),
-Complexity medium. Impact: backend notification-service; no frontend, no API, no migration.
 
 ---
 

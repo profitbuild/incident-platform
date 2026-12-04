@@ -201,6 +201,7 @@ resolvable.
 | 0-46 | A personal API key carries no scope beyond its owner's role: each `ApiKeyScope` constant lists the roles that may hold it (`alerts:ingest` ADMIN/INGESTOR, `teams:write` ADMIN, the rest ADMIN/RESPONDER, any other role none); creation refuses the whole request with 403 before anything is stored, and `ApiKeyLookupServiceImpl` drops at use a stored scope the owner's current roles no longer allow (tenant keys unchanged); ADR-0071; README "Infrastructure Hardening" updated; details in [the section](#0-46-personal-api-keys-can-be-granted-scopes-their-owners-role-does-not-allow) | PR #747 |
 | 0-344 | Step 2 of the plugin migration: `.factory/autopilot.json` and its schema, `_config.sh` (`config_load` from the base commit, fail closed), the scripts read the branch prefixes, modules, labels, CI workflow and base branch from it, `check-autopilot-config.sh` in Factory guards, `plugins/autopilot/` Owner-only; live test #0-14 (PR #745, one round); details in [the section](#0-344-the-autopilot-reads-no-configuration-of-its-product) | PR #744 |
 | 0-345 | Step 3 of the plugin migration: the `spring-boot` profile (`plugins/autopilot/profiles/spring-boot/`: build, paths, compile, preflight, `profile.json` and its schema), the core stack-neutral (`dimensions`, `humanReasons`, `details`), `sharedModules`, `trustedPaths` + `plugins/autopilot/`; the guards moved to #0-346 (AC5); live test #0-46 (PR #747, one round); details in [the section](#0-345-the-autopilots-maven-gate-and-triggers-are-not-a-profile) | PR #746 |
+| 0-28 | An hourly ShedLock'd `NotificationScheduler.purgeTerminalQueueEntries` deletes SENT/FAILED `notification_queue` rows 30 days after `processed_at` and UNDELIVERABLE ones after 90 days, never PENDING, at most 1000 per run oldest first, count logged at INFO; retentions validated (7-day floor, UNDELIVERABLE not shorter); platform-wide native DELETE; no migration or index; ADR-0072; details in [the section](#0-28-notification_queue-rows-are-never-purged) | PR #pending |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6174,3 +6175,50 @@ workflow reads; the modules are the configuration's (`sharedModules` added); `tr
 the commands move with the scripts in #0-346. The guards (`guard-tests.sh`'s Maven patterns, `guard-migrations.sh`) move
 to the profile with the other hooks in #0-346, not here (the owner, 2026-12-04: the hooks' checks are rewritten once,
 there). Record: `.ai/context/migration/plugin.md`, step 3.
+
+### 0-28. `notification_queue` rows are never purged
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-04)
+**Autopilot:** ready · **Risk:** medium · **Complexity:** medium · **Depends on:** —
+**Touches:** notification-service (scheduler, repository, config; src/main/resources/application.yml; their tests)
+
+**Problem.** Nothing deletes queue rows in any status: SENT and FAILED were never purged, and since #0-18 UNDELIVERABLE rows
+accumulate as well. The partial index `idx_notification_queue_status_created (status, created_at) WHERE status = 'PENDING'`
+keeps the scheduler fast, but the table only grows, and an operator browsing UNDELIVERABLE rows has no index for them.
+
+**Approach.** A ShedLock-protected retention job (delete terminal rows older than a configurable age, keeping UNDELIVERABLE
+longer), like `NotificationScheduler`'s existing `slack_message_ts` cleanup. Decide retention with the audit requirements in
+mind: the audit events are the compliance record, the queue is a work queue.
+
+**Acceptance criteria.**
+AC1. A job in `NotificationScheduler`, `@Scheduled` hourly and `@SchedulerLock` with a lock name of its own, deletes
+     `notification_queue` rows in SENT or FAILED whose `processed_at` is older than their retention (default 30 days);
+     a Testcontainers Postgres test shows older rows deleted and younger rows kept.
+AC2. UNDELIVERABLE rows have their own, longer retention (default 90 days); a test shows such a row between the two
+     retentions kept and one older than its retention deleted.
+AC3. PENDING rows are never deleted, whatever their age (test).
+AC4. The retentions are properties of `NotificationSchedulerProperties`, validated: neither below 7 days (the
+     duplicate guard: `incidents.lifecycle` is kept 24 h, and a purged row would let a redelivered event enqueue and
+     send again), and UNDELIVERABLE's at least SENT/FAILED's; defaults in `application.yml`, no profile, no secret;
+     a test of the validation.
+AC5. One run deletes at most a batch (default 1000 rows) and logs the count at INFO; a test shows the limit.
+AC6. A bulk delete carries `@Modifying(flushAutomatically = true, clearAutomatically = true)`; the delete is
+     platform-wide, with no tenant filter, as `slack_message_ts`'s cleanup is, and says so in a comment (housekeeping of
+     terminal rows, no tenant content read).
+
+**Owner's check.** Start notification-service with short retentions (e.g. 7 days in a test with rows backdated), or
+on a long-running environment wait for an hourly run: the INFO log reports the deleted count, SENT/FAILED rows older
+than their retention are gone, PENDING rows remain.
+
+**Ready check.** `ready-checker` (2026-12-04): not ready as written (no criteria, retention, index, tenant scope and
+schedule open; no Risk, Complexity, Touches, owner's check or impact). Premises confirmed: nothing deletes queue rows
+(only conditional UPDATEs in `NotificationQueueRepository` and `SlackMessageTsRepository.deleteByCreatedAtBefore`),
+the cleanup to mirror (`NotificationScheduler.java:373`), the PENDING-only partial index (V3), UNDELIVERABLE (V6),
+`processed_at` set on terminal rows. The owner decided: retention SENT/FAILED 30 days, UNDELIVERABLE 90 days, a floor
+of 7 days (Kafka keeps `incidents.lifecycle` 24 h, `docker-compose.yml` `KAFKA_LOG_RETENTION_HOURS`; a replay from the
+dead-letter topic later than the floor could still send twice: accepted, the queue is a work queue, the audit events
+the record); configuration values, no ADR; no index in this item (a Flyway `CREATE INDEX` locks the table and
+`CONCURRENTLY` cannot run in its transaction: a separate item if ever needed, so no migration); a platform-wide delete
+as an accepted housekeeping exception, like the Slack cleanup; hourly, batches of 1000, ShedLock. README
+"Infrastructure Hardening": not needed (no security control). Risk medium (it deletes data, terminal rows only),
+Complexity medium. Impact: backend notification-service; no frontend, no API, no migration.
