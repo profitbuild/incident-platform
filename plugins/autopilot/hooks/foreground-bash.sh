@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ============================================================
-# PreToolUse (Bash) in the frontmatter of the implementers (implementer, implementer-light): refuse a command run in
+# PreToolUse (Bash) for the implementers (implementer, implementer-light): refuse a command run in
 # the background (`run_in_background: true`). The implementer's turns are its budget (`maxTurns`); a command in the
 # background returns at once, and the agent then spends a turn on every look at its output.
 #
-#   foreground-bash.sh                   the frontmatter hook
-#   foreground-bash.sh --agent <names>   its session-level twin in both settings files, for those agents' calls
-#                                        only (frontmatter hooks are not promised to a Workflow's agents, #0-164,
-#                                        ADR-0041; check-hook-entries.rb keeps the two equal)
+#   foreground-bash.sh                   every call is checked
+#   foreground-bash.sh --agent <names>   only those agents' calls: its one entry, in the plugin's hooks.json (backlog
+#                                        #0-346; until then the agents' frontmatter and a twin in both settings
+#                                        files, #0-164, ADR-0041)
 #
 # Fixed (backlog #0-206): run wf_c1597fde-23e (#0-199) started a full `verify` in the background and checked its
 # output with `grep` 26 times; the implementer spent its 120 turns, ended without an answer and the run stopped with

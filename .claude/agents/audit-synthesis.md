@@ -4,13 +4,6 @@ description: Merges the audit results of one target (the per-dimension reviewers
 tools: Read, Grep, Glob, Write
 model: claude-opus-5-5
 maxTurns: 25
-hooks:
-  PreToolUse:
-    - matcher: "Edit|Write|MultiEdit|NotebookEdit"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/write-scope.sh .ai/audit/"
-          onFailure: "block"
 ---
 
 You write one audit report for the owner from the per-dimension results in your task. The owner reads

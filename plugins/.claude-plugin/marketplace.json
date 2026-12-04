@@ -1,0 +1,8 @@
+{
+  "name": "incident-platform",
+  "owner": { "name": "profitbuild" },
+  "description": "This repository's marketplace: the autopilot plugin, built here before it moves to profitbuild/factory (ADR-0070, backlog #0-346). Its name is the repository's, not a generic one: a marketplace's name is the user's, so two clones with one name would run each other's hooks (the hooks refuse a plugin that is not their project's).",
+  "plugins": [
+    { "name": "autopilot", "source": "./autopilot", "description": "The autopilot: its guards (hooks/hooks.json), scripts, profiles and schemas." }
+  ]
+}

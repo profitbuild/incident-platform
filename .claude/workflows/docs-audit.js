@@ -41,8 +41,20 @@ if (typeof params.date !== 'string' || !DATE.test(params.date)) {
   return { outcome: 'NOT_STARTED', reason: 'pass args { date }, or the word "<date>" (YYYY-MM-DD)' }
 }
 
+// A factory script's answer, typed as in backlog-autopilot.js (the same ERROR_FIELDS and answerOf, which a test compares,
+// as a workflow cannot import; review round 2 of #0-346: an inline copy of the fields would drift unseen).
+const ERROR_FIELDS = { error: { type: 'string' }, exitCode: { type: 'number' }, ok: { type: 'boolean' },
+  reasons: { type: 'array', items: { type: 'string' } } }
+const answerOf = (fields) => ({ type: 'object', additionalProperties: false, properties: { ...fields, ...ERROR_FIELDS } })
+const LIVE = answerOf({ live: { type: 'boolean' }, reason: { type: 'string' } })
+
 async function run() {
   phase('Audit')
+  // The plugin's hooks are live in this session (backlog #0-346, review round 1): every agent's guard is one of them, and
+  // the session that installs the plugin runs without them. plugin-live.sh answers live only when the plugin's probe hook
+  // saw its call; this workflow starts no agent otherwise (the autopilot's preflight checks the same).
+  const live = await as('factory-ops', 'Run the factory script: plugin-live.sh', { schema: LIVE, label: 'plugin hooks' })
+  if (live?.live !== true) return { outcome: 'NOT_STARTED', reason: String(live?.reason ?? live?.error ?? 'plugin-live.sh gave no answer').slice(0, 400) }
   const drift = await as('review-docs', [
     'Mode: AUDIT. The whole repository, not a diff: README.md, CLAUDE.md, AGENTS.md, .ai/ (context, decisions index, rules references), BACKLOG*.md references, and Javadoc of public APIs where a doc names a class or behaviour.',
     'Return JSON: {"drifts": [{"file", "line", "level": "A|B|C|D", "issue", "proposedFix", "backlogDraft"}]}.',

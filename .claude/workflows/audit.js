@@ -46,6 +46,7 @@ const ERROR_FIELDS = { error: { type: 'string' }, exitCode: { type: 'number' }, 
   reasons: { type: 'array', items: { type: 'string' } } }
 const answerOf = (fields) => ({ type: 'object', additionalProperties: false, properties: { ...fields, ...ERROR_FIELDS } })
 const failureOf = (a) => a?.error ?? (Array.isArray(a?.reasons) && a.reasons.length ? a.reasons.join('; ') : null)
+const LIVE = answerOf({ live: { type: 'boolean' }, reason: { type: 'string' } })
 const AUDIT_DATA = answerOf({ file: { type: 'string' }, prs: { type: 'number' }, prsWithHumanLabels: { type: 'number' },
   unverifiedHumanLabels: { type: 'number' }, ownerIsAutopilot: { type: 'boolean' }, unverifiedEscapes: { type: 'number' },
   owner: { type: ['string', 'null'] }, readyPrs: { type: 'number' }, cases: { type: 'number' }, transcriptsDir: { type: 'string' } })
@@ -72,6 +73,11 @@ if (unknown.length) return { outcome: 'NOT_STARTED', reason: `no review dimensio
 
 async function run() {
   phase('Collect')
+  // The plugin's hooks are live in this session (backlog #0-346, review round 1): every agent's guard is one of them, and
+  // the session that installs the plugin runs without them. plugin-live.sh answers live only when the plugin's probe hook
+  // saw its call; this workflow starts no agent otherwise (the autopilot's preflight checks the same).
+  const live = await ops('plugin-live.sh', [], LIVE, 'plugin hooks')
+  if (live?.live !== true) return { outcome: 'NOT_STARTED', reason: String(live?.reason ?? live?.error ?? 'plugin-live.sh gave no answer').slice(0, 400) }
   const data = await ops('audit-data.sh', [params.since], AUDIT_DATA, 'audit data')
   if (!data) return { outcome: 'FAILED', reason: 'audit-data.sh gave no result' }
   // No `required` keys: an answer that is not the script's own stops here, with its reason, not as an audit of nothing.

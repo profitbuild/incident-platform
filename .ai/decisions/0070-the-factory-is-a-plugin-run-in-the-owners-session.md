@@ -1,6 +1,6 @@
 # ADR-0070: The factory is the `autopilot` plugin, run in the owner's session, for any Java and React product
 
-- **Status:** Proposed
+- **Status:** Accepted (the owner, 2026-12-04, on #0-346's pull request, review round 2)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -126,7 +126,10 @@
    - **Scripts.** A script is run by `autopilot:factory-ops`, whose definition names `${CLAUDE_PLUGIN_ROOT}/scripts/`.
      The workflow names the script, never a path.
    - **Guards.** Each agent's guards move from its frontmatter into the plugin's `hooks/hooks.json`, keyed on
-     `agent_type` `autopilot:<agent>`, as the `--agent` twins of the settings files already are.
+     `agent_type` `autopilot:<agent>`, as the `--agent` twins of the settings files already are. Until the agents
+     themselves move into the plugin (step 4b) their `agent_type` is the project's plain name, so step 4a.2 (#0-346)
+     keys `hooks.json` on it (`--agent factory-ops`); step 4b renames every `--agent` key with the agents, or every
+     guard silently stops matching them (review round 3 of #0-346).
    - **The scripts' guard.** The allow rule for the plugin's scripts is a path pattern, so it is wide.
      `guard-factory-scripts` refuses a script whose resolved path is not under the pinned plugin's own directory.
    - **CI checks.** Every check that names agents (`check-hook-entries.rb`, `check-agent-commands.rb`,

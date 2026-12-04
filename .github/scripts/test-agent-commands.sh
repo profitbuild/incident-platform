@@ -4,7 +4,7 @@
 # and fails, with the message the case names, when a definition's command list holds a form Claude Code refuses
 # whatever the rules say (a recursive cp, an absolute path, git -C, a pipe, a glob, ..), one no allow rule matches,
 # one a deny rule matches, one a session hook refuses (a push of another branch than the lock's) or the agent's own
-# frontmatter hook refuses (a commit by the read-only defect-seeder), when an agent with Bash has no list and no
+# guard keyed on it refuses (a commit by the read-only defect-seeder), when an agent with Bash has no list and no
 # exemption, an exemption or an ALSO_FOR entry is stale, or a list line is not "- `<command>`"; and (backlog #0-235)
 # when an allow rule of either settings file, or of a preloaded skill's allowed-tools, runs a program outside
 # SAFE_PREFIXES (rm, find, python3, git clean, any git subcommand, a gh or git subcommand nobody judged, a bare Bash),
@@ -29,7 +29,8 @@ root=""
 # fresh — a copy of the repository's .claude/ (modes kept) in a new case root, in $root.
 fresh() {
     n=$((n+1)); root="$WORK/case$n"
-    mkdir -p "$root" && cp -Rp "$SRC/.claude" "$root/"
+    mkdir -p "$root/plugins/autopilot" && cp -Rp "$SRC/.claude" "$root/"
+    cp -Rp "$SRC/plugins/autopilot/hooks" "$root/plugins/autopilot/"   # the guards are the plugin's (backlog #0-346)
     rm -f "$root/.claude/settings.local.json"
 }
 # expect <0|1> <name> [<text the output must contain>] [<hooks>] — starts the check on $root in the background and
@@ -112,7 +113,7 @@ expect 1 "a session hook: another branch than the lock's" "refused by guard-git-
 listed implementer '- `./mvnw test -pl shared -DskipTests`'
 expect 1 "a session hook: skipped verification"     "refused by guard-tests.sh" implementer
 listed defect-seeder '- `git commit -m "x"`'
-expect 1 "the agent's frontmatter hook: the seeder commits" "refused by readonly-bash.sh" defect-seeder
+expect 1 "the agent's guard: the seeder commits" "refused by readonly-bash.sh" defect-seeder
 listed implementer '- `cat BACKLOG.md`'
 expect 1 "implementer-light is checked with implementer's list" "(implementer-light): cat BACKLOG.md"
 listed picker 'git status'
@@ -140,15 +141,15 @@ fresh
 jq '.permissions.deny += ["Bash(git status --short)"]' "$SRC/.claude/settings.json" >"$root/.claude/settings.json"
 expect 1 "a deny rule of settings.json alone"        "the deny rule Bash(git status --short) matches it"
 fresh
-AGENT_FILE="$root/.claude/agents/implementer-light.md" ruby -e '
-  f = ENV.fetch("AGENT_FILE"); s = File.read(f, encoding: "UTF-8")
-  s.sub!("foreground-bash.sh\"", "readonly-bash.sh\"") or abort "no hook in #{f}"
+HJ_FILE="$root/plugins/autopilot/hooks/hooks.json" ruby -e '
+  f = ENV.fetch("HJ_FILE"); s = File.read(f, encoding: "UTF-8")
+  s.sub!("foreground-bash.sh --agent implementer,implementer-light", "readonly-bash.sh --agent implementer,implementer-light") or abort "no hook in #{f}"
   File.write(f, s)'
-expect 1 "implementer-light is checked with its own frontmatter hooks" "(implementer-light): ./mvnw -q test" implementer
+expect 1 "implementer-light is checked with the guard keyed on it" "(implementer-light): ./mvnw -q test" implementer
 fresh
-AGENT_FILE="$root/.claude/agents/implementer-light.md" ruby -e '
-  f = ENV.fetch("AGENT_FILE"); s = File.read(f, encoding: "UTF-8")
-  s.sub!("foreground-bash.sh\"", "readonly-bash.sh\"") or abort "no hook in #{f}"
+HJ_FILE="$root/plugins/autopilot/hooks/hooks.json" ruby -e '
+  f = ENV.fetch("HJ_FILE"); s = File.read(f, encoding: "UTF-8")
+  s.sub!("foreground-bash.sh --agent implementer,implementer-light", "readonly-bash.sh --agent implementer,implementer-light") or abort "no hook in #{f}"
   File.write(f, s)'
 expect 1 "--hooks-for a follower alone runs its hooks" "(implementer-light): ./mvnw -q test" implementer-light
 fresh

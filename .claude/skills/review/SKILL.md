@@ -3,12 +3,14 @@ name: review
 description: Run one or more of the project's review agents (general, security, performance, migration, k8s, docs, architecture) against the current uncommitted changes, or against a pull request of profitbuild/factory (factory#<n>), in parallel, verify the claims they could not check, and report their findings
 argument-hint: "[factory#<n>] [1=general 2=security 3=performance 4=migration 5=k8s 6=docs 7=architecture, e.g. 123, 13, 2, 16 — 4/5 always auto-added when relevant; 6 only runs when typed]"
 disable-model-invocation: true
-allowed-tools: Bash(git status) Bash(git status --short) Bash(git diff --name-only) Bash(git diff --cached --name-only) Bash(git diff HEAD --name-only) Bash(git diff HEAD) Bash(git rev-parse HEAD) Bash(git fetch origin main) Bash(git show refs/remotes/origin/main:.ai/rules/protected-paths.md)
+allowed-tools: Bash(git status) Bash(git status --short) Bash(git diff --name-only) Bash(git diff --cached --name-only) Bash(git diff HEAD --name-only) Bash(git diff HEAD) Bash(git rev-parse HEAD) Bash(git fetch origin main) Bash(git show refs/remotes/origin/main:.ai/rules/protected-paths.md) Bash(plugins/autopilot/scripts/plugin-live.sh)
 ---
 
 Review the current uncommitted changes using the project's review agents. This is the manual entry to
 the same panel the autopilot runs: the agents, criteria (`.ai/rules/review/`) and verdict format are the
 same, so a change you review here is judged exactly as an autopilot change would be.
+
+**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it runs without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the marketplace `incident-platform` if Claude Code asks), then run this again.
 
 ## Step 1: Parse explicitly requested reviewers from $ARGUMENTS
 

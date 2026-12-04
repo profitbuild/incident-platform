@@ -34,6 +34,8 @@ trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?
 
 [ "$#" -eq 0 ] || block "isolation-probe.sh takes no arguments, got: $*"
 input=$(cat)
+# The autopilot's session only (backlog #0-346: wired in the plugin, loaded in every session; it was settings.autopilot.json).
+autopilot_only "$input"
 cmd=$(json_get "$input" '.tool_input.command'); rc=$?
 json_checked "$rc" "the isolation probe"
 probe='^git rev-parse --verify --quiet isolation-probe-([A-Za-z0-9_-]{1,64})$'

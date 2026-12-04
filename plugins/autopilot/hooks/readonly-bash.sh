@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
-# PreToolUse (Bash) in the frontmatter of the review and audit agents: an allow-list of read-only
+# PreToolUse (Bash) for the review and audit agents (`--agent` entries of the plugin's hooks.json, backlog #0-346;
+# it was their frontmatter): an allow-list of read-only
 # commands. The `tools:` field of an agent cannot restrict Bash to some commands (a specifier there does
 # not narrow the tool), so this hook does.
 #
@@ -43,8 +44,8 @@ case "$mode" in
     --picker)    HINT="$HINT Also allowed here: gh pr list --state open --json number,title,headRefName,isDraft --limit 300 (that form only) and ls .ai/work/0-<n>; nothing that switches, creates or commits a branch: the workflow does that (start-item.sh, resume-item.sh)." ;;
     --architect) HINT="$HINT Also allowed here: git add of .ai/decisions/ and .ai/work/ paths, and git commit -m \"<subject>\" --trailer \"Co-Authored-By: <name> <noreply@anthropic.com>\"." ;;
     '') ;;
-    # Fails closed on a mode it does not know (FAC-S04): `--k8s` is gone (backlog #0-182), and a frontmatter or a
-    # settings twin that still passes it, or a typo, must not leave its agent with no guard of its own.
+    # Fails closed on a mode it does not know (FAC-S04): `--k8s` is gone (backlog #0-182), and a hooks.json entry
+    # that still passes it, or a typo, must not leave its agent with no guard of its own.
     *) block "readonly-bash.sh: unknown mode $mode" ;;
 esac
 input=$(cat)

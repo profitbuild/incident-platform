@@ -95,12 +95,15 @@ for timeout_var in BASH_DEFAULT_TIMEOUT_MS BASH_MAX_TIMEOUT_MS; do
 done
 export FACTORY_DEVCONTAINER=1 FACTORY_BOT_LOGIN=bot GIT_AUTHOR_NAME=bot GIT_COMMITTER_NAME=bot \
     GIT_AUTHOR_EMAIL=1+bot@users.noreply.github.com GIT_COMMITTER_EMAIL=1+bot@users.noreply.github.com \
-    FACTORY_MAX_BLOCKED=2 FACTORY_AUDIT_EVERY=10 FACTORY_MAX_MERGES_PER_DAY=5 FACTORY_SETTINGS_SHA256="$settings_sha"
+    FACTORY_MAX_BLOCKED=2 FACTORY_AUDIT_EVERY=10 FACTORY_MAX_MERGES_PER_DAY=5 FACTORY_SETTINGS_SHA256="$settings_sha" \
+    FACTORY_SESSION=autopilot
 
 # run_preflight <runs JSON> — prints preflight's JSON; removes the lock a passing run takes. $CV is the version the
 # claude stub prints (unset: a current one), $EXEC the CLAUDE_CODE_EXECPATH (unset: none, as outside Claude Code),
 # $WAIT how long preflight waits for it to answer, in tenths of a second.
 run_preflight() {
+    # The plugin's factory-ops hook let the preflight through just now (backlog #0-346), unless a case says otherwise.
+    [ -n "${NO_HOOKS_LIVE:-}" ] || { mkdir -p .ai/runs && date +%s > .ai/runs/plugin-hooks-live; }
     if [ -n "${EXEC:-}" ]; then
         RUNS=$1 PATH="$WORK/bin:$PATH" CLAUDE_CODE_EXECPATH=$EXEC FACTORY_CLAUDE_VERSION_WAIT=${WAIT:-100} \
             plugins/autopilot/scripts/preflight.sh
@@ -236,6 +239,16 @@ out=$(RUNS=$green PATH="$WORK/nocurl" env -u CLAUDE_CODE_EXECPATH plugins/autopi
 rm -f .ai/runs/LOCK
 if printf '%s' "$out" | jq -e "$(has "curl is not installed")" >/dev/null 2>&1; then ok "no curl stops"
 else fail "no curl: not refused as such: $(printf '%s' "$out" | head -c 400)"; fi
+# Backlog #0-346: the plugin's hooks live in this session, and its marker set.
+NO_HOOKS_LIVE=1 expect "a session whose plugin hooks no hook saw (the installing session) stops" "$green" \
+    "$(has "the plugin's hooks are not live in this session")"
+echo $(( $(date +%s) - 600 )) > .ai/runs/plugin-hooks-live
+NO_HOOKS_LIVE=1 expect "a record of the hooks ten minutes old stops (another call's)" "$green" "$(has "the plugin's hooks are not live in this session")"
+echo 9999999999 > .ai/runs/plugin-hooks-live
+NO_HOOKS_LIVE=1 expect "a record from the future stops (one an item's code wrote, sec-5e1a)" "$green" "$(has "the plugin's hooks are not live in this session")"
+echo 'not-a-time' > .ai/runs/plugin-hooks-live
+NO_HOOKS_LIVE=1 expect "a record that is not a time stops" "$green" "$(has "the plugin's hooks are not live in this session")"
+FACTORY_SESSION='' expect "a session without FACTORY_SESSION stops" "$green" "$(has "FACTORY_SESSION is not autopilot")"
 FACTORY_SETTINGS_SHA256='' expect "a session without settings.autopilot.json stops" "$green" \
     "$(has "the session was not started with .claude/settings.autopilot.json")"
 FACTORY_SETTINGS_SHA256=0000 expect "a session with other settings stops" "$green" \

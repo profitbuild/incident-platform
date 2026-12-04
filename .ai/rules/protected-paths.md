@@ -20,7 +20,7 @@ work (`ready.md` point 3): it is `human-only`, or split so the owner does that p
   cannot be read, those rules apply.
 - **Three copies stay**, because the last line of defence must not depend on parsing this file: the
   Edit/Write deny rules of `.claude/settings.autopilot.json`, the shell-write check of
-  `.claude/hooks/guard-protected-bash.sh`, and `.github/CODEOWNERS` (the owner's review on a PR, for the
+  `plugins/autopilot/hooks/guard-protected-bash.sh`, and `.github/CODEOWNERS` (the owner's review on a PR, for the
   owner-only list; the build-config list is guarded on PRs by rule 6 above, which reads this file).
   `.github/scripts/check-protected-paths.sh` fails CI when one of them misses an entry here — for
   CODEOWNERS, when the line GitHub applies (the last match) names no owner — and, the other way, when the deny
@@ -48,7 +48,7 @@ directory and everything under it; any other path is one file.
 - `scripts/factory-admin/` — the owner's tools (breaker and audit counter reset, the local implementer, the seed-run scan)
 - `.devcontainer/` — the sandbox and its firewall
 - `.factory/` — the product's adapter: the dispatcher's gate, its trusted paths and the factory version it runs (backlog #0-278), and the autopilot's configuration (`autopilot.json`, backlog #0-344)
-- `plugins/autopilot/` — the factory's plugin, built here before it moves to `profitbuild/factory` (ADR-0070, backlog #0-344): its scripts, the autopilot's deterministic gates, since #0-346 (they were `scripts/factory/`), and its profiles
+- `plugins/` — the factory's plugin and its marketplace (`plugins/.claude-plugin/marketplace.json` decides where the plugin, and so every guard hook, loads from; review round 1 of #0-346), built here before it moves to `profitbuild/factory` (ADR-0070, backlog #0-344): its scripts, the autopilot's deterministic gates, since #0-346 (they were `scripts/factory/`), and its profiles
 <!-- protected:end -->
 
 ## Build configuration
@@ -75,6 +75,7 @@ and `check-protected-paths.sh` checks that they do (backlog #0-168).
 - `.ai/runs/state.json` — the run state and the breaker's count
 - `.ai/runs/ops-calls/` — one mark per factory-ops run, which gives it its one call (backlog #0-169, ADR-0053; protected since #0-233)
 - `.ai/runs/isolation/` — which agent type sent a run's isolation probe, as Claude Code named it (backlog #0-252, ADR-0058)
+- `.ai/runs/plugin-hooks-live` — the time a hook of the plugin saw the preflight's or `plugin-live.sh`'s call, the proof that the plugin's guards are loaded (backlog #0-346; protected since its review round 1, sec-5e1a)
 - `.ai/STOP` — the autopilot's stop switch (set by the breaker, the audit trigger or the owner)
 <!-- runtime:end -->
 

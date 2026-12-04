@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # ============================================================
-# PreToolUse (Edit|Write|MultiEdit) in the frontmatter of agents that may write only under some paths:
+# PreToolUse (Edit|Write|MultiEdit) for agents that may write only under some paths (entries of the plugin's hooks.json):
 #   write-scope.sh .ai/audit/                          (audit agents)
 #   write-scope.sh .ai/decisions/ .ai/work/            (architect)
 #   write-scope.sh --seed                              (defect-seeder) the files of the seed run's change, exactly
-#   write-scope.sh --agent <names> <prefix>...         the same, at session level, for those agents' calls only
-# A path outside every given prefix (relative to the repository root) is refused. Fails closed. The settings files
-# run it again with `--agent` (backlog #0-164, ADR-0041): frontmatter hooks are not promised to a Workflow's agents.
+#   write-scope.sh --agent <names> <prefix>...         the same, for those agents' calls only
+# A path outside every given prefix (relative to the repository root) is refused. Fails closed. Every entry is
+# `--agent` keyed since #0-346 (it was the agents' frontmatter plus a session-level twin, #0-164, ADR-0041).
 # --seed (backlog #0-172, ADR-0047): the seeder's scope is a run's, not a role's, so no prefix fits it; the hook reads
 # the run from .ai/runs/SEED (seed_record, _lib.sh) and allows the files the change kept, as `git diff --name-only
 # --no-renames --diff-filter=d <base> <head>` lists them: the list plugins/autopilot/scripts/seed-check.sh holds the seeder's

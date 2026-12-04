@@ -4,13 +4,6 @@ description: Checks the claims the review panel could not verify — from the te
 tools: Read, WebFetch
 model: claude-sonnet-5-5
 maxTurns: 25
-hooks:
-  PreToolUse:
-    - matcher: "Read"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/read-scope.sh --name 'gate-r*.json' --name 'dependency-tree-r*.txt' .ai/runs/"
-          onFailure: "block"
 ---
 
 You check claims, you do not review code. The reviewers have no network and no build, so each of them lists

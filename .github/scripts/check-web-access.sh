@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
 # ============================================================
 # Checks that only the verifier agent can reach the web, and only through its allow-list (backlog #0-160,
-# ADR-0037). The allow-list itself lives once, in .claude/hooks/webfetch-allowlist.sh (`--list`); the
-# hook is tested by .claude/hooks/test-hooks.sh. What this checks is the wiring around it, which a change to
+# ADR-0037). The allow-list itself lives once, in plugins/autopilot/hooks/webfetch-allowlist.sh (`--list`); the
+# hook is tested by plugins/autopilot/hooks/test-hooks.sh. What this checks is the wiring around it, which a change to
 # one file could break without any test noticing:
-#   check-web-access.sh [settings.autopilot.json] [settings.json] [agents dir] [hook] [init-firewall.sh]
+#   check-web-access.sh [settings.autopilot.json] [settings.json] [agents dir] [hook] [init-firewall.sh] [hooks.json]
 #   1. every agent definition declares `tools:` (an agent without it inherits every tool, WebFetch included);
 #      no agent but verifier.md names WebFetch, none names WebSearch; the verifier has only Read and
-#      WebFetch, its Read is scoped by read-scope.sh to the gate's files ($READ_SCOPE) in a hook on Read (what it
-#      can read is what it could send), and the prefixes its definition names are exactly the hook's list;
-#   2. settings.autopilot.json runs the hook (no argument) on WebFetch, denies WebSearch, allows WebFetch only as
-#      `WebFetch(domain:<host>)` with a host of the allow-list, and every host of the list has its rule (else
-#      `dontAsk` refuses what the hook passed);
-#   3. settings.json runs the hook with --interactive on WebFetch and allows no WebFetch at all (an allow rule
-#      there would let every agent of the owner's sessions fetch without a prompt); both settings also scope the
-#      verifier's Read session-wide (read-scope.sh --agent verifier $READ_SCOPE: frontmatter hooks are documented for
-#      the Agent tool, not for Workflow agents, and never run in `claude -p`);
+#      WebFetch, and the prefixes its definition names are exactly the hook's list;
+#   2. the plugin's hooks.json (backlog #0-346: the one place the hooks are wired, in every session) runs the hook with
+#      no argument on WebFetch (it takes the strict rule in the autopilot's session and --interactive's in the owner's,
+#      autopilot_only) and scopes the verifier's Read (read-scope.sh --agent verifier $READ_SCOPE on a Read matcher:
+#      what it can read is what it could send);
+#   3. settings.autopilot.json denies WebSearch, allows WebFetch only as `WebFetch(domain:<host>)` with a host of the
+#      allow-list, and every host of the list has its rule (else `dontAsk` refuses what the hook passed);
+#      settings.json allows no WebFetch at all (an allow rule there would let every agent of the owner's sessions
+#      fetch without a prompt);
 #   4. every host of the allow-list is open in the devcontainer firewall: in its ALLOWED_DOMAINS, or github.com
 #      (opened from GitHub's meta).
 # Run by .github/workflows/factory-guards.yml; tested by .github/scripts/test-web-access.sh.
@@ -26,8 +26,9 @@ ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "::error::not inside
 autopilot=${1:-$ROOT/.claude/settings.autopilot.json}
 shared=${2:-$ROOT/.claude/settings.json}
 agents=${3:-$ROOT/.claude/agents}
-hook=${4:-$ROOT/.claude/hooks/webfetch-allowlist.sh}
+hook=${4:-$ROOT/plugins/autopilot/hooks/webfetch-allowlist.sh}
 firewall=${5:-$ROOT/.devcontainer/init-firewall.sh}
+hooks_json=${6:-$ROOT/plugins/autopilot/hooks/hooks.json}
 
 failures=0
 fail() { echo "::error::$*"; failures=$((failures+1)); }
@@ -57,15 +58,6 @@ for f in "$agents"/*.md; do
         found_verifier=1
         extra=$(printf '%s\n' "$words" | grep -vxE 'Read|WebFetch' | tr '\n' ' ')
         [ -z "$extra" ] || fail "$f: the verifier may have only Read and WebFetch, not: $extra"
-        # The scope counts only as the command of a hook whose matcher names Read (review round 1: a text match
-        # passed with the matcher changed to Write, which leaves Read unscoped).
-        front "$f" | awk -v want="/.claude/hooks/read-scope.sh $READ_SCOPE" '
-            /^[[:space:]]*-?[[:space:]]*matcher:/ { m = $0; sub(/^[^:]*:[[:space:]]*/, "", m); gsub(/"/, "", m); next }
-            { l = $0; sub(/"?[[:space:]]*$/, "", l)
-              if (length(l) >= length(want) && substr(l, length(l) - length(want) + 1) == want) {
-                  n = split(m, a, "|"); for (i = 1; i <= n; i++) if (a[i] == "Read") ok = 1 } }
-            END { exit !ok }' \
-            || fail "$f: the verifier's Read must be scoped by a Read hook running read-scope.sh $READ_SCOPE"
         # Its prose names the allow-list for the agent: the same entries as the hook, no other (review round 1).
         # The backticks are Markdown's code quotes, matched as text (backlog #0-149).
         # shellcheck disable=SC2016
@@ -83,17 +75,17 @@ done
 fetch_hooks() {
     jq -r --arg t "${2:-WebFetch}" '.hooks.PreToolUse[]? | select(.matcher | split("|") | index($t)) | .hooks[]?.command' "$1"
 }
-read_scoped() {   # read_scoped <settings> — the verifier's session-level read scope is there, on a Read hook
-    fetch_hooks "$1" Read | ends_with "/.claude/hooks/read-scope.sh --agent verifier $READ_SCOPE" \
-        || fail "$1 does not run read-scope.sh --agent verifier $READ_SCOPE on Read"
-}
 
-# 2. The autopilot's settings.
+# 2. The plugin's hooks.
+jq -e . "$hooks_json" >/dev/null 2>&1 || { echo "::error::cannot read $hooks_json"; exit 1; }
+fetch_hooks "$hooks_json" | grep -qE '/hooks/webfetch-allowlist\.sh"?$' \
+    || fail "$hooks_json does not run webfetch-allowlist.sh (without an option) on WebFetch"
+fetch_hooks "$hooks_json" Read | ends_with "/hooks/read-scope.sh --agent verifier $READ_SCOPE" \
+    || fail "$hooks_json does not run read-scope.sh --agent verifier $READ_SCOPE on Read"
+
+# 3. The settings.
 jq -e . "$autopilot" >/dev/null 2>&1 || { echo "::error::cannot read $autopilot"; exit 1; }
-fetch_hooks "$autopilot" | grep -qE '/\.claude/hooks/webfetch-allowlist\.sh"?$' \
-    || fail "$autopilot does not run webfetch-allowlist.sh (without --interactive) on WebFetch"
 jq -r '.permissions.deny[]?' "$autopilot" | grep -qx WebSearch || fail "$autopilot does not deny WebSearch"
-read_scoped "$autopilot"
 allowed=$(jq -r '.permissions.allow[]? | select(startswith("WebFetch"))' "$autopilot")
 while IFS= read -r rule; do
     [ -n "$rule" ] || continue
@@ -106,11 +98,7 @@ while IFS= read -r h; do
     grep -qxF "WebFetch(domain:$h)" <<<"$allowed" || fail "$autopilot has no WebFetch(domain:$h): dontAsk would refuse what the hook allows"
 done <<<"$hosts"
 
-# 3. The shared settings.
 jq -e . "$shared" >/dev/null 2>&1 || { echo "::error::cannot read $shared"; exit 1; }
-fetch_hooks "$shared" | grep -qE '/\.claude/hooks/webfetch-allowlist\.sh"? --interactive$' \
-    || fail "$shared does not run webfetch-allowlist.sh --interactive on WebFetch"
-read_scoped "$shared"
 extra=$(jq -r '.permissions.allow[]? | select(startswith("WebFetch"))' "$shared" | tr '\n' ' ')
 [ -z "$extra" ] || fail "$shared allows $extra: no WebFetch allow rule in the owner's sessions"
 

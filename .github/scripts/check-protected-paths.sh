@@ -5,7 +5,7 @@
 # The list: .ai/rules/protected-paths.md (its "protected", "build-config" and "runtime" lists), read by
 # plugins/autopilot/scripts/_protected.sh. For every entry:
 #   - .claude/settings.autopilot.json denies both Edit and Write (a directory as "<dir>**");
-#   - .claude/hooks/guard-protected-bash.sh blocks a shell write to it (`echo x > <path>`, under a
+#   - plugins/autopilot/hooks/guard-protected-bash.sh blocks a shell write to it (`echo x > <path>`, under a
 #     directory a file in it) — tested by running the hook, not by reading its regex;
 #   - for the "protected" list: in .github/CODEOWNERS the rule GitHub applies — the LAST one that matches
 #     (`*`, "/<path>", or "/<dir>/" above it) — names at least one owner, so a PR changing it needs one. A
@@ -26,7 +26,7 @@ set -uo pipefail
 
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "::error::not inside the repository"; exit 1; }
 settings=${1:-$ROOT/.claude/settings.autopilot.json}
-hook=${2:-$ROOT/.claude/hooks/guard-protected-bash.sh}
+hook=${2:-$ROOT/plugins/autopilot/hooks/guard-protected-bash.sh}
 codeowners=${3:-$ROOT/.github/CODEOWNERS}
 cd "$ROOT" || exit 1
 . plugins/autopilot/scripts/_protected.sh
@@ -47,7 +47,8 @@ while IFS= read -r p; do
         grep -qxF "$tool($rule)" <<<"$deny" || { echo "::error::$settings does not deny $tool($rule) ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }
     done
     call=$(jq -cn --arg c "echo x > $probe" '{tool_name: "Bash", tool_input: {command: $c}}')
-    printf '%s' "$call" | bash "$hook" >/dev/null 2>&1
+    # As the autopilot's session runs it (backlog #0-346: the guard returns in the owner's session, autopilot_only).
+    printf '%s' "$call" | FACTORY_SESSION=autopilot bash "$hook" >/dev/null 2>&1
     [ $? -eq 2 ] || { echo "::error::$hook lets a shell write to $probe through ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }
 done <<<"$entries"
 

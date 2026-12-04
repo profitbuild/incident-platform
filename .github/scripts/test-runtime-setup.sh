@@ -90,8 +90,8 @@ script_only() { job '      - name: Tests' '        run: .github/scripts/test-it.
 script_dot_slash() { job '      - name: Tests' '        run: ./.github/scripts/test-it.sh --verbose'; }
 rb_file_only() { job '      - name: Check' '        run: bundle exec .github/scripts/check-it.rb'; }
 hook_script() {
-    put .claude/hooks/h.sh '#!/bin/sh' 'ruby -e 1'
-    job '      - name: Hook' '        run: .claude/hooks/h.sh'
+    put plugins/autopilot/hooks/h.sh '#!/bin/sh' 'ruby -e 1'
+    job '      - name: Hook' '        run: plugins/autopilot/hooks/h.sh'
 }
 other_job() {   # the setup in one job does not reach another
     put .github/workflows/w.yml 'name: W' 'on: push' 'jobs:' '  a:' '    runs-on: ubuntu-latest' '    steps:' \
@@ -155,7 +155,7 @@ MSG="step 'Tests' runs Ruby \(\.github/scripts/test-it\.sh \(it runs .ruby.\)\)"
     case_ fail "a script that runs Ruby" script_only
 MSG="step 'Tests' runs Ruby \(\.github/scripts/test-it\.sh" case_ fail "a script called as ./.github/..." script_dot_slash
 MSG="step 'Check' runs Ruby \(.\.rb.\)" case_ fail "a .rb file without the ruby command" rb_file_only
-MSG="step 'Hook' runs Ruby \(\.claude/hooks/h\.sh" case_ fail "a hook script that runs Ruby" hook_script
+MSG="step 'Hook' runs Ruby \(plugins/autopilot/hooks/h\.sh" case_ fail "a hook script that runs Ruby" hook_script
 MSG="job b: step 'Check' runs Ruby" case_ fail "the setup of another job" other_job
 MSG="step 'Ruby' uses ruby/setup-ruby: set Ruby up through \./\.github/actions/setup-ruby only" \
     case_ fail "ruby/setup-ruby in a workflow" upstream_in_workflow

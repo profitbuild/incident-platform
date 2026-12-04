@@ -96,7 +96,7 @@ jobs:
       - name: Factory script tests (parallel)
         run: >-
           .github/scripts/run-parallel.sh
-          .claude/hooks/test-hooks.sh
+          plugins/autopilot/hooks/test-hooks.sh
           .github/scripts/test-preflight.sh
           .github/scripts/test-run-tests.sh
           .github/scripts/test-protected-paths.sh
@@ -265,7 +265,7 @@ jobs:
           set -euo pipefail
           ruby .github/scripts/check-rule-claims.rb
 
-      # Every test script runs in CI (backlog #0-340, ADR-0069): each .github/scripts/test-* and .claude/hooks/test-*
+      # Every test script runs in CI (backlog #0-340, ADR-0069): each .github/scripts/test-* and plugins/autopilot/hooks/test-*
       # is run by a step of a workflow or a composite action (as RunBlocks.runs_script? reads it, the rule check-rule-
       # claims.rb applies too), or exempted in .github/scripts/test-scripts-exempt.txt with its reason; a step naming a
       # test script that does not exist fails too. The checker's own cases run first, so a broken checker cannot pass.

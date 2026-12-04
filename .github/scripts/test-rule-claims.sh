@@ -80,12 +80,12 @@ layout() {
         '      - name: Environments' '        run: ruby .github/scripts/check-envs.rb /tmp'
     put .github/workflows/factory-guards.yml 'name: Factory guards' 'on: [push, pull_request]' 'jobs:' \
         '  factory-guards:' '    name: Factory guards' '    runs-on: ubuntu-latest' '    steps:' \
-        '      - name: Hook tests' '        run: .claude/hooks/test-hooks.sh' \
+        '      - name: Hook tests' '        run: plugins/autopilot/hooks/test-hooks.sh' \
         '      - name: Changes that need the owner' "        if: github.event_name != 'push'" \
         '        run: |' '          .github/scripts/check-factory-guards.sh "$BASE_SHA" "$HEAD_SHA"'
     local f
     for f in .github/scripts/check-profiles.sh .github/scripts/check-jars.sh .github/scripts/check-envs.rb \
-             .github/scripts/check-factory-guards.sh .claude/hooks/test-hooks.sh .claude/workflows/seed-bugs.js \
+             .github/scripts/check-factory-guards.sh plugins/autopilot/hooks/test-hooks.sh .claude/workflows/seed-bugs.js \
              shared/src/test/java/x/DenyByDefaultTest.java; do
         put "$f" '# a check'
     done

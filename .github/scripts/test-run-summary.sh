@@ -61,7 +61,7 @@ meta implementer Implement > "$run/agent-a1.meta.json"
     asst m2 "2026-11-16T10:00:03.900Z" claude-opus-5-5 7 70 "$(use t13 Bash '{"command":"scripts/factory-admin/state-reset.sh confirm"}')"
     result "2026-11-16T10:00:04.000Z" t3 false "body"
     # shellcheck disable=SC2016  # the hook's message as Claude Code writes it, $CLAUDE_PROJECT_DIR unexpanded
-    result "2026-11-16T10:00:04.100Z" t4 true 'PreToolUse:Bash hook error: ["$CLAUDE_PROJECT_DIR"/.claude/hooks/guard-protected-bash.sh]: BLOCKED by guard-protected-bash.sh: .ai/runs is runtime state'
+    result "2026-11-16T10:00:04.100Z" t4 true 'PreToolUse:Bash hook error: ["$CLAUDE_PROJECT_DIR"/plugins/autopilot/hooks/guard-protected-bash.sh]: BLOCKED by guard-protected-bash.sh: .ai/runs is runtime state'
     result "2026-11-16T10:00:04.200Z" t5 true "Permission to use Bash has been denied because Claude Code is running in don't ask mode."
     result "2026-11-16T10:00:04.300Z" t6 true "Exit code 1"
     result "2026-11-16T10:00:05.5Z" t7 false "x"

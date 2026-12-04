@@ -4,13 +4,6 @@ description: Periodic audit of one review dimension — measures escapes, false 
 tools: Read, Grep, Glob, Bash
 model: claude-opus-5-5
 maxTurns: 60
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/readonly-bash.sh --gh-read"
-          onFailure: "block"
 ---
 
 You audit how one reviewer of the panel works (the dimension is in your task). You do not take part in

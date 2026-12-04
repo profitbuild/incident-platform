@@ -16,12 +16,12 @@ fail() { echo "::error::$1"; failures=$((failures + 1)); }
 # fresh <name> — a root holding the files the check reads, as the repository has them.
 fresh() {
     R="$WORK/$1"
-    mkdir -p "$R/plugins/autopilot/scripts" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/plugins/autopilot/profiles" "$R/.claude/hooks"
+    mkdir -p "$R/plugins/autopilot/scripts" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/plugins/autopilot/profiles" "$R/plugins/autopilot/hooks"
     cp "$SRC/plugins/autopilot/scripts/_config.sh" "$R/plugins/autopilot/scripts/"
     cp "$SRC/.factory/autopilot.json" "$SRC/.factory/adapter.json" "$R/.factory/"
     cp "$SRC/plugins/autopilot/schemas/autopilot.schema.json" "$SRC/plugins/autopilot/schemas/profile.schema.json" "$R/plugins/autopilot/schemas/"
     cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$R/plugins/autopilot/profiles/"
-    cp "$SRC/.claude/hooks/webfetch-allowlist.sh" "$SRC/.claude/hooks/_lib.sh" "$R/.claude/hooks/"
+    cp "$SRC/plugins/autopilot/hooks/webfetch-allowlist.sh" "$SRC/plugins/autopilot/hooks/_lib.sh" "$R/plugins/autopilot/hooks/"
     mkdir -p "$R/.claude/workflows" && cp "$SRC/.claude/workflows/backlog-autopilot.js" "$R/.claude/workflows/"
 }
 # change <file under the root> <jq program>

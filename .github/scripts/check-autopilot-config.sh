@@ -21,7 +21,7 @@ set -uo pipefail
 ROOT=$(cd "${1:-$(git rev-parse --show-toplevel 2>/dev/null)}" 2>/dev/null && pwd) || { echo "::error::no repository root"; exit 1; }
 cd "$ROOT" || exit 1
 SCHEMA=plugins/autopilot/schemas/autopilot.schema.json
-HOOK=.claude/hooks/webfetch-allowlist.sh
+HOOK=plugins/autopilot/hooks/webfetch-allowlist.sh
 failures=0
 fail() { echo "::error::$*"; failures=$((failures + 1)); }
 

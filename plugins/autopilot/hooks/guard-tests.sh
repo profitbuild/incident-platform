@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # ============================================================
-# PreToolUse (Bash), autopilot sessions only (.claude/settings.autopilot.json): refuse commands that skip
+# PreToolUse (Bash), the autopilot's session only (autopilot_only; the plugin's hooks.json since backlog #0-346, it was
+# .claude/settings.autopilot.json): refuse commands that skip
 # or bypass verification, or that make Maven run code a POM did not declare (exec:, antrun:, a
 # different settings.xml). An unattended agent under a failing test is tempted to make it pass by not
 # running it; this hook removes the option (rule GEN-08, .ai/rules/implementation.md).
 #
-# Not in .claude/settings.json: CLAUDE.md's own full-build command uses -DskipTests, which is fine when
-# the owner runs it and verification follows.
+# It returns in the owner's session: CLAUDE.md's own full-build command uses -DskipTests, which is fine when the owner
+# runs it and verification follows.
 # Fails closed: without jq or python3 every Bash call is refused.
 # ============================================================
 set -uo pipefail
@@ -16,6 +17,8 @@ trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?
 . "$(dirname "$0")/_lib.sh" || { echo "BLOCKED by ${0##*/}: cannot load _lib.sh" >&2; exit 2; }
 
 input=$(cat)
+# The autopilot's session only (backlog #0-346: wired in the plugin, loaded in every session; it was settings.autopilot.json).
+autopilot_only "$input"
 cmd=$(json_get "$input" '.tool_input.command'); rc=$?
 json_checked "$rc" "the autopilot's hooks"
 [ -n "$cmd" ] || exit 0

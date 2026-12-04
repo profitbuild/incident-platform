@@ -15,7 +15,7 @@
 # and the defect one commit (backlog #0-172). The panel reviews it as one change, as the benchmark means, under main's
 # hooks, agents and rules.
 # The run is recorded in .ai/runs/SEED (`<branch> <base> <head>`, gitignored like the rest of .ai/runs/), which the
-# hooks read on <branch> only (seed_record, .claude/hooks/_lib.sh): write-scope.sh --seed holds the seeder to `files`,
+# hooks read on <branch> only (seed_record, plugins/autopilot/hooks/_lib.sh): write-scope.sh --seed holds the seeder to `files`,
 # and guard-migrations.sh compares with <base>, where a migration the change added is new (#0-172, ADR-0047).
 # return-to-main.sh removes it.
 # Nothing the panel reads names the run (backlog #0-177): <branch> is `review/<8 hex>`, a name the workflow derives from

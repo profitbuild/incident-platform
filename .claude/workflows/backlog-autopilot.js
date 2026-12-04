@@ -204,7 +204,7 @@ const PREFLIGHT = answerOf({ ok: { type: 'boolean' }, reasons: { type: 'array', 
   baseRef: { type: 'string' }, baseSha: { type: 'string' }, runId: { type: 'string' }, today: { type: 'string' },
   state: { type: 'object' } })
 // The isolation check (backlog #0-252, ADR-0058): review-general runs one probe command, the session-level hook
-// .claude/hooks/isolation-probe.sh records the `agent_type` Claude Code gives that call (the runtime's, never the
+// plugins/autopilot/hooks/isolation-probe.sh records the `agent_type` Claude Code gives that call (the runtime's, never the
 // model's), refuses the command, and isolation.sh reads the record. The run goes on only when it is review-general's.
 // Fixed (backlog #0-252): #0-248 had the agent copy the opening of its own system prompt and looked for
 // "You are the general reviewer" in it, and before that trusted its yes or no to "are these your instructions"; in run

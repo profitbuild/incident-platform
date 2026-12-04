@@ -41,7 +41,7 @@ Also `git log --oneline <mergeBase>..HEAD` for the commit messages (GEN-23 needs
 
 ## Tools
 
-Your Bash is limited by a read-only hook (`.claude/hooks/readonly-bash.sh`), and `_common.md` ("Your
+Your Bash is limited by a read-only hook (`plugins/autopilot/hooks/readonly-bash.sh`), and `_common.md` ("Your
 limits") is the rule; in practice:
 
 - **Read** a file (whole, or `offset`/`limit` for a part) — never `cat`, `head` or `sed -n`.

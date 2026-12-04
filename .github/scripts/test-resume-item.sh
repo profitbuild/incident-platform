@@ -90,7 +90,7 @@ git add -A && git commit -qm newer-script
 moved=$(git rev-parse HEAD)
 out=$(run "$moved" fix/0-28-stale-scripts)
 if [ "$(jq -r .ok <<<"$out")" = false ] \
-   && jq -e '.reasons[0] | contains("plugins/autopilot differs from the base commit") and contains("merge main into it, then resume")' <<<"$out" >/dev/null \
+   && jq -e '.reasons[0] | contains("plugins differs from the base commit") and contains("merge main into it, then resume")' <<<"$out" >/dev/null \
    && [ "$(git rev-parse --abbrev-ref HEAD)" = main ] && [ "$(git rev-parse HEAD)" = "$moved" ] \
    && [ -z "$(git status --porcelain --untracked-files=all)" ]; then
     ok "a branch with the old factory scripts: refused before the switch, naming the fix, the tree a clean main"
@@ -112,7 +112,7 @@ mkdir -p plugins/autopilot/profiles/p && printf '# a newer profile script\n' > p
 git add -A && git commit -qm newer-profile
 moved=$(git rev-parse HEAD)
 out=$(run "$moved" fix/0-29-stale-plugin)
-if [ "$(jq -r .ok <<<"$out")" = false ] && jq -e '.reasons[0] | contains("plugins/autopilot differs from the base commit")' <<<"$out" >/dev/null \
+if [ "$(jq -r .ok <<<"$out")" = false ] && jq -e '.reasons[0] | contains("plugins differs from the base commit")' <<<"$out" >/dev/null \
    && [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then
     ok "a branch with the old plugin: refused before the switch"
 else fail "a branch with the old plugin: got $out (on $(git rev-parse --abbrev-ref HEAD))"; fi
