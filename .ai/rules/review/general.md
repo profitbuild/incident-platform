@@ -58,7 +58,7 @@ gates (backlog #0-57) only prove lines were executed; whether they were checked 
   rule exists for. A manual `/review` of uncommitted changes has no commit message yet, so there the owner gives the
   reason.
   Backed by: `check-factory-guards.sh` (a deleted test file, a new `@Disabled`, fewer assertion lines) and
-  `guard-tests.sh` (options that skip tests). Check: a changed assertion that keeps its line but checks less
+  `guard-tests.sh` and the profile's hooks (options that skip tests: the spring-boot profile's `guard-maven.sh`). Check: a changed assertion that keeps its line but checks less
   (`isEqualTo` to `isNotNull`, an exact value to a range), an expected value changed to match the new code, a test
   moved or renamed out of the run; a removed assertion is weakened even when other tests still pin the behaviour,
   because what is missing is the reason, not the coverage (whether a test still fails is GEN-01's).

@@ -10,6 +10,8 @@
 # pushed there was in the owner's PR (and an escape marker in it counted as the owner's, #0-129). The branch is
 # the third field of .ai/runs/LOCK, written by plugins/autopilot/scripts/state.sh when the workflow has validated the
 # picker's answer (run_branch in _lib.sh); no lock, or no branch in it, refuses every push. Fails closed.
+# The base branch is the configuration's baseBranch as the base records it (base_config, backlog #0-346 step 4a.2b; it
+# was `main` here): read only for a command that fetches or pushes, and a configuration that cannot be read refuses it.
 # ============================================================
 set -uo pipefail
 # Fails closed (backlog #0-162): Claude Code runs the call after any exit status but 2, so a crash (an unset
@@ -22,18 +24,24 @@ input=$(cat)
 autopilot_only "$input"
 cmd=$(json_get "$input" '.tool_input.command'); rc=$?
 json_checked "$rc" "the autopilot's hooks"
-# A fetch may only update origin/main from origin, with no refspec: `git fetch . HEAD:refs/remotes/origin/main`
+fetches=0
+finds "$cmd" '(^|[[:space:];&|(])git[[:space:]]+fetch([[:space:]]|$)' && fetches=1
+[ "$fetches" = 1 ] || finds "$cmd" '(^|[[:space:];&|(])git[[:space:]]+push([[:space:]]|$)' || exit 0
+base_config 2>/dev/null || block "cannot read the base branch from .factory/autopilot.json on the base, so the fetch or push is refused"
+base=$(config_get .baseBranch) && [ -n "$base" ] || block "no baseBranch in .factory/autopilot.json, so the fetch or push is refused"
+# config_load holds baseBranch to letters, digits and . _ / -: only `.` means something in a regex, so it is escaped.
+base_re=${base//./\\.}
+# A fetch may only update origin/<base> from origin, with no refspec: `git fetch . HEAD:refs/remotes/origin/main`
 # would move the base the gates compare against.
-if finds "$cmd" '(^|[[:space:];&|(])git[[:space:]]+fetch([[:space:]]|$)'; then
-    finds "$cmd" '^git fetch( --quiet| -q)? origin( main)?$' && exit 0
-    block "the only fetch allowed is 'git fetch origin main' (no refspec, no other remote)"
+if [ "$fetches" = 1 ]; then
+    finds "$cmd" "^git fetch( --quiet| -q)? origin( $base_re)?\$" && exit 0
+    block "the only fetch allowed is 'git fetch origin $base' (no refspec, no other remote)"
 fi
-finds "$cmd" '(^|[[:space:];&|(])git[[:space:]]+push([[:space:]]|$)' || exit 0
 
 if finds "$cmd" '^git push -u origin [a-z]+/[A-Za-z0-9._-]+$'; then
     branch=${cmd##* }
     case "$branch" in
-        main|*/main|HEAD|*:*|+*) ;;
+        "$base"|*/"$base"|HEAD|*:*|+*) ;;
         *)
             recorded=$(run_branch) || block "cannot read the run's lock (.ai/runs/LOCK), so the push is refused"
             [ -n "$recorded" ] || block "no branch is recorded for this run (.ai/runs/LOCK): the autopilot pushes only the branch the workflow recorded for its item (backlog #0-131)"
@@ -41,4 +49,4 @@ if finds "$cmd" '^git push -u origin [a-z]+/[A-Za-z0-9._-]+$'; then
             block "the autopilot pushes only its own item's branch ($recorded), not $branch (backlog #0-131)" ;;
     esac
 fi
-block "the only push allowed is 'git push -u origin <type>/<branch>' of the run's own branch (no refspec, no force, never main)"
+block "the only push allowed is 'git push -u origin <type>/<branch>' of the run's own branch (no refspec, no force, never $base)"

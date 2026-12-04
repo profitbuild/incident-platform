@@ -11,6 +11,8 @@
 set -uo pipefail
 
 HOOKS=$(cd "$(dirname "$0")" && pwd)
+# The spring-boot profile's hooks (backlog #0-346 AC5, step 4a.2b), run by profile-hook.sh.
+PHOOKS=$(cd "$HOOKS/../profiles/spring-boot/hooks" && pwd)
 # The cases are the autopilot's session unless one says otherwise (backlog #0-346: the guards of that session return
 # in the owner's, autopilot_only in _lib.sh; the cases of the owner's session unset it).
 export FACTORY_SESSION=autopilot
@@ -45,13 +47,29 @@ expect() {
     git init -q -b main
     git -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
     echo "create table a();" > svc/src/main/resources/db/migration/V1__a.sql
+    # The product's configuration on main: the hooks read baseBranch, verifierDomains and the profile from the base
+    # (base_config, backlog #0-346 step 4a.2b).
+    mkdir -p .factory && cp "$HOOKS/../../../.factory/autopilot.json" .factory/
     git add . && git -c user.email=t@t -c user.name=t commit -q -m v1
     git checkout -q -b feat/x
     echo "create table b();" > svc/src/main/resources/db/migration/V2__b.sql
 ) || { echo "::error::cannot set up the test repository in $WORK/repo"; exit 1; }
 
-M="$HOOKS/guard-migrations.sh"
-echo "guard-migrations"
+# Configurations on other commits (backlog #0-346 step 4a.2b), read by the hooks through FACTORY_BASE_REF.
+# cfg_commit <name> <jq update> — a commit off main whose configuration is changed, as branch <name>.
+cfg_commit() {
+    (cd "$WORK/repo" && git checkout -q -b "$1" main && jq "$2" .factory/autopilot.json > .factory/a.tmp \
+        && mv .factory/a.tmp .factory/autopilot.json && git -c user.email=t@t -c user.name=t commit -q -am "$1" \
+        && git checkout -q feat/x) || { echo "::error::cannot make the configuration commit $1"; exit 1; }
+}
+cfg_commit cfg-trunk '.baseBranch = "trunk" | .verifierDomains += ["example.org/ok/"]'
+cfg_commit cfg-noprofile '.profile = "no-such-profile"'
+(cd "$WORK/repo" && git checkout -q -b cfg-broken main && echo '{' > .factory/autopilot.json \
+    && git -c user.email=t@t -c user.name=t commit -q -am broken && git checkout -q feat/x) \
+    || { echo "::error::cannot make the configuration commit cfg-broken"; exit 1; }
+
+M="$PHOOKS/guard-migrations.sh"
+echo "guard-migrations (the spring-boot profile's)"
 expect 2 "edit a migration that is on main"        "$M" -- "$(file_call Edit svc/src/main/resources/db/migration/V1__a.sql)"
 expect 2 "edit it by absolute path"                "$M" -- "$(file_call Edit "$WORK/repo/svc/src/main/resources/db/migration/V1__a.sql")"
 ln -s "$WORK/repo" "$WORK/mlink"
@@ -76,17 +94,90 @@ case "$warn" in *"base refs/heads/no-such-base not found"*) echo "  ok: the miss
     *) echo "::error::a base that does not exist: no warning naming it (got '$warn')"; failures=$((failures+1)) ;; esac
 
 T="$HOOKS/guard-tests.sh"
-echo "guard-tests"
-expect 0 "plain verify"                  "$T" -- "$(bash_call './mvnw -B verify -pl incident-service -am')"
-expect 0 "one test class"                "$T" -- "$(bash_call './mvnw test -pl incident-service -Dtest=IncidentFsmTest')"
-expect 2 "skipTests"                     "$T" -- "$(bash_call './mvnw verify -DskipTests')"
-expect 2 "maven.test.skip"               "$T" -- "$(bash_call './mvnw install -Dmaven.test.skip=true')"
-expect 2 "jacoco skip"                   "$T" -- "$(bash_call './mvnw verify -Djacoco.skip=true')"
-expect 2 "failure ignore"                "$T" -- "$(bash_call './mvnw test -Dmaven.test.failure.ignore=true')"
-expect 2 "fail never"                    "$T" -- "$(bash_call './mvnw verify -fn')"
+echo "guard-tests (the core's: git's own skips)"
 expect 2 "commit --no-verify"            "$T" -- "$(bash_call 'git commit --no-verify -m x')"
 expect 2 "commit -n"                     "$T" -- "$(bash_call 'git commit -n -m x')"
 expect 0 "commit with message"           "$T" -- "$(bash_call 'git commit -m "fix(incident-service): x"')"
+expect 0 "Maven's skip is not the core's" "$T" -- "$(bash_call './mvnw verify -DskipTests')"
+G="$PHOOKS/guard-maven.sh"
+echo "guard-maven (the spring-boot profile's, backlog #0-346 AC5)"
+expect 0 "plain verify"                  "$G" -- "$(bash_call './mvnw -B verify -pl incident-service -am')"
+expect 0 "one test class"                "$G" -- "$(bash_call './mvnw test -pl incident-service -Dtest=IncidentFsmTest')"
+expect 2 "skipTests"                     "$G" -- "$(bash_call './mvnw verify -DskipTests')"
+expect 2 "maven.test.skip"               "$G" -- "$(bash_call './mvnw install -Dmaven.test.skip=true')"
+expect 2 "jacoco skip"                   "$G" -- "$(bash_call './mvnw verify -Djacoco.skip=true')"
+expect 2 "failure ignore"                "$G" -- "$(bash_call './mvnw test -Dmaven.test.failure.ignore=true')"
+expect 2 "fail never"                    "$G" -- "$(bash_call './mvnw verify -fn')"
+expect 2 "fail never, long"              "$G" -- "$(bash_call './mvnw verify --fail-never')"
+expect 2 "exec plugin"                   "$G" -- "$(bash_call './mvnw exec:java')"
+expect 2 "another settings.xml"          "$G" -- "$(bash_call './mvnw -s evil.xml verify')"
+expect 0 "owner's session: lets -DskipTests through" env -u FACTORY_SESSION "$G" -- "$(jq -cn '{permission_mode: "default", tool_name: "Bash", tool_input: {command: "./mvnw -DskipTests install"}}')"
+
+D="$HOOKS/profile-hook.sh"
+echo "profile-hook (backlog #0-346 AC5): the configured profile's hooks"
+own_call() { jq -cn --arg c "$1" '{permission_mode: "default", tool_name: "Bash", tool_input: {command: $c}}'; }
+own_file() { jq -cn --arg f "$1" '{permission_mode: "default", tool_name: "Edit", tool_input: {file_path: $f}}'; }
+expect 2 "Bash: a skipped test"                     "$D" Bash -- "$(bash_call './mvnw verify -DskipTests')"
+expect 0 "Bash: a plain verify"                     "$D" Bash -- "$(bash_call './mvnw verify -pl shared')"
+expect 2 "Edit: a migration on the base"            "$D" Edit -- "$(file_call Edit svc/src/main/resources/db/migration/V1__a.sql)"
+expect 0 "Edit: a migration only on the branch"     "$D" Edit -- "$(file_call Edit svc/src/main/resources/db/migration/V2__b.sql)"
+expect 0 "Edit: a Java file"                        "$D" Edit -- "$(file_call Edit svc/src/main/java/A.java)"
+expect 0 "the Bash hooks are not the Edit ones"     "$D" Edit -- "$(bash_call './mvnw verify -DskipTests')"
+expect 0 "owner's session: the Maven guard returns" env -u FACTORY_SESSION "$D" Bash -- "$(own_call './mvnw -DskipTests install')"
+expect 2 "owner's session: the migration guard does not" env -u FACTORY_SESSION "$D" Edit -- "$(own_file svc/src/main/resources/db/migration/V1__a.sql)"
+expect 2 "no kind"                                  "$D" -- "$(bash_call 'ls')"
+expect 2 "an unknown kind"                          "$D" Read -- "$(bash_call 'ls')"
+expect 2 "two kinds"                                "$D" Bash Edit -- "$(bash_call 'ls')"
+# The two exceptions of the owner's session (the owner, 2026-12-04, ADR-0070's amendment): no jq, and a configuration
+# on the base that cannot be read (a base that does not exist, a file that does not parse).
+expect 0 "owner's session: no base, let through (warned)" env -u FACTORY_SESSION FACTORY_BASE_REF=refs/heads/no-such-base "$D" Edit -- "$(own_file svc/src/main/resources/db/migration/V1__a.sql)"
+expect 2 "the autopilot's session: no base, refused"      env FACTORY_BASE_REF=refs/heads/no-such-base "$D" Edit -- "$(file_call Edit svc/src/main/java/A.java)"
+warn=$(cd "$WORK/repo" && own_file x | env -u FACTORY_SESSION FACTORY_BASE_REF=refs/heads/no-such-base "$D" Edit 2>&1 >/dev/null)
+case "$warn" in *"base refs/heads/no-such-base not found"*) echo "  ok: the missing base is named" ;;
+    *) echo "::error::profile-hook, no base: no warning naming it (got '$warn')"; failures=$((failures+1)) ;; esac
+expect 0 "owner's session: a configuration that does not parse, let through (warned)" env -u FACTORY_SESSION FACTORY_BASE_REF=refs/heads/cfg-broken "$D" Bash -- "$(own_call ls)"
+expect 2 "the autopilot's session: a configuration that does not parse, refused"     env FACTORY_BASE_REF=refs/heads/cfg-broken "$D" Bash -- "$(bash_call ls)"
+expect 2 "... and in dontAsk mode without the marker"     env -u FACTORY_SESSION FACTORY_BASE_REF=refs/heads/cfg-broken "$D" Bash -- "$(jq -cn '{permission_mode: "dontAsk", tool_name: "Bash", tool_input: {command: "ls"}}')"
+warn=$(cd "$WORK/repo" && own_call ls | env -u FACTORY_SESSION FACTORY_BASE_REF=refs/heads/cfg-broken "$D" Bash 2>&1 >/dev/null)
+case "$warn" in *"not valid JSON"*"not applied"*) echo "  ok: the unreadable configuration is named" ;;
+    *) echo "::error::profile-hook, a configuration that does not parse: no warning naming it (got '$warn')"; failures=$((failures+1)) ;; esac
+# No jq: whose session is decided first (security review round 1 of step 4a.2b), so a dontAsk call that lost
+# FACTORY_SESSION is the autopilot's, with python3 (autopilot_only through json_get) and without (the raw match).
+dontask_call() { printf '{"permission_mode": "dontAsk", "tool_name": "Bash", "tool_input": {"command": "%s"}}' "$1"; }
+mkdir -p "$WORK/nojq" "$WORK/nojq-py"
+for t in bash dirname basename cat tr; do ln -sf "$(command -v "$t")" "$WORK/nojq/$t"; ln -sf "$(command -v "$t")" "$WORK/nojq-py/$t"; done
+ln -sf "$(command -v python3)" "$WORK/nojq-py/python3"
+expect 0 "owner's session: no jq, let through (warned)"   env -u FACTORY_SESSION PATH="$WORK/nojq" "$D" Bash -- "$(own_call ls)"
+expect 0 "... with python3 too"                           env -u FACTORY_SESSION PATH="$WORK/nojq-py" "$D" Bash -- "$(own_call ls)"
+expect 2 "the autopilot's session: no jq, refused"        env PATH="$WORK/nojq" "$D" Bash -- "$(bash_call ls)"
+expect 2 "dontAsk without the marker, no jq nor python3: refused" env -u FACTORY_SESSION PATH="$WORK/nojq" "$D" Bash -- "$(dontask_call './mvnw verify -DskipTests')"
+expect 2 "dontAsk without the marker, no jq, python3: refused"    env -u FACTORY_SESSION PATH="$WORK/nojq-py" "$D" Edit -- "$(dontask_call ls)"
+expect 2 "no jq, python3: a call that cannot be read, refused"    env -u FACTORY_SESSION PATH="$WORK/nojq-py" "$D" Bash -- 'not json'
+# Every other failure refuses in both sessions.
+expect 2 "a profile the plugin does not have"             env FACTORY_BASE_REF=refs/heads/cfg-noprofile "$D" Bash -- "$(bash_call ls)"
+expect 2 "... in the owner's session too"                 env -u FACTORY_SESSION FACTORY_BASE_REF=refs/heads/cfg-noprofile "$D" Bash -- "$(own_call ls)"
+expect 2 "a call that cannot be read"                     env -u FACTORY_SESSION "$D" Bash -- 'not json'
+# A plugin whose profile names hooks that are not there, or fail: a copy of the hooks, the config loader and a profile.
+PL="$WORK/plug"
+mkdir -p "$PL/hooks" "$PL/scripts" "$PL/profiles/spring-boot/hooks"
+cp "$HOOKS/_lib.sh" "$HOOKS/profile-hook.sh" "$PL/hooks/" && cp "$HOOKS/../scripts/_config.sh" "$PL/scripts/"
+printf '#!/bin/sh\nexit 1\n' > "$PL/profiles/spring-boot/hooks/crash.sh"
+printf '#!/bin/sh\nexit 0\n' > "$PL/profiles/spring-boot/hooks/pass.sh"
+profile_hooks() { jq -n --argjson h "$1" '{name: "spring-boot", description: "d", scripts: {}, dimensions: [], hooks: $h}' > "$PL/profiles/spring-boot/profile.json"; }
+profile_hooks '{"Bash": ["pass.sh"]}'
+expect 0 "a profile hook that passes"                     "$PL/hooks/profile-hook.sh" Bash -- "$(bash_call ls)"
+profile_hooks '{"Bash": ["missing.sh"]}'
+expect 2 "a profile hook that is not there"               "$PL/hooks/profile-hook.sh" Bash -- "$(bash_call ls)"
+profile_hooks '{"Bash": ["pass.sh", "crash.sh"]}'
+expect 2 "a profile hook that fails (exit 1)"             "$PL/hooks/profile-hook.sh" Bash -- "$(bash_call ls)"
+profile_hooks '{"Bash": ["../../../hooks/_lib.sh"]}'
+expect 2 "a hook name that leaves the hooks directory"    "$PL/hooks/profile-hook.sh" Bash -- "$(bash_call ls)"
+profile_hooks '{"Edit": ["crash.sh"]}'
+expect 0 "a profile without hooks of this kind"           "$PL/hooks/profile-hook.sh" Bash -- "$(bash_call ls)"
+echo '{' > "$PL/profiles/spring-boot/profile.json"
+expect 2 "a profile.json that does not parse"             "$PL/hooks/profile-hook.sh" Bash -- "$(bash_call ls)"
+rm "$PL/profiles/spring-boot/profile.json"
+expect 2 "no profile.json"                                "$PL/hooks/profile-hook.sh" Bash -- "$(bash_call ls)"
 
 P="$HOOKS/guard-protected-bash.sh"
 echo "guard-protected-bash"
@@ -322,6 +413,19 @@ expect 0 "fetch origin main"              "$GP" -- "$(bash_call 'git fetch origi
 expect 2 "fetch moving origin/main"       "$GP" -- "$(bash_call 'git fetch . HEAD:refs/remotes/origin/main')"
 expect 2 "fetch from another remote"      "$GP" -- "$(bash_call 'git fetch evil main')"
 (cd "$WORK/repo" && rm -f .ai/runs/LOCK)
+# Backlog #0-346 step 4a.2b: the base branch is the configuration's, as the base records it (base_config).
+TRUNK=(env FACTORY_BASE_REF=refs/heads/cfg-trunk)
+expect 0 "a base branch of trunk: fetch origin trunk"     "${TRUNK[@]}" "$GP" -- "$(bash_call 'git fetch origin trunk')"
+expect 2 "... and fetch origin main is another branch"    "${TRUNK[@]}" "$GP" -- "$(bash_call 'git fetch origin main')"
+expect 2 "... a dot is no wildcard (trunk vs trunkX)"     "${TRUNK[@]}" "$GP" -- "$(bash_call 'git fetch origin trunkX')"
+(cd "$WORK/repo" && mkdir -p .ai/runs && echo "R1 $(git rev-parse cfg-trunk) fix/trunk" > .ai/runs/LOCK)
+expect 2 "... pushing a branch named */trunk is refused" "$GP" -- "$(bash_call 'git push -u origin fix/trunk')"
+(cd "$WORK/repo" && echo "R1 $(git rev-parse cfg-trunk) fix/0-25-x" > .ai/runs/LOCK)
+expect 0 "... the run's own branch still goes"            "$GP" -- "$(bash_call 'git push -u origin fix/0-25-x')"
+(cd "$WORK/repo" && rm -f .ai/runs/LOCK)
+expect 2 "no configuration on the base: no fetch"        env FACTORY_BASE_REF=refs/heads/no-such-base "$GP" -- "$(bash_call 'git fetch origin main')"
+expect 2 "a configuration that does not parse: no fetch" env FACTORY_BASE_REF=refs/heads/cfg-broken "$GP" -- "$(bash_call 'git fetch origin main')"
+expect 0 "... and a command that neither fetches nor pushes reads none" env FACTORY_BASE_REF=refs/heads/cfg-broken "$GP" -- "$(bash_call 'git status')"
 expect 2 "write the lock"                 "$P" -- "$(bash_call 'echo x > .ai/runs/LOCK')"
 # Backlog #0-131 (review round 3): git's writing options into a protected path are writes too.
 expect 2 "git log --output into the lock" "$P" -- "$(bash_call 'git log -1 --output=.ai/runs/LOCK')"
@@ -510,8 +614,8 @@ for i in 1 2 3 4 5; do
 done
 
 echo "more guards"
-expect 2 "mvnw exec plugin"               "$T" -- "$(bash_call './mvnw -q exec:exec -Dexec.executable=sh')"
-expect 2 "mvnw other settings.xml"        "$T" -- "$(bash_call './mvnw -s /tmp/settings.xml verify')"
+expect 2 "mvnw exec plugin"               "$G" -- "$(bash_call './mvnw -q exec:exec -Dexec.executable=sh')"
+expect 2 "mvnw other settings.xml"        "$G" -- "$(bash_call './mvnw -s /tmp/settings.xml verify')"
 expect 2 "read a secret"                  "$P" -- "$(bash_call 'cat docker/.env')"
 expect 2 "git diff --no-index"            "$P" -- "$(bash_call 'git diff --no-index /dev/null docker/secrets/x')"
 expect 2 "write the maven wrapper"        "$P" -- "$(bash_call 'cp /tmp/x ./mvnw')"
@@ -719,7 +823,8 @@ chmod +x "$STUBS/grep/grep"
 expect 2 "no grep: a write into a protected path"     env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'echo x > .ai/rules/x.md')"
 expect 2 "no grep: a secret file"                     env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'cat docker/.env')"
 expect 2 "no grep: a write to mvnw"                   env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'cp x mvnw')"
-expect 2 "no grep: a skipped test"                    env PATH="$STUBS/grep:$PATH" "$HOOKS/guard-tests.sh" -- "$(bash_call './mvnw verify -DskipTests')"
+expect 2 "no grep: a skipped test"                    env PATH="$STUBS/grep:$PATH" "$PHOOKS/guard-maven.sh" -- "$(bash_call './mvnw verify -DskipTests')"
+expect 2 "no grep: a commit skipping its hooks"       env PATH="$STUBS/grep:$PATH" "$HOOKS/guard-tests.sh" -- "$(bash_call 'git commit -n -m x')"
 expect 2 "no grep: a push with no lock"               env PATH="$STUBS/grep:$PATH" "$HOOKS/guard-git-push.sh" -- "$(bash_call 'git push -u origin fix/0-1-x')"
 expect 2 "no grep: a factory script run by another agent" env PATH="$STUBS/grep:$PATH" "$FS" -- "$(ops_call implementer 'plugins/autopilot/scripts/state.sh unlock')"
 expect 0 "no grep: a git read naming a factory script" env PATH="$STUBS/grep:$PATH" "$FS" -- "$(ops_call implementer 'git diff HEAD -- plugins/autopilot/scripts/state.sh')"
@@ -825,7 +930,13 @@ expect 0 "interactive: the owner's session"          "$F" --interactive -- "$(fe
 expect 0 "interactive: another agent"                "$F" --interactive -- "$(fetch_call Explore https://example.com/x?q=1)"
 expect 2 "interactive: the verifier is still checked" "$F" --interactive -- "$(fetch_call verifier https://example.com/x)"
 expect 0 "interactive: the verifier, allowed URL"    "$F" --interactive -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
-if [ "$("$F" --list | grep -c .)" -ge 1 ]; then echo "  ok: --list prints the allow-list"; else echo "::error::--list printed nothing"; failures=$((failures+1)); fi
+expect 2 "--list is gone (the configuration holds the list)" "$F" --list -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
+# Backlog #0-346 step 4a.2b: the list is the configuration's verifierDomains, as the base records it.
+expect 0 "verifier: a domain the base's configuration adds"   env FACTORY_BASE_REF=refs/heads/cfg-trunk "$F" -- "$(fetch_call verifier https://example.org/ok/x)"
+expect 2 "... not on main's"                                   "$F" -- "$(fetch_call verifier https://example.org/ok/x)"
+expect 2 "verifier: no configuration on the base: refused"     env FACTORY_BASE_REF=refs/heads/no-such-base "$F" -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
+expect 2 "verifier: a configuration that does not parse"       env FACTORY_BASE_REF=refs/heads/cfg-broken "$F" -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
+expect 0 "interactive, another agent: no configuration needed" env FACTORY_BASE_REF=refs/heads/no-such-base "$F" --interactive -- "$(fetch_call Explore https://example.com/x)"
 
 # Without its helper a hook would end in "command not found", which Claude Code does not treat as a block.
 mkdir -p "$WORK/nolib"; cp "$F" "$HOOKS/read-scope.sh" "$WORK/nolib/"
@@ -1065,7 +1176,7 @@ OWNER=(env -u FACTORY_SESSION)
 expect 0 "owner's session: guard-protected-bash lets a write to .claude/ through" "${OWNER[@]}" "$P" -- "$(pm_call default 'echo x > .claude/x')"
 expect 2 "the same call in dontAsk mode, no marker: refused"                    "${OWNER[@]}" "$P" -- "$(pm_call dontAsk 'echo x > .claude/x')"
 expect 2 "the same call with the marker, default mode: refused"                 "$P" -- "$(pm_call default 'echo x > .claude/x')"
-expect 0 "owner's session: guard-tests lets -DskipTests through"                "${OWNER[@]}" "$HOOKS/guard-tests.sh" -- "$(pm_call default './mvnw -DskipTests install')"
+expect 0 "owner's session: guard-tests lets a commit -n through"                 "${OWNER[@]}" "$HOOKS/guard-tests.sh" -- "$(pm_call default 'git commit -n -m x')"
 expect 0 "owner's session: guard-git-push lets a push of main through"         "${OWNER[@]}" "$HOOKS/guard-git-push.sh" -- "$(pm_call default 'git push origin main')"
 expect 2 "owner's session: an agent's own guard still applies (readonly-bash)"  "${OWNER[@]}" "$HOOKS/readonly-bash.sh" --agent review-general -- \
     "$(jq -cn '{agent_type: "review-general", permission_mode: "default", tool_name: "Bash", tool_input: {command: "rm -rf x"}}')"
@@ -1092,7 +1203,7 @@ ROOTS=(env "CLAUDE_PROJECT_DIR=$WORK/repo")
 expect 0 "CLAUDE_PLUGIN_ROOT is the project's plugins/autopilot"  "${ROOTS[@]}" "CLAUDE_PLUGIN_ROOT=$WORK/repo/plugins/autopilot" "$P" -- "$(bash_call 'ls')"
 expect 2 "CLAUDE_PLUGIN_ROOT is another clone's: refused"         "${ROOTS[@]}" "CLAUDE_PLUGIN_ROOT=$WORK/other-clone/plugins/autopilot" "$P" -- "$(bash_call 'ls')"
 expect 2 "... even a hook of the owner's session"                 "${ROOTS[@]}" "CLAUDE_PLUGIN_ROOT=$WORK/other-clone/plugins/autopilot" env -u FACTORY_SESSION \
-    "$HOOKS/guard-migrations.sh" -- "$(file_call Edit README.md)"
+    "$PHOOKS/guard-migrations.sh" -- "$(file_call Edit README.md)"
 expect 2 "CLAUDE_PLUGIN_ROOT that does not exist: refused"         "${ROOTS[@]}" "CLAUDE_PLUGIN_ROOT=$WORK/none" "$P" -- "$(bash_call 'ls')"
 
 echo "factory-ops records that the plugin's hooks are live for the preflight"
@@ -1136,7 +1247,7 @@ if [ "$live_rc" -eq 1 ]; then echo "  ok: ... even a few seconds ahead"; else ec
 (cd "$WORK/repo" && git clean -fdq -- plugins)
 
 FAILS_CLOSED=(
-    "guard-migrations.sh||$(file_call Edit svc/src/main/java/A.java)"
+    "profile-hook.sh|Edit|$(file_call Edit svc/src/main/java/A.java)"
     "guard-tests.sh||$(bash_call './mvnw test -pl incident-service')"
     "plugin-probe.sh||$(bash_call 'git status')"
     "guard-protected-bash.sh||$(bash_call 'git status')"
@@ -1181,6 +1292,28 @@ for f in "$HOOKS"/*.sh; do
     for row in "${FAILS_CLOSED[@]}"; do [ "${row%%|*}" = "$name" ] && found=1; done
     if [ "$found" = 1 ]; then echo "  ok: $name has fail-closed cases"
     else echo "::error::$name has no row in FAILS_CLOSED (test-hooks.sh): add one, with a call it allows"; failures=$((failures+1)); fi
+done
+# The profile's hooks (backlog #0-346 AC5) load the core's _lib.sh from ../../../hooks: the same three broken copies,
+# as a plugin tree (hooks/ beside profiles/<name>/hooks/).
+PROFILE_FAILS_CLOSED=(
+    "guard-maven.sh||$(bash_call './mvnw test -pl incident-service')"
+    "guard-migrations.sh||$(file_call Edit svc/src/main/java/A.java)"
+)
+for v in nolib abort; do mkdir -p "$WORK/fcp-$v/hooks" "$WORK/fcp-$v/profiles/p/hooks"; cp "$PHOOKS"/*.sh "$WORK/fcp-$v/profiles/p/hooks/"; done
+cp "$WORK/fc-abort/_lib.sh" "$WORK/fcp-abort/hooks/"
+for row in "${PROFILE_FAILS_CLOSED[@]}"; do
+    hook=${row%%|*} rest=${row#*|}
+    json=${rest#*|}
+    expect 0 "profile $hook: control, the call is allowed" "$PHOOKS/$hook" -- "$json"
+    expect 2 "profile $hook: without _lib.sh"              "$WORK/fcp-nolib/profiles/p/hooks/$hook" -- "$json"
+    expect 2 "profile $hook: aborts while loading"         "$WORK/fcp-abort/profiles/p/hooks/$hook" -- "$json"
+    expect 2 "profile $hook: jq fails"                     env PATH="$WORK/fc-jq:$PATH" "$PHOOKS/$hook" -- "$json"
+done
+for f in "$PHOOKS"/*.sh; do
+    name=${f##*/} found=0
+    for row in "${PROFILE_FAILS_CLOSED[@]}"; do [ "${row%%|*}" = "$name" ] && found=1; done
+    if [ "$found" = 1 ]; then echo "  ok: profile $name has fail-closed cases"
+    else echo "::error::the profile's $name has no row in PROFILE_FAILS_CLOSED (test-hooks.sh)"; failures=$((failures+1)); fi
 done
 # The guarded load also refuses when the helper is unreadable, not only missing (a trap cannot see that one: `.`
 # fails, the hook goes on and ends in exit 0). Skipped as root, who reads the file anyway.

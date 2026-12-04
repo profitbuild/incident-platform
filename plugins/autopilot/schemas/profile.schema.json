@@ -58,6 +58,29 @@
         "type": "string"
       },
       "description": "The review dimensions the paths script may name beyond the panel's five; each must be one the workflow runs a reviewer for (PANEL_ON_DEMAND in .claude/workflows/backlog-autopilot.js)."
+    },
+    "hooks": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The profile's guards, files of its hooks/ directory, by the kind of call plugins/autopilot/hooks/profile-hook.sh runs them for (backlog #0-346 AC5): each gets the call on stdin and refuses it with exit 2. Checked by .github/scripts/check-hook-entries.rb (each a file there, executable, with a row in test-hooks.sh's PROFILE_FAILS_CLOSED; every file there named).",
+      "properties": {
+        "Bash": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*\\.sh$"
+          }
+        },
+        "Edit": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9.-]*\\.sh$"
+          }
+        }
+      }
     }
   }
 }

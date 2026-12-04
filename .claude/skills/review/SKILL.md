@@ -10,7 +10,7 @@ Review the current uncommitted changes using the project's review agents. This i
 the same panel the autopilot runs: the agents, criteria (`.ai/rules/review/`) and verdict format are the
 same, so a change you review here is judged exactly as an autopilot change would be.
 
-**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it runs without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the marketplace `incident-platform` if Claude Code asks), then run this again.
+**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the marketplace `incident-platform` if Claude Code asks), then run this again.
 
 ## Step 1: Parse explicitly requested reviewers from $ARGUMENTS
 

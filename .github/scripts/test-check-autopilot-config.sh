@@ -16,12 +16,11 @@ fail() { echo "::error::$1"; failures=$((failures + 1)); }
 # fresh <name> — a root holding the files the check reads, as the repository has them.
 fresh() {
     R="$WORK/$1"
-    mkdir -p "$R/plugins/autopilot/scripts" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/plugins/autopilot/profiles" "$R/plugins/autopilot/hooks"
+    mkdir -p "$R/plugins/autopilot/scripts" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/plugins/autopilot/profiles"
     cp "$SRC/plugins/autopilot/scripts/_config.sh" "$R/plugins/autopilot/scripts/"
     cp "$SRC/.factory/autopilot.json" "$SRC/.factory/adapter.json" "$R/.factory/"
     cp "$SRC/plugins/autopilot/schemas/autopilot.schema.json" "$SRC/plugins/autopilot/schemas/profile.schema.json" "$R/plugins/autopilot/schemas/"
     cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$R/plugins/autopilot/profiles/"
-    cp "$SRC/plugins/autopilot/hooks/webfetch-allowlist.sh" "$SRC/plugins/autopilot/hooks/_lib.sh" "$R/plugins/autopilot/hooks/"
     mkdir -p "$R/.claude/workflows" && cp "$SRC/.claude/workflows/backlog-autopilot.js" "$R/.claude/workflows/"
 }
 # change <file under the root> <jq program>
@@ -78,8 +77,10 @@ fresh pschema;       change plugins/autopilot/schemas/profile.schema.json '.prop
 expect fail "the profile schema requires a script the check does not" "requires other fields or scripts than this check"
 fresh wrongname;     change plugins/autopilot/profiles/spring-boot/profile.json '.name = "spring"'
 expect fail "a profile whose name is not its directory's" "its name is not spring-boot"
-fresh domains;       change .factory/autopilot.json '.verifierDomains += ["example.org/x/"]'
-expect fail "a verifier domain the hook does not allow" "the verifier's domains differ"
+fresh phooks;        change plugins/autopilot/profiles/spring-boot/profile.json '.hooks = {"Bash": []}'
+expect pass "a profile with hooks (backlog #0-346 AC5)" ""
+fresh pextra;        change plugins/autopilot/profiles/spring-boot/profile.json '.deploy = "x"'
+expect fail "a profile field the schema does not have" "unknown field deploy"
 
 if [ "$failures" -gt 0 ]; then echo "$failures check-autopilot-config case(s) failed."; exit 1; fi
 echo "All check-autopilot-config cases passed."

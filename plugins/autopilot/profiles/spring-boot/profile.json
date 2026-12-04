@@ -10,5 +10,13 @@
   "dimensions": [
     "migration",
     "k8s"
-  ]
+  ],
+  "hooks": {
+    "Bash": [
+      "guard-maven.sh"
+    ],
+    "Edit": [
+      "guard-migrations.sh"
+    ]
+  }
 }

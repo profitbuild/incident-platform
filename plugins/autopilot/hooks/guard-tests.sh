@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # ============================================================
 # PreToolUse (Bash), the autopilot's session only (autopilot_only; the plugin's hooks.json since backlog #0-346, it was
-# .claude/settings.autopilot.json): refuse commands that skip
-# or bypass verification, or that make Maven run code a POM did not declare (exec:, antrun:, a
-# different settings.xml). An unattended agent under a failing test is tempted to make it pass by not
+# .claude/settings.autopilot.json): refuse the stack-neutral ways to skip verification, git's own: a commit or push
+# that skips the hooks (`--no-verify`, `git commit -n`). The build's ways (Maven's -DskipTests, exec:, a settings.xml)
+# are the profile's (plugins/autopilot/profiles/spring-boot/hooks/guard-maven.sh, run by profile-hook.sh; backlog
+# #0-346 AC5, step 4a.2b moved them from here). An unattended agent under a failing test is tempted to make it pass by not
 # running it; this hook removes the option (rule GEN-08, .ai/rules/implementation.md).
 #
-# It returns in the owner's session: CLAUDE.md's own full-build command uses -DskipTests, which is fine when the owner
-# runs it and verification follows.
+# It returns in the owner's session, where the owner decides what to skip.
 # Fails closed: without jq or python3 every Bash call is refused.
 # ============================================================
 set -uo pipefail
@@ -23,13 +23,7 @@ cmd=$(json_get "$input" '.tool_input.command'); rc=$?
 json_checked "$rc" "the autopilot's hooks"
 [ -n "$cmd" ] || exit 0
 
-for pattern in \
-    '-DskipTests' '-Dmaven\.test\.skip' '-DskipITs' '-Dsurefire\.skip' '-Dfailsafe\.skip' \
-    '-Djacoco\.skip' '-Dcheckstyle\.skip' '-Denforcer\.skip' '-Dmaven\.test\.failure\.ignore' \
-    '--no-verify' '--fail-never' '(^|[[:space:]])-fn([[:space:]]|$)' \
-    'git[[:space:]]+commit[^|;&]*[[:space:]]-n([[:space:]]|$)' \
-    'mvnw[^|;&]*[[:space:]](exec|antrun|groovy):' '-Dexec\.' '-Dmaven\.ext\.class\.path' \
-    'mvnw[^|;&]*[[:space:]](-s|--settings|-gs|--global-settings)[[:space:]=]'; do
+for pattern in '--no-verify' 'git[[:space:]]+commit[^|;&]*[[:space:]]-n([[:space:]]|$)'; do
     if finds "$cmd" "$pattern"; then
         block "the command skips or bypasses verification ($pattern). Fix the failing check instead; if a test is wrong because the requirement changed, change it and say why in handoff.md (rule GEN-08)."
     fi

@@ -1,6 +1,7 @@
 # ADR-0070: The factory is the `autopilot` plugin, run in the owner's session, for any Java and React product
 
-- **Status:** Accepted (the owner, 2026-12-04, on #0-346's pull request, review round 2)
+- **Status:** Accepted (the owner, 2026-12-04, on #0-346's pull request, review round 2); amended by #0-346 step 4a.2b
+  (2026-12-04): the profile's guards run through `profile-hook.sh`, and its two exceptions (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -117,8 +118,9 @@
      - its devcontainer's image.
    - The owner's own skills (`myship`, `research`) are no part of it.
 5. **Profiles.**
-   - `profiles/spring-boot/`: the Maven gate, the module pattern, the migration, k8s and POM triggers, `guard-tests`,
-     `guard-migrations` and `seed-compile`.
+   - `profiles/spring-boot/`: the Maven gate, the module pattern, the migration, k8s and POM triggers, `guard-maven`
+     (Maven's skips, the part of `guard-tests` that is the stack's; amended by step 4a.2b, below), `guard-migrations`
+     and `seed-compile`.
    - `profiles/react/` (#0-333): the same shape (gate: lint, type check, unit, end-to-end smoke; triggers; guards; the
      frontend review rules). It is built as architecture, its functions implemented, and tested thoroughly only once
      the backend works through the plugin.
@@ -201,3 +203,37 @@
   - a per-agent guard only in an agent's frontmatter, which a plugin agent ignores;
   - a product's name, module or stack in the plugin's core rather than in a profile or the product's configuration;
   - a script run from a path outside the pinned plugin.
+
+## Amendment (backlog #0-346 step 4a.2b, 2026-12-04): the profile's guards, and their two exceptions
+
+**What changed.**
+- `guard-tests` is split, not moved whole (decision 5 named it the profile's): git's own skips (`--no-verify`,
+  `git commit -n`) are no stack's and stay the core's `guard-tests.sh`; Maven's skips, `exec:` goals and another
+  `settings.xml` are the spring-boot profile's `guard-maven.sh`. `guard-migrations.sh` moves to the profile whole.
+- The core's `hooks.json` cannot name a profile, so it runs `profile-hook.sh Bash|Edit` on both matchers. That hook
+  reads `profile` from `.factory/autopilot.json` as the base records it (`base_config`), at every call, never from the
+  working tree (the owner), and runs the hooks the profile's `profile.json` names (`hooks`) on the call. Only the
+  profile's name comes from the base: its `profile.json` and its hooks are the plugin's own files, run from the
+  plugin's directory like every hook of `hooks.json` (the working tree's `plugins/`, an Owner-only path the autopilot's
+  denies and guards keep its agents from writing; review round 2).
+  `guard-git-push.sh` (`baseBranch`) and `webfetch-allowlist.sh` (`verifierDomains`) read the same configuration the
+  same way: the list and the branch have one source (FAC-A01).
+
+**Its two exceptions, the owner's session only** (FAC-S04 asks that a weaker control be named; the autopilot's session
+refuses both):
+- **No `jq`.** `config_load` is jq's, so without `jq` no profile can be read and none of its hooks runs; the call goes
+  through with a warning. This is wider than `guard-migrations.sh`'s own exception was (without `jq` *and* `python3`):
+  on an owner's machine with `python3` but no `jq`, an edit of a migration already on the base is no longer refused
+  at the edit, only by CI's edited-migration check on the PR (review round 1, arc-5a17). Accepted: the owner's session
+  is guarded for convenience, not as a boundary, and the devcontainer, the autopilot's, has `jq`.
+- **A configuration on the base that cannot be read**: a base that does not exist (a clone without main or origin),
+  or a file missing, malformed or refused by the validator. The validator is the working tree's `_config.sh`, so a
+  branch that tightens it, or a product adopting the plugin before its `.factory/autopilot.json` is on main, would
+  otherwise lock its own session out of Bash and Edit (review round 1; the owner: warn).
+
+**Whose session, first.** `profile-hook.sh` decides it before anything needs `jq`, by `autopilot_only`'s rule
+(`FACTORY_SESSION=autopilot` or a call in `dontAsk` mode), through `json_get`'s `python3` fallback, or with neither
+parser a raw match of the call's `permission_mode`. A `dontAsk` session that lost its marker is the autopilot's, so the
+`jq` exception never reaches it (review round 1, sec-5a1c). Backed by `test-hooks.sh` (the `profile-hook` cases with no
+`jq`, with and without `python3`) and `check-hook-entries.rb` (rule 4: `profile-hook.sh` on both matchers, the
+profiles' hooks with rows in `PROFILE_FAILS_CLOSED`).

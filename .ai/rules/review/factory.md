@@ -76,14 +76,20 @@ a new channel, a new combination of powers).
 - **FAC-S04 A guard fails closed.** Every way a PreToolUse guard can fail ends in `exit 2`: its helper does not
   load, `jq`/`python3` is missing, the input does not parse or is empty, an argument is unknown, an unset variable
   under `set -u`, a tool it runs fails. Claude Code treats any other exit code as a non-blocking error and runs the
-  call (#0-162, ADR-0037). The two exceptions are `guard-migrations.sh`'s, the one guard of the owner's own edits in
-  every session: without `jq` and `python3`, and with a base ref that does not exist, it warns and lets the edit
-  through, so that a session on a machine or clone without them does not break (CI's edited-migration check still
-  compares with the PR's base). A hook that cannot start or times out is blocked by Claude Code, through
+  call (#0-162, ADR-0037). The two exceptions are those of the guards of the owner's own calls in
+  every session, the profile's (`profile-hook.sh`, and the spring-boot profile's `guard-migrations.sh` it runs; backlog
+  #0-346 AC5, ADR-0070's amendment): without `jq`, and with a configuration on the base that cannot be read (a base
+  ref that does not exist, a file missing, malformed or refused by the validator), they warn and let the call through
+  in the owner's session, so that a session on a machine or clone without them, or on a branch that changes the
+  validator, does not break (CI's edited-migration check still compares with the PR's base); the autopilot's session
+  refuses both in `profile-hook.sh`, which decides whose session it is before it needs `jq` (`autopilot_only`'s rule,
+  `FACTORY_SESSION` or `dontAsk`, through `python3` or a raw match of the call). A hook that reads the configuration (`base_config`: `guard-git-push.sh`, `webfetch-allowlist.sh`,
+  `profile-hook.sh`) refuses when it cannot. A hook that cannot start or times out is blocked by Claude Code, through
   `"onFailure": "block"` on every hook entry (ADR-0039). Backed by: `test-hooks.sh` (its fail-closed table runs each
   hook into the failures it lists) and `check-hook-entries.rb` (every entry is in the plugin's
   `plugins/autopilot/hooks/hooks.json`, backlog #0-346, and is a command hook with `onFailure: "block"`, not `async`, a
-  hook of `plugins/autopilot/hooks/` with plain arguments and a row in that table; no settings file, and no frontmatter
+  hook of `plugins/autopilot/hooks/` with plain arguments and a row in that table; every hook a profile's `profile.json`
+  names is an executable file of its `hooks/` with a row in `PROFILE_FAILS_CLOSED`, and nothing else is there; no settings file, and no frontmatter
   of an agent, skill or command, subdirectories too, carries hooks; the plugin's manifest and root load nothing else; no
   `disableAllHooks`; no key repeated in one map). Check: a new or changed failure path of a hook, which the table does not list yet, and the
   exit code it ends in; blocking if not 2, with the call it lets through as `impact`.

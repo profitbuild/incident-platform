@@ -8,8 +8,11 @@
 #                                         refused; any other session: as --interactive (autopilot_only decides)
 #   webfetch-allowlist.sh --interactive   only the verifier's WebFetch is checked; the owner's session and its other
 #                                         agents keep Claude Code's own prompts
-#   webfetch-allowlist.sh --list          prints the allow-list, one prefix per line (read by
-#                                         .github/scripts/check-web-access.sh), and exits
+#
+# The allow-list is the configuration's verifierDomains as the base records it (base_config; backlog #0-346 step
+# 4a.2b, the owner: read at every call that needs it, from the base, never the working tree). It was a list here,
+# with a `--list` option, which check-web-access.sh and check-autopilot-config.sh compared with the configuration;
+# they now read the configuration itself. A configuration that cannot be read refuses the verifier's fetch.
 #
 # Why a hook and not permission rules: a bare `deny: WebFetch` removes the tool for the whole session, subagents
 # included, and no allow rule or hook can give it back to one agent; a subagent has no permission rules of its
@@ -20,7 +23,7 @@
 #
 # A URL passes only when: https, a lowercase host, no user info, port, query string or fragment, no `%`, `..`,
 # `//` or backslash in the path (a server may decode or normalise them into another path), and host + path
-# start with an entry below. A path can still carry data to an allowed host: the verifier reads only
+# start with an entry of the list. A path can still carry data to an allowed host: the verifier reads only
 # .ai/runs/ (read-scope.sh, `--agent verifier` in hooks.json), so it has little to send (ADR-0037).
 # Every refusal says what the agent can do instead (backlog #0-123). Fails closed.
 # ============================================================
@@ -32,22 +35,12 @@ trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?
 # (Here first, in review round 2 of #0-160: the autopilot's WebFetch allow rules are by host, so this hook
 # failing open would let any agent reach the six hosts.)
 
-# Host + path prefix. OSV aggregates GHSA, NVD and vendor advisories with fixed-version ranges; Maven Central
-# answers "does this version exist"; the vendor pages by path prefix only. A host other than github.com and
-# repo1.maven.org must also be in .devcontainer/init-firewall.sh (check-web-access.sh checks both).
-ALLOW_LIST='api.osv.dev/v1/
-osv.dev/vulnerability/
-github.com/advisories/
-repo1.maven.org/maven2/
-tomcat.apache.org/security-
-spring.io/security/'
-
+# Host + path prefixes, each a host and the start of a path (.factory/autopilot.json's verifierDomains). A host other
+# than github.com and repo1.maven.org must also be in .devcontainer/init-firewall.sh (check-web-access.sh checks it).
 VERIFIER=verifier
-HINT="Fetch only https://<one of these prefixes><id>, with no query string: $(printf '%s' "$ALLOW_LIST" | tr '\n' ' ')(for example https://osv.dev/vulnerability/GHSA-xxxx-xxxx-xxxx or https://repo1.maven.org/maven2/<group path>/<artifact>/maven-metadata.xml). If none of them can settle the claim, answer it as unverifiable."
 
 mode=${1:-}
 case "$mode" in
-    --list) printf '%s\n' "$ALLOW_LIST"; exit 0 ;;
     ''|--interactive) ;;
     *) block "unknown option: $mode" ;;
 esac
@@ -63,6 +56,11 @@ if [ "$agent" != "$VERIFIER" ]; then
     [ "$mode" = --interactive ] && exit 0
     block "WebFetch is for the $VERIFIER agent only (this is ${agent:-the session itself}): an agent that reads untrusted text must not be able to send data out. Mark the claim unverified instead; the verifier checks it after the panel."
 fi
+
+# Read only for the verifier's fetch, the one that is checked against it.
+base_config 2>/dev/null || block "cannot read the verifier's domains from .factory/autopilot.json on the base, so the fetch is refused. Answer the claim as unverifiable."
+ALLOW_LIST=$(config_get '.verifierDomains[]') && [ -n "$ALLOW_LIST" ] || block "no verifierDomains in .factory/autopilot.json, so the fetch is refused. Answer the claim as unverifiable."
+HINT="Fetch only https://<one of these prefixes><id>, with no query string: $(printf '%s' "$ALLOW_LIST" | tr '\n' ' ')(for example https://osv.dev/vulnerability/GHSA-xxxx-xxxx-xxxx or https://repo1.maven.org/maven2/<group path>/<artifact>/maven-metadata.xml). If none of them can settle the claim, answer it as unverifiable."
 
 url=$(json_get "$input" '.tool_input.url'); rc=$?
 json_checked "$rc" "the WebFetch guard"

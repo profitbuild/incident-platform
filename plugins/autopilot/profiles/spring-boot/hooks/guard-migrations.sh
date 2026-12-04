@@ -4,7 +4,9 @@
 # branch. Flyway checksums every applied migration; an edited one fails validation on every database
 # where it ran (rule MIG-02). A migration that exists only on the current branch may still be edited.
 #
-# Registered in .claude/settings.json (every session) and .claude/settings.autopilot.json.
+# The spring-boot profile's hook (backlog #0-346 AC5, step 4a.2b: Flyway is the stack's, not the core's), run in every
+# session by the core's plugins/autopilot/hooks/profile-hook.sh Edit, as profile.json's `hooks` names it; it was a
+# hook of the core (and before #0-346 of both settings files).
 # Base: the commit recorded by the autopilot's preflight (.ai/runs/LOCK), else on a /seed-bugs run's branch the run's
 # base (.ai/runs/SEED, backlog #0-172: migration_base_ref), else $FACTORY_BASE_REF, else origin's default branch
 # (origin/HEAD, backlog #0-344), else origin/main, else main.
@@ -17,7 +19,8 @@ set -uo pipefail
 # Fails closed (backlog #0-162): Claude Code runs the call after any exit status but 2, so a crash (an unset
 # variable under set -u, a missing command) and a helper that does not load refuse it here.
 trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?), so the call is refused" >&2; exit 2 ;; esac' EXIT
-. "$(dirname "$0")/_lib.sh" || { echo "BLOCKED by ${0##*/}: cannot load _lib.sh" >&2; exit 2; }
+# The core's helpers, beside the profiles: plugins/autopilot/hooks/_lib.sh.
+. "$(dirname "$0")/../../../hooks/_lib.sh" || { echo "BLOCKED by ${0##*/}: cannot load the plugin's hooks/_lib.sh" >&2; exit 2; }
 
 input=$(cat)
 file=$(json_get "$input" '.tool_input.file_path'); rc=$?

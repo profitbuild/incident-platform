@@ -31,6 +31,9 @@ fresh() {
     n=$((n+1)); root="$WORK/case$n"
     mkdir -p "$root/plugins/autopilot" && cp -Rp "$SRC/.claude" "$root/"
     cp -Rp "$SRC/plugins/autopilot/hooks" "$root/plugins/autopilot/"   # the guards are the plugin's (backlog #0-346)
+    # profile-hook.sh reads the configuration (scripts/_config.sh) and runs the profile's hooks (backlog #0-346 AC5).
+    mkdir -p "$root/plugins/autopilot/scripts" "$root/.factory" && cp -p "$SRC/plugins/autopilot/scripts/_config.sh" "$root/plugins/autopilot/scripts/"
+    cp -Rp "$SRC/plugins/autopilot/profiles" "$root/plugins/autopilot/" && cp -p "$SRC/.factory/autopilot.json" "$root/.factory/"
     rm -f "$root/.claude/settings.local.json"
 }
 # expect <0|1> <name> [<text the output must contain>] [<hooks>] — starts the check on $root in the background and
@@ -111,7 +114,7 @@ expect 1 "a deny rule"                              "the deny rule Bash(git push
 listed shipper '- `git push -u origin fix/0-26-another-item`'
 expect 1 "a session hook: another branch than the lock's" "refused by guard-git-push.sh" shipper
 listed implementer '- `./mvnw test -pl shared -DskipTests`'
-expect 1 "a session hook: skipped verification"     "refused by guard-tests.sh" implementer
+expect 1 "a session hook: skipped verification"     "BLOCKED by guard-maven.sh" implementer
 listed defect-seeder '- `git commit -m "x"`'
 expect 1 "the agent's guard: the seeder commits" "refused by readonly-bash.sh" defect-seeder
 listed implementer '- `cat BACKLOG.md`'
