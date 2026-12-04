@@ -37,6 +37,14 @@ base_ref() {
         case "$sha" in [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) echo "$sha"; return ;; esac
     fi
     if [ -n "${FACTORY_BASE_REF:-}" ]; then echo "$FACTORY_BASE_REF"; return; fi
+    # The base branch's ref (backlog #0-344, review round 1): origin's default branch as git records it
+    # (refs/remotes/origin/HEAD), else main. Never the working tree's .factory/autopilot.json, which an agent's branch
+    # could change. The autopilot has no allow rule for `git remote` or `git symbolic-ref`, which move it, and during a
+    # run the LOCK's sha above comes first; the preflight stops when this branch is not the configuration's baseBranch.
+    # scripts/factory/_common.sh and .claude/hooks/_lib.sh hold this same rule.
+    local head
+    head=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null)
+    if [ -n "$head" ] && git rev-parse --verify --quiet "$head" >/dev/null; then echo "$head"; return; fi
     if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then echo refs/remotes/origin/main; else echo refs/heads/main; fi
 }
 

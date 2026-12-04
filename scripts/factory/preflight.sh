@@ -3,9 +3,10 @@
 # Autopilot preflight. Prints one JSON object: {"ok": bool, "reasons": [...], "baseRef", "baseSha",
 # "runId", "today", "state": {...}}. Exit 0 whenever it could decide (ok or not ok).
 #
-# Refuses to start when: .ai/STOP exists; the working tree is not clean; the current branch is not main
-# or cannot fast-forward to origin/main; an open issue carries the `autopilot-stop` label; the latest CI
-# run of a push to main did not succeed (or has a status gh does not document); the circuit breaker
+# Refuses to start when: .ai/STOP exists; the working tree is not clean; the product's configuration
+# (.factory/autopilot.json, backlog #0-344) on the base commit is missing or invalid; the current branch is not the
+# configured base branch (main here) or cannot fast-forward to its origin; an open issue carries the configured stop
+# label (`autopilot-stop` here); the latest run of the configured CI workflow on a push to the base branch did not succeed (or has a status gh does not document); the circuit breaker
 # tripped (FACTORY_MAX_BLOCKED consecutive BLOCKED items); an audit is due (FACTORY_AUDIT_EVERY shipped items
 # since the last one); the daily merge limit is reached (FACTORY_MAX_MERGES_PER_DAY); one of those three limits is
 # not set (they come from settings.autopilot.json's env, with no default); another run holds the lock (refreshed less
@@ -20,6 +21,7 @@
 # ============================================================
 set -uo pipefail
 . "$(dirname "$0")/_common.sh"
+. "$(dirname "$0")/_config.sh"
 state_init
 ensure_ignored
 
@@ -170,16 +172,45 @@ else
 fi
 
 [ -z "$(git status --porcelain)" ] || add "working tree is not clean"
+# The product's base branch, from its configuration as checked out (backlog #0-344); the run's own reading of it, and
+# of the rest, is from the base commit below. Without a usable file the run does not start, and the checks below go on
+# with `main` only to report their own reasons too.
+main_branch=$(jq -r '.baseBranch // empty' "$CONFIG_FILE" 2>/dev/null)
+# Checked before git sees it (review round 1 of #0-344: a leading `-` would be read as an option); a bad one is a
+# reason of its own, and the checks go on with main.
+if [ -n "$main_branch" ] && { ! [[ $main_branch =~ $BRANCH_RE ]] || [[ $main_branch == *..* ]]; }; then
+    add "the configured baseBranch is not a branch name: ${main_branch:0:60}"; main_branch=main
+fi
+main_branch=${main_branch:-main}
 branch=$(git rev-parse --abbrev-ref HEAD)
-[ "$branch" = main ] || add "current branch is $branch, not main"
+[ "$branch" = "$main_branch" ] || add "current branch is $branch, not $main_branch"
 if git remote get-url origin >/dev/null 2>&1; then
-    git fetch --quiet origin main 2>/dev/null || add "git fetch origin main failed"
-    if [ "$branch" = main ] && [ -z "$(git status --porcelain)" ]; then
-        git merge --ff-only --quiet origin/main 2>/dev/null || add "main cannot fast-forward to origin/main"
+    git fetch --quiet origin "$main_branch" 2>/dev/null || add "git fetch origin $main_branch failed"
+    if [ "$branch" = "$main_branch" ] && [ -z "$(git status --porcelain)" ]; then
+        git merge --ff-only --quiet "origin/$main_branch" 2>/dev/null || add "$main_branch cannot fast-forward to origin/$main_branch"
     fi
 fi
 base=$(base_ref)
 base_sha=$(git rev-parse --verify --quiet "$base" 2>/dev/null || echo "")
+# The configuration the run works by: the base commit's, validated (fail closed).
+config_ok=false
+if [ -n "$base_sha" ]; then
+    if cfg_err=$(config_load "$base_sha" 2>&1 >/dev/null); then config_load "$base_sha" 2>/dev/null; config_ok=true
+    else while IFS= read -r r; do [ -n "$r" ] && add "$r (backlog #0-344)"; done <<<"$cfg_err"; fi
+fi
+# One base branch (review round 2 of #0-344): the branch checked out and fetched above (the configuration as checked
+# out) and the one base_ref resolved (origin's default branch, else main) must be the base commit's baseBranch, or the
+# run would fetch one branch and work from another. A base given as a commit or by FACTORY_BASE_REF names no branch.
+if [ "$config_ok" = true ]; then
+    want=$(config_get .baseBranch)
+    case "$base" in
+        refs/remotes/origin/*) got=${base#refs/remotes/origin/} ;;
+        refs/heads/*) got=${base#refs/heads/} ;;
+        *) got=$want ;;
+    esac
+    [ "$got" = "$want" ] && [ "$main_branch" = "$want" ] \
+        || add "the base branch is not one: the base commit's configuration names $want, the checkout's $main_branch, git's base ref $base (backlog #0-344)"
+fi
 
 # Fixed (backlog #0-194, ADR-0052): a session reads --settings once, at its start (spike of 2026-11-12 on 2.1.295: a
 # rule and an env value changed in the file mid-session did not apply, 15 s later), and this preflight's own
@@ -198,29 +229,33 @@ elif [ "$FACTORY_SETTINGS_SHA256" != "$want_settings" ]; then
 fi
 
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
-    stops=$(gh issue list --label autopilot-stop --state open --json number --jq 'length' 2>/dev/null || echo "?")
-    if ! is_int "$stops"; then add "could not list autopilot-stop issues"
-    elif [ "$stops" -gt 0 ]; then add "$stops open issue(s) labelled autopilot-stop"; fi
-    labels=$(gh label list --limit 200 --json name --jq '.[].name' 2>/dev/null || echo "")
-    for l in autopilot shadow blocked risk-high needs-decision autopilot-stop; do
-        grep -qx "$l" <<<"$labels" || add "label '$l' does not exist (backlog #0-113)"
-    done
-    # Fixed (backlog #0-148): `--branch` matches a run's head branch, a name a pull request's author
-    # chooses, so the latest run "on main" could be a fork pull request's from a branch named `main`: a red
-    # or not yet approved one could stop the autopilot, a green one hide a red main. A push to this repository
-    # is the only run that is main's (a push to a fork runs in the fork). main-guard.yml filters the same.
-    # No run at all prints nothing (`// empty`), so it reaches the "" arm, not `*` as "null/null".
-    ci=$(gh run list --workflow ci.yml --branch main --event push --limit 1 --json status,conclusion --jq '.[0] // empty | "\(.status)/\(.conclusion)"' 2>/dev/null || echo "?")
-    case "$ci" in
-        completed/success|"") ;;  # green, or no run of main yet
-        completed/*) add "latest CI run on main: $ci" ;;
-        "?") add "could not read CI status of main" ;;
-        requested/*|queued/*|pending/*|waiting/*|in_progress/*) ;;  # not finished: the next preflight decides
-        *) add "unexpected CI status of main: $ci" ;;
-    esac
-    merged=$(gh pr list --label autopilot --state merged --search "merged:>=$today" --json number --jq 'length' 2>/dev/null || echo "?")
-    if ! is_int "$merged"; then add "could not count today's merged autopilot PRs"
-    elif is_int "$MAX_MERGES" && [ "$merged" -ge "$MAX_MERGES" ]; then add "daily merge limit reached ($merged/$MAX_MERGES)"; fi
+    if [ "$config_ok" = true ]; then
+        # The label names and the CI workflow are the configuration's (backlog #0-344).
+        stop_label=$(config_get .labels.stop)
+        stops=$(gh issue list --label "$stop_label" --state open --json number --jq 'length' 2>/dev/null || echo "?")
+        if ! is_int "$stops"; then add "could not list $stop_label issues"
+        elif [ "$stops" -gt 0 ]; then add "$stops open issue(s) labelled $stop_label"; fi
+        labels=$(gh label list --limit 200 --json name --jq '.[].name' 2>/dev/null || echo "")
+        while IFS= read -r l; do
+            grep -qxF -- "$l" <<<"$labels" || add "label '$l' does not exist (backlog #0-113)"
+        done < <(config_get '.labels[]')
+        # Fixed (backlog #0-148): `--branch` matches a run's head branch, a name a pull request's author
+        # chooses, so the latest run "on main" could be a fork pull request's from a branch named `main`: a red
+        # or not yet approved one could stop the autopilot, a green one hide a red main. A push to this repository
+        # is the only run that is main's (a push to a fork runs in the fork). main-guard.yml filters the same.
+        # No run at all prints nothing (`// empty`), so it reaches the "" arm, not `*` as "null/null".
+        ci=$(gh run list --workflow "$(config_get .ciWorkflow)" --branch "$main_branch" --event push --limit 1 --json status,conclusion --jq '.[0] // empty | "\(.status)/\(.conclusion)"' 2>/dev/null || echo "?")
+        case "$ci" in
+            completed/success|"") ;;  # green, or no run of main yet
+            completed/*) add "latest CI run on $main_branch: $ci" ;;
+            "?") add "could not read CI status of $main_branch" ;;
+            requested/*|queued/*|pending/*|waiting/*|in_progress/*) ;;  # not finished: the next preflight decides
+            *) add "unexpected CI status of $main_branch: $ci" ;;
+        esac
+        merged=$(gh pr list --label "$(config_get .labels.autopilot)" --state merged --search "merged:>=$today" --json number --jq 'length' 2>/dev/null || echo "?")
+        if ! is_int "$merged"; then add "could not count today's merged autopilot PRs"
+        elif is_int "$MAX_MERGES" && [ "$merged" -ge "$MAX_MERGES" ]; then add "daily merge limit reached ($merged/$MAX_MERGES)"; fi
+    fi
     if [ -n "$bot" ]; then
         login=$(gh api user --jq .login 2>/dev/null || echo "")
         [ "$login" = "$bot" ] || add "gh is logged in as '${login:-?}', not the bot '$bot': the run's PRs would not be the machine account's (backlog #0-194)"

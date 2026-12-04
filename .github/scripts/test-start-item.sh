@@ -22,8 +22,9 @@ cd "$R" || exit 1
 git config user.email t@t && git config user.name t
 mkdir -p scripts/factory .ai/work/_template/sub .ai/rules
 cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_backlog.sh "$SRC"/scripts/factory/_protected.sh \
-   "$SRC"/scripts/factory/start-item.sh scripts/factory/
+   "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/start-item.sh scripts/factory/
 cp "$SRC"/.ai/rules/protected-paths.md .ai/rules/
+mkdir -p .factory && cp "$SRC"/.factory/autopilot.json .factory/   # backlog #0-344
 cp "$SRC"/.ai/work/_template/*.md .ai/work/_template/
 printf 'nested\n' > .ai/work/_template/sub/extra.md          # a file the picker's listed cp would have missed
 printf '.ai/runs/\n' > .gitignore
@@ -245,6 +246,13 @@ if jq -e '.ok == false' <<<"$refused_again" >/dev/null; then
 else fail "a second start: $refused_again"; fi
 if [ "$(git rev-parse --abbrev-ref HEAD)" = fix/0-25-queue-version ]; then ok "a second start leaves the run's branch as it is"
 else fail "a second start moved to $(git rev-parse --abbrev-ref HEAD)"; fi
+
+# The configuration is read from the base commit (backlog #0-344): without it, nothing starts (fail closed).
+git switch -q main 2>/dev/null
+git rm -q .factory/autopilot.json && git commit -qm "no configuration" && nocfg=$(git rev-parse HEAD)
+refusal "no configuration on the base: refused, naming why" "the configuration on the base commit is missing or invalid: .factory/autopilot.json is missing" \
+    "$nocfg" 0-25 fix/0-25-queue-again "$RUN"
+git reset -q --hard HEAD~1
 
 if [ "$failures" -gt 0 ]; then echo "$failures start-item test(s) failed."; exit 1; fi
 echo "All start-item tests passed."

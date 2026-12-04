@@ -79,3 +79,32 @@ review rounds):**
 - **Why:** the owner wants one factory, complete for production work and attachable to any Java and React project, and
   the dispatcher only later.
 - **Not done:** any code; the live items are made `ready` before step 2.
+
+## Step 2: the configuration (#0-344)
+
+**Record (2026-12-04; the owner, in an interactive session: a plan, then review):**
+- **Done:**
+  - `.factory/autopilot.json`, validated by `scripts/factory/_config.sh` (`config_load`: read from a ref, fail closed,
+    every reason named) and described by `plugins/autopilot/schemas/autopilot.schema.json`, the plugin's first file.
+  - Read from it now: the branch prefixes and the modules and areas (`next-item.sh`, `start-item.sh`, `check-queue.sh`,
+    from the base commit), the base branch, the labels and the CI workflow (`preflight.sh`), the base branch's ref
+    (`_common.sh` `base_ref`). `_backlog.sh` holds no table of its own any more.
+  - `check-autopilot-config.sh` (Factory guards, after its cases): the file validates, the validator checks the
+    schema's `required`, `adapter.json`'s queue, protected list and gate contract equal the configuration's, and the
+    verifier's domains are the hook's.
+  - `plugins/autopilot/` is Owner-only (`protected-paths.md`, with the settings' denies, the shell guard and
+    `CODEOWNERS`).
+- **Why:** the scripts held this product's names in their code; a second product would have edited them.
+- **Not done, and where:** `modules_of`, `needs_all_modules`, `changed-paths.sh`'s own list of the modules (nothing
+  compares it with the configuration's until then) and `docker info` are Maven's and Testcontainers' (step 3, the
+  profile); the base branch in the hooks (`guard-git-push.sh`) and in agents' text (the shipper's `--base main`, its
+  labels), the verifier's hook reading the configuration (steps 4a and 4c); the other fields ADR-0070 decision 3
+  names, the review dimensions with their triggers (the profile's, step 3) and the product's rule files (the core's
+  rules split from the product's, step 4c). **The validation, against ADR-0070
+  decision 3:** the decision says `autopilot.schema.json` validates the file; here `_config.sh`'s jq program is
+  binding and the schema describes it (the field set held equal by `check-autopilot-config.sh`), as a shell script has
+  no JSON Schema validator without npm. The plugin validates against the schema when its scripts move (step 4a) or
+  its settings generator comes (step 5), whichever first; until then the two are kept to the same rules by hand
+  (review round 2).
+- **Live test:** after the merge, `/backlog-autopilot 0-14` from the autopilot's clone; its result is recorded here.
+

@@ -5231,7 +5231,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 **Type:** ci · **Priority:** High · **Status:** Open. Step 2 of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-332 · **Follow-up of:** #0-332
-**Touches:** factory (`.factory/autopilot.json` and its schema, `scripts/factory/` (`_common.sh`, `_backlog.sh`, `preflight.sh`), `.claude/hooks/webfetch-allowlist.sh`, a check of the shared fields and its test: owner-only)
+**Touches:** factory (`.factory/autopilot.json`, `plugins/autopilot/schemas/autopilot.schema.json`, `scripts/factory/` (`_config.sh`, `_common.sh`, `_backlog.sh`, `next-item.sh`, `start-item.sh`, `check-queue.sh`, `preflight.sh`), `.github/scripts/check-autopilot-config.sh` and its test, the tests of the changed scripts, `factory-guards.yml`, `.ai/rules/protected-paths.md` with its copies: owner-only), docs (`.ai/context/migration/plugin.md`, `docs/ai-factory.md`, README)
 
 **Problem.** The scripts hard-code what belongs to the product: the modules (`KNOWN_MODULES`, `modules_of`), the
 branch prefixes (`BRANCH_PREFIX_OF`), the labels, the CI workflow the preflight reads (`ci.yml`), the base branch, the
@@ -5244,6 +5244,11 @@ AC1. `.factory/autopilot.json` (validated by `autopilot.schema.json`) holds them
 AC2. A check fails when `autopilot.json`'s `queue`, `protectedPaths` or gate contract differ from `adapter.json`'s,
      where both exist; the gate and `changedPaths` are named by the profile, not by a path (ADR-0070 decision 3).
 AC3. A missing or invalid configuration stops the preflight with its reason (fail closed).
+
+**Approach (planned 2026-12-04, the owner).** `scripts/factory/_config.sh` reads the file from the base commit and
+validates it; the scripts that held the product's names read them from it; a Factory guards check holds the file to its
+schema, to `adapter.json` and to the verifier's hook; `plugins/autopilot/` becomes Owner-only. What is Maven's goes to
+the profile (#0-345), the hooks and agents' text to #0-346 and #0-348.
 
 ---
 

@@ -253,6 +253,13 @@ back with the clone and `dispatcher`'s keys (a run that holds a token still need
 
 ## Running it
 
+The autopilot reads what it knows of this product from `.factory/autopilot.json` (ADR-0070, backlog #0-344): the
+plugin's profile, the modules and areas a **Touches:** line may name, each Type's branch prefix, the labels, the CI
+workflow the preflight reads, the base branch, the verifier's domains, and the queue, protected list and gate contract
+it shares with the paused dispatcher's `adapter.json`. Each run reads it from its base commit and does not start
+without a valid one; Factory guards' "The autopilot's configuration holds" checks it against its schema
+(`plugins/autopilot/schemas/autopilot.schema.json`), against `adapter.json` and against the verifier's hook.
+
 ```bash
 # inside the devcontainer, on a clean main
 claude --settings .claude/settings.autopilot.json

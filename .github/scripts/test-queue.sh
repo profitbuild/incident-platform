@@ -19,8 +19,9 @@ expect_jq() {
 }
 
 mkdir -p "$WORK/repo/scripts/factory" "$WORK/repo/.ai/plan" "$WORK/repo/.ai/rules" "$WORK/bin"
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_backlog.sh "$SRC"/scripts/factory/_protected.sh "$SRC"/scripts/factory/check-queue.sh "$SRC"/scripts/factory/next-item.sh "$WORK/repo/scripts/factory/"
+cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_backlog.sh "$SRC"/scripts/factory/_protected.sh "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/check-queue.sh "$SRC"/scripts/factory/next-item.sh "$WORK/repo/scripts/factory/"
 cp "$SRC"/.ai/rules/protected-paths.md "$WORK/repo/.ai/rules/"
+mkdir -p "$WORK/repo/.factory" && cp "$SRC"/.factory/autopilot.json "$WORK/repo/.factory/"   # backlog #0-344
 printf '#!/bin/sh\ncat "%s/open-prs" 2>/dev/null; [ ! -f "%s/gh-fails" ]\n' "$WORK" "$WORK" > "$WORK/bin/gh"
 chmod +x "$WORK/bin/gh"
 : > "$WORK/open-prs"
@@ -305,6 +306,24 @@ expect_jq "the working copy is ignored"         "$($NI "$base")" '.ok and .item 
 git rm -q .ai/rules/protected-paths.md; base=$(commit noprotected)
 expect_jq "no protected-path list: fail closed"  "$($NI "$base" 0-3)" '(.ok | not) and (.reasons[0] | test("protected-paths.md"))'
 expect_jq "no list: the queue check fails closed" "$($CQ)" '(.valid | not) and (.errors[0] | test("protected-paths.md"))'
+
+echo "the product's configuration (backlog #0-344)"
+mkdir -p .ai/rules && cp "$SRC"/.ai/rules/protected-paths.md .ai/rules/   # an earlier case removed it
+cp .factory/autopilot.json "$WORK/cfg.keep"
+jq '.branchPrefixes.bug = "bugfix"' "$WORK/cfg.keep" > .factory/autopilot.json; base=$(commit cfg-prefix)
+expect_jq "the configured branch prefix is the one given" "$($NI "$base" 0-1)" '.ok and .item == "#0-1" and .branchPrefix == "bugfix"'
+jq '.modules -= ["oncall-service"]' "$WORK/cfg.keep" > .factory/autopilot.json; queue 0-3; base=$(commit cfg-modules)
+expect_jq "a Touches module the configuration does not name is unknown" "$($CQ --ref "$base")" \
+    '(.valid | not) and (.errors | any(test("oncall-service")))'
+rm -f .factory/autopilot.json; base=$(commit cfg-gone)   # the queue of 0-3 stays: with none the check has nothing to read
+expect_jq "no configuration: check-queue refuses (fail closed)" "$($CQ --ref "$base")" \
+    '(.valid | not) and (.errors | any(test("autopilot.json is missing")))'
+expect_jq "no configuration: next-item refuses (fail closed)" "$($NI "$base")" \
+    '(.ok | not) and (.reasons | any(test("configuration on the base commit is not usable")))'
+printf '{"version":1}\n' > .factory/autopilot.json; base=$(commit cfg-bad)
+expect_jq "an invalid configuration: next-item names why" "$($NI "$base")" \
+    '(.ok | not) and (.reasons | any(test("missing field modules")))'
+cp "$WORK/cfg.keep" .factory/autopilot.json; rm -f .ai/plan/queue.md; base=$(commit cfg-back)
 
 echo "the lock rule against its cases (backlog #0-278 AC11)"
 # next-item.sh's own definition (_backlog.sh, LOCKED_BY_JQ) run on every case of the fixture that profitbuild/factory's

@@ -24,8 +24,9 @@ ok()   { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }
 
 mkdir -p "$WORK/bin" "$WORK/repo/scripts/factory"
-cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/preflight.sh "$SRC"/scripts/factory/settings-hash.sh \
-    "$WORK/repo/scripts/factory/"
+cp "$SRC"/scripts/factory/_common.sh "$SRC"/scripts/factory/_config.sh "$SRC"/scripts/factory/preflight.sh \
+    "$SRC"/scripts/factory/settings-hash.sh "$WORK/repo/scripts/factory/"
+mkdir -p "$WORK/repo/.factory" && cp "$SRC"/.factory/autopilot.json "$WORK/repo/.factory/"   # backlog #0-344
 
 # gh: authenticated, no autopilot-stop issue, every label present, no merged autopilot PR today; runs
 # from $RUNS (a JSON array, newest first).
@@ -40,6 +41,7 @@ while [ $# -gt 0 ]; do
         --branch) branch=$2; shift 2 ;;
         --event) event=$2; shift 2 ;;
         --limit) limit=$2; shift 2 ;;
+        --workflow) printf '%s\n' "$2" > "${GH_WORKFLOW_SEEN:-/dev/null}"; shift 2 ;;
         *) shift ;;
     esac
 done
@@ -308,6 +310,34 @@ else ok "check-settings-hash: a file without the field fails"; fi
 if "$check" >/dev/null 2>&1; then ok "check-settings-hash: this repository's settings.autopilot.json carries its hash"
 else fail "check-settings-hash: this repository's settings.autopilot.json does not carry its hash: $("$check" 2>&1)"; fi
 
+echo "preflight.sh: the product's configuration (backlog #0-344)"
+# with_config <jq program on .factory/autopilot.json, or "rm"> <expect's arguments...> — one case with the
+# configuration changed (or removed) and committed, so the tree stays clean and the base commit holds it (no origin
+# yet: the base is the local main); then back.
+with_config() {
+    local prog=$1; shift
+    if [ "$prog" = rm ]; then rm -f .factory/autopilot.json
+    else jq "$prog" .factory/autopilot.json > "$WORK/cfg" && mv "$WORK/cfg" .factory/autopilot.json; fi
+    git add -A && git -c user.name=t -c user.email=t@t commit -qm config
+    expect "$@"
+    git reset -q --hard HEAD~1
+}
+with_config rm "no configuration stops" "$green" "$(has ".factory/autopilot.json is missing on")"
+with_config '.labels.stop = 42 | .x = 1' "an invalid configuration stops, naming why" "$green" \
+    '.ok == false and any(.reasons[]; contains("unknown field x")) and any(.reasons[]; contains("labels does not name"))'
+with_config '.labels.stop = "factory-halt"' "a stop label the configuration names, missing on GitHub, stops" "$green" \
+    "$(has "label 'factory-halt' does not exist")"
+with_config '.baseBranch = "develop"' "the configured base branch is the one required" "$green" \
+    "$(has "current branch is main, not develop")"
+with_config '.baseBranch = "develop"' "... and a base branch git's base ref does not name stops" "$green" \
+    "$(has "the base branch is not one: the base commit's configuration names develop")"
+with_config '.baseBranch = "--upload-pack=x"' "a base branch git would read as an option stops, before git sees it" "$green" \
+    "$(has "the configured baseBranch is not a branch name")"
+seen="$WORK/workflow-seen"
+GH_WORKFLOW_SEEN=$seen with_config '.ciWorkflow = "build.yml"' "the configured CI workflow is the one read" "$green" '.ok == true'
+if [ "$(cat "$seen" 2>/dev/null)" = build.yml ]; then ok "... gh run list asked for build.yml"
+else fail "the preflight read the CI of $(cat "$seen" 2>/dev/null), not the configured build.yml"; fi
+
 # The hash is compared after the preflight's fast-forward (review round 1): main moved on with a change to the
 # settings since the session started, so the session's value is the old files'. Compared before the fast-forward, the
 # old files on disk would match it and the stale session would pass. Last, as it gives the repository an origin.
@@ -327,6 +357,20 @@ expect "a session started before main changed its settings stops, after the fast
     "$(has "the session's settings are not main's")"
 if git diff --quiet HEAD origin/main; then ok "... and the preflight did fast-forward to that main"
 else fail "the preflight did not fast-forward main before comparing"; fi
+
+# base_ref's origin/HEAD (review round 2 of #0-344): origin's default branch is the base outside a run; one that is not
+# the configuration's baseBranch stops the preflight (it would fetch main and work from the other).
+echo "preflight.sh: origin's default branch is the base, and must be the configured one"
+git push -q origin main:develop
+git fetch -q origin
+git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/develop
+got=$(bash -c 'cd "$1" && . scripts/factory/_common.sh && base_ref' _ "$PWD" 2>/dev/null)
+if [ "$got" = refs/remotes/origin/develop ]; then ok "base_ref follows origin/HEAD"; else fail "base_ref gave $got, not origin/HEAD's refs/remotes/origin/develop"; fi
+expect "origin's default branch other than the configured main stops" "$green" \
+    "$(has "git's base ref refs/remotes/origin/develop")"
+git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
+expect "... and with origin/HEAD at main that reason is gone" "$green" \
+    '[.reasons[] | select(contains("the base branch is not one"))] == []'
 
 if [ "$failures" -gt 0 ]; then echo "$failures preflight test(s) failed"; exit 1; fi
 echo "All preflight tests passed."

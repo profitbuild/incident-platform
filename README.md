@@ -479,8 +479,8 @@ security boundary, so every rule that matters is also enforced outside the model
 
 - **Human-owned paths**, one list: `.ai/rules/protected-paths.md` (backlog #0-122) — `.ai/rules/`, `.ai/plan/`
   (the approved order of work), `.ai/audit/decisions.md`, `.claude/`, `.github/`, `architecture-tests/`,
-  `AGENTS.md`, the gates' own files (`scripts/factory/`, `scripts/factory-admin/`, `.devcontainer/`) and the
-  build configuration (`.mvn/`, `mvnw`, `mvnw.cmd`); `CLAUDE.md` outside its `agent-editable` blocks. They are
+  `AGENTS.md`, the gates' own files (`scripts/factory/`, `scripts/factory-admin/`, `.devcontainer/`, `.factory/`, and
+  the factory's plugin `plugins/autopilot/`, backlog #0-344) and the build configuration (`.mvn/`, `mvnw`, `mvnw.cmd`); `CLAUDE.md` outside its `agent-editable` blocks. They are
   denied to autopilot sessions for the file tools (`.claude/settings.autopilot.json`), guarded heuristically
   for the shell (`.claude/hooks/guard-protected-bash.sh`), stop an item before review when committed
   (`scripts/factory/changed-paths.sh`, which reads the list from the base commit and refuses to run without

@@ -8,7 +8,7 @@
 # An item can start when, on the base: it is in BACKLOG.md with `**Autopilot:** ready` and a status that starts with
 # Open (the condition start-item.sh starts it on: one that passes here and is refused there would be chosen again on
 # every run, backlog #0-209), it is not of type
-# design, its type has a branch prefix (BRANCH_PREFIX_OF, _backlog.sh; backlog #0-195), its **Touches:** names no path of .ai/rules/protected-paths.md (such an item could only end
+# design, its type has a branch prefix (.factory/autopilot.json branchPrefixes; backlog #0-195, #0-344), its **Touches:** names no path of .ai/rules/protected-paths.md (such an item could only end
 # BLOCKED at the implementer, as #0-42 did; backlog #0-122), every `**Depends on:**` is in BACKLOG-DONE.md, and no open PR or local branch holds it (a branch
 # name containing "/<id>-" is a lock; a BLOCKED item keeps its draft PR open).
 #
@@ -37,6 +37,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 . "$HERE/_common.sh"
 . "$HERE/_backlog.sh"
 . "$HERE/_protected.sh"
+. "$HERE/_config.sh"
 
 fail() { jq -n --arg r "$1" '{ok:false, reasons:[$r], item:null}'; exit 1; }
 
@@ -50,6 +51,9 @@ if [ -n "$want" ]; then
     case "${want#0-}" in *[!0-9]*) fail "item must look like 0-25" ;; esac
 fi
 
+# The product's configuration, from the base commit (backlog #0-344): the branch prefixes backlog_json reads.
+why=$(config_load "$base" 2>&1 >/dev/null) || fail "the configuration on the base commit is not usable: $(tr '\n' ';' <<<"$why")"
+config_load "$base" 2>/dev/null
 item_re=$({ protected_paths protected "$base" && protected_paths build-config "$base"; } | paths_regex free) \
     || fail "cannot read the lists of .ai/rules/protected-paths.md on the base commit"
 backlog=$(git show "$base:BACKLOG.md" | backlog_json "$item_re") || fail "cannot read BACKLOG.md on the base commit"
@@ -82,7 +86,7 @@ jq -n --argjson items "$backlog" --argjson 'done' "$done_ids" --argjson q "$queu
           then "its status is not Open (Status: \(if $it.status == "" then "none" else $it.status[0:60] end)): start-item.sh starts only an Open item"
         elif $it.type == "design" then "a design item"
         elif $it.branchPrefix == null
-          then "its type (Type: \(if $it.type == "" then "none" else $it.type[0:40] end)) has no branch prefix: one of \($prefixOf | keys | join(", ")) (_backlog.sh, BRANCH_PREFIX_OF)"
+          then "its type (Type: \(if $it.type == "" then "none" else $it.type[0:40] end)) has no branch prefix: one of \($prefixOf | keys | join(", ")) (.factory/autopilot.json, branchPrefixes)"
         elif ($it.protected | length) > 0
           then "Touches names \($it.protected | join(", ")), a path the autopilot may not write (.ai/rules/protected-paths.md): make it human-only or split it"
         elif ([$it.dependsOn[] | select(isDone(.) | not)] | length) > 0

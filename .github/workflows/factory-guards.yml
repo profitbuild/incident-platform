@@ -275,6 +275,16 @@ jobs:
           .github/scripts/test-check-test-scripts.sh
           ruby .github/scripts/check-test-scripts.rb
 
+      # The product's configuration for the autopilot (backlog #0-344, ADR-0070 decision 3): .factory/autopilot.json is
+      # valid as every run reads it (scripts/factory/_config.sh), the validator checks the schema's fields, and the
+      # paused dispatcher's adapter.json shares its queue, protected list and gate contract; the verifier's domains are
+      # the hook's. The checker's own cases run first, so a broken checker cannot pass.
+      - name: The autopilot's configuration holds
+        run: |
+          set -euo pipefail
+          .github/scripts/test-check-autopilot-config.sh
+          .github/scripts/check-autopilot-config.sh
+
       # The approved order of work (.ai/plan/queue.md) must stay consistent with the backlog: a PR that
       # removes or changes an item the queue relies on fails here, not in the next autopilot run.
       - name: Execution queue is consistent

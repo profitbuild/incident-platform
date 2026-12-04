@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# ============================================================
+# Tests for .github/scripts/check-autopilot-config.sh (backlog #0-344): on a copy of the files it reads, in a temporary
+# directory, each case breaks one of them and the check names what is wrong; the repository's own files pass.
+# Run: .github/scripts/test-check-autopilot-config.sh   (also run by .github/workflows/factory-guards.yml)
+# ============================================================
+set -uo pipefail
+SRC=$(cd "$(dirname "$0")/../.." && pwd)
+CHECK=$SRC/.github/scripts/check-autopilot-config.sh
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+failures=0
+ok()   { echo "  ok: $1"; }
+fail() { echo "::error::$1"; failures=$((failures + 1)); }
+
+# fresh <name> — a root holding the files the check reads, as the repository has them.
+fresh() {
+    R="$WORK/$1"
+    mkdir -p "$R/scripts/factory" "$R/.factory" "$R/plugins/autopilot/schemas" "$R/.claude/hooks"
+    cp "$SRC/scripts/factory/_config.sh" "$R/scripts/factory/"
+    cp "$SRC/.factory/autopilot.json" "$SRC/.factory/adapter.json" "$R/.factory/"
+    cp "$SRC/plugins/autopilot/schemas/autopilot.schema.json" "$R/plugins/autopilot/schemas/"
+    cp "$SRC/.claude/hooks/webfetch-allowlist.sh" "$SRC/.claude/hooks/_lib.sh" "$R/.claude/hooks/"
+}
+# change <file under the root> <jq program>
+change() { jq "$2" "$R/$1" > "$R/$1.new" && mv "$R/$1.new" "$R/$1"; }
+# expect <pass|fail> <name> [text the output must hold]
+expect() {
+    local want=$1 name=$2 text=${3:-} out rc
+    out=$("$CHECK" "$R" 2>&1); rc=$?
+    if { [ "$want" = pass ] && [ "$rc" -eq 0 ]; } || { [ "$want" = fail ] && [ "$rc" -ne 0 ]; }; then
+        if [ -z "$text" ] || grep -qF -- "$text" <<<"$out"; then ok "$name"; return; fi
+    fi
+    fail "$name: wanted $want${text:+ naming \"$text\"}, got rc $rc: $out"
+}
+
+echo "check-autopilot-config.sh"
+fresh repo;          expect pass "the repository's files hold"
+fresh missing;       rm "$R/.factory/autopilot.json"; expect fail "no configuration (fail closed)" ".factory/autopilot.json is missing"
+fresh invalid;       change .factory/autopilot.json '.version = 2 | .extra = 1'
+expect fail "an invalid configuration, each reason named" "unknown field extra"
+fresh schema;        change plugins/autopilot/schemas/autopilot.schema.json '.required += ["newField"]'
+expect fail "the schema requires a field the validator does not check" "the schema requires"
+fresh queue;         change .factory/adapter.json '.queue.files = ["BACKLOG.md"]'
+expect fail "the adapter's queue differs" ".queue differs"
+fresh protected;     change .factory/adapter.json '.protectedPaths.file = "other.md"'
+expect fail "the adapter's protected list differs" ".protectedPaths.file differs"
+fresh no-adapter;    rm "$R/.factory/adapter.json"; expect pass "no adapter (a product without the dispatcher) passes"
+fresh commands;      change .factory/adapter.json '.gate.command = ["elsewhere/run.sh"]'
+expect pass "the adapter's commands are not compared (the gate is the profile's)"
+fresh empty;         : > "$R/.factory/autopilot.json"
+expect fail "an empty file (no object at all)" "exactly one JSON object, it holds 0"
+fresh two;           { cat "$R/.factory/autopilot.json"; cat "$R/.factory/autopilot.json"; } > "$R/two" && mv "$R/two" "$R/.factory/autopilot.json"
+expect fail "two objects in one file" "exactly one JSON object, it holds 2"
+fresh dupmodule;     change .factory/autopilot.json '.modules += ["shared"]'
+expect fail "a module named twice" "modules is not a non-empty list of distinct module names"
+fresh overlap;       change .factory/autopilot.json '.areas += ["shared"]'
+expect fail "a name both a module and an area" "a name is both a module and an area"
+fresh labelspace;    change .factory/autopilot.json '.labels.blocked = " blocked"'
+expect fail "a label starting with a space" "labels does not name"
+fresh dashbranch;    change .factory/autopilot.json '.baseBranch = "--prune"'
+expect fail "a base branch git would read as an option" "baseBranch is not a branch name"
+fresh dotbranch;     change .factory/autopilot.json '.baseBranch = "a..b"'
+expect fail "a base branch with .." "baseBranch is not a branch name"
+fresh domains;       change .factory/autopilot.json '.verifierDomains += ["example.org/x/"]'
+expect fail "a verifier domain the hook does not allow" "the verifier's domains differ"
+
+if [ "$failures" -gt 0 ]; then echo "$failures check-autopilot-config case(s) failed."; exit 1; fi
+echo "All check-autopilot-config cases passed."
