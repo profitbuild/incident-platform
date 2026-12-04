@@ -1,6 +1,7 @@
 package com.incidentplatform.auth.service;
 
 import com.incidentplatform.auth.domain.ApiKey;
+import com.incidentplatform.auth.domain.ApiKeyScope;
 import com.incidentplatform.shared.security.ApiKeyAuthFilter;
 import com.incidentplatform.shared.security.ApiKeyAuthFilter.ApiKeyLookupResult;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,8 +29,11 @@ import java.util.UUID;
  *       no real human user behind a tenant key) — see
  *       {@link ApiKeyService#createApiKey} for the separate, ADMIN-only
  *       restriction on who may create a TENANT key in the first place.</li>
- *   <li><b>PERSONAL key</b> — principal inherits owner's roles and
- *       has granted scopes. userId = owner's UUID.</li>
+ *   <li><b>PERSONAL key</b> — principal inherits owner's current roles and
+ *       only the stored scopes those roles allow ({@link ApiKeyScope#allowedScopeNames},
+ *       backlog #0-46, ADR-0071): a key created before #0-46, or before its
+ *       owner lost a role, is refused the scope at use; a stored name with no
+ *       {@link ApiKeyScope} constant is left out too. userId = owner's UUID.</li>
  * </ul>
  *
  * <h2>Usage recording</h2>
@@ -65,13 +69,18 @@ public class ApiKeyLookupServiceImpl
     private UserPrincipal buildPrincipal(ApiKey apiKey, UUID teamId) {
         final List<String> roles;
         final UUID userId;
+        final List<String> scopes;
 
         if (apiKey.isTenant()) {
             roles  = List.of("ROLE_RESPONDER");
             userId = apiKey.getId();
+            scopes = apiKey.getScopes();
         } else {
             roles  = apiKey.getOwnerUser().getRoleNames();
             userId = apiKey.getOwnerUser().getId();
+            // Backlog #0-46: only the stored scopes the owner's current roles
+            // allow; the row is not changed, so a role given back restores them.
+            scopes = ApiKeyScope.allowedScopeNames(apiKey.getScopes(), roles);
         }
 
         // teamId is stored in teamIds list — ingestion-service reads
@@ -90,7 +99,7 @@ public class ApiKeyLookupServiceImpl
                 List.of(), // managedTeamIds — not applicable to API key principals,
                 // same reasoning as teamIds/scopes for machine-to-machine calls
                 true,
-                apiKey.getScopes(),
+                scopes,
                 null // sessionId — not applicable; API keys authenticate
                 // machine-to-machine calls, not a human login session
         );

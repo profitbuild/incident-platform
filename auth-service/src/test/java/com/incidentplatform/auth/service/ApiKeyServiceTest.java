@@ -17,6 +17,7 @@ import com.incidentplatform.auth.repository.UserRepository;
 import com.incidentplatform.shared.audit.AuditEventPublisher;
 import com.incidentplatform.shared.audit.AuditEventTypes;
 import com.incidentplatform.shared.exception.BusinessException;
+import com.incidentplatform.shared.exception.ErrorCodes;
 import com.incidentplatform.shared.exception.ResourceNotFoundException;
 import com.incidentplatform.shared.security.TenantContext;
 import com.incidentplatform.shared.security.UserPrincipal;
@@ -30,6 +31,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -190,6 +192,75 @@ class ApiKeyServiceTest {
                     .extracting(e -> ((BusinessException) e).getHttpStatus())
                     .isEqualTo(HttpStatus.FORBIDDEN);
             then(authEmailRequestService).shouldHaveNoInteractions();
+        }
+
+        @Test
+        @DisplayName("403 FORBIDDEN and nothing stored: a RESPONDER asks for alerts:ingest on a PERSONAL key "
+                + "(backlog #0-46)")
+        void refusesAlertsIngestOnPersonalKeyForResponder() {
+            assertRefusedAndNothingStored(List.of(ApiKeyScope.ALERTS_INGEST), responderPrincipal());
+        }
+
+        @Test
+        @DisplayName("an INGESTOR gets a PERSONAL key with alerts:ingest (backlog #0-46)")
+        void createsAlertsIngestPersonalKeyForIngestor() {
+            // The check reads the principal's roles; auth-service's Role enum has
+            // no INGESTOR, so the locked creator entity carries no role here.
+            assertCreatedWithScopes(principalWithRoles("ROLE_INGESTOR"),
+                    User.forTesting(USER_ID, TENANT_ID, "user@test.com", "hash", true, List.of()));
+        }
+
+        @Test
+        @DisplayName("an ADMIN gets a PERSONAL key with alerts:ingest (backlog #0-46)")
+        void createsAlertsIngestPersonalKeyForAdmin() {
+            assertCreatedWithScopes(principalWithRoles("ROLE_ADMIN"), buildUser(USER_ID, "ROLE_ADMIN"));
+        }
+
+        @Test
+        @DisplayName("an INGESTOR gets no scope but alerts:ingest (backlog #0-46)")
+        void refusesAnyScopeButAlertsIngestForIngestor() {
+            assertRefusedAndNothingStored(List.of(ApiKeyScope.INCIDENTS_READ), principalWithRoles("ROLE_INGESTOR"));
+        }
+
+        @Test
+        @DisplayName("one refused scope refuses the whole request, the allowed one is not stored either "
+                + "(backlog #0-46)")
+        void refusesWholeRequestWhenOneScopeIsRefused() {
+            assertRefusedAndNothingStored(
+                    List.of(ApiKeyScope.INCIDENTS_READ, ApiKeyScope.ALERTS_INGEST), responderPrincipal());
+        }
+
+        private void assertRefusedAndNothingStored(List<ApiKeyScope> scopes, UserPrincipal principal) {
+            assertThatThrownBy(() -> service.createApiKey(
+                    new CreateApiKeyRequest("Too much", ApiKeyType.PERSONAL, scopes, null), principal))
+                    .isInstanceOfSatisfying(BusinessException.class, e -> {
+                        assertThat(e.getHttpStatus()).isEqualTo(HttpStatus.FORBIDDEN);
+                        assertThat(e.getErrorCode()).isEqualTo(ErrorCodes.FORBIDDEN);
+                    });
+            // Refused before the creator is locked, anything is counted or stored.
+            then(userRepository).shouldHaveNoInteractions();
+            then(apiKeyRepository).shouldHaveNoInteractions();
+            then(authEmailRequestService).shouldHaveNoInteractions();
+            then(auditEventPublisher).shouldHaveNoInteractions();
+        }
+
+        private void assertCreatedWithScopes(UserPrincipal principal, User owner) {
+            given(apiKeyRepository.findActiveByTenantId(TENANT_ID)).willReturn(List.of());
+            given(userRepository.findByIdAndTenantIdForUpdate(USER_ID, TENANT_ID))
+                    .willReturn(Optional.of(owner));
+            given(apiKeyRepository.save(any())).willAnswer(i -> {
+                final ApiKey saved = i.getArgument(0);
+                ReflectionTestUtils.setField(saved, "id", KEY_ID);
+                return saved;
+            });
+
+            service.createApiKey(new CreateApiKeyRequest(
+                    "Alertmanager", ApiKeyType.PERSONAL, List.of(ApiKeyScope.ALERTS_INGEST), null), principal);
+
+            final ArgumentCaptor<ApiKey> captor = ArgumentCaptor.forClass(ApiKey.class);
+            then(apiKeyRepository).should().save(captor.capture());
+            assertThat(captor.getValue().isPersonal()).isTrue();
+            assertThat(captor.getValue().getScopes()).containsExactly("alerts:ingest");
         }
 
         @Test
@@ -559,6 +630,11 @@ class ApiKeyServiceTest {
     private UserPrincipal responderPrincipal() {
         return new UserPrincipal(USER_ID, TENANT_ID, "user@test.com",
                 List.of("ROLE_RESPONDER"), List.of());
+    }
+
+    private UserPrincipal principalWithRoles(String... roles) {
+        return new UserPrincipal(USER_ID, TENANT_ID, "user@test.com",
+                List.of(roles), List.of(), List.of(), SESSION_ID);
     }
 
     private User buildUser(UUID id, String role) {

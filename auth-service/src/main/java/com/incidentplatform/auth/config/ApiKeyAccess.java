@@ -33,7 +33,8 @@ import java.util.function.Supplier;
  * A listed route still runs its own {@code @PreAuthorize} role check: a key
  * needs both its scope and its owner's role (a tenant key acts as
  * {@code ROLE_RESPONDER}). The scope-to-role mapping a personal key is
- * checked against at creation is #0-46. {@code teams:write} is everything
+ * checked against is {@code ApiKeyScope}'s table, at creation and again at
+ * use (backlog #0-46, ADR-0071). {@code teams:write} is everything
  * the team routes allow, memberships and team roles included (found in
  * review, accepted): team membership routes notifications, it grants no
  * account, role or credential, and a recovery revokes the personal key.

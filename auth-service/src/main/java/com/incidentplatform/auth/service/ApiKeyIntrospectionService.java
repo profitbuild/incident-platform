@@ -32,11 +32,10 @@ import java.util.function.Predicate;
  * {@link #introspect} answers {@code active:false} for a {@code PERSONAL} key,
  * whatever its scopes. Alert sources are machine integrations an ADMIN creates
  * and revokes centrally (the #0-16 model: key → tenant and team). A personal
- * key would let its owner exceed their role: ingest with a JWT needs
- * {@code INGESTOR} or {@code ADMIN}, but a {@code RESPONDER} may create a
- * personal key with {@code alerts:ingest} ({@code ApiKeyScope.allowedForRole},
- * backlog #0-46). It would also carry no team and put the key, not its owner,
- * in the principal. Before #0-16 ingestion-service rejected every key, so this
+ * key's scopes are bounded by its owner's role since backlog #0-46
+ * ({@code ApiKeyScope}'s table: {@code alerts:ingest} only for {@code INGESTOR}
+ * or {@code ADMIN}), but it would still carry no team and put the key, not its
+ * owner, in the principal. Before #0-16 ingestion-service rejected every key, so this
  * restriction keeps what was reachable unchanged. {@link #resolve} still
  * accepts personal keys: auth-service's own endpoints build the principal from
  * the owner's roles.
