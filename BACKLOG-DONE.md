@@ -198,7 +198,7 @@ resolvable.
 | 0-340 | Every test script runs in CI or is exempted with a runner that a step runs (`check-test-scripts.rb` in Factory guards; `RunBlocks.runs_script?` shared with `check-rule-claims.rb`; ADR-0069); details in [the section](#0-340-nothing-checks-that-every-test-script-runs-in-factory-guards) | PR #740 |
 | 0-343 | Lint Workflows runs its slow tests in parallel: repository settings cases in background subshells (`SETTINGS_JOBS`), shellcheck in batches (`SHELLCHECK_JOBS`, findings sorted), six offline test scripts in one `run-parallel.sh` step; AC1 measured on the next factory PRs: 96 s (#741), 95 s (#742), 118 s (#743), the spread close to 100 s (if it is passed again, `SETTINGS_JOBS=2` on the parallel step); details in [the section](#0-343-lint-workflows-runs-its-slow-tests-one-process-at-a-time) | PR #741 |
 | 0-14 | oncall-service's `GET /api/v1/oncall/by-slack/*` admits only `ROLE_SERVICE` and `ROLE_ADMIN` (URL matcher in `SecurityConfig`); RESPONDER, INGESTOR and a user with no role get 403, notification-service's service token still gets 200, README "Infrastructure Hardening" names it; the platform-wide default is #0-352; details in [the section](#0-14-get-by-slackid-is-open-to-any-authenticated-role) | PR #745 |
-| 0-46 | A personal API key carries no scope beyond its owner's role: each `ApiKeyScope` constant lists the roles that may hold it (`alerts:ingest` ADMIN/INGESTOR, `teams:write` ADMIN, the rest ADMIN/RESPONDER, any other role none); creation refuses the whole request with 403 before anything is stored, and `ApiKeyLookupServiceImpl` drops at use a stored scope the owner's current roles no longer allow (tenant keys unchanged); ADR-0071; README "Infrastructure Hardening" updated; details in [the section](#0-46-personal-api-keys-can-be-granted-scopes-their-owners-role-does-not-allow) | PR #pending |
+| 0-46 | A personal API key carries no scope beyond its owner's role: each `ApiKeyScope` constant lists the roles that may hold it (`alerts:ingest` ADMIN/INGESTOR, `teams:write` ADMIN, the rest ADMIN/RESPONDER, any other role none); creation refuses the whole request with 403 before anything is stored, and `ApiKeyLookupServiceImpl` drops at use a stored scope the owner's current roles no longer allow (tenant keys unchanged); ADR-0071; README "Infrastructure Hardening" updated; details in [the section](#0-46-personal-api-keys-can-be-granted-scopes-their-owners-role-does-not-allow) | PR #747 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6066,7 +6066,7 @@ caller other than notification-service, no migration.
 
 ### 0-46. Personal API keys can be granted scopes their owner's role does not allow
 
-**Type:** bug · **Priority:** Low · **Status:** Done, PR #pending (2026-12-04) (found in #0-16 review, by reading the code, not run)
+**Type:** bug · **Priority:** Low · **Status:** Done, PR #747 (2026-12-04) (found in #0-16 review, by reading the code, not run)
 **Autopilot:** ready · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** auth-service (domain `ApiKeyScope`, service `ApiKeyService`, `ApiKeyLookupServiceImpl`, their tests), root (README.md "Infrastructure Hardening")
 
