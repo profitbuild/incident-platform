@@ -198,7 +198,7 @@ A multi-tenant platform onboards customers while it runs. A Flyway seed gave eve
 | AI | Gemini API via RestClient | Vendor-neutral, no SDK lock-in |
 | Resilience | Resilience4j | Circuit breakers on Redis (ingestion-service fail-open, auth-service's platform API and admin MFA reset limits fail-closed), Gemini, inter-service HTTP clients (oncall-service, incident ACK) and the Slack Web API (backlog #0-104, alert `SlackCircuitOpen`), retry with backoff only on the Slack Web API calls (backlog #0-103); the oncall-service and Slack-workspace lookups have none of their own, as the notification scheduler's PENDING window is their retry (backlog #0-23) |
 | Rate Limiting | bucket4j + Redis | ingestion-service per tenant + per IP; auth-service's platform API per operator and in total (backlog #0-83), and the admin MFA reset per admin and per tenant (backlog #0-88); state shared across replicas via `bucket4j-redis` |
-| API Docs | SpringDoc OpenAPI 3 | Auto-generated, available at `/swagger-ui.html` |
+| API Docs | SpringDoc OpenAPI 3 | Auto-generated, available at `/swagger-ui.html` when enabled (local runs, docker-compose, the Kubernetes dev overlay); off in every packaged configuration (backlog #0-73) |
 | Build | Maven multi-module | Shared dependency management, incremental builds |
 | Observability | Micrometer + Prometheus + Grafana | HTTP metrics, JVM, Kafka lag, rate limit rejections |
 | Logging | SLF4J + MDC, Spring Boot structured logging, Alloy + Loki | One JSON (ECS) object per line, `tenantId`, `requestId`, `userId`, `kafkaMessageId` as fields; collected in Loki for 15 days in docker-compose (backlog #0-94) |
@@ -1136,6 +1136,12 @@ Summary; details in [Resilience & Security](#security).
 - **SMTP requires STARTTLS**: auth-service and notification-service send mail only over STARTTLS
   (`mail.smtp.starttls.required`, backlog #0-124), so a relay that strips the capability gets no AUTH credentials and
   no content. Only the dev mail catchers (docker-compose, the Kubernetes dev overlay) turn it off.
+- **API docs off by default**: the OpenAPI document (`/v3/api-docs`) and Swagger UI are off in every packaged
+  configuration: each service's `application.yml` sets `springdoc.api-docs.enabled` and
+  `springdoc.swagger-ui.enabled` to `false` (backlog #0-73, ADR-0074). Only `SPRINGDOC_API_DOCS_ENABLED` and
+  `SPRINGDOC_SWAGGER_UI_ENABLED` in docker-compose and the Kubernetes dev overlay, or the two keys in a developer's
+  `application-local.yml`, turn them on; base, staging and prod set neither. A disabled endpoint answers 404: the
+  paths stay in `PUBLIC_PATHS`, so where the docs are enabled they need no token.
 - **MFA change notifications**: enabling or disabling MFA on any account emails the account's address (backlog
   #0-83), so an owner learns when someone else used their password to change the second factor. A password reset by
   email ends every session and unfinished login and revokes the personal API keys (backlog #0-89), but never
@@ -1428,7 +1434,6 @@ Open items from the audit and earlier, most important first within each area. Ea
   - Built images are not scanned and no SBOM is produced: backlog #0-70.
   - Mutable image tags in k8s and compose, and k8s third-party images not tracked by Renovate: backlog #0-71.
 - **Application**
-  - Swagger UI and the OpenAPI documents are public in every profile: backlog #0-73.
   - A route left at the catch-all (`authenticatedExceptPurposeTokens()`) still admits every principal type, service
     tokens included, within the service its `aud` names: backlog #0-352.
   - Whether `/dev/token` should also need an explicit switch besides the dev profile is open: backlog #0-77.
@@ -1883,6 +1888,18 @@ Every service but auth-service reads from auth-service: each tenant's status (al
 ```yaml
 auth-service:
   base-url: http://localhost:8087
+```
+
+**Optional — API docs.** The OpenAPI document and Swagger UI are off in every packaged `application.yml` (backlog
+#0-73). To get `/v3/api-docs` and `/swagger-ui.html` from a service run with `spring-boot:run`, add to its
+`application-local.yml` (docker-compose and the Kubernetes dev overlay turn them on already):
+
+```yaml
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 ```
 
 > The JWT secret must be at least 64 characters. The value above meets this requirement — copy it exactly.

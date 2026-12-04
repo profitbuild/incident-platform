@@ -18,9 +18,12 @@ import org.springframework.context.annotation.Configuration;
  * incident-service do. Before this class and the springdoc dependency, the
  * controller's {@code @Operation} annotations were compiled but never served.
  *
- * <p>Like the other services, the document is public in every profile
- * ({@code SharedSecurityAutoConfiguration.PUBLIC_PATHS}); restricting it to
- * {@code local}/{@code dev} is backlog #0-73.
+ * <p>Served only when springdoc is enabled (backlog #0-73, ADR-0074):
+ * {@code application.yml} sets {@code springdoc.api-docs.enabled} and
+ * {@code springdoc.swagger-ui.enabled} to {@code false}, and only docker-compose,
+ * the k8s dev overlay or a developer's {@code application-local.yml} turn them
+ * on. Where enabled, the document needs no token
+ * ({@code SharedSecurityAutoConfiguration.PUBLIC_PATHS}); elsewhere it answers 404.
  */
 @Configuration
 public class OpenApiConfig {
