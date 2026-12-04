@@ -8,7 +8,8 @@
   private product (2026-11-22, the owner: the order after M4, #0-285's way decided as a user per slot, the steps a
   first product does not need deferred; "Amended (2026-11-22, the new product)" below); paused inside M2 by
   ADR-0066 (2026-11-30: the factory runs on the owner's subscription meanwhile; the target and the steps stand, and
-  do not bind the interim path while paused)
+  do not bind the interim path while paused); D1 amended by ADR-0070 (2026-12-04, the owner: the session runner is the
+  factory's target runner as the `autopilot` plugin and is not removed at M4; the dispatcher becomes optional, later)
 - **Backlog:** #0-286 (this replan); the steps' items #0-287 to #0-307 (M2 and M3 split per pull request); #0-303's
   amendment
 - **Date:** 2026-11-21

@@ -40,6 +40,9 @@ Legend:
 
 ## Where we are
 
+- **Since 2026-12-04 (ADR-0070):** the session runner is the factory's target, the `autopilot` plugin, built in
+  `plugins/autopilot/` here and later moved to `profitbuild/factory/plugins/autopilot/`; its plan is
+  `migration/plugin.md`. The dispatcher (this file's M2 on) is optional, for later: what follows is its state as paused.
 - **Paused inside M2 since 2026-11-30 (ADR-0066); M3 on waits.** The factory runs on the owner's Max subscription through the old
   path, made continuous; its plan in phases is `migration/interim.md` (#0-326 to #0-333 and the reopened old-path
   defects), designed for itself, not for this plan. Freeze point: the tag
@@ -57,7 +60,8 @@ Legend:
   #0-284 done 2026-11-22; #0-303 done 2026-11-22; #0-301's code done 2026-11-22 (`factory` PR #26, pinned `v0.1.5`),
   its first call on the VM (AC4) after #0-313; #0-313's proxy code done 2026-11-24 (`factory` PR #29, pinned
   `v0.1.6`), its trial on a VM made anew left, with #0-301's AC4; next that trial and #0-302.
-- The old path (`/backlog-autopilot`) still runs until M4, since #0-313 (2026-11-23) in the owner's devcontainer on the
+- The old path (`/backlog-autopilot`) runs, and is the factory's target since ADR-0070 (becoming the `autopilot`
+  plugin, `migration/plugin.md`); since #0-313 (2026-11-23) in the owner's devcontainer on the
   Mac only: its rollback on the VM is withdrawn (ADR-0062 point 5 as amended), as the VM gives Anthropic to
   `dispatcher`'s uid alone. `/seed-bugs`' baseline for M4 runs on the Mac.
 - **Order after M4 since 2026-11-22 (ADR-0063 as amended for the new product):** M5 with #0-285 (a user per slot,

@@ -218,6 +218,14 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
+| [0-344](#0-344-the-autopilot-reads-no-configuration-of-its-product) | The autopilot reads no configuration of its product | ci | High | Open |
+| [0-345](#0-345-the-autopilots-maven-gate-and-triggers-are-not-a-profile) | The autopilot's Maven gate and triggers are not a profile | ci | High | Open |
+| [0-346](#0-346-the-autopilots-scripts-and-hooks-are-not-in-a-plugin) | The autopilot's scripts and hooks are not in a plugin | ci | High | Open |
+| [0-347](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | The autopilot's agents, workflows and skills are not in a plugin | ci | High | Open |
+| [0-348](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | The plugin's agents and core rules still name this product | ci | High | Open |
+| [0-349](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | A product cannot install the plugin and get its settings | ci | High | Open |
+| [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
+| [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
 
 ---
 
@@ -3920,6 +3928,10 @@ AC4. README "Infrastructure Hardening" names the proxy and what a leaked task to
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-288, #0-289, the `/seed-bugs` baseline of P-25..P-27 on the old panel
 **Touches:** .claude/ (workflows/backlog-autopilot.js, agents shipper, picker, architect, implementer and implementer-light, skills/backlog-autopilot), scripts/factory/ (next-item.sh, start-item.sh, resume-item.sh and what only they use), .github/scripts/test-autopilot-workflow.mjs (the autopilot's tests; the dimension-list comparison), .ai/rules/protected-paths.md's runtime list, scripts/factory-admin/build-vm/ (rollback-*.sh): all owner-only; the repository `profitbuild/factory` (daemon.mjs, environment.mjs); decisions (ADR-0052, ADR-0034 amended, ADR-0053 superseded); .github/repository-settings/ (the bot's access); root (README "Infrastructure Hardening")
 
+**Amended 2026-12-04 (ADR-0070):** the session runner (`/backlog-autopilot`, its agents and skills) is no longer
+removed at M4: it becomes the factory's target, the `autopilot` plugin (`.ai/context/migration/plugin.md`). What this
+item removes is re-read when the dispatcher resumes.
+
 **Problem.** After M3 the factory has two paths: `/backlog-autopilot` with the bot's PAT, shipper and factory-ops,
 and the dispatcher. The old one is kept runnable by the rollback that shares the VM by time (ADR-0062 point 5), and the
 dispatcher carries refusals and sweeps for it. ADR-0063 D1 removes it once one PR of the dispatcher has merged.
@@ -4926,37 +4938,41 @@ AC3. Whose labels count, and how the open items move from `BACKLOG.md` to Issues
 
 ### 0-332. The autopilot is written for this repository alone
 
-**Type:** design · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 4 of
-`.ai/context/migration/interim.md`).
+**Type:** design · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; decided 2026-12-04 by ADR-0070:
+`.ai/context/migration/plugin.md` step 1).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
-**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.claude/agents/`, `scripts/factory/run-tests.sh`,
-`scripts/factory/changed-paths.sh`: owner-only), the repository `profitbuild/factory` (its plugin's agents and
-`schemas/adapter.schema.json`), `.factory/adapter.json`, docs (`docs/ai-factory.md`, ADR-0066)
+**Touches:** factory (`.ai/decisions/0070`, `.ai/decisions/0063` and `0066` status lines, `.ai/context/migration/plugin.md`, `interim.md`, `migration.md`), BACKLOG.md
 
 **Problem.** The old path's agents, gate (`./mvnw verify`), path gate and review rules are this repository's. The
-owner's new product (ADR-0063 "the new product", private, with a frontend) would need a copy of all of it. The
-migration already has product-neutral parts it may use: the plugin's agents `factory:architect`, `factory:implementer`,
-`factory:implementer-light` (#0-299) and the adapter with its gate, `changedPaths` and `trustedPaths` (#0-278).
+owner's next product, with a frontend, would need a copy of all of it, and the owner wants one factory, complete for
+production work and attachable to any Java and React project, the dispatcher only later.
 
-**Approach** (to decide, the simplest that serves both products): for example the old path loads the plugin's agents
-(`--plugin-dir`, the pinned `factory`) and reads the product's adapter for the gate and the path checks, while what is
-product-specific stays in the product (its rules, its CLAUDE.md). Where the workflow lives (this repository, or
-`factory`) is decided in an ADR.
+**Approach (decided 2026-12-04, ADR-0070, after `/research 0-332` and a spike).** The session runner becomes the
+Claude Code plugin `autopilot` (`autopilot:*` agents), the factory's target runner; built first in `plugins/autopilot/`
+here, then moved to `profitbuild/factory/plugins/autopilot/` (never that repository's root, the dispatcher's plugin),
+pinned apart from the dispatcher. One `.factory/autopilot.json` per product; `adapter.json` stays only for the paused
+dispatcher. Profiles `spring-boot` and `react`. This item is step 1 (the decision, the plan, the items); the steps are
+#0-344 to #0-351 and #0-333, recorded in `plugin.md`.
 
 **Acceptance criteria.**
-AC1. The decision (where the runner lives, what moves to `factory`) is an ADR.
-AC2. A run on incident-platform takes its gate and path checks from `.factory/adapter.json` and its agents from the
-     plugin, and passes the workflow's tests unchanged in behaviour.
-AC3. The same runner runs one item of a second repository with its own adapter (a fixture repository, or the new
-     product once it exists), recorded.
+AC1. The decision (where the runner lives, what moves to `factory`) is an ADR: ADR-0070, which amends ADR-0063 D1 and
+     ADR-0066 points 5 and 6.
+AC2. `.ai/context/migration/plugin.md` holds the steps, one item each, with the spike's record; `interim.md` and
+     `migration.md` point to it.
+AC3. A run on incident-platform takes its gate and path checks from its configuration and its agents from the plugin
+     (#0-344 to #0-348), and the same plugin runs one item of a second repository (#0-350), recorded.
 
 ### 0-333. The autopilot has no gate and no review rules for a frontend
 
 **Type:** design · **Priority:** Medium · **Status:** Open (ADR-0066, the owner's week: features and bugs on backend
 and frontend, 2026-11-30; phase 4 of `.ai/context/migration/interim.md`).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** high · **Depends on:** #0-332
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** high · **Depends on:** #0-345
 **Touches:** the new product (its adapter's gate), factory (`.ai/rules/review/` split per profile, the review agents:
 owner-only), possibly the repository `profitbuild/factory` (a frontend profile), docs (`docs/ai-factory.md`)
+
+**Scope (2026-12-04, ADR-0070, the owner):** step 7 of `.ai/context/migration/plugin.md`: the plugin's
+`profiles/react/`, built as architecture with its functions implemented (gate, triggers, guards, the frontend review
+rules), tested thoroughly only once the backend works through the plugin; AC4 waits for that.
 
 **Problem.** The gate, the review panel and its rules know Java, Maven, Spring and Kubernetes. A frontend change
 (components, state, API calls, styles, accessibility) is judged by rules that do not name it, and its tests (unit,
@@ -5101,3 +5117,134 @@ test waits for it), pays the sum instead of the longest.
 AC1. `verify` of all modules takes under 3.5 minutes on the runner, measured over at least three runs with no new
      flaky failure.
 AC2. JaCoCo's per-module check and the changed-lines gate read the same reports as before.
+
+---
+
+### 0-344. The autopilot reads no configuration of its product
+
+**Type:** ci · **Priority:** High · **Status:** Open. Step 2 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-332 · **Follow-up of:** #0-332
+**Touches:** factory (`.factory/autopilot.json` and its schema, `scripts/factory/` (`_common.sh`, `_backlog.sh`, `preflight.sh`), `.claude/hooks/webfetch-allowlist.sh`, a check of the shared fields and its test: owner-only)
+
+**Problem.** The scripts hard-code what belongs to the product: the modules (`KNOWN_MODULES`, `modules_of`), the
+branch prefixes (`BRANCH_PREFIX_OF`), the labels, the CI workflow the preflight reads (`ci.yml`), the base branch, the
+verifier's domains. A second product would need the scripts edited.
+
+**Acceptance criteria (draft).**
+AC1. `.factory/autopilot.json` (validated by `autopilot.schema.json`) holds them, and the scripts read them from it;
+     the autopilot's behaviour on incident-platform is unchanged (Factory guards, and one live item recorded in
+     `plugin.md`).
+AC2. A check fails when `autopilot.json`'s `queue`, `protectedPaths` or gate contract differ from `adapter.json`'s,
+     where both exist; the gate and `changedPaths` are named by the profile, not by a path (ADR-0070 decision 3).
+AC3. A missing or invalid configuration stops the preflight with its reason (fail closed).
+
+---
+
+### 0-345. The autopilot's Maven gate and triggers are not a profile
+
+**Type:** ci · **Priority:** High · **Status:** Open. Step 3 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-344 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/profiles/spring-boot/`, `scripts/factory/run-tests.sh`, `changed-paths.sh`, `seed-compile.sh`, `.claude/hooks/guard-tests.sh`, `guard-migrations.sh`, `.claude/workflows/backlog-autopilot.js`, their tests: owner-only)
+
+**Problem.** The Maven gate, the migration, k8s and POM triggers, the Maven and Flyway guards are written into the
+core: another stack would mean editing it.
+
+**Acceptance criteria (draft).**
+AC1. They live in `profiles/spring-boot/`, chosen by the configuration's profile; `changed-paths`' answer has neutral
+     field names, the profile maps them.
+AC2. Behaviour unchanged (Factory guards, one live item).
+AC3. `.factory/adapter.json`'s `gate.command`, `changedPaths.command` and `trustedPaths` name the moved scripts, and
+     its check at `v0.1.6` still passes (ADR-0070 decision 3).
+
+---
+
+### 0-346. The autopilot's scripts and hooks are not in a plugin
+
+**Type:** ci · **Priority:** High · **Status:** Open. Step 4a of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-345 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/scripts/`, `plugins/autopilot/hooks/`, `scripts/factory/`, `.claude/hooks/`, `.claude/settings*.json`, `factory-guards.yml`, the tests: owner-only)
+
+**Problem.** A plugin agent ignores frontmatter hooks, and the scripts must come from the plugin, not the product.
+
+**Acceptance criteria (draft).**
+AC1. The scripts and hooks are in the plugin; each agent's guards are in its `hooks.json`, keyed on `agent_type`.
+AC2. `guard-factory-scripts` refuses a script whose resolved path is outside the pinned plugin's directory (the allow
+     rule's path pattern is wide, ADR-0070 point 6).
+AC3. Behaviour unchanged (Factory guards, the hooks' tests, one live item).
+AC4. `.factory/adapter.json`'s commands and `trustedPaths` name the scripts' new paths, and its check still passes.
+
+---
+
+### 0-347. The autopilot's agents, workflows and skills are not in a plugin
+
+**Type:** ci · **Priority:** High · **Status:** Open. Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-346 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/agents/`, `workflows/`, `skills/`, `.claude/agents/`, `.claude/workflows/`, `.claude/skills/`, `.github/scripts/` checks naming agents, `factory-guards.yml`: owner-only)
+
+**Problem.** The agents, workflows and skills are the project's, named without a namespace.
+
+**Acceptance criteria (draft).**
+AC1. They are the plugin's, as `autopilot:<agent>` and `/autopilot:<workflow>`; every check naming agents follows.
+AC2. Behaviour unchanged (Factory guards, the workflow's tests, one live item).
+
+---
+
+### 0-348. The plugin's agents and core rules still name this product
+
+**Type:** ci · **Priority:** High · **Status:** Open. Step 4c of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-347 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/agents/`, `plugins/autopilot/rules/`, `.ai/rules/`, a neutrality test: owner-only)
+
+**Problem.** The implementer's `./mvnw` commands, `incident-service` examples, tenants and Flyway in the core text.
+
+**Acceptance criteria (draft).**
+AC1. A neutrality test (like `profitbuild/factory`'s `plugin.test.mjs`) refuses this product's names in the plugin's
+     agents and core rules; what was there lives in the profile or the product's rules.
+AC2. The rules split into the plugin's core and the product's review dimensions.
+
+---
+
+### 0-349. A product cannot install the plugin and get its settings
+
+**Type:** ci · **Priority:** High · **Status:** Open. Step 5 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/bin/`, `plugins/autopilot/README.md`, `.devcontainer/`, `.claude/settings.autopilot.json`, `docs/ai-factory.md`, CLAUDE.md: owner-only)
+
+**Problem.** A plugin cannot ship settings, and a project's devcontainer must install the plugin itself.
+
+**Acceptance criteria (draft).**
+AC1. `bin/autopilot-settings` writes and checks `settings.autopilot.json` from the configuration.
+AC2. The devcontainer loads the plugin; the plugin's README says how a new product starts.
+
+---
+
+### 0-350. No second repository has run an item through the plugin
+
+**Type:** ci · **Priority:** High · **Status:** Open. Step 6 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-349 · **Follow-up of:** #0-332
+**Touches:** factory (a fixture repository, `.ai/context/migration/plugin.md`)
+
+**Problem.** Only incident-platform has run the autopilot; the plugin's neutrality is unproven.
+
+**Acceptance criteria (draft).**
+AC1. A minimal Spring Boot repository with its own `autopilot.json` runs one item through the plugin, recorded
+     (#0-332 AC3).
+
+---
+
+### 0-351. The plugin is not in profitbuild/factory
+
+**Type:** ci · **Priority:** High · **Status:** Open. Step 8 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-350 · **Follow-up of:** #0-332
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/`, `.claude-plugin/marketplace.json`, its CI; here: `plugins/autopilot/` removed, the devcontainer's install, the pin)
+
+**Problem.** The plugin lives in a product's repository.
+
+**Acceptance criteria (draft).**
+AC1. It is `profitbuild/factory/plugins/autopilot/`, a second plugin beside the dispatcher's (never its root), with a
+     `marketplace.json` entry and CI for its tests.
+AC2. incident-platform installs it from that marketplace, pinned by `ref` or `sha`, never by `factoryVersion`; the
+     dispatcher's pins and checks are unchanged.
+AC3. What `.factory/adapter.json` names once the scripts leave this repository is decided and recorded (thin scripts
+     in the product, or left to the dispatcher's resumption), and its check still passes.
+

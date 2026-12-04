@@ -15,7 +15,8 @@
   a branch or live); D7 amended on 2026-11-22 by #0-302's decisions (before its code: the commit's git and message,
   its trailers read back, the scope as an allowlist with modes, the task's lasting repository and the resume); its
   4.4–4.7 plan replaced by ADR-0063's
-  M2/M3
+  M2/M3; see ADR-0070 (2026-12-04: the session runner is no rollback
+  to be removed but the factory's target, the `autopilot` plugin; the dispatcher is optional, later)
 - **Backlog:** #0-267 (stage 4.1); stage 4's later items are created as their turn comes, each from its step of the
   plan `.ai/context/migration/stage-4.md`
 - **Date:** 2026-11-17

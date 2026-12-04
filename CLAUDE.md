@@ -146,8 +146,9 @@ workflow in `.claude/workflows/`), in the order of the approved queue `.ai/plan/
   a PR that changes a step's items updates it and the step's file.
 - The "Working style" below is for interactive sessions with the owner. An agent of the factory cannot ask:
   it follows its own definition (decide and record a reversible choice in an ADR, stop the item as BLOCKED on an
-  irreversible or ambiguous one). That definition is the old path's in `.claude/agents/` until M4 (#0-290), or
-  `factory`'s plugin's (`factory:<agent>`, ADR-0060 D5) on the dispatcher's path, which reads this product as below.
+  irreversible or ambiguous one). That definition is the old path's in `.claude/agents/` until the `autopilot` plugin
+  replaces it (ADR-0070, `.ai/context/migration/plugin.md`), or `factory`'s plugin's (`factory:<agent>`, ADR-0060 D5)
+  on the dispatcher's path, which reads this product as below.
 
 ### This product, for the factory's agents (`factory:*`)
 

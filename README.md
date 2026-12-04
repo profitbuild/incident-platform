@@ -940,7 +940,8 @@ root service opens on the VM's ephemeral ports after its creation is reachable, 
 reads what `factory` holds, the devcontainer's volumes with the bot's token and Claude Code's login (ADR-0055 stage 4),
 and on the Mac, where the old path (`/backlog-autopilot`) runs alone since #0-313 withdrew the VM's rollback
 (ADR-0062 point 5 as amended), all of the above stays as it was: its tests reach the Mac's loopback (#0-240) on
-Docker Desktop's daemon (#0-116) until M4 removes the old path; secrets are scanned only after the push, when a
+Docker Desktop's daemon (#0-116) until M4 removes the old path (the dispatcher's plan; ADR-0070 keeps it, as the
+`autopilot` plugin); secrets are scanned only after the push, when a
 branch is already public, and an allow comment passes whatever its line holds (#0-156, ADR-0036); no Maven Enforcer
 (#0-110); the shell guards are heuristics, the commit gates and the PR checks are the reliable lines; an owner's
 session on a Claude Code older than 2.1.295 ignores the hooks' `onFailure` without a word, so there a hook that

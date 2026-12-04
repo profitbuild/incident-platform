@@ -10,7 +10,9 @@
   "Rules of the migration" amended by ADR-0063 (2026-11-21, #0-286: steps M1–M12, one path, the queue before the
   review zone, no shadow, one item per exit); the target below is unchanged but for two exceptions to its target's "dispatchers keep no state of their own": a seed run's ground truth until it is scored, and, if GraphQL names no actor of a Project field, the dispatcher's own record of who moved a task to `Ready` (ADR-0063 G5, M5.1); paused inside M2 by
   ADR-0066 (2026-11-30: the factory on the owner's subscription meanwhile; while paused, the rules of the migration
-  do not bind the interim path, and an item frozen as superseded may be reopened for it)
+  do not bind the interim path, and an item frozen as superseded may be reopened for it); see ADR-0070 (2026-12-04:
+  the session runner, as the `autopilot` plugin, is the factory's target; this target stands for the dispatcher,
+  optional, later)
 - **Backlog:** stage 0 of this migration (the freeze below); each later stage gets its own item when its turn comes
   (stage 1: #0-237)
 - **Date:** 2026-11-13

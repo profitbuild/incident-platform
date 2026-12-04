@@ -154,6 +154,10 @@ no hand at the Mac; a stop pushed with its reason.
 **Exit:** one week run as the goal says. Recorded here: items done, the stops and why, the subscription's use per
 day, and a High bug fixed before the queue.
 
+**Superseded 2026-12-04 (ADR-0070, the owner):** the session runner is the factory's target, the `autopilot` plugin.
+Its plan is `migration/plugin.md`, which replaces phase 4 below; phase 2's exit (the owner's week) gives way to one live
+item after each of its steps; phase 3's items are done in the plugin's form only, when their turn comes.
+
 ## Phase 3: sturdier
 
 | Order | Item | What |

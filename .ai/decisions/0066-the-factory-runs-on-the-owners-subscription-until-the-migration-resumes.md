@@ -6,7 +6,9 @@
   risk-high item's acceptance `NEEDS_HUMAN` ships labelled `needs-decision`, and a continuous session waits for its
   merge as for any PR); amends ADR-0063 (its order: what is left of M2,
   and M3 on, wait) and ADR-0055 (while paused, neither its rules nor ADR-0063's bind the interim path); keeps
-  ADR-0055's target
+  ADR-0055's target; points 5 and 6 amended by ADR-0070 (2026-12-04, the owner: the interim path becomes the factory's
+  target, a plugin for any Java and React product, built so that nothing of it is thrown away; the migration's
+  dispatcher is optional, in some months)
 - **Backlog:** #0-326 (the continuous autopilot), #0-327 (`/ready`'s output), #0-328 (the notifications); the whole plan, in phases, in
   `.ai/context/migration/interim.md` (amended 2026-11-30, below)
 - **Date:** 2026-11-30
