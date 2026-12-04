@@ -1235,7 +1235,7 @@ has no record of, on every deployed database. Then either:
 
 ### 0-86. Integration tests load the web-slice test configuration
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open (found while implementing #0-83)
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261204-175401 (found while implementing #0-83)
 **Autopilot:** ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
 **Touches:** auth-service (AuthServiceApplication; the api and repository tests, AuthWebMvcTestConfig, AuthApiTestApplication; impact: backend auth-service only, no frontend, no API change, no migration)
 
