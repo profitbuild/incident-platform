@@ -355,7 +355,7 @@ auth-service, with `aud` and scopes.
 
 ### 0-14. `GET /by-slack/{id}` is open to any authenticated role
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261204-121607
 **Autopilot:** ready · **Risk:** high · **Complexity:** low · **Depends on:** —
 **Touches:** oncall-service (config, api tests), root (README.md "Infrastructure Hardening")
 
