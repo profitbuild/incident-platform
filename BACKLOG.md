@@ -236,6 +236,9 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-372](#0-372-the-plugins-hooks-and-scripts-still-name-this-products-stack) | The plugin's hooks and scripts still name this product's stack | ci | Medium | Open |
 | [0-373](#0-373-factorymd-has-no-rule-for-an-agents-instruction-in-an-agent-editable-file-or-a-hooks-copy-of-a-configured-value) | `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value | ci | Medium | Open |
 | [0-374](#0-374-the-review-panel-does-not-try-to-get-past-a-new-check-nor-compare-a-moved-rule-with-its-source) | The review panel does not try to get past a new check, nor compare a moved rule with its source | ci | Medium | Open |
+| [0-375](#0-375-the-gate-runs-no-test-of-the-factory-so-a-factory-change-reaches-the-panel-and-the-verifier-unproven) | The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven | ci | High | Open |
+| [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
+| [0-377](#0-377-the-owner-has-no-command-to-hand-a-change-to-a-second-session-for-an-independent-review) | The owner has no command to hand a change to a second session for an independent review | ci | Medium | Open |
 
 ---
 
@@ -5655,3 +5658,91 @@ AC3. `review-procedure` tells the reviewers to search the tree for what a new ch
      own spelling, when the check runs on the tree.
 AC4. A replay of #0-348 4c.1's round 1 under the new rules finds the conditional ban (AC2) and at least the marker and
      case gaps (AC1).
+
+---
+
+### 0-375. The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven
+
+**Type:** ci · **Priority:** High · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): the verifier answered
+"unverifiable" in all four rounds, the gate having said "no Maven module changed: nothing to build" while the change's
+Node, Ruby and shell tests never reached its artifact.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Related:** #0-364, #0-368 (the same class: what the gate does not run, no reviewer can settle)
+**Touches:** factory (`plugins/autopilot/scripts/run-tests.sh`, the gate's artifact and its schema, `plugins/autopilot/agents/verifier.md`, their tests: owner-only)
+
+**Problem.** `run-tests.sh` builds Maven modules only. A change to `plugins/`, `.github/scripts/` or `.claude/` gives
+an artifact with `tests: {}`, and its own test scripts (`test-*.sh`, `.mjs`, the `check-*.rb` a step runs) run only
+in CI, after the PR exists. The reviewers are read-only with no interpreter and the verifier reads only the artifact,
+so every "this test passes" goes unsettled and, since #0-367, reaches the owner as a decision. In 4c.1 the author ran
+them by hand and the owner had to take his word.
+
+**Approach (to decide).** When the change touches the factory's paths, the gate also runs the steps of Factory guards
+and Lint Workflows that CI runs for them (CI's own `run:` lines, as `ci-local-steps.rb` reads them), offline, on the
+pinned Ruby and Node, and records each step's name, exit code and last lines in the artifact (`factoryTests`); the
+verifier reads them as it reads the Maven counts.
+
+**Acceptance criteria (draft).**
+AC1. A change to a factory path makes the gate run the CI steps that test it; the artifact holds each one's name, exit
+     code and summary. A change with neither factory nor Maven paths still runs nothing.
+AC2. A failing factory test makes the gate `fixable`, as a failing Maven test does.
+AC3. The verifier settles "`<script>` passes" from the artifact, with a test.
+AC4. A step that needs a token or the network is skipped and named as skipped, never counted as passed.
+
+---
+
+### 0-376. The panel has no reviewer whose task is to get past the change
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): three rounds of the panel
+passed it; a second session, told to find what the panel missed and able to run the check, then found a check that was
+not tight and a ban made conditional (#0-374).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-375 (what it may run, and where its evidence comes from) · **Related:** #0-374 (the rules), #0-259 (a model of another family: another axis, measured by the same benchmark)
+**Touches:** factory (`plugins/autopilot/agents/` a new `review-challenger.md`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/hooks/hooks.json` and its read-only guard, `plugins/autopilot/skills/review/SKILL.md`, the workflow's tests, an ADR: owner-only)
+
+**Problem.** Every reviewer of the panel checks one dimension against its rule list. None reads the whole change to
+break it: an input a new check should refuse and does not, a moved rule whose text changed, a description its code
+does not do, a claim about the tree a case-insensitive search refutes. The second session's edge was not a fresh
+context (every subagent has one) but its task and what it could run.
+
+**Approach (to decide).** One more agent after the panel approves and before acceptance, `autopilot:review-challenger`:
+a fresh context, the whole diff, a brief to find what the panel missed; read-only, with the gate's artifact (#0-375);
+its model chosen in its definition (Opus by default, Fable to measure); it answers the panel's verdict JSON, and its
+blocking findings go through the same fix loop. In `/autopilot:review` a digit of its own (8).
+
+**Acceptance criteria (draft).**
+AC1. The workflow runs it once per item after the panel approves; its blocking findings reach the fix round like a
+     dimension's, with tests of a clean answer and a blocking one.
+AC2. It is read-only (the reviewers' guard), and its answer is the typed verdict, recorded in the PR.
+AC3. A replay of #0-348 4c.1's round-2 diff gives it the marker gap and the conditional ban, or the item records why not.
+AC4. An ADR: why a challenger beside the dimensions, and how the audit counts its findings.
+
+---
+
+### 0-377. The owner has no command to hand a change to a second session for an independent review
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): the owner had a second
+session review the change by hand: the diff written to a patch file, the brief written by hand, the findings pasted back.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-376 (the same task, unattended)
+**Touches:** factory (`plugins/autopilot/skills/` a new `challenge` skill, `docs/ai-factory.md`: owner-only)
+
+**Problem.** An independent review by a second interactive session caught what the panel did not, but took four hand
+steps (write the diff, write a brief that does not anchor the reader on the author's view, start the other session,
+paste the answer back), each a chance to leak the author's conclusions into the brief or to hand over a stale diff (the
+patch had to be written again once, after a later edit).
+
+**Approach (decided by the owner, 2026-12-05).** A skill the owner types, `/autopilot:challenge [<session>]`: it writes
+`git diff HEAD --binary` (new files included) and its base commit to `.ai/runs/manual/challenge-<head12>.patch`; it
+writes a fixed brief with no summary of the change, as #0-160 keeps the verifier's input (read-only, do not apply; find
+what the panel missed; try to get past every new check; compare the old and the new text of every moved rule; search
+the tree in more than one case; answer with file and patch line); it sends the brief through `SendMessage` to the named
+session (`/list-agents`), or prints it to paste; it shows the answer as findings for the owner to decide, never edited
+in on its own. Interactive only, the owner starting and watching both sessions: no standing pair of sessions and no
+session-to-session loop, which would double the Max plan's usage and go past the "ordinary, individual usage" its terms
+assume (the owner's choice over two always-on sessions, 2026-12-05).
+
+**Acceptance criteria (draft).**
+AC1. `/autopilot:challenge` writes the patch with its base commit and the brief; it refuses when the tree has no
+     change, and when the change touches `.claude/` or `plugins/` without the brief warning that the second session
+     loads them as its own instructions (ADR-0042).
+AC2. With a session's name the brief reaches it through `SendMessage`; without one it is printed to paste. It never
+     holds the author's summary of the change.
+AC3. The answer is shown as findings, nothing edited until the owner says so.
+AC4. `docs/ai-factory.md` says when to use it: a new check, a moved rule, a change of the factory itself.
