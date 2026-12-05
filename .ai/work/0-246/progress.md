@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-246-incident-publisher-outbox-tests`; base `53fd768d597a5d23d808c761e990ff86f9a55bbf`
 NEXT: architect
+- [architect] plan: two Mockito unit tests in incident-service/src/test/.../service — IncidentWebSocketPublisherTest (topic, eventType, dto, metadata per method; convertAndSend throws -> no rethrow, ERROR logged via ListAppender as AuditEventConsumerTest) and IncidentEventOutboxPersistenceServiceTest (real IncidentEventOutbox.pending entity, mocked findById; found/unknown id), following PostmortemPersistenceServiceTest; no src/main change; ADR: none; modules: incident-service; rules: GEN-01, GEN-02, GEN-03, GEN-07, GEN-22, GEN-24, GEN-20, SEC-07
+NEXT: implementer
