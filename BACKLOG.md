@@ -4997,7 +4997,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ### 0-348. The plugin's agents and core rules still name this product
 
-**Type:** ci · **Priority:** High · **Status:** In progress: 4c.1 in the pull request that records it. Step 4c of `.ai/context/migration/plugin.md` (ADR-0070), in two
+**Type:** ci · **Priority:** High · **Status:** In progress: 4c.1 done (PR #769, live-tested with #0-246, PR #772); 4c.2 next. Step 4c of `.ai/context/migration/plugin.md` (ADR-0070), in two
 pull requests (4c.1, 4c.2), decided with the owner on 2026-12-05 (`/research` of #0-348).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-347 (done) · **Follow-up of:** #0-332
 **Touches:** factory (`plugins/autopilot/agents/`, `plugins/autopilot/skills/`, `plugins/autopilot/workflows/`, `plugins/autopilot/rules/`, `.ai/rules/`, `.factory/autopilot.json`, `CLAUDE.md` "Commands", a neutrality test and its CI step: owner-only)

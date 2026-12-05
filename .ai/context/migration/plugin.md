@@ -462,13 +462,27 @@ exact commands of the list run unasked, every other asks the owner).
   this one. No new configuration (D2): the product's `CLAUDE.md` and `autopilot.json` already had a place for it all.
 - **Not done, and where:** the hooks and the scripts (code; `guard-protected-bash.sh`'s own `mvnw` pattern,
   `run-tests.sh`'s "Maven module", `_lib.sh`'s own list of the labels the shipper may set, comments): #0-372 (Q1).
-  The decisions are ADR-0070's amendment of 2026-12-05.
+  `profitbuild/factory` stays named by the `/autopilot:review factory#<n>` mode, the plugin's future home (Q3, step 8).
+  The core rules: 4c.2. The decisions are ADR-0070's amendment of 2026-12-05.
 - **Reviewed:** `/autopilot:review 1267` in two rounds, then an independent review by a second session (2026-12-05),
-  which found the check honouring a command list anywhere (now only an agent's first one, another one or an unclosed
+  then a third round after its fixes; the second session
+  found the check honouring a command list anywhere (now only an agent's first one, another one or an unclosed
   one fails), its stack words matched in one case only and missing some (`dependency:tree`, `ddl-auto`, `-pl`…), its
   description claiming a history exemption the code does not make (now described as it is), the implementer's ban on a
   new dependency made conditional by a pointer to `implementation.md` (restored), the workflow not requiring the
   labels' roles (now it does), and the skills' own `main` (#0-372 AC6). What the panel missed, and why: #0-374.
 - **Not exercised:** a product whose base branch or labels differ from this repository's (`trunk`): the workflow's
-  tests pass them to the shipper's prompt, but only step 6 (#0-350) shows a shipper using them. `profitbuild/factory` stays named by the
-  `/autopilot:review factory#<n>` mode, the plugin's future home (Q3, step 8). The core rules: 4c.2.
+  tests pass them to the shipper's prompt, but only step 6 (#0-350) shows a shipper using them.
+- **Live test (2026-12-05, #0-246, run `20261205-164026`, after PR #769 merged as `a6f7f480`; the item readied in PR
+  #771; PR #772, merged as `1080fed4`):** a new devcontainer session (`claude --settings .claude/settings.autopilot.json`,
+  the pinned Claude Code), `plugin-live.sh` live, `/autopilot:backlog-autopilot #0-246`: the plan, `implementer-light`,
+  the gate (incident-service 287 tests and `shared` 575, 0 failures, the module's lines 92.7%), five dimensions approving
+  in round 1, nothing for the verifier, acceptance (AC1–AC5) and the shipper; CI green, the Docker Compose smoke test
+  included. What 4c.1 changed, seen in the implementer's transcript: it ran its tests in the form `CLAUDE.md`
+  "Commands" gives (`./mvnw -q test -pl incident-service -am -Dtest=<Class>`, then `./mvnw -q verify -pl
+  incident-service -am`), none of them refused; and the PR went to `main` with `autopilot` and `shadow`, the names the
+  shipper took from its task, which `_lib.sh`'s own list let through (#0-372 AC4 for another product's). Two of its 55
+  calls were refused: `git grep --no-index` on surefire's XML report, to count the test cases (a read outside the
+  repository's history, which `guard-protected-bash.sh` refuses; the definition says to Read the report, as before
+  4c.1). The owner's check on `main`: both classes 36/36 and 13/13 lines, the merge's diff only under
+  `incident-service/src/test` and the backlog. 4c.1 holds.
