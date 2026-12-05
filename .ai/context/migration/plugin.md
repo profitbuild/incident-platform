@@ -411,6 +411,36 @@ exact commands of the list run unasked, every other asks the owner).
   in `ci-local.sh`.
 - **Not done, and where:** the skills' and agents' text still names this product's paths and modules (4c, #0-348).
   `factory-ops` still runs the scripts by the product's path, not `${CLAUDE_PLUGIN_ROOT}` (step 8).
-- **Live test:** after the merge, a new session (the moved skills and workflows load at its start):
-  `/autopilot:ready` for a small item (#0-360, Q3), then `/autopilot:backlog-autopilot` (or
-  `/autopilot:autopilot-continuous 1`) in the devcontainer. The PR that records it closes #0-347.
+- **Live test (2026-12-05, #0-360, after PR #764 merged as `e8f0c71e`), in two parts, each in a new session:**
+  - **The owner's skills, on the host:** `/autopilot:ready #0-360` (`plugin-live.sh` live; `autopilot:ready-checker`
+    ran from the plugin), `/autopilot:review 16` (the plugin's `review-general`, `review-docs` and `verifier`, two
+    approvals), `/myship`: PR #766, merged as `94316fb2`. A first session in the clone that had moved the files
+    (`incident-platform-4b1`) said "Unknown command: /autopilot:review": its working tree's `.claude/settings.json` had
+    been written back with an empty `enabledPlugins` and `extraKnownMarketplaces`, so no plugin loaded (neither the
+    skills nor the hooks). `git restore` of the file and a new session fixed it; what wrote it is not known.
+  - **The workflow, in the devcontainer** (`claude --settings .claude/settings.autopilot.json`, the pinned Claude Code):
+    `/autopilot:backlog-autopilot #0-360`, run `20261205-122951`, from the plugin's workflow through every stage: the
+    plan, `autopilot:implementer-light`, the gate (all modules, 2961 tests, 0 failures), the panel of five dimensions
+    in one round (5× APPROVE), the verifier (three claims verified from the jars in the gate's artifact, one
+    unverifiable), acceptance and the shipper. PR #767, merged as `161f1c4b`, CI green (the Docker Compose smoke
+    test included). The first live run of #0-367: the unverifiable claim (`ver-65689f6d`, Spring Boot's listener
+    order) no longer stopped the run; the PR shipped ready, `needs-decision`, the claim and the verifier's reason
+    quoted first under "Decision needed", and was not merged by the workflow (`risk-high` too).
+  4b.2 holds; #0-347 is closed by the PR that records this. Not exercised: `/autopilot:autopilot-continuous`
+  (`wait-merge.sh`'s exception in the main session), `/autopilot:audit`, `/autopilot:docs-audit`,
+  `/autopilot:seed-bugs`, `/autopilot:factory-unlock`, `/autopilot:accept`, `/autopilot:apply-audit`, which no run
+  of this test needed.
+
+## Step 4c: product-neutral text and the core rules (#0-348)
+
+**The plan (the owner, 2026-12-05, `/research` of #0-348), its decisions D1–D4 in the item:**
+- **4c.1:** the agents', skills' and workflows' text product-neutral; what it named of this product goes to
+  `CLAUDE.md` "Commands" (the domain and the stack, read as `factory`'s plugin does, #0-299) or `.factory/autopilot.json`
+  (the base branch, the labels); a neutrality test refuses this product's module, stack and domain names in
+  `plugins/autopilot/`, history (`backlog #`, `ADR-`, `.ai/` paths) allowed until step 8. The implementer's command
+  list stays in its definition with made-up examples (`orders-service`), the stack's names allowed only there, so
+  `check-agent-commands.rb` keeps checking it unchanged (D4).
+- **4c.2:** the core rules move to `plugins/autopilot/rules/`; the product's review dimensions stay in `.ai/rules/`.
+- **Rejected:** a profile text file for the agents (an ADR-0070 amendment), a baseline or ratchet of occurrences, three
+  pull requests: configuration before step 6 shows a second product needs it.
+- **Not done yet:** all of it.
