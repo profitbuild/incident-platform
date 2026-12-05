@@ -86,7 +86,7 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
 
      **Problem.** <the entry's "Why", and: found while implementing backlog #<item>.>
 
-     **Acceptance criteria (draft, written by the implementer; confirm with /ready).**
+     **Acceptance criteria (draft, written by the implementer; confirm with /autopilot:ready).**
      AC1. …
      ```
    - never `ready`: only the owner sets it (a check in CI refuses it in your PR anyway).

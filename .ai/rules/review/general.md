@@ -55,7 +55,7 @@ gates (backlog #0-57) only prove lines were executed; whether they were checked 
   loosened assertion, or a test changed to expect the new behaviour has a reason tied to a changed acceptance
   criterion: in `handoff.md` for an autopilot item ("Tests changed and why"), in the commit message otherwise.
   Without one it is `NEEDS_HUMAN` (`_common.md`): making a red test green by changing the test is the failure this
-  rule exists for. A manual `/review` of uncommitted changes has no commit message yet, so there the owner gives the
+  rule exists for. A manual `/autopilot:review` of uncommitted changes has no commit message yet, so there the owner gives the
   reason.
   Backed by: `check-factory-guards.sh` (a deleted test file, a new `@Disabled`, fewer assertion lines) and
   `guard-tests.sh` and the profile's hooks (options that skip tests: the spring-boot profile's `guard-maven.sh`). Check: a changed assertion that keeps its line but checks less
@@ -80,7 +80,7 @@ gates (backlog #0-57) only prove lines were executed; whether they were checked 
   take them for tests. Check: a new test file's name and package.
 - **GEN-23 A commit message is a Conventional Commit with a scope** (`fix(incident-service): …`,
   `docs(factory): …`), and names the backlog item when one applies (`backlog #N`, CLAUDE.md "Conventions"). Check:
-  `git log --oneline <mergeBase>..HEAD`; a manual `/review` of uncommitted changes has no commit yet, so say so
+  `git log --oneline <mergeBase>..HEAD`; a manual `/autopilot:review` of uncommitted changes has no commit yet, so say so
   instead of a finding.
 - **GEN-24 The change stays inside its item.** Unrelated edits (reformatting, drive-by refactors, a "while I was
   here" fix) are findings, even when correct. Check: each file and hunk of the diff against the item's acceptance
@@ -109,5 +109,5 @@ not "consider improving this").
 
 ## Calibration
 
-Added only by `/apply-audit` from accepted audit recommendations.
+Added only by `/autopilot:apply-audit` from accepted audit recommendations.
 - Which rule a finding cites. The code or test not doing what an acceptance criterion says is GEN-30. GEN-24 is only for an edit no criterion asks for. A behaviour or case no test would catch breaking is GEN-01. GEN-20 is only for a missing "why" comment. A finding whose text fits no rule's sentence takes `ruleId: null`. (R-2026-11-11-02)

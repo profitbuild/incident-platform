@@ -58,7 +58,7 @@ jobs:
   build-and-test:
     name: Build, Test & Coverage
     runs-on: ubuntu-latest
-    # Skipped on a pull request that changes Markdown only (the backlog, /ready, runbooks, .ai/), where a
+    # Skipped on a pull request that changes Markdown only (the backlog, /autopilot:ready, runbooks, .ai/), where a
     # full `mvn verify` of every module takes minutes and tests nothing that changed: nothing the build,
     # its tests or its check scripts read is Markdown. A non-Markdown file anywhere, in docs/ and .ai/
     # too, runs it (check-structured-logging.sh scans every tracked yml/json/sh, wherever it lives). Skipped at the job, not with `paths-ignore`

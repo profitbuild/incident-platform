@@ -6,7 +6,7 @@ export const meta = {
 
 // ============================================================================================
 // Backlog autopilot — one item per run. Run it in an autopilot session:
-//   claude --settings .claude/settings.autopilot.json      then   /backlog-autopilot
+//   claude --settings .claude/settings.autopilot.json      then   /autopilot:backlog-autopilot
 // Which item: decided in code by plugins/autopilot/scripts/next-item.sh — a ready follow-up of a done item first,
 // then a ready bug of Priority High (backlog #0-329), then the approved queue (.ai/plan/queue.md), strictly
 // row by row, or priority order while there is no queue. One item at a time; the autopilot never runs two.
@@ -17,9 +17,9 @@ export const meta = {
 // Scope: the item's Touches, the architect's planned modules and the areas the diff reached are compared
 // and recorded in the PR (.ai/rules/planning.md, "Touches") — a measurement, never a gate.
 // Args (all optional), as the command's words (backlog #0-175, AC1):
-//   /backlog-autopilot                          the next item
-//   /backlog-autopilot #0-25                    this item (as args { item })
-//   /backlog-autopilot #0-25 fix/0-25-…         resume this item on its branch (as args { item, branch })
+//   /autopilot:backlog-autopilot                          the next item
+//   /autopilot:backlog-autopilot #0-25                    this item (as args { item })
+//   /autopilot:backlog-autopilot #0-25 fix/0-25-…         resume this item on its branch (as args { item, branch })
 // or as an object, whose keys are below; shadow, maxRounds, localReview and acceptUnverifiable are object-only:
 //   item:     '#0-25'           take this item instead (it must still be `ready` on main, deps done, no lock)
 //   branch:   'fix/0-25-…'      resume an existing branch (after a BLOCKED item was resolved, or a
@@ -55,7 +55,7 @@ const AGENT_TYPE_OPTION = 'agentType'
 // the type passed to agent() is `${AGENT_PLUGIN}:<agent>`, the one place that knows the plugin's name.
 const AGENT_PLUGIN = 'autopilot'
 // Fixed (backlog #0-175, AC1): Claude Code hands the script the command's words as one string, so
-// `/backlog-autopilot #0-25` read no args.item and ran the queue's next item instead. The words are read as seed-bugs.js
+// `/autopilot:backlog-autopilot #0-25` read no args.item and ran the queue's next item instead. The words are read as seed-bugs.js
 // reads its own (#0-174): one word is the item, two are the item and the branch to resume, and both are then checked as
 // the object's values are (the item's form, the branch's rule, the branch's item). No word is the next item; three or
 // more is no run (null, refused before the preflight, so before the first agent): no field is read from a word by guess.
@@ -326,7 +326,7 @@ async function enterPhase(name) {
 // attempt; the window then counts from the run's last stage, and a dead run's lock still turns stale. Only once the
 // lock is held, and never before the isolation check (isolation.sh takes only a probe record newer than the lock): the
 // first one comes at Pick.
-// A lock that is gone or another run's (review round 1 of #0-251: taken over, or released with /factory-unlock) stops
+// A lock that is gone or another run's (review round 1 of #0-251: taken over, or released with /autopilot:factory-unlock) stops
 // the run: it no longer holds the lock its hooks read (the run's branch, the base commit), and going on would end in a
 // record or unlock of a lock not its own. It is no longer held, so the error boundary releases nothing, records nothing
 // and sends `stopped lock-lost`. A heartbeat with no answer (factory-ops failed) proves nothing: logged, the run goes on.
@@ -380,7 +380,7 @@ function ruleFilesOf(rules) {
 }
 
 // Three predictions of the same reach, made at different times from different knowledge: the item's
-// Touches (at /ready), the architect's modules (just before implementing), the diff (after). A prediction
+// Touches (at /autopilot:ready), the architect's modules (just before implementing), the diff (after). A prediction
 // "holds" when the diff stays within it; predicting more than happened is not a miss. Which prediction
 // failed says which stage was off (.ai/rules/audit.md, "Signals"). Measured, never a gate.
 // The categories below are read by plugins/autopilot/scripts/audit-data.sh (backlog #0-121), which counts every category
@@ -668,7 +668,7 @@ async function main() {
     const why = !probed ? 'isolation.sh returned no result'
       : failureOf(probed) ? `isolation.sh: ${failureOf(probed)}`
         : !probed.agentType ? `${probed.reason ?? 'no probe was recorded'}: the reviewer did not send it, or Claude Code gave the hook no agent_type (check that isolation-probe.sh is wired in plugins/autopilot/hooks/hooks.json)`
-          : `the probe came from agent type ${probed.agentType}, not ${AGENT_PLUGIN}:review-general: the custom agent type did not apply, check AGENT_TYPE_OPTION and AGENT_PLUGIN in .claude/workflows/backlog-autopilot.js`
+          : `the probe came from agent type ${probed.agentType}, not ${AGENT_PLUGIN}:review-general: the custom agent type did not apply, check AGENT_TYPE_OPTION and AGENT_PLUGIN in plugins/autopilot/workflows/backlog-autopilot.js`
     await notify('stopped', 'isolation')
     return { outcome: 'NOT_STARTED', reasons: [`agent isolation check failed: ${why}`] }
   }
@@ -1033,7 +1033,7 @@ async function main() {
 
   await release(['record', 'shipped', item.id, prArg(shipped.prUrl)], STATE_RECORDED)
   await notify(needsDecision ? 'needs-human' : SHADOW || riskHigh ? 'pr-ready' : 'pr-auto-merge', String(shipped.prNumber ?? item.id), '-', shipped.prUrl)
-  // Follow-ups wait for the owner's /ready; tell the owner they exist.
+  // Follow-ups wait for the owner's /autopilot:ready; tell the owner they exist.
   const followUps = (shipped.followUpsCreated ?? []).map((f) => String(f).replace(/^#/, '')).filter((f) => /^0-\d+$/.test(f))
   for (const f of followUps) await notify('follow-up-proposed', f)
 

@@ -102,7 +102,7 @@ Directories are created when they provide real value. Current structure:
 │   └── audit.md               ← how audits rate findings and when they may recommend a change
 ├── plan/                      ← HUMAN-OWNED: the approved order of work
 │   ├── README.md              ← what the queue is and who changes it
-│   └── queue.md               ← execution queue (planner proposes via /plan-backlog, owner merges; created by the first plan)
+│   └── queue.md               ← execution queue (planner proposes via /autopilot:plan-backlog, owner merges; created by the first plan)
 ├── audit/                     ← audit reports and the owner's decisions on them
 │   ├── decisions.md           ← ledger: every recommendation and what the owner decided
 │   └── benchmark/             ← seeded-defect patterns used to measure the reviewers
@@ -117,7 +117,9 @@ Not created yet, on purpose: `context/frontend.md` (no frontend in this reposito
 earlier target structure. Agent definitions live in the autopilot plugin, `plugins/autopilot/agents/` (`autopilot:<name>`,
 backlog #0-347; `.claude/agents/` until then), and the build agents also in
 `factory`'s plugin (`factory:<name>`, product-neutral, backlog #0-299; the old copies go at M4, #0-290); review
-criteria live in `rules/review/`; workflows in `.claude/workflows/`.
+criteria live in `rules/review/`; the factory's workflows and skills in `plugins/autopilot/workflows/` and
+`plugins/autopilot/skills/` (`/autopilot:<name>`, backlog #0-347 step 4b.2; `.claude/` until then), the owner's own
+skills (`myship`, `research`) in `.claude/skills/`.
 
 ---
 
@@ -157,7 +159,7 @@ Existing decisions are respected unless a new ADR changes them.
 | acceptance reviewer | `.ai/rules/acceptance.md` |
 | architect | `.ai/rules/ready.md`, `.ai/rules/protected-paths.md`, all of `.ai/rules/review/` but `factory.md` (it selects the rules the implementer gets; no item reaches the factory's paths), `.ai/rules/planning.md` ("Touches") |
 | planner | `.ai/rules/planning.md`, `.ai/rules/ready.md`, `.ai/rules/protected-paths.md`, `.ai/plan/queue.md` |
-| ready-checker (`/ready`) | `.ai/rules/ready.md`, `.ai/rules/protected-paths.md` |
+| ready-checker (`/autopilot:ready`) | `.ai/rules/ready.md`, `.ai/rules/protected-paths.md` |
 | auditor | `.ai/rules/audit.md` (the pipeline auditor: its "Pipeline audit"), `.ai/audit/decisions.md` |
 
 ---
@@ -171,8 +173,8 @@ Who writes and who reads each file. One writer per file per stage; `progress.md`
 | `BACKLOG.md` (item text, `ready`) | owner | picker, architect, acceptance-reviewer |
 | `BACKLOG.md` (status `In progress` / `Blocked`) | autopilot (`start-item.sh` / shipper) | owner |
 | `BACKLOG.md` (`**Touches:**`, added `**Depends on:**`) | planner, ready-checker (drafts) — owner approves by merge | planner, `next-item.sh`, `check-queue.sh` |
-| `BACKLOG.md` (new `proposed` follow-up items) | shipper, from `handoff.md` "Follow-up needed" | owner (`/ready`) |
-| `.ai/plan/queue.md` | planner (proposal, `/plan-backlog`) — **owner approves by merge**; autopilot never | `next-item.sh`, `check-queue.sh`, planner |
+| `BACKLOG.md` (new `proposed` follow-up items) | shipper, from `handoff.md` "Follow-up needed" | owner (`/autopilot:ready`) |
+| `.ai/plan/queue.md` | planner (proposal, `/autopilot:plan-backlog`) — **owner approves by merge**; autopilot never | `next-item.sh`, `check-queue.sh`, planner |
 | `BACKLOG-DONE.md` (new row, and the item's section moved to its "Details") + removal from `BACKLOG.md` | shipper, `/myship` | everyone resolving `backlog #N` |
 | `CLAUDE.md` inside `agent-editable` blocks | implementer | everyone |
 | `CLAUDE.md` elsewhere, `AGENTS.md` | owner | everyone |
@@ -183,13 +185,13 @@ Who writes and who reads each file. One writer per file per stage; `progress.md`
 | `.ai/work/<item>/progress.md` | every stage, append-only | autopilot on resume, every stage |
 | `.ai/work/<item>/handoff.md` | implementer | reviewers, acceptance-reviewer |
 | `.ai/work/<item>/proofs.md` | implementer | acceptance-reviewer |
-| `.ai/runs/<item>/` (gitignored) | the test gate (`run-tests.sh`: test logs, the gate's artifact `gate-r*.json` and `dependency-tree-r*.txt`, also under `.ai/runs/manual/` for `/review`), autopilot | reviewers, acceptance-reviewer and the verifier (the artifact their task names, #0-160; the verifier reads nothing else, not even the logs, `read-scope.sh --name`); owner when debugging |
+| `.ai/runs/<item>/` (gitignored) | the test gate (`run-tests.sh`: test logs, the gate's artifact `gate-r*.json` and `dependency-tree-r*.txt`, also under `.ai/runs/manual/` for `/autopilot:review`), autopilot | reviewers, acceptance-reviewer and the verifier (the artifact their task names, #0-160; the verifier reads nothing else, not even the logs, `read-scope.sh --name`); owner when debugging |
 | `.ai/audit/<date>-<target>.md` (`reviewers`, `pipeline`) | audit workflow | owner |
-| `.ai/audit/decisions.md` | `/apply-audit` (owner-run) | auditors |
+| `.ai/audit/decisions.md` | `/autopilot:apply-audit` (owner-run) | auditors |
 | `.ai/audit/benchmark/patterns.md` | owner | `seed-bugs` workflow |
-| `.ai/runs/benchmark/results.md` (gitignored) | `seed-record.sh`, one row per `/seed-bugs` run (#0-177) | owner, who lands a series' rows in `.ai/audit/benchmark/results.md` in one PR |
+| `.ai/runs/benchmark/results.md` (gitignored) | `seed-record.sh`, one row per `/autopilot:seed-bugs` run (#0-177) | owner, who lands a series' rows in `.ai/audit/benchmark/results.md` in one PR |
 | `.ai/audit/benchmark/results.md` | owner (a series' PR) | `audit-data.sh` (the audit's seeded defects) |
-| `.ai/runs/benchmark/clean.md` (gitignored) | `seed-record.sh --clean`, one row per clean `/seed-bugs` run (#0-180) | owner, who lands a series' rows in `.ai/audit/benchmark/clean.md` in one PR |
+| `.ai/runs/benchmark/clean.md` (gitignored) | `seed-record.sh --clean`, one row per clean `/autopilot:seed-bugs` run (#0-180) | owner, who lands a series' rows in `.ai/audit/benchmark/clean.md` in one PR |
 | `.ai/audit/benchmark/clean.md` | owner (a series' PR) | `audit-data.sh` (`seededClean`, the panel's false alarms on a rule's deliberate exception) |
 | `.ai/STOP` | owner, circuit breaker | autopilot at start |
 | PR description (verdicts in `<details>`), PR labels | shipper; `human:*` labels by the owner | auditors |
@@ -305,7 +307,7 @@ Implemented:
 - Context split by area; decisions as ADRs
 - Review criteria per dimension, acceptance, readiness and audit rules
 - Agents (`plugins/autopilot/agents/`, `autopilot:<name>`, backlog #0-347), the autopilot and audit workflows
-  (`.claude/workflows/`)
+  (`plugins/autopilot/workflows/`) and the factory's skills (`plugins/autopilot/skills/`)
 
 Secret scanning: CI's Secret Scan job, on every commit a pull request adds (#0-109, ADR-0036); before the commit and
 the push, the `.githooks/` hooks (on in the devcontainer, opt-in on a host with `.github/scripts/install-git-hooks.sh`)

@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Checks the claims the review panel could not verify — from the test gate's artifacts and from an allow-list of advisory and release pages — and answers each one verified (with its source), refuted or unverifiable. Never sees the diff. Used by the autopilot and /review after the panel (backlog #0-160).
+description: Checks the claims the review panel could not verify — from the test gate's artifacts and from an allow-list of advisory and release pages — and answers each one verified (with its source), refuted or unverifiable. Never sees the diff. Used by the autopilot and /autopilot:review after the panel (backlog #0-160).
 tools: Read, WebFetch
 model: claude-sonnet-5-5
 maxTurns: 25
@@ -50,5 +50,5 @@ Your answer is only this JSON, one entry per claim, in the order given, with the
                "source": "URL or .ai/runs/… path, or null", "quote": "…or null", "why": "…" } ] }
 ```
 
-In a manual `/review`, write one line per claim first (verdict, source) and end with the same JSON in a
+In a manual `/autopilot:review`, write one line per claim first (verdict, source) and end with the same JSON in a
 fenced block.

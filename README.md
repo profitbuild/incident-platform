@@ -520,18 +520,18 @@ security boundary, so every rule that matters is also enforced outside the model
   queue, after a ready follow-up and a ready High bug (backlog #0-329). An item whose `**Touches:**` names a protected path (or a bare `ci`) never starts and cannot be
   queued, whatever its Risk: the autopilot could only stop it at the implementer (#0-42's run, draft PR
   #477; backlog #0-122). Follow-ups an agent proposes enter as `proposed` and run only after the owner's
-  `/ready`.
+  `/autopilot:ready`.
 - **Skipping verification is refused** in autopilot sessions (`guard-tests.sh`: `--no-verify`, `git commit -n`; the
   stack's ways are the profile's, run by `profile-hook.sh`, backlog #0-346 AC5: the spring-boot profile's
   `guard-maven.sh`, `-DskipTests`, `-fn`, `exec:` goals, another `settings.xml`, …), the test gate tests the committed HEAD of a clean tree (its
-  `--working-tree` mode, which the manual `/review` uses on uncommitted changes, is refused while an autopilot
+  `--working-tree` mode, which the manual `/autopilot:review` uses on uncommitted changes, is refused while an autopilot
   run holds the lock) with
   its own Maven settings (the spring-boot profile's `plugins/autopilot/profiles/spring-boot/maven-settings.xml`,
   backlog #0-345; no `~/.mavenrc`, no `MAVEN_OPTS`: nothing an
   agent's code can write in the home directory decides what runs), the file tools of an autopilot session
   write only inside the repository (`guard-write-in-repo.sh`), and applied Flyway migrations cannot be edited through the file tools in any session (the spring-boot profile's
   `guard-migrations.sh`, run by `profile-hook.sh`),
-  except on a `/seed-bugs` run's `review/<8 hex>` branch with no autopilot lock, where the guard compares with the run's
+  except on a `/autopilot:seed-bugs` run's `review/<8 hex>` branch with no autopilot lock, where the guard compares with the run's
   base, so a migration the merged change added can be edited there, in any session (backlog #0-172, ADR-0047).
   Every hook fails closed (backlog #0-162), because Claude Code runs a call after any exit status but 2: a helper
   (`_lib.sh`) that does not load, a crash (an `EXIT` trap turns any status but 0 and 2 into 2) and a JSON parser
@@ -576,7 +576,7 @@ security boundary, so every rule that matters is also enforced outside the model
   `readonly-bash.sh --picker` (read-only git, one `gh pr list` form, `ls .ai/work/0-<n>`; no branch, switch, commit or push,
   though it reads PR titles an outsider can write). The architect commits in one form only, `-m "<subject>"` with the
   attribution trailer: `-F`/`--file` would let it put any file it can read into a commit message the shipper pushes
-  (backlog #0-203). The `/seed-bugs`
+  (backlog #0-203). The `/autopilot:seed-bugs`
   defect-seeder runs the reviewers' read-only Bash (no branch, no commit, no redirect) and edits only the files of the
   change it plants in (`write-scope.sh --seed`, from the run's record `.ai/runs/SEED`); a factory script commits its
   edit (backlog #0-172, ADR-0047). They read files with the Read tool and
@@ -596,7 +596,7 @@ security boundary, so every rule that matters is also enforced outside the model
   autopilot session is `dontAsk`
   with an explicit allow-list; `WebSearch` is denied, and `WebFetch` only the verifier agent may use (an agent that
   reads untrusted text must not be able to send data out; backlog #0-160, ADR-0037).
-- **The owner's review trusts nothing of the branch it reviews** (backlog #0-165): `/review` and `/accept`
+- **The owner's review trusts nothing of the branch it reviews** (backlog #0-165): `/autopilot:review` and `/autopilot:accept`
   pre-approve exact commands only, since `git diff`/`git show` take `--output` (writes any file) and
   `--ext-diff`/`--textconv` (run a program) and text in a diff could steer the session into one; the reviewers read
   `.ai/rules/review/` from main (`git show refs/remotes/origin/main:…`, the full name, which a local branch called
@@ -609,7 +609,7 @@ security boundary, so every rule that matters is also enforced outside the model
   `agent_type`) and fetches only `https` URLs under six path prefixes (OSV, GitHub advisories, Maven
   Central, Tomcat's and Spring's security pages), with no query string — `plugins/autopilot/hooks/webfetch-allowlist.sh`,
   a session-level hook keyed on the agent's `agent_type`, refuses every other agent and URL in autopilot
-  sessions; in the owner's sessions (`/review`, `--interactive`) it checks the verifier's fetches only, and every
+  sessions; in the owner's sessions (`/autopilot:review`, `--interactive`) it checks the verifier's fetches only, and every
   other fetch is the owner's to approve, as before. A refuted claim blocks like a finding; every verdict is in the PR. One it
   cannot settle no longer stops the item (backlog #0-367, ADR-0037's amendment): the run ships a ready PR labelled
   `needs-decision`, the claims quoted first under "Decision needed", and the workflow never merges it (`merge` needs none
@@ -628,7 +628,7 @@ security boundary, so every rule that matters is also enforced outside the model
   tools and scopes per agent, guards that fail closed, no secret within reach of an agent that can send, the
   owner's denies) and `FAC-A` (one list per control, agents' answers that fail closed, every stage in the PR
   record, guards at session level, a weakened layer named) — so a defect there can block like any `SEC-`
-  finding. No autopilot item reaches those paths: in practice they judge the owner's `/review`. The rules for
+  finding. No autopilot item reaches those paths: in practice they judge the owner's `/autopilot:review`. The rules for
   CI workflows (`.ai/context/security.md`, "CI workflows") still carry no ids (#0-136).
 - **Network**: autopilot runs happen in the devcontainer (`.devcontainer/`), whose firewall allows only its
   own DNS resolver, the Anthropic API and login (only in an image that chose them, the owner's container: its
@@ -969,7 +969,7 @@ commands but not code they run, as Docker access (needed by Testcontainers) is r
 `factory`, with no route past the VM's allow-list or to the Mac (ADR-0057, which closed #0-240 there; a listener a
 root service opens on the VM's ephemeral ports after its creation is reachable, checked only by `create.sh`, #0-242), but it still
 reads what `factory` holds, the devcontainer's volumes with the bot's token and Claude Code's login (ADR-0055 stage 4),
-and on the Mac, where the old path (`/backlog-autopilot`) runs alone since #0-313 withdrew the VM's rollback
+and on the Mac, where the old path (`/autopilot:backlog-autopilot`) runs alone since #0-313 withdrew the VM's rollback
 (ADR-0062 point 5 as amended), all of the above stays as it was: its tests reach the Mac's loopback (#0-240) on
 Docker Desktop's daemon (#0-116) until M4 removes the old path (the dispatcher's plan; ADR-0070 keeps it, as the
 `autopilot` plugin); a developer's secret-scan hooks are opt-in on a host and can be skipped (`--no-verify`),
@@ -983,9 +983,9 @@ a guard of the autopilot's own session tells the sessions apart by `FACTORY_SESS
 session started without its settings file and in another mode would run without them (the preflight refuses it,
 #0-346); every guard is now one layer, the plugin's, so a session where it did not load (the one that installs it may be one, one
 whose marketplace was declined) runs every agent unguarded: what holds it is a probe at each entry point that starts
-agents (`plugin-live.sh`, answered only when the plugin's `plugin-probe.sh` hook saw it: `/review`, `/accept`, `/ready`,
-`/plan-backlog`, `/audit`, `/docs-audit`, `/seed-bugs`; the autopilot's preflight reads the same record), each stopping
-without it; an agent started any other way (a plain prompt in the owner's session, or `/factory-unlock`, whose one
+agents (`plugin-live.sh`, answered only when the plugin's `plugin-probe.sh` hook saw it: `/autopilot:review`, `/autopilot:accept`, `/autopilot:ready`,
+`/autopilot:plan-backlog`, `/autopilot:audit`, `/autopilot:docs-audit`, `/autopilot:seed-bugs`; the autopilot's preflight reads the same record), each stopping
+without it; an agent started any other way (a plain prompt in the owner's session, or `/autopilot:factory-unlock`, whose one
 factory-ops call is the workflow's own `state.sh` command) has no such check; and the autopilot's implementer, implementer-light and shipper have no guard
 of their own: in an interactive session (not the autopilot's) only that session's denies and hooks bound them
 (#0-186); the reviewers read the rules from `origin/main` by instruction (`review-procedure`), which no hook
@@ -1003,7 +1003,7 @@ delete a branch other than `main`, by a push or through the API, which no deny s
 Container" forwards the host's git credential helper (the owner's admin token) and SSH agent into `factory`'s
 devcontainer, which only a tripwire refuses (and an SSH address of GitHub's in another region still passes its
 firewall), so the boundary there is starting it with the devcontainer CLI; `factory`'s pull requests are reviewed by this
-repository's panel from files GitHub's API serves (`/review factory#<n>`, #0-270): the reviewers see the diff and the
+repository's panel from files GitHub's API serves (`/autopilot:review factory#<n>`, #0-270): the reviewers see the diff and the
 changed files at the head, not the rest of `factory` at that head (as `<path>.pr`, so none is loaded as this session's
 instructions or taken for a gate), the gate is the pull request's own CI, which a change under `factory`'s `.github/`
 writes itself (the gate flags it, `ciChanged`), and the copy check (ADR-0061) runs only after the
@@ -1585,7 +1585,7 @@ preflight read every push's own run (#0-148).
 ### Job 1 — Build, Test & Coverage
 
 Runs on every push to `main`, and on every PR that changes more than Markdown (a PR touching only `.md`
-files — the backlog, `/ready`, runbooks — skips it, and the smoke test too: nothing the build, its tests or
+files — the backlog, `/autopilot:ready`, runbooks — skips it, and the smoke test too: nothing the build, its tests or
 its check scripts read is Markdown; skipped at the job, so it still counts as passed for a required check).
 On a PR that changes nothing the build reads (the factory's `.claude/`, `.ai/`, `plugins/autopilot/scripts/`, most of
 `.github/`), only its structural checks run and every Maven step below is skipped: Detect Changes' `maven`,

@@ -212,7 +212,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
-| [0-347](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | The autopilot's agents, workflows and skills are not in a plugin | ci | High | In progress (4b.2 next) |
+| [0-347](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | The autopilot's agents, workflows and skills are not in a plugin | ci | High | In progress (4b.2) |
 | [0-348](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | The plugin's agents and core rules still name this product | ci | High | Open |
 | [0-349](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | A product cannot install the plugin and get its settings | ci | High | Open |
 | [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
@@ -5011,7 +5011,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ### 0-347. The autopilot's agents, workflows and skills are not in a plugin
 
-**Type:** ci · **Priority:** High · **Status:** In progress: 4b.1 (the agents) done (PR #758, live-tested with #0-361, PR #761); 4b.2 (the workflows and the skills) next. Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
+**Type:** ci · **Priority:** High · **Status:** In progress: 4b.1 (the agents) done (PR #758, live-tested with #0-361, PR #761); 4b.2 (the workflows and the skills) in PR #764. Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-346 · **Follow-up of:** #0-332
 **Touches:** factory (`plugins/autopilot/agents/`, `workflows/`, `skills/`, `.claude/agents/`, `.claude/workflows/`, `.claude/skills/`, `.github/scripts/` checks naming agents, `plugins/autopilot/hooks/hooks.json`'s `--agent` keys, `factory-guards.yml`: owner-only)
 

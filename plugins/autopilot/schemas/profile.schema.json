@@ -57,7 +57,7 @@
       "items": {
         "type": "string"
       },
-      "description": "The review dimensions the paths script may name beyond the panel's five; each must be one the workflow runs a reviewer for (PANEL_ON_DEMAND in .claude/workflows/backlog-autopilot.js)."
+      "description": "The review dimensions the paths script may name beyond the panel's five; each must be one the workflow runs a reviewer for (PANEL_ON_DEMAND in plugins/autopilot/workflows/backlog-autopilot.js)."
     },
     "hooks": {
       "type": "object",

@@ -33,7 +33,7 @@ next-item.sh (code: ready follow-up → ready High bug → approved queue .ai/pl
   → CI + Factory guards + CODEOWNERS on the PR · Main guard: red main → autopilot-stop issue
 ```
 
-Every arrow is code in `.claude/workflows/backlog-autopilot.js`; agents do the work, the script decides.
+Every arrow is code in `plugins/autopilot/workflows/backlog-autopilot.js`; agents do the work, the script decides.
 That code is tested without a model (backlog #0-163): `.github/scripts/test-autopilot-workflow.mjs`, in Factory
 guards, runs its helpers and whole runs against a fake `agent()` that answers each agent and factory script as a
 scenario says, so a branch that stops fail-closed today cannot start letting an item through unnoticed.
@@ -44,7 +44,7 @@ An exception of that code itself (a field read off an answer, a helper's error) 
 - **no lock** (before the preflight took it, or after the item's end was recorded): nothing is released, since the
   lock may be another run's; the run ends FAILED, notified as `stopped error`.
 
-`/audit` and `/docs-audit` end FAILED with the reason, and an outcome names in `noAnswer` each agent that ended
+`/autopilot:audit` and `/autopilot:docs-audit` end FAILED with the reason, and an outcome names in `noAnswer` each agent that ended
 without its answer, with why.
 A BLOCKED item becomes a draft PR labelled `blocked`, which is also the lock that keeps the picker away
 from it.
@@ -53,12 +53,12 @@ from it.
 
 | Phase | What | Done when |
 |---|---|---|
-| 0 | Prepare items: `/ready #0-N` per item (numbered acceptance criteria, risk, complexity, `ready`) | ~10 items `ready` on `main` |
-| 1 | Use the panel by hand: `/review` (same agents and rules as the autopilot; it runs the same test gate on the working tree first) | you trust its findings on your own changes |
-| 1b | Plan the order: `/plan-backlog` proposes `.ai/plan/queue.md` (order, Touches, why); you edit and merge it | a queue you agree with is on `main` |
-| 2 | **Shadow mode** (default): `/backlog-autopilot` opens PRs, never merges; you merge, and label the bot's PRs from your own account (#0-126) (`human:agree`, `human:fp-<dim>`, `human:missed-<dim>`; optionally `human:introduced-<stage>`) | ~10 PRs, and you agreed with the merge decision in ≥ 9 |
+| 0 | Prepare items: `/autopilot:ready #0-N` per item (numbered acceptance criteria, risk, complexity, `ready`) | ~10 items `ready` on `main` |
+| 1 | Use the panel by hand: `/autopilot:review` (same agents and rules as the autopilot; it runs the same test gate on the working tree first) | you trust its findings on your own changes |
+| 1b | Plan the order: `/autopilot:plan-backlog` proposes `.ai/plan/queue.md` (order, Touches, why); you edit and merge it | a queue you agree with is on `main` |
+| 2 | **Shadow mode** (default): `/autopilot:backlog-autopilot` opens PRs, never merges; you merge, and label the bot's PRs from your own account (#0-126) (`human:agree`, `human:fp-<dim>`, `human:missed-<dim>`; optionally `human:introduced-<stage>`) | ~10 PRs, and you agreed with the merge decision in ≥ 9 |
 | 3 | Auto-merge, after #0-116 (code an agent runs must not be able to drop the devcontainer's firewall) and the decision on which paths need the owner's review (#0-153: `.dockerignore`, `.ai/context/`, `.ai/decisions/`); #0-113's bot account and rulesets are in place: set `allow_auto_merge` to `true` in `.github/repository-settings/repository.json`, set `required_approving_review_count` to 0 in `rulesets/main.json`, and remove the shadow-mode `*` line of `.github/CODEOWNERS` (#0-153 decides which paths stay owned; a PR touching none then merges on green checks), and `apply` them (Setup step 3), after checking that the bot's token still has no `workflow` scope (`gh auth status` as the bot: with it, the bot could push a workflow whose token reports a required check, ADR-0034), in `.claude/settings.autopilot.json` remove `Bash(gh pr merge *)` from `deny` (keep the `--admin` deny) and add `Bash(gh pr merge * --squash --auto)` to `allow`; run with `{"shadow": false}` | — |
-| 4 | Audits every 10 items (the preflight stops with "audit due"): `/audit` runs both targets — `reviewers` (one analyst per dimension) and `pipeline` (backlog #0-121: every case traced from the stage that introduced it to the one that detected it, with why each stage between let it through) — one report each | acceptance of recommendations stays in 40–80% |
+| 4 | Audits every 10 items (the preflight stops with "audit due"): `/autopilot:audit` runs both targets — `reviewers` (one analyst per dimension) and `pipeline` (backlog #0-121: every case traced from the stage that introduced it to the one that detected it, with why each stage between let it through) — one report each | acceptance of recommendations stays in 40–80% |
 | 5 | Later: cloud runs; a stage of the pipeline audit gets its own analyst only when the data shows it produces most of the cases. Never: two items at once (#0-114, decided against) | — |
 
 **Migration (ADR-0055, 2026-11-13).** Phase 3 as written above, auto-merge from today's devcontainer, is not taken:
@@ -132,7 +132,7 @@ has no item yet: `.ai/context/migration.md`.
    and delete any repository-level copy (Settings → Secrets and variables → Actions); until then `check`
    lists what is left, and a token you replace goes there, not to the repository.
 4. **Before the first run**, in an autopilot session, run `/workflow-authoring` and check two things in
-   `.claude/workflows/backlog-autopilot.js` (and the same constant in `audit.js`, `docs-audit.js`,
+   `plugins/autopilot/workflows/backlog-autopilot.js` (and the same constant in `audit.js`, `docs-audit.js`,
    `seed-bugs.js`, `factory-unlock.js`): `AGENT_TYPE_OPTION`, the `agent()` option that selects a custom agent (not in the
    public docs we checked), and the call shape of `parallel()` in `runAll()`. The preflight's isolation
    check stops the run if the first is wrong: it reads the agent type Claude Code gave review-general's probe
@@ -197,8 +197,8 @@ which compares the VM's provisioning marker with this checkout: recreate it.
 3. **No devcontainer on the VM any more** (backlog #0-313, ADR-0062 point 5 as amended, 2026-11-23): the VM gives
    Anthropic's hosts to `dispatcher`'s uid alone, so a devcontainer of `factory`'s daemon can neither log Claude Code
    in nor call the model. `rollback-start.sh` and `rollback-exec.sh` refuse, saying so. The old path
-   (`/backlog-autopilot`) runs in your devcontainer on the Mac (Setup above), the factory's target since ADR-0070 (it
-   becomes the `autopilot` plugin, `.ai/context/migration/plugin.md`); so does `/seed-bugs`'
+   (`/autopilot:backlog-autopilot`) runs in your devcontainer on the Mac (Setup above), the factory's target since ADR-0070 (it
+   becomes the `autopilot` plugin, `.ai/context/migration/plugin.md`); so does `/autopilot:seed-bugs`'
    baseline for M4. The clone `create.sh` makes in `/home/factory/incident-platform` stays, for work by hand as
    `factory` (step 2).
 4. **Claude's key for the dispatcher's proxy** (#0-313; once per VM, and at each rotation): the Console workspace of the
@@ -268,7 +268,7 @@ registers its marketplace, `incident-platform`, and enables it, so every session
 of the autopilot's own session return in yours. The session that installs the plugin (a new clone, a new container) may
 run without its hooks: it did in `claude -p` (spike 4a.0), not in the devcontainer's first interactive session (the
 live test of #0-346 step 4a.2a, 2026-12-04, had them from the first call). Either way nothing runs unguarded: the
-preflight, `/review`, `/accept`, `/ready`, `/plan-backlog`, `/audit`, `/docs-audit` and `/seed-bugs` each run
+preflight, `/autopilot:review`, `/autopilot:accept`, `/autopilot:ready`, `/autopilot:plan-backlog`, `/autopilot:audit`, `/autopilot:docs-audit` and `/autopilot:seed-bugs` each run
 `plugins/autopilot/scripts/plugin-live.sh` first and stop there when the hooks are not live; then start a second
 session. Moving or renaming a hook takes effect at the next session too: until then the running session's
 `hooks.json` names a file that is gone, and every call it matches is refused (`onFailure: "block"`). Claude Code may ask once to trust the marketplace. The marketplace's name is your user's, not the
@@ -288,15 +288,15 @@ CLAUDE_CONFIG_DIR=~/.claude-<name> claude   # its own login and marketplace regi
 ```bash
 # inside the devcontainer, on a clean main
 claude --settings .claude/settings.autopilot.json
-> /backlog-autopilot                                   # next ready item, shadow mode
-> /backlog-autopilot #0-25                             # a specific item
-> /backlog-autopilot #0-25 refactor/0-25-…             # resume after you resolved a BLOCKED item
-> /backlog-autopilot after 718                         # the next item, after you merged PR 718 (#0-326)
+> /autopilot:backlog-autopilot                                   # next ready item, shadow mode
+> /autopilot:backlog-autopilot #0-25                             # a specific item
+> /autopilot:backlog-autopilot #0-25 refactor/0-25-…             # resume after you resolved a BLOCKED item
+> /autopilot:backlog-autopilot after 718                         # the next item, after you merged PR 718 (#0-326)
 ```
 
 Claude Code hands a workflow the words typed after its command as one string; each workflow reads them in a fixed
-order and checks them as it checks the object's fields (backlog #0-175, as `/seed-bugs` since #0-174). A count it
-cannot read starts nothing, with the usage. `/backlog-autopilot` takes no word, `#0-N`, `#0-N <branch>`, or `after
+order and checks them as it checks the object's fields (backlog #0-175, as `/autopilot:seed-bugs` since #0-174). A count it
+cannot read starts nothing, with the usage. `/autopilot:backlog-autopilot` takes no word, `#0-N`, `#0-N <branch>`, or `after
 <pr>` (backlog #0-326: after the preflight, `cleanup-merged.sh` removes the merged PR's local item branch, only a
 MERGED PR's, only when the PR holds its commits, and checks GitHub removed it from origin; a branch left there is
 reported, not deleted; then one `merged <pr> (next-0-N)` push before the item starts; a refused cleanup stops the run
@@ -304,18 +304,18 @@ at the pick; not with a branch);
 `shadow`, `maxRounds`, `localReview` and `acceptUnverifiable` are object fields only: a word that follows the
 command is never one of them, so ask the session in a plain message to run the workflow with the object
 (`{"item": "#0-25", "branch": "refactor/0-25-…", "acceptUnverifiable": ["ver-1a2b3c4d"]}`), which it passes to the
-Workflow tool as its `args`. `/audit <since> <date> [target]
+Workflow tool as its `args`. `/autopilot:audit <since> <date> [target]
 [dimension…]` (target `all`, the default, `reviewers` or `pipeline`; each dimension one of the panel's) and
-`/docs-audit <date>` take dates as `YYYY-MM-DD`.
+`/autopilot:docs-audit <date>` take dates as `YYYY-MM-DD`.
 
 One item per run. The session settings make it `dontAsk`: everything not allowed is refused, nobody is
 asked. `/workflows` shows progress; `p` pauses, `x` stops.
 
-**A continuous session** (backlog #0-326, ADR-0066 point 2): `/autopilot-continuous [max items] [after <pr>]`
+**A continuous session** (backlog #0-326, ADR-0066 point 2): `/autopilot:autopilot-continuous [max items] [after <pr>]`
 (default 5, at most 25; `after <pr>` when the last merged PR's branch is still to clean up, as after a session that
-stopped at its limit) runs `/backlog-autopilot`; after each shipped PR it starts `.claude/scripts/wait-merge.sh <pr>` in a background
+stopped at its limit) runs `/autopilot:backlog-autopilot`; after each shipped PR it starts `plugins/autopilot/scripts/wait-merge.sh <pr>` in a background
 shell and ends its turn, so the hours until your merge cost no agent call and no model turn; on the merge it runs
-`/backlog-autopilot after <pr>` (the merged branch removed, a `merged … (next-0-N)` push, the next item). It stops,
+`/autopilot:backlog-autopilot after <pr>` (the merged branch removed, a `merged … (next-0-N)` push, the next item). It stops,
 with a push, on anything else: BLOCKED or a stop that needs you (`needs-human` on a draft), `NOTHING_TO_DO`, a refused preflight (the breaker, an audit
 due, the merge limit), a PR closed without a merge (`stopped pr-closed`), no merge within `FACTORY_WAIT_HOURS` (12;
 `stopped wait-timeout`), `gh` failing or the wait killed (`stopped wait-error`), or the item limit reached (`stopped
@@ -349,7 +349,7 @@ into `settings.autopilot.json`'s `env.FACTORY_SETTINGS_SHA256`; Factory guards (
 After changing the devcontainer's `containerEnv`, rebuild the container.
 
 A BLOCKED item is resumed with `branch` (and `acceptUnverifiable` for the claims you read), as a new run from a
-clean `main`, never with `resumeFromRunId`: the settings allow `Workflow(backlog-autopilot)` by name only, not a
+clean `main`, never with `resumeFromRunId`: the settings allow `Workflow(autopilot:backlog-autopilot)` by name only, not a
 run's saved `scriptPath`, and a run's journal belongs to the session that started it. The new run skips pick, plan
 and implement and runs the gate, the panel, the verifier and the shipper again (PR #576, backlog #0-194). The
 switch to the branch is code, before the picker (`plugins/autopilot/scripts/resume-item.sh`, backlog #0-215): a branch named as an
@@ -362,16 +362,16 @@ anything moves.
 
 1. a `ready` **follow-up** whose parent is done — work an item showed was needed runs right after it;
 2. a `ready` **bug of Priority `High`**, the first in the table's order that can start — a bug you found while
-   testing goes before the queue: `/ready` it with Priority `High` and merge that, and the next run takes it
+   testing goes before the queue: `/autopilot:ready` it with Priority `High` and merge that, and the next run takes it
    (ADR-0066 point 3, backlog #0-329). Only a bug and only High: anything else waits for its queue row;
 3. the **approved queue**, strictly in order: its first row that is not done, if it can start (ready,
    its status Open, dependencies done, no open PR or branch). If it cannot, nothing starts — in shadow mode the autopilot
    waits for your merge of the previous item, so every item is built on code you have reviewed;
 4. without a queue file, `ready` items by **priority**.
 
-A High bug does not wait for that merge: a `/backlog-autopilot` started while a queue row's PR is open takes a ready
+A High bug does not wait for that merge: a `/autopilot:backlog-autopilot` started while a queue row's PR is open takes a ready
 High bug next to it, and two High bugs can be open at once. Each starts from `main`, so each is built on reviewed
-code, but their PRs can conflict. A continuous session (`/autopilot-continuous`) waits for every merge anyway. A High
+code, but their PRs can conflict. A continuous session (`/autopilot:autopilot-continuous`) waits for every merge anyway. A High
 bug that cannot start (a dependency open, a branch or PR holding it) is passed over and named: in the run's log, or
 in the reason of a run that starts nothing.
 
@@ -382,13 +382,13 @@ BLOCKED at the implementer, as #0-42 did (backlog #0-122). Make it `human-only` 
 parentheses. The autopilot's deny rules, its shell-write hook and CODEOWNERS keep literal copies of that
 list; the "Factory guards" check fails when one stops covering it.
 
-`/backlog-autopilot #0-25` (or `{"item": "#0-25"}`) overrides the choice (the item still has to be ready, unblocked and unlocked). When
+`/autopilot:backlog-autopilot #0-25` (or `{"item": "#0-25"}`) overrides the choice (the item still has to be ready, unblocked and unlocked). When
 nothing can start, the run ends with `NOTHING_TO_DO` and names the row and why.
 
 **Which rules the implementer reads.** The panel judges every change against the full files of
 `.ai/rules/review/` (but `factory.md`, the rules for the factory itself: security and architecture read it only
 when a diff touches an Owner-only path of `protected-paths.md`, which no autopilot item does — in practice the
-owner's `/review`, backlog #0-161). The implementer reads `general.md`, `architecture.md` and `security.md` in full for
+owner's `/autopilot:review`, backlog #0-161). The implementer reads `general.md`, `architecture.md` and `security.md` in full for
 every item; from `performance.md`, `migration.md`, `k8s.md` and `docs.md` it reads the rules the architect
 listed in the plan, each with why it applies. After implementing, `changed-paths.sh` maps the diff onto
 rule files (a migration → `migration.md`, a Kafka listener or a repository → `performance.md`, an endpoint
@@ -418,7 +418,7 @@ subscription. Three apps on the phone, each with one job:
   | 4 | `pr-ready <pr>` | review and merge it (GitHub Mobile) |
   | 4 | `blocked <item> <stage>` | read the draft: fix, split or resume later (`blocked run <stage>`: no item had started, the reason is in the session) |
   | 4 | `ship-error <pr>` | the PR exists but its shipping step failed: finish it by hand |
-  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it; or the cleanup after `after <pr>` was refused, #0-326: its reason is in the session); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session); a continuous session's (#0-326, each with the PR's link): `pr-closed` (closed without a merge), `wait-timeout` (no merge within 12 hours), `wait-error` (`gh` failing, or the wait killed), `item-limit` (its last item merged); `lock-lost` (the run's heartbeat found its lock gone or another run's, #0-251: it stopped without releasing or recording anything) |
+  | 3 | `stopped <category>` | the session ended: `nothing-to-do` (the queue is done: `/autopilot:plan-backlog`); `pick` (next-item refused, or an item or branch given was refused: retype it; or the cleanup after `after <pr>` was refused, #0-326: its reason is in the session); `preflight` (STOP, the breaker, a dirty tree: its reasons are in the session); `isolation`; `error` (the workflow's own code failed with no lock held: read the session); a continuous session's (#0-326, each with the PR's link): `pr-closed` (closed without a merge), `wait-timeout` (no merge within 12 hours), `wait-error` (`gh` failing, or the wait killed), `item-limit` (its last item merged); `lock-lost` (the run's heartbeat found its lock gone or another run's, #0-251: it stopped without releasing or recording anything) |
   | 2 | `pr-auto-merge`, `follow-up-proposed`, `merged <pr> (next-0-N)` | for information (`merged`: a run started with `after <pr>` cleaned up and names the next item, `nothing`, or `no-pick` when the pick was then refused; `-branch-left` when GitHub left the branch on origin: delete it) |
 
   Let priority 5 break through "do not disturb" in the phone's ntfy settings if decisions should reach you at once.
@@ -426,23 +426,23 @@ subscription. Three apps on the phone, each with one job:
   session holds the bot's token and never merges). Its own review request on a `pr-ready` PR comes too; turn it off in
   GitHub Mobile's settings if one push per PR is enough.
 - **The Claude app, Code tab**, for answers: start the session with `claude --settings .claude/settings.autopilot.json
-  --remote-control` (or `/remote-control` in it); from the phone, resume a BLOCKED item (`/backlog-autopilot #0-N
-  <branch>`) or start the next one. `/autopilot-continuous` starts the next item on its own once you merge
-  (#0-326, "Running it"); by hand, after you merged a PR, `/backlog-autopilot after <pr>` cleans up its branch and
+  --remote-control` (or `/remote-control` in it); from the phone, resume a BLOCKED item (`/autopilot:backlog-autopilot #0-N
+  <branch>`) or start the next one. `/autopilot:autopilot-continuous` starts the next item on its own once you merge
+  (#0-326, "Running it"); by hand, after you merged a PR, `/autopilot:backlog-autopilot after <pr>` cleans up its branch and
   takes the next item. Remote Control needs the session to keep running, so keep the Mac awake
   (`caffeinate -dis` in a terminal, or the energy settings) while the factory works.
 - **A run that died** (the Mac asleep, the session gone, a workflow stopped with `x`) leaves `.ai/runs/LOCK`, and every
   start refuses "another run holds the lock" (backlog #0-251). A live run refreshes its lock at every stage, the window
   (`FACTORY_LOCK_HOURS`, 3) counts from its last one, so a dead run's lock turns stale on its own then. Sooner, from
-  the session: `/factory-unlock` shows the run id, its branch and the minutes since its last heartbeat; if
-  `/workflows` shows no autopilot run, `/factory-unlock <run id>` releases it (only that run's lock: a run started
+  the session: `/autopilot:factory-unlock` shows the run id, its branch and the minutes since its last heartbeat; if
+  `/workflows` shows no autopilot run, `/autopilot:factory-unlock <run id>` releases it (only that run's lock: a run started
   since keeps its own). A stage can take long with no heartbeat (the implementer, the test gate), so the minutes alone
   do not prove the run is dead; a live run released by mistake stops at its next heartbeat (`stopped lock-lost`),
   releasing nothing, and can be resumed.
 
 ## Planning the order
 
-**Items you can check.** `/ready` writes each item for you as well as for the implementer (backlog #0-327,
+**Items you can check.** `/autopilot:ready` writes each item for you as well as for the implementer (backlog #0-327,
 `.ai/rules/ready.md` points 9–11): an `**Owner's check.**` paragraph (what you try by hand once it is merged; the
 autopilot's PR has it under `## Owner's check`, after `## Decision needed` if any and before `## Summary`), for a bug
 (or a security defect) a `**Reproduction.**` paragraph (steps, expected, evidence with no tenant data, and for a
@@ -450,7 +450,7 @@ security defect no exploit steps: the repository is public) and a regression tes
 frontend, API, migration). A React frontend item is drafted the same way but stays `not-ready` until the factory has a
 frontend gate and review rules (#0-333).
 
-`/plan-backlog` (interactive, in your normal session) asks the `planner` agent for a queue: the items in
+`/autopilot:plan-backlog` (interactive, in your normal session) asks the `planner` agent for a queue: the items in
 order, a `**Touches:**` line per item (modules and packages it will change, found in the code), the
 reasoning per item, and what was left out and why. `plugins/autopilot/scripts/check-queue.sh` rejects an
 inconsistent proposal (a dependency queued after its dependant, a human-only or design item, an unknown
@@ -461,11 +461,11 @@ Rules: `.ai/rules/planning.md`.
 
 **Scope that grows.** An implementer that finds more work than the item planned finishes the item and
 describes the rest under "Follow-up needed" in its handoff; the shipper adds each as a backlog item with
-`**Autopilot:** proposed` and `**Follow-up of:**` in the same PR, and you get a notification. `/ready` it
+`**Autopilot:** proposed` and `**Follow-up of:**` in the same PR, and you get a notification. `/autopilot:ready` it
 and merge: once its parent is merged too, it runs next. Work without which the item itself cannot pass
 stops the item (BLOCKED) instead.
 
-**Scope, measured three times.** Each PR shows "Scope": the item's Touches (predicted at `/ready`), the
+**Scope, measured three times.** Each PR shows "Scope": the item's Touches (predicted at `/autopilot:ready`), the
 architect's modules (predicted just before implementing) and the areas the diff reached, with a
 category — `consistent`, `backlog-estimate-off`, `plan-off`, `implementation-drift`, `unclear-item`
 (`.ai/rules/audit.md` explains each). A prediction holds when the diff stays within it; which one failed
@@ -482,7 +482,7 @@ hooks' `onFailure: "block"`: backlog #0-162, #0-249, ADR-0039, ADR-0065).
 
 The breaker and the audit counter are reset only by the owner, outside the autopilot session (which may
 not run `scripts/factory-admin/`): after resolving the BLOCKED items, delete `.ai/STOP` and run
-`scripts/factory-admin/state-reset.sh blocked`; after an audit, `/apply-audit` runs
+`scripts/factory-admin/state-reset.sh blocked`; after an audit, `/autopilot:apply-audit` runs
 `scripts/factory-admin/state-reset.sh audit`. The run state lives in `.ai/runs/` (gitignored): `LOCK`
 holds the run id, the base commit every gate compares against and the run's branch, the only one the
 autopilot may push (#0-131), `state.json` the counters and the
@@ -492,16 +492,16 @@ history (for a BLOCKED item also its draft PR and the phase that stopped it, whi
 
 | When | What | Time |
 |---|---|---|
-| per new item | `/ready #0-N`: confirm criteria, risk, complexity, Touches, your check by hand, a bug's reproduction (no tenant data); merge the backlog change | 5 min |
-| from the phone, when ntfy pushes | `pr-ready`: review and merge in GitHub Mobile, label it `human:*` (a continuous session takes the next item on its own); `needs-human` or `blocked`: read the draft, answer or resume through Remote Control ("From the phone" above); `stopped …`: start `/autopilot-continuous` again once the cause is gone | 2–10 min |
-| per follow-up | a PR created `proposed` items: `/ready` the ones you want next, delete or re-plan the others | 5 min |
-| when the queue is done, or every ~10 items | `/plan-backlog`, edit, merge | 15–20 min |
+| per new item | `/autopilot:ready #0-N`: confirm criteria, risk, complexity, Touches, your check by hand, a bug's reproduction (no tenant data); merge the backlog change | 5 min |
+| from the phone, when ntfy pushes | `pr-ready`: review and merge in GitHub Mobile, label it `human:*` (a continuous session takes the next item on its own); `needs-human` or `blocked`: read the draft, answer or resume through Remote Control ("From the phone" above); `stopped …`: start `/autopilot:autopilot-continuous` again once the cause is gone | 2–10 min |
+| per follow-up | a PR created `proposed` items: `/autopilot:ready` the ones you want next, delete or re-plan the others | 5 min |
+| when the queue is done, or every ~10 items | `/autopilot:plan-backlog`, edit, merge | 15–20 min |
 | daily, in shadow mode | review and merge the autopilot's PRs; **label each one** `human:*` from your own account (see below) | 10–20 min |
 | when it happens | BLOCKED draft PRs: decide, fix or split, then resume with `branch` | 5–20 min |
-| every 10 items | `/audit <since> <date>`, tick decisions in the report, `/apply-audit <report>`, merge its PR | 20–30 min |
-| every 10–15 items | `/docs-audit <date>`; look at the architecture as a whole (what no single review sees) | ~1 h |
-| sometimes | do an item yourself, then `/review` and `/myship` — the knowledge should end up in you, not only in the repository | — |
-| per `factory` pull request | `/review factory#<n> <digits>` (the pull request fetched as files by `scripts/factory-admin/fetch-factory-pr.sh`, its CI as the gate, backlog #0-270); after a clean review `gh pr ready` from `factory`'s container, then approve it yourself and merge it without `--admin` (`factory`'s CONTRIBUTING.md) | 10–20 min |
+| every 10 items | `/autopilot:audit <since> <date>`, tick decisions in the report, `/autopilot:apply-audit <report>`, merge its PR | 20–30 min |
+| every 10–15 items | `/autopilot:docs-audit <date>`; look at the architecture as a whole (what no single review sees) | ~1 h |
+| sometimes | do an item yourself, then `/autopilot:review` and `/myship` — the knowledge should end up in you, not only in the repository | — |
+| per `factory` pull request | `/autopilot:review factory#<n> <digits>` (the pull request fetched as files by `scripts/factory-admin/fetch-factory-pr.sh`, its CI as the gate, backlog #0-270); after a clean review `gh pr ready` from `factory`'s container, then approve it yourself and merge it without `--admin` (`factory`'s CONTRIBUTING.md) | 10–20 min |
 
 Spot checks must be real (read the diff, run the tests), or the `human:*` labels measure nothing.
 Add the labels from your own GitHub account: the audits count a `human:*` label only when the owner (the one
@@ -530,7 +530,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
   corrects where the pipeline audit says a case started.
 - **Pipeline cases** are derived by `plugins/autopilot/scripts/audit-data.sh` from what the pipeline records (BLOCKED,
   extra rounds, scope off, acceptance, owner labels, BLOCKED runs without a PR) — nobody logs them by hand.
-- **Seeded defects**: `/seed-bugs P-01 <merged sha> <run id>` (or args `{"pattern": "P-01", "commit": "<merged
+- **Seeded defects**: `/autopilot:seed-bugs P-01 <merged sha> <run id>` (or args `{"pattern": "P-01", "commit": "<merged
   sha>", "runId": "<id>"}`; the command passes its words as one string, #0-174; a session runs the version of the
   workflow it loaded at its start, so after a change to `seed-bugs.js` start a new session, or pass the file as
   `scriptPath`) plants a known defect from
@@ -560,10 +560,10 @@ The agents' instructions are not a boundary; these are, each with its limit:
   Before a series' rows land, check whether its reviewers read the original: `seed-scan.sh` (below) lists the reads it
   knows, and ADR-0044 decision 6 records what the hand scan looks for. Mark a row whose expected reviewer did in
   "Caught by expected", and one whose other reviewer did in "Also caught by". A measure by hand (an Owner-only host,
-  #0-115's F1) commits the plant into the change and gives the panel the autopilot prompt, not a manual `/review`,
+  #0-115's F1) commits the plant into the change and gives the panel the autopilot prompt, not a manual `/autopilot:review`,
   with a sentence that `factory.md` applies. F1's manual review of an uncommitted plant reached the original 4 times
   of 4. The Workflow tool shows every agent, word for word, the message that started the turn, so a typed
-  `/seed-bugs P-01 …` names the pattern to the panel (#0-179). So the session starts a run from a turn with no user
+  `/autopilot:seed-bugs P-01 …` names the pattern to the panel (#0-179). So the session starts a run from a turn with no user
   message: once it holds the run's words, any message of yours makes it start a background command that does
   nothing, and it calls `Workflow` in that command's notification turn, which relays nothing. Before a run's row lands, run
   `scripts/factory-admin/seed-scan.sh <the run's transcriptDir> <pattern> <run id>`. It reports a relayed message
@@ -588,7 +588,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
   (`.github/scripts/check-rule-claims.rb`) fails a label naming a script, test or guard that does not exist, an
   "Enforced by" whose check runs in no required job on a pull request, only while continuing on error or only in
   the owner's step (it is then at most "Backed by"), a rule file other than `factory.md` naming the measure (`benchmark`, `seeded`, `seeder`,
-  `/seed-bugs`, `patterns.md`, a pattern id; ADR-0044), and a pattern citing a missing or retired id of its
+  `/autopilot:seed-bugs`, `patterns.md`, a pattern id; ADR-0044), and a pattern citing a missing or retired id of its
   dimension's file (`FAC-S` is security's, `FAC-A` architecture's). It reads backticked names only: a label's
   plain words, and a synonym of the measure, are still the reviewer's and the owner's to see.
 - **Every test script runs in CI** (backlog #0-340, ADR-0069): Factory guards' "Every test script runs in CI"
@@ -656,7 +656,7 @@ upgrade: change it on purpose, then run a few seeded defects and compare `result
 `plugins/autopilot/scripts/local-review.sh` (advisory second opinion in the PR, never blocks; the autopilot runs
 it with `{"localReview": true}`) and `scripts/factory-admin/local-implement.sh` (you run it by hand, for a
 `Complexity: low` item while your limit is exhausted; the branch stays local and is reviewed later by the
-normal panel with `/backlog-autopilot #0-N <branch>`). Both point Claude Code at Ollama on the host (`OLLAMA_URL`). Measure first: with the test stack running, a 27B model may not fit
+normal panel with `/autopilot:backlog-autopilot #0-N <branch>`). Both point Claude Code at Ollama on the host (`OLLAMA_URL`). Measure first: with the test stack running, a 27B model may not fit
 next to it in 32 GB.
 
 ## Cloud (later)
@@ -672,7 +672,7 @@ file as the local VM (`provision.sh`, taken as cloud-init user-data, ADR-0056), 
 
 | Symptom | Likely cause |
 |---|---|
-| `NOT_STARTED: another run holds the lock: <run id> …` | a run is working (`/workflows` shows it), or one died and left its lock (backlog #0-251): `/factory-unlock` shows how long ago it was last refreshed, `/factory-unlock <run id>` releases it. Untouched, it turns stale `FACTORY_LOCK_HOURS` (3) after the run's last stage |
+| `NOT_STARTED: another run holds the lock: <run id> …` | a run is working (`/workflows` shows it), or one died and left its lock (backlog #0-251): `/autopilot:factory-unlock` shows how long ago it was last refreshed, `/autopilot:factory-unlock <run id>` releases it. Untouched, it turns stale `FACTORY_LOCK_HOURS` (3) after the run's last stage |
 | `NOT_STARTED: agent isolation check failed: the probe came from agent type <type>, not autopilot:review-general` | the custom agent type did not apply: `AGENT_TYPE_OPTION` or `AGENT_PLUGIN` is wrong (an agent started without it is `workflow-subagent`; a bare `review-general` is a project agent's type, not the plugin's, backlog #0-347). The type is the one Claude Code gave the probe's call, recorded by `plugins/autopilot/hooks/isolation-probe.sh` (#0-252, ADR-0058) |
 | `NOT_STARTED: agent isolation check failed: no isolation probe was recorded for run <id>` | the reviewer did not send the probe (`git rev-parse --verify --quiet isolation-probe-<id>`; its transcript shows its calls), or the hook did not record it: it is not wired in the plugin's `hooks.json` (Factory guards would fail), the session was not started with `settings.autopilot.json` (its marker), the plugin's hooks are not loaded in the session, or Claude Code sent the hook no `agent_type`. `ls -l .ai/runs/isolation/` shows the records of the last day |
 | `NOT_STARTED: agent isolation check failed: the isolation record of run <id> is older than the lock` | a record was there before the run took its lock, so it is not this run's probe: the preflight removes every record as it takes the lock, so something wrote one in between, or the removal did not happen. Read what made it (`ls -l --time-style=full-iso .ai/runs/isolation/`); a planted record is what this refuses (#0-252, review round 1) |
@@ -689,7 +689,7 @@ file as the local VM (`provision.sh`, taken as cloud-init user-data, ADR-0056), 
 | `BLOCKED: picker failed: …` | a command of the picker was refused or failed (#0-206), not an empty queue: the reason quotes it. The picker creates no branch since #0-209; were one named anyway, the reason says so (`next-item.sh` skips the item while that branch exists: delete it, or resume it with `branch`). On resume the item is the one the branch names, so the stop is recorded against it |
 | `BLOCKED: could not resume #0-N on <branch>: …` | `resume-item.sh` refused to switch to the branch (#0-215): the reason quotes it (a tree that is not a clean main at the base commit, no local branch of that name, a branch holding no `.ai/work/0-N/progress.md`, a branch whose `plugins/autopilot/` (the scripts and the profiles) differs from the base: #0-253, before it the switch went through and the guard then refused the run's unlock, so the lock stayed; merge `main` into the branch, or GitHub Mobile's "Update branch" on its draft (the merge, not the rebase: a pushed draft's history is not rewritten) and then `git fetch origin <branch>:<branch>` on `main`, and resume). It changes nothing: the tree stays on main and the branch as it was. `…: no answer` means factory-ops ended without the script's answer: check `git status -sb` |
 | `BLOCKED: could not start #0-N on <branch>: …` | `start-item.sh` refused to start the item (#0-209): the reason quotes it (a tree that is not a clean main at the base commit, a branch or `.ai/work/<item>` that exists, an item not `ready` or not `Open` on the base commit). It leaves no branch and no work directory behind, so once the cause is gone the next run can take the item again; if its own cleanup failed, the reason names the branch left. `could not start …: no answer` is the exception: factory-ops ended without the script's answer (killed, out of turns), and a branch it may have made is left: check `git branch --list '*/0-N-*'` |
-| `NOTHING_TO_DO` | the reason names the next queue row and why it cannot start: not `ready` on main, a dependency not done, a path the autopilot may not write ("make it human-only or split it"), or an open PR/branch (a lock — usually the previous item waiting for your merge). It also names each ready High bug that was passed over, and why (backlog #0-329). "The approved queue is done" → `/plan-backlog` |
+| `NOTHING_TO_DO` | the reason names the next queue row and why it cannot start: not `ready` on main, a dependency not done, a path the autopilot may not write ("make it human-only or split it"), or an open PR/branch (a lock — usually the previous item waiting for your merge). It also names each ready High bug that was passed over, and why (backlog #0-329). "The approved queue is done" → `/autopilot:plan-backlog` |
 | `NOT_STARTED: the queue on main is invalid` | a merged change broke `.ai/plan/queue.md` (e.g. an item it lists was removed); `plugins/autopilot/scripts/check-queue.sh` names the rows — fix them or re-plan |
 | a hook blocks a legitimate command | read the hook's message; the hooks are tested by `plugins/autopilot/hooks/test-hooks.sh` — fix the hook and its test together |
 | an agent spends its turns on refused calls (`dontAsk`) | it composed a command its definition does not name (a pipe to cut output, `cat`, `sed -i`, an absolute path): the definition's "How commands run here" and its marked command list name the allowed forms, and Factory guards (`check-agent-commands.rb`, #0-207) checks each against the hooks and the allow rules; add a form the agent really needs to the list; if no rule matches it, a new allow rule in `settings.autopilot.json` is the owner's change (an Owner-only file, judged by FAC-S03), never a session's |

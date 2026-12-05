@@ -1,6 +1,6 @@
 # Planning rules: the execution queue
 
-Owned by the maintainer; agents never edit it. Read by `planner` (and `/plan-backlog`), `ready-checker`,
+Owned by the maintainer; agents never edit it. Read by `planner` (and `/autopilot:plan-backlog`), `ready-checker`,
 `architect` (section "Touches"), `implementer` (section "Follow-ups") and `shipper`.
 
 The planner proposes the order in which the autopilot takes backlog items; the owner approves it by
@@ -49,7 +49,7 @@ part the scripts read is the table between the markers; everything else is for t
 ## What may be queued
 
 - `ready` items. An item that is `not-ready` or `proposed` may be queued when the planner thinks it
-  should come next anyway: `check-queue.sh` warns, and the queue stops at it until the owner runs `/ready`
+  should come next anyway: `check-queue.sh` warns, and the queue stops at it until the owner runs `/autopilot:ready`
   on it. Say so in "Why here".
 - Never `human-only` items, and never items of type `design` (decide first, in an ADR; then queue the
   implementation item). `check-queue.sh` refuses both.
@@ -97,7 +97,7 @@ If you find a dependency the backlog does not record (item B cannot work before 
   the item names, found with Grep.
 
 **What it is for: a measurement, never a gate.** The same reach is predicted three times, at different
-moments and from different knowledge — the item's Touches (at `/ready`, from the item and a search of the
+moments and from different knowledge — the item's Touches (at `/autopilot:ready`, from the item and a search of the
 code), the architect's planned modules (just before implementing, after reading the code closely), and
 the areas the diff actually reached (`changed-paths.sh`). The autopilot writes all three and a category
 into the PR ("Scope"); which pair disagrees says which stage was off (`.ai/rules/audit.md`, "Scope").
@@ -121,17 +121,17 @@ Work that an item shows is needed, but that is not part of the item:
 - **An unrelated defect noticed on the way** → "Noticed, not touched" (a proposal in the PR, no item).
 - At most 3 follow-ups per item. More means the item was scoped wrong: the implementer stops the item
   instead (BLOCKED, "mis-scoped: <split>").
-- A follow-up runs only after the owner approves it: `/ready #0-N` (and the merge of that change). Once
+- A follow-up runs only after the owner approves it: `/autopilot:ready #0-N` (and the merge of that change). Once
   `ready`, and once its parent is done, it is taken **before** a High bug and the next queue row (`next-item.sh`), so it
   runs right after the item it came from, without a new plan.
 
 ## When to re-plan
 
 The queue is done (`next-item.sh` says so), a BLOCKED item changes what can follow, an audit or an ADR
-changes priorities, or several new items became `ready`. Run `/plan-backlog`; the new proposal replaces
+changes priorities, or several new items became `ready`. Run `/autopilot:plan-backlog`; the new proposal replaces
 the whole queue.
 
 ## Calibration
 
-Added only by `/apply-audit` from accepted audit recommendations. Empty until the first audit of the
+Added only by `/autopilot:apply-audit` from accepted audit recommendations. Empty until the first audit of the
 planner.

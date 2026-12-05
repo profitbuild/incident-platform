@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Appends one /seed-bugs run's row to .ai/runs/benchmark/results.md (backlog #0-177). Prints one JSON object:
+# Appends one /autopilot:seed-bugs run's row to .ai/runs/benchmark/results.md (backlog #0-177). Prints one JSON object:
 #   {"appended": true, "file"}   or   {"appended": false, "reason"}
 #
 #   seed-record.sh <run id> <pattern> <rule> <expected> <caught yes|no> <blocking yes|no> <caught by> <no answer>

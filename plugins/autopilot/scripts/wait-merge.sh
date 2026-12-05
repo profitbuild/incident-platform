@@ -4,23 +4,27 @@
 # Prints one JSON object when it ends:
 #   {"state": "MERGED" | "CLOSED" | "TIMEOUT" | "ERROR", "pr": N}
 #
-#   .claude/scripts/wait-merge.sh <pr number> [--last]
+#   plugins/autopilot/scripts/wait-merge.sh <pr number> [--last]
 #
-# The continuous session (/autopilot-continuous) starts it in a background shell after a run ships a PR, and ends its
+# The continuous session (/autopilot:autopilot-continuous) starts it in a background shell after a run ships a PR, and ends its
 # turn; Claude Code wakes the session when this exits, so the hours of waiting cost no agent call and no model turn
 # (ADR-0066 rejected the wait inside the workflow: every check there is a factory-ops call on the subscription).
-# - MERGED: no push here, the next run (`/backlog-autopilot after <pr>`) sends `merged …`; with --last (the session's
+# - MERGED: no push here, the next run (`/autopilot:backlog-autopilot after <pr>`) sends `merged …`; with --last (the session's
 #   item limit reached, so no next run) it sends `stopped item-limit` first.
 # - CLOSED without a merge: `stopped pr-closed`. Past FACTORY_WAIT_HOURS (default 12): `stopped wait-timeout`.
 #   gh failing FAILS_IN_A_ROW times in a row (GitHub down, the token gone), or the wait killed: `stopped wait-error`.
 #   Each with the PR's link when gh gave one.
 # The session stops on anything but MERGED; the push has already told the owner why.
 #
-# Why here and not under plugins/autopilot/scripts/: the main session runs it, and guard-factory-scripts.sh refuses every command
-# naming plugins/autopilot/scripts to anything but factory-ops (on purpose: the gates are factory-ops' alone). It reads only (gh
-# pr view) and pushes through plugins/autopilot/scripts/notify.sh, the factory's one channel (identifiers only, ADR-0066), which
-# it runs as code, not as a command an agent composed. .claude/ is owner-only (CODEOWNERS, protected-paths.md).
-# Allowed to the autopilot session by settings.autopilot.json (`Bash(.claude/scripts/wait-merge.sh *)`).
+# Where it lives (backlog #0-347, step 4b.2; it was .claude/scripts/ until then): in the plugin, with the skill that
+# starts it. guard-factory-scripts.sh refuses every command naming the plugin to anything but factory-ops (the gates
+# are factory-ops' alone), with one exception for this script: its exact command (`wait-merge.sh <digits> [--last]`,
+# nothing chained, no other spelling), from the main session only, with the plugin as on the base. It reads only (gh
+# pr view) and pushes through plugins/autopilot/scripts/notify.sh, the factory's one channel (identifiers only,
+# ADR-0066), which it runs as code, not as a command an agent composed. plugins/ is owner-only (CODEOWNERS,
+# protected-paths.md).
+# Allowed to the autopilot session by settings.autopilot.json (`Bash(plugins/autopilot/scripts/*)`) and to
+# /autopilot:autopilot-continuous by its allowed-tools.
 # Tested by .github/scripts/test-wait-merge.sh.
 # ============================================================
 set -uo pipefail

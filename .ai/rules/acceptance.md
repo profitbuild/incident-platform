@@ -1,6 +1,6 @@
 # Acceptance rules
 
-Owned by the maintainer; agents never edit it. Read by `acceptance-reviewer` (and `/accept`, when the
+Owned by the maintainer; agents never edit it. Read by `acceptance-reviewer` (and `/autopilot:accept`, when the
 owner checks a change of their own).
 
 Acceptance is the business check: does this change do what the backlog item asked, and only that? It
@@ -66,4 +66,4 @@ Small consequential changes are fine (a test fixture, a doc line the change made
 
 ## Calibration
 
-Added only by `/apply-audit` from accepted audit recommendations. Empty until the first audit.
+Added only by `/autopilot:apply-audit` from accepted audit recommendations. Empty until the first audit.

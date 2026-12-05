@@ -176,7 +176,7 @@ check "a read of the answer key" '.ok and .summary.catalogue == ["review-securit
 echo "seed-scan.sh: the prompts it parses are the ones seed-bugs.js writes (review round 1)"
 # The scan reads the run from the seeder's prompt and each reviewer's mergeBase: a rewording there would make every
 # scan refuse, found only when the owner runs it. These are the words it parses, in the workflow as it is.
-WF="$SRC/.claude/workflows/seed-bugs.js"
+WF="$SRC/plugins/autopilot/workflows/seed-bugs.js"
 # The ${...} are the workflow's own template text, matched literally: single quotes on purpose.
 # shellcheck disable=SC2016
 for words in 'Pattern ${params.pattern}. Run id ${params.runId}.' 'it holds merged change ${params.commit}' \

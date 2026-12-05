@@ -366,3 +366,51 @@ pinned 2.1.328, the same results in both):**
   `@TestPropertySource` wins over `@AuthTestKeys`) and the shipper, `shipped` at 08:41. CI green, Secret Scan
   included, with no force-push this time (#0-73's run needed one). 4b.1 holds. Not exercised: `claude -p --agent
   autopilot:implementer` (`scripts/factory-admin/local-implement.sh`), which no run of the workflow uses.
+
+**Spike 4b.2.0 (2026-12-05; an interactive session in the devcontainer, `claude --plugin-dir <dir> --permission-mode
+default`, Claude Code 2.1.328, the pin; a minimal plugin `autopilot` with one skill and one agent, a scratch repository
+in `/tmp`):** the question 4b.0 left open, whether a plugin skill's exact `allowed-tools` holds in the owner's
+interactive session as a project skill's does: `/autopilot:review`'s protection rests on it (ADR-0042, #0-165: only the
+exact commands of the list run unasked, every other asks the owner).
+- A command of the skill's `allowed-tools`, exactly (`rm -f allowed.txt`), ran without a prompt; one outside it
+  (`rm -f other.txt`) asked, in both runs. The list holds for a plugin skill as for a project skill.
+- The plugin skill started the plugin's agent `autopilot:probe` with the Agent tool (its answer came back).
+- `/probe-skill`, the bare name, started the plugin's skill: with no project skill of that name, the bare name finds
+  the plugin's (4b.0 saw the other case: a project skill of the name wins). So `/review` still starts
+  `/autopilot:review` once the project's is gone; the docs name the full form (D2), since a project skill added later
+  under the same name would take the bare name without a word.
+- **A trap of the spike, kept for the next one:** read-only commands (`git status`, `git log …`) and `touch` in the
+  working directory ran unasked outside any `allowed-tools` too: Claude Code passes them by itself, so they cannot tell
+  a list that holds from one that does not; the first two attempts used them and showed nothing. A probe of
+  `allowed-tools` needs a command that always asks (`rm`). 4b.0 saw the difference with `touch` only because `dontAsk`
+  denies, where the default mode would have allowed.
+
+**4b.2, the workflows and the skills (2026-12-05; the owner: D1, D2, and Q1–Q3 of the analysis):**
+- **Done:** `git mv` of the five workflows to `plugins/autopilot/workflows/` and the nine factory skills to
+  `plugins/autopilot/skills/` (`/autopilot:<name>`); the owner's `myship` and `research` stay in `.claude/skills/`.
+  `settings.autopilot.json` allows `Workflow(autopilot:<name>)` (4b.0: a bare name is not the plugin's workflow), and
+  its hash is recomputed (ADR-0052). `/autopilot:autopilot-continuous` runs `autopilot:backlog-autopilot`. Every path
+  that named `.claude/workflows/`, `.claude/skills/<factory skill>` or `.claude/scripts/` now names the plugin's; the
+  commands the owner types and the scripts' and workflows' messages that name one say `/autopilot:<name>` (D2).
+  History (`BACKLOG*.md`, the ADRs, `.ai/audit/`, these migration records) keeps the names of its day, open items'
+  `**Touches:**` lines included, as after #0-346 and 4b.1 (`scripts/factory/`, `.claude/agents/`): a path there is
+  read as the file it named, now under `plugins/autopilot/`, and both trees are Owner-only.
+- **Q1, `wait-merge.sh` into the plugin** (`plugins/autopilot/scripts/`; it was `.claude/scripts/`): it lived there
+  because `guard-factory-scripts.sh` refuses every command naming the plugin to anything but `autopilot:factory-ops`,
+  and the continuous session's main session runs it. Found while moving it (the analysis had missed it); the owner
+  chose the move with a narrow exception: the main session (no `agent_type`) runs exactly
+  `plugins/autopilot/scripts/wait-merge.sh <1-7 digits> [--last]`, nothing chained, no other spelling, with the plugin
+  as on the base (`factory_scripts_intact`); every agent is still refused, and so is any other form
+  (`test-hooks.sh`). Left in `.claude/`, the plugin's skill would have called a script of the product, which step 8
+  could not move.
+- **The checks:** `check-hook-entries.rb` admits `skills/` and `workflows/` at the plugin's root and reads the plugin's
+  skills for frontmatter hooks as the product's (rule 3; a plugin with no skill fails); `check-agent-commands.rb` reads
+  a preloaded skill from the plugin (by its bare name or `autopilot:<skill>`, 4b.0); the tests that build a scratch
+  layout (`test-agent-commands.sh`, `test-hook-entries.sh`, `test-check-autopilot-config.sh`, `test-wait-merge.sh`,
+  `test-autopilot-workflow.mjs`) copy or read the new paths. Factory guards (36 steps) and Lint Workflows (13) green
+  in `ci-local.sh`.
+- **Not done, and where:** the skills' and agents' text still names this product's paths and modules (4c, #0-348).
+  `factory-ops` still runs the scripts by the product's path, not `${CLAUDE_PLUGIN_ROOT}` (step 8).
+- **Live test:** after the merge, a new session (the moved skills and workflows load at its start):
+  `/autopilot:ready` for a small item (#0-360, Q3), then `/autopilot:backlog-autopilot` (or
+  `/autopilot:autopilot-continuous 1`) in the devcontainer. The PR that records it closes #0-347.

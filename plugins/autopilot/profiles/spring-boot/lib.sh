@@ -12,7 +12,7 @@ SHARED_MODULES=$(jq -r '.sharedModules[]' <<<"$AUTOPILOT_CONFIG") || { echo '{"e
 
 # The Maven modules a list of files reaches (one path per line), and whether it reaches all of them. One rule for both
 # gates — changed-paths.sh on the branch's commits, run-tests.sh --working-tree also on the uncommitted files — so the
-# manual /review and the autopilot build the same modules for the same change. The modules are the configuration's
+# manual /autopilot:review and the autopilot build the same modules for the same change. The modules are the configuration's
 # (backlog #0-345: the rule was a pattern, `[a-z]+-service`, and a second list in changed-paths.sh's areas).
 # modules_of <files> — the configured modules they reach, one per line, in the configuration's order
 modules_of() {

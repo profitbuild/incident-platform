@@ -88,5 +88,5 @@ secrets.
 
 ## Calibration
 
-Added only by `/apply-audit` from accepted audit recommendations (audits of the implementer start after
+Added only by `/autopilot:apply-audit` from accepted audit recommendations (audits of the implementer start after
 the reviewer audits have run a few cycles). Empty until then.

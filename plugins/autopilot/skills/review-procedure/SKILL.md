@@ -18,10 +18,10 @@ Your task says where the change comes from:
   - Round 1: `git diff <mergeBase>...HEAD`.
   - Round ≥ 2: `git diff <previousRoundSha>..HEAD` for the delta, and `git diff <mergeBase>...HEAD` only to
     see the context of a finding. Judge per `_common.md` "Rounds".
-- **Manual `/review`**: the uncommitted changes — `git diff HEAD` (staged and unstaged) — or the range
+- **Manual `/autopilot:review`**: the uncommitted changes — `git diff HEAD` (staged and unstaged) — or the range
   the person names. `git diff HEAD` does not show new, untracked files: run `git status --short` and read
   every `??` file as part of the change.
-- **A pull request of profitbuild/factory** (`/review factory#<n>`, backlog #0-270): no git at all. The change is the
+- **A pull request of profitbuild/factory** (`/autopilot:review factory#<n>`, backlog #0-270): no git at all. The change is the
   files of the directory your task names (`.ai/runs/manual/factory-pr<n>-<head12>/`, written from GitHub's API by
   `scripts/factory-admin/fetch-factory-pr.sh`): `factory.diff` (round 1), `delta.diff` (round ≥ 2: what changed since
   the round before; `factory.diff` for context), `commits.txt` (each commit's full message, for GEN-23),
@@ -74,8 +74,8 @@ four times in one review, and one stopped reading after a refusal.
 4. The changed files, and the code they call or that calls them, as far as your dimension needs.
 
 5. The test gate's artifact your task names (`.ai/runs/<item>/gate-r<round>-<attempt>.json` in the autopilot,
-   `.ai/runs/manual/gate-r1.json` in a manual `/review`): the HEAD it tested
-   (check it equals `git rev-parse HEAD`; `dirty: true` in a manual `/review`, which tests the working
+   `.ai/runs/manual/gate-r1.json` in a manual `/autopilot:review`): the HEAD it tested
+   (check it equals `git rev-parse HEAD`; `dirty: true` in a manual `/autopilot:review`, which tests the working
    tree), per module the tests run, failed and skipped and the JaCoCo line coverage, and the path of the
    `dependency:tree` of the affected modules. You cannot run the tests yourself; what this file answers is
    not `unverified` — a test count, the coverage of a module, which version of a library is resolved. Your

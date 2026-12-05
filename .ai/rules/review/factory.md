@@ -9,7 +9,7 @@ read in one place (FAC-A01's reason, applied to this file).
 
 Read by `review-security` (the `FAC-S` rules) and `review-architecture` (the `FAC-A` rules), and only when the
 diff touches a path of the **Owner-only** list of `.ai/rules/protected-paths.md` (the one list, as it is on
-`main`; a change outside it costs nobody anything to read). `/review` decides it and says so in your task;
+`main`; a change outside it costs nobody anything to read). `/autopilot:review` decides it and says so in your task;
 ADR-0038 records why. The rules belong to those two dimensions: a blocking finding cites one by id like any
 `SEC-`/`ARC-` rule, and a reviewer of another dimension reads none of this file. Not read by the implementer or
 the architect: no autopilot item can change these paths.
@@ -51,7 +51,7 @@ a new channel, a new combination of powers).
   is a finding. No allow rule or skill's `allowed-tools` entry is a wildcard over a command with an option that
   writes a file or runs a program (`git show *` and `git diff *` take `--output=<file>`, `--ext-diff`), unless a
   hook of that session refuses the option: pre-approved means no prompt, in a session that reads the change (review
-  round 2 of #0-161; #0-165 removed them from `/review` and `/accept`, #0-167 is the rest). No allow rule or
+  round 2 of #0-161; #0-165 removed them from `/autopilot:review` and `/autopilot:accept`, #0-167 is the rest). No allow rule or
   `allowed-tools` entry of an autopilot session runs a program that can remove or move a path it does not name
   (`rm`, `find`, `mv`, an interpreter, `git clean`, a wrapper such as `env`): the runtime state the factory trusts
   (`.ai/runs/LOCK`, `state.json`, the factory-ops marks, `.ai/STOP`) is gitignored, out of every diff, and the shell
@@ -168,4 +168,4 @@ or data, in which session — autopilot or the owner's), **Suggested fix** (the 
 
 ## Calibration
 
-Added only by `/apply-audit` from accepted audit recommendations. Empty until the first audit.
+Added only by `/autopilot:apply-audit` from accepted audit recommendations. Empty until the first audit.

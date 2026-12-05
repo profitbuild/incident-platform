@@ -23,7 +23,7 @@ run is decided here.
    autopilot may not write (`ready.md` point 3, the checker's point 8), say so in that message: `ready` is then not
    an option — only `human-only` or a split. `Risk: high` does not make it one. Answer every question the checker
    raised; when the answer is "no" (a file it says must change, a criterion it proposes), give the reason in the
-   item's `**Ready check.**` paragraph (step 6). Backlog #0-125: in `/ready #0-124` the checker asked whether README
+   item's `**Ready check.**` paragraph (step 6). Backlog #0-125: in `/autopilot:ready #0-124` the checker asked whether README
    "Infrastructure Hardening" had to change, the answer was "no" without checking CLAUDE.md "Security inventory", and
    the implementer then had to add it outside Touches.
 4. Only after the owner answers: create the item's branch from that `main`, `git switch -c docs/backlog-ready-0-N`
@@ -38,12 +38,12 @@ run is decided here.
    10), an `**Owner's check.**` paragraph (`ready.md` point 9: never an `AC`; the shipper puts it in the autopilot's
    PR after `## Decision needed`, if any, and before `## Summary`), and a `**Ready check.**` paragraph (step 6). The
    impact (`ready.md` point 11) goes into Touches or the criteria. Touch nothing else in the file.
-5. Show the owner the item's diff, and stop there with the next step named: `/review <digits>`
-   (the owner's review skill, `.claude/skills/review`, on this uncommitted diff; propose the digits with one line why,
-   e.g. `/review 16`), then `/myship`, which commits on this branch and opens the PR; never commit, push or open the
+5. Show the owner the item's diff, and stop there with the next step named: `/autopilot:review <digits>`
+   (the owner's review skill, `plugins/autopilot/skills/review`, on this uncommitted diff; propose the digits with one line why,
+   e.g. `/autopilot:review 16`), then `/myship`, which commits on this branch and opens the PR; never commit, push or open the
    PR yourself, nor offer to (the owner, 2026-12-03). `/myship` runs no tests (no module changed) and commits
    `docs(backlog): ready #0-N for the autopilot`. `ready` takes effect for the picker only once it is on `main`.
-   The pipeline audit finds an item's `/ready` PR, and its "Ready check", by the item sections its merge changed
+   The pipeline audit finds an item's `/autopilot:ready` PR, and its "Ready check", by the item sections its merge changed
    (`plugins/autopilot/scripts/audit-data.sh`, backlog #0-121, #0-220), and by the branch's name only when the merge is not in
    its history.
 6. The `**Ready check.**` paragraph, a few lines: the checker's verdict per `ready.md` point, its recommendation,
@@ -52,5 +52,5 @@ run is decided here.
    2026-12-03): the item's later readers (architect, implementer, acceptance) see why a criterion is there or what is
    out of scope, the review reads it with the change, and it moves with the section to `BACKLOG-DONE.md`. `/myship`
    copies it into the PR description's `## Ready check` section, the one the pipeline audit reads to tell whether a
-   problem found later began in `/ready` (`.ai/rules/audit.md`, "Stop stage"; `audit-data.sh` looks for that
+   problem found later began in `/autopilot:ready` (`.ai/rules/audit.md`, "Stop stage"; `audit-data.sh` looks for that
    heading).

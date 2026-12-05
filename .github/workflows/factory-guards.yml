@@ -89,7 +89,7 @@ jobs:
       #   session"). Backlog #0-338: it had grown to 360 s of ~10 min; each case now runs the hooks only for the agents
       #   its expected failure needs (check-agent-commands.rb --hooks-for). A push to main still runs it, the backstop
       #   for an input missing from the selector's list.
-      # - test-seed-branch.sh: the seed branch of /seed-bugs starts from main, never the merged commit, and is checked
+      # - test-seed-branch.sh: the seed branch of /autopilot:seed-bugs starts from main, never the merged commit, and is checked
       #   after the seeder (seed-branch.sh, seed-check.sh; backlog #0-173, ADR-0044); nothing on it names the run, the
       #   defect is folded into the change, and a run's row goes to the gitignored .ai/runs/ (seed-fold.sh,
       #   seed-record.sh; #0-177); the plant is compiled before the panel (seed-compile.sh, #0-181).
@@ -154,11 +154,11 @@ jobs:
         run: .github/scripts/test-cleanup-merged.sh
 
       # The continuous session waits for the owner's merge in a background script, with no model turn
-      # (.claude/scripts/wait-merge.sh, backlog #0-326).
+      # (plugins/autopilot/scripts/wait-merge.sh, backlog #0-326).
       - name: Wait for merge script tests
         run: .github/scripts/test-wait-merge.sh
 
-      # What told a /seed-bugs run's reviewers it was a measure, read from their transcripts before its rows land: a
+      # What told a /autopilot:seed-bugs run's reviewers it was a measure, read from their transcripts before its rows land: a
       # relayed command, a read of the merged change, a read of the answer key (scripts/factory-admin/seed-scan.sh,
       # backlog #0-179, ADR-0044 decision 6); an aid to the owner's reading, refusing a transcript shape it does not know.
       - name: Seed scan tests
@@ -171,7 +171,7 @@ jobs:
         run: .github/scripts/test-run-summary.sh
 
       # A pull request of profitbuild/factory fetched as files for this repository's review panel
-      # (scripts/factory-admin/fetch-factory-pr.sh, `/review factory#<n>`, backlog #0-270): from GitHub's API only, one
+      # (scripts/factory-admin/fetch-factory-pr.sh, `/autopilot:review factory#<n>`, backlog #0-270): from GitHub's API only, one
       # directory per head, no path outside files/, nothing written while its CI runs; against a fake gh.
       - name: Factory PR fetch tests
         run: .github/scripts/test-fetch-factory-pr.sh

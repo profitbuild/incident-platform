@@ -161,12 +161,12 @@ else echo "::error::--working-tree: expected the working tree's (unknown) profil
 git checkout -q main && git -c user.email=t@t -c user.name=t revert --no-edit HEAD >/dev/null
 mkdir -p .ai/runs && echo "run $(git rev-parse HEAD)" > .ai/runs/LOCK
 out=$(plugins/autopilot/scripts/changed-paths.sh --working-tree main)
-if printf '%s' "$out" | jq -e '.error | test("manual /review only")' >/dev/null 2>&1; then echo "  ok: --working-tree is refused while a run holds the lock"
+if printf '%s' "$out" | jq -e '.error | test("manual /autopilot:review only")' >/dev/null 2>&1; then echo "  ok: --working-tree is refused while a run holds the lock"
 else echo "::error::--working-tree under a lock: expected a refusal, got $(printf '%s' "$out" | head -c 200)"; failures=$((failures+1)); fi
 rm -f .ai/runs/LOCK
 echo "review/aaaaaaaa $(git rev-parse HEAD) $(git rev-parse HEAD)" > .ai/runs/SEED
 out=$(plugins/autopilot/scripts/changed-paths.sh --working-tree main)
-if printf '%s' "$out" | jq -e '.error | test("a /seed-bugs run is recorded")' >/dev/null 2>&1; then echo "  ok: --working-tree is refused during a /seed-bugs run"
+if printf '%s' "$out" | jq -e '.error | test("a /autopilot:seed-bugs run is recorded")' >/dev/null 2>&1; then echo "  ok: --working-tree is refused during a /seed-bugs run"
 else echo "::error::--working-tree during a seed run: expected a refusal, got $(printf '%s' "$out" | head -c 200)"; failures=$((failures+1)); fi
 rm -f .ai/runs/SEED
 git rm -q .factory/autopilot.json && git -c user.email=t@t -c user.name=t commit -qm "no configuration"

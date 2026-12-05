@@ -1,15 +1,15 @@
 ---
 name: autopilot-continuous
-description: "The owner's continuous autopilot session. Runs /backlog-autopilot, waits for the owner's merge of each PR in a background script with no model turn, then takes the next item, until something stops it or the item limit is reached. Never merges."
+description: "The owner's continuous autopilot session. Runs /autopilot:backlog-autopilot, waits for the owner's merge of each PR in a background script with no model turn, then takes the next item, until something stops it or the item limit is reached. Never merges."
 argument-hint: "[max items, default 5, at most 25] [after <pr number>]"
 disable-model-invocation: true
-allowed-tools: Bash(.claude/scripts/wait-merge.sh *)
+allowed-tools: Bash(plugins/autopilot/scripts/wait-merge.sh *)
 ---
 
 Run the autopilot continuously: $ARGUMENTS
 
 Backlog #0-326, ADR-0066 point 2. You are the glue of a loop whose every step is code: the workflow
-`backlog-autopilot` does an item and pushes its outcome to the owner's phone; `.claude/scripts/wait-merge.sh` waits
+`backlog-autopilot` does an item and pushes its outcome to the owner's phone; `plugins/autopilot/scripts/wait-merge.sh` waits
 for the owner's merge in the background and pushes any stop. Your part is only to start the next step from the last
 one's answer, by the rules below. Decide nothing else, and when a rule does not say what to do, stop.
 
@@ -23,7 +23,7 @@ one's answer, by the rules below. Decide nothing else, and when a rule does not 
 Count the items shipped (`SHIPPED`) so far, starting at 0.
 
 **The loop.**
-1. Run the workflow `backlog-autopilot` with the Workflow tool: the first time with no args (or `after <pr number>`
+1. Run the workflow `autopilot:backlog-autopilot` (the plugin's, backlog #0-347) with the Workflow tool: the first time with no args (or `after <pr number>`
    when the arguments gave one), after a merge with the words `after <pr number>` as its args. Wait for its outcome
    (you are told when it ends).
 2. Read the outcome's `outcome` field:
@@ -31,7 +31,7 @@ Count the items shipped (`SHIPPED`) so far, starting at 0.
      owner answers it by merging or not, so the session waits for that as for any PR; ADR-0066 point 2, #0-227): add
      one to the count. Take the PR number from the outcome's `pr` URL (the digits after `/pull/`).
      Run, with the Bash tool and `run_in_background: true`, exactly
-     `.claude/scripts/wait-merge.sh <pr number>` — or `.claude/scripts/wait-merge.sh <pr number> --last` when the
+     `plugins/autopilot/scripts/wait-merge.sh <pr number>` — or `plugins/autopilot/scripts/wait-merge.sh <pr number> --last` when the
      count has reached the limit. Then end your turn with one line: which PR you wait for. You are woken when it
      ends.
    - anything else (`BLOCKED`, `NOT_STARTED`, `NOTHING_TO_DO`, `FAILED`, `SHIPPED_WITH_ERROR`, or no outcome): stop.

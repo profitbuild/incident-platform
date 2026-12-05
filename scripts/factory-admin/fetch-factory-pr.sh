@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # Owner-run (scripts/factory-admin/: autopilot sessions may not run it). Fetches one pull request of profitbuild/factory
-# as files, so this repository's review panel can review it (backlog #0-270): `/review factory#<n> <digits>` runs it in
+# as files, so this repository's review panel can review it (backlog #0-270): `/autopilot:review factory#<n> <digits>` runs it in
 # its step 3, in place of the Maven gate.
 #
 #   scripts/factory-admin/fetch-factory-pr.sh <pr number> [--previous <head sha of the last round>]

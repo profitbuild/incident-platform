@@ -6,8 +6,8 @@ export const meta = {
 
 // ============================================================================================
 // The owner's release of a dead run's lock, from the session (Remote Control on the phone included), backlog #0-251:
-//   /factory-unlock               who holds .ai/runs/LOCK: the run id, its branch, minutes since its last heartbeat
-//   /factory-unlock <run id>      releases the lock if it is that run's, nothing else
+//   /autopilot:factory-unlock               who holds .ai/runs/LOCK: the run id, its branch, minutes since its last heartbeat
+//   /autopilot:factory-unlock <run id>      releases the lock if it is that run's, nothing else
 //   or args { runId: '<run id>' }
 // A live run refreshes its lock at every stage (backlog-autopilot.js's heartbeat), so a long time since the last one
 // means a run that died (the Mac asleep, the session gone, a workflow stopped with `x`), whose lock would otherwise
@@ -55,7 +55,7 @@ const ops = (script, argv, schema, label) => as('factory-ops', `Run the factory 
 
 // A run id as preflight.sh makes it (a time, `YYYYMMDD-HHMMSS`), in the shape isolation.sh accepts.
 const RUN_ID = /^[A-Za-z0-9_-]{1,64}$/
-const USAGE = 'pass no word (show the lock) or the run id it names (release it): /factory-unlock <run id>, or args { runId }'
+const USAGE = 'pass no word (show the lock) or the run id it names (release it): /autopilot:factory-unlock <run id>, or args { runId }'
 const words = typeof args === 'string' ? args.trim().split(/\s+/).filter(Boolean) : null
 const params = words ? (words.length > 1 ? null : { runId: words[0] }) : (args ?? {})
 if (params === null || (params.runId !== undefined && !(typeof params.runId === 'string' && RUN_ID.test(params.runId)))) {
@@ -74,7 +74,7 @@ async function run() {
       outcome: 'LOCKED', runId: lock.runId, branch: lock.branch ?? null,
       minutesSinceHeartbeat: typeof lock.minutesSinceHeartbeat === 'number' ? lock.minutesSinceHeartbeat : null,
       ...(lock.error ? { reason: String(lock.error).slice(0, 200) } : {}),
-      next: `a live run refreshes its lock at every stage, but one stage can take long: if /workflows shows no autopilot run, release it with /factory-unlock ${lock.runId}`,
+      next: `a live run refreshes its lock at every stage, but one stage can take long: if /workflows shows no autopilot run, release it with /autopilot:factory-unlock ${lock.runId}`,
     }
   }
   const released = await ops('state.sh', ['unlock', params.runId], STATE_UNLOCKED, 'unlock')

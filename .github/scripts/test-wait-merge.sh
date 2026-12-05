@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for .claude/scripts/wait-merge.sh (backlog #0-326), in a temporary repository: a fake gh answers a sequence of
+# Tests for plugins/autopilot/scripts/wait-merge.sh (backlog #0-326), in a temporary repository: a fake gh answers a sequence of
 # PR states (one per call), a stub notify.sh records its arguments, and the waits take no time (FACTORY_WAIT_SECONDS=0).
 # Run: .github/scripts/test-wait-merge.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
@@ -16,8 +16,8 @@ fail() { echo "::error::$1"; failures=$((failures+1)); }
 R=$WORK/repo
 git init -q -b main "$R"
 cd "$R" || exit 1
-mkdir -p .claude/scripts plugins/autopilot/scripts
-cp "$SRC"/.claude/scripts/wait-merge.sh .claude/scripts/
+mkdir -p plugins/autopilot/scripts
+cp "$SRC"/plugins/autopilot/scripts/wait-merge.sh plugins/autopilot/scripts/
 NOTIFIED=$WORK/notified
 cat > plugins/autopilot/scripts/notify.sh <<EOF
 #!/usr/bin/env bash
@@ -43,7 +43,7 @@ case_() {
     local name=$1 states=$2 want=$3 note=$4 out got; shift 4
     # shellcheck disable=SC2086  # the states are space-separated words, split on purpose
     printf '%s\n' $states > "$WORK/states"; rm -f "$NOTIFIED"
-    out=$(.claude/scripts/wait-merge.sh "$@")
+    out=$(plugins/autopilot/scripts/wait-merge.sh "$@")
     got=$(cat "$NOTIFIED" 2>/dev/null || echo -)
     if [ "$out" = "$want" ] && [ "$got" = "$note" ]; then ok "$name"
     else fail "$name: got $out, notified '$got' (wanted $want, '$note')"; fi
@@ -63,7 +63,7 @@ FACTORY_WAIT_HOURS=0 case_ "past the limit: stopped wait-timeout" "OPEN OPEN" '{
 
 # Killed while it waits (review round 1): it still pushes `stopped wait-error`, at once, and answers ERROR.
 printf 'OPEN\nOPEN\nOPEN\n' > "$WORK/states"; rm -f "$NOTIFIED"
-FACTORY_WAIT_SECONDS=30 .claude/scripts/wait-merge.sh 719 > "$WORK/killed.out" &
+FACTORY_WAIT_SECONDS=30 plugins/autopilot/scripts/wait-merge.sh 719 > "$WORK/killed.out" &
 pid=$!; sleep 1; kill -TERM "$pid"; wait "$pid" 2>/dev/null
 if [ "$(cat "$WORK/killed.out")" = '{"state":"ERROR","pr":719}' ] \
    && [ "$(cat "$NOTIFIED" 2>/dev/null)" = "stopped wait-error - https://github.com/o/r/pull/719" ]; then
@@ -74,7 +74,7 @@ else fail "killed while it waits: got $(cat "$WORK/killed.out"), notified '$(cat
 for args in "" "x" "7;rm" "12345678" "719 --first" "719 --last extra"; do
     printf 'MERGED\n' > "$WORK/states"; rm -f "$NOTIFIED"
     # shellcheck disable=SC2086
-    out=$(.claude/scripts/wait-merge.sh $args); rc=$?
+    out=$(plugins/autopilot/scripts/wait-merge.sh $args); rc=$?
     if [ "$rc" -eq 2 ] && jq -e '.state == "ERROR" and (.reason | startswith("usage"))' <<<"$out" >/dev/null \
        && [ "$(cat "$WORK/states")" = MERGED ] && [ ! -e "$NOTIFIED" ]; then ok "refused: '$args'"
     else fail "refused: '$args': got rc $rc, $out"; fi

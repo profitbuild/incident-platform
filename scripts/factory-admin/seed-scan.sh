@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Owner-run (scripts/factory-admin/: autopilot sessions may not run it). Reads one /seed-bugs run's reviewer
+# Owner-run (scripts/factory-admin/: autopilot sessions may not run it). Reads one /autopilot:seed-bugs run's reviewer
 # transcripts and reports what told them the change was a measure, before the run's row lands (backlog #0-179):
 #   - told: the message the Workflow tool relayed to every agent ("[Workflow harness — user request]", the user's
 #     message that started the turn), when it names the run (seed, benchmark, plant, a pattern id, the run id) (#0-179);
@@ -60,7 +60,7 @@ for meta in "$dir"/agent-*.meta.json; do
         review-*) reviewers+=("${meta%.meta.json}.jsonl|$t") ;;
     esac
 done
-[ "${#reviewers[@]}" -gt 0 ] || refuse "no review-* agent in this directory (not a /seed-bugs run that reached its panel?)"
+[ "${#reviewers[@]}" -gt 0 ] || refuse "no review-* agent in this directory (not a /autopilot:seed-bugs run that reached its panel?)"
 [ -n "$seeder" ] && [ -f "$seeder" ] || refuse "no defect-seeder transcript in this directory"
 
 # The run, from the seeder's prompt (seed-bugs.js): "Pattern <p>. Run id <id>. The branch <b> is checked out: it holds

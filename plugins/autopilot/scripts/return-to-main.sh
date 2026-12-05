@@ -2,7 +2,7 @@
 # ============================================================
 # Ends a run on main, so the next preflight can start. Never discards work: with a dirty tree it only
 # reports, and the owner looks.
-# Back on main, a /seed-bugs run's record (.ai/runs/SEED, seed-branch.sh) goes: the run is over (backlog #0-172). Left
+# Back on main, a /autopilot:seed-bugs run's record (.ai/runs/SEED, seed-branch.sh) goes: the run is over (backlog #0-172). Left
 # on its branch, the record stays, so the hooks still hold the seeder's scope there while the owner looks.
 # ============================================================
 set -uo pipefail

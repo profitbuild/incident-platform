@@ -19,7 +19,7 @@ judged by; one it cannot read leaves it without rules, and its answer is then `N
 | performance | `review-performance` | `performance.md` — hot paths, queries, Kafka, memory | always (may answer "not performance-sensitive") |
 | migration | `review-migration` | `migration.md` — Flyway | the diff touches `*/src/main/resources/db/migration/*.sql` or an `@Entity` |
 | k8s | `review-k8s` | `k8s.md` — Dockerfile, `.dockerignore`, `k8s/`, module POMs | the diff touches `k8s/`, a `Dockerfile`, a `pom.xml`, the root `.dockerignore` or a `Dockerfile.dockerignore` |
-| docs | `review-docs` | `docs.md` — documentation tells the truth about the code | autopilot: always; manual `/review`: only when asked (`6`) |
+| docs | `review-docs` | `docs.md` — documentation tells the truth about the code | autopilot: always; manual `/autopilot:review`: only when asked (`6`) |
 
 **Each finding belongs to exactly one dimension.** Report a finding only in your own dimension. If you
 see something serious in another one, put one sentence in `outOfScope` — no weight, no fix. Tenant
@@ -39,7 +39,7 @@ Everything else is **non-blocking**: style, naming, "could be cleaner", speculat
 pre-existing problems the change does not touch. Non-blocking findings never cause another round; the
 shipper lists them in the PR and the owner decides whether they become backlog items.
 
-Blocking by default, whatever the dimension (these are the cases the manual `/review` already treated as
+Blocking by default, whatever the dimension (these are the cases the manual `/autopilot:review` already treated as
 blocking): tenant isolation, authentication or authorization, the shared security chain, a
 startup-breaking migration or build, data loss on existing rows.
 
@@ -118,7 +118,7 @@ Return exactly this JSON object (the autopilot validates it; anything else stops
 
 `verdict` is `APPROVE` exactly when `blocking` is empty and nothing calls for `NEEDS_HUMAN`.
 
-In a manual `/review` you write a readable report instead (headings per your dimension's checklist), and
+In a manual `/autopilot:review` you write a readable report instead (headings per your dimension's checklist), and
 end it with the same JSON in a fenced block.
 
 ## Your limits (every reviewer)
@@ -134,7 +134,7 @@ The Grep and Glob tools your definition names do not exist in every Claude Code 
 cannot find the other uses of what the diff changes is guessing. `ls-files` lists files by pattern. You have no
 network, no `gh` or GitHub API, no `git ls-remote`, no interpreter (python, ruby, awk, jq) and no Maven,
 Docker or test runner. The test gate runs the tests before you are called (the autopilot's on the commit,
-the manual `/review`'s on the working tree), and your task names its artifact
+the manual `/autopilot:review`'s on the working tree), and your task names its artifact
 (`.ai/runs/<item>/gate-r<round>-<attempt>.json`, or `.ai/runs/manual/gate-r1.json`): the tested HEAD — check
 it equals `git rev-parse HEAD` — per module the tests run, failed and skipped, the JaCoCo line coverage, and
 the `dependency:tree` file. Read it: a test count, a coverage or a resolved version it shows is not
@@ -160,5 +160,5 @@ In both review rounds of backlog #0-60, three of four reviewers reported runs of
 
 ## Calibration
 
-Project-specific adjustments that apply to every dimension. Added only by `/apply-audit` from an
+Project-specific adjustments that apply to every dimension. Added only by `/autopilot:apply-audit` from an
 accepted audit recommendation (id in parentheses). Empty until the first audit.

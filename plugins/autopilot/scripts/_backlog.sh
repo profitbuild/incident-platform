@@ -17,7 +17,7 @@
 #   done_json      < BACKLOG-DONE.md   → ["0-1", "0-18", …]
 #   readied_items <before> <after>     → ["0-50", …]: the items whose section the change from <before> to <after>
 #                                        (two BACKLOG.md files) made or changed, and that are `ready` or `human-only`
-#                                        after it: the items a /ready PR readied (backlog #0-220, audit-data.sh)
+#                                        after it: the items a /autopilot:ready PR readied (backlog #0-220, audit-data.sh)
 #   queue_json     < queue.md          → {markers: bool, rows: [{index, pos, item, why}]}
 #
 # Ids are bare ("0-25"), without "#". The order of an item is its row in the open-items table.
@@ -109,7 +109,7 @@ backlog_json() {
 }
 
 # The sections end where backlog_json's do (the next `### 0-N.` or `## ` heading), so both read the same item. An
-# item counts when its section differs at all, not only its **Autopilot:** line: a /ready PR that corrects the criteria
+# item counts when its section differs at all, not only its **Autopilot:** line: a /autopilot:ready PR that corrects the criteria
 # of an item already ready (#582 for #0-199) readied it again. An item the change only adds as not-ready, or splits off
 # (#568 added #0-193, not-ready), does not count: its title may name it, but it was not readied.
 readied_items() {

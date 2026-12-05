@@ -32,6 +32,7 @@ fresh() {
     mkdir -p "$root/plugins/autopilot" && cp -Rp "$SRC/.claude" "$root/"
     cp -Rp "$SRC/plugins/autopilot/hooks" "$root/plugins/autopilot/"   # the guards are the plugin's (backlog #0-346)
     cp -Rp "$SRC/plugins/autopilot/agents" "$root/plugins/autopilot/"  # and the agents (backlog #0-347)
+    cp -Rp "$SRC/plugins/autopilot/skills" "$root/plugins/autopilot/"  # and the skills the agents preload (step 4b.2)
     # profile-hook.sh reads the configuration (scripts/_config.sh) and runs the profile's hooks (backlog #0-346 AC5).
     mkdir -p "$root/plugins/autopilot/scripts" "$root/.factory" && cp -p "$SRC/plugins/autopilot/scripts/_config.sh" "$root/plugins/autopilot/scripts/"
     cp -Rp "$SRC/plugins/autopilot/profiles" "$root/plugins/autopilot/" && cp -p "$SRC/.factory/autopilot.json" "$root/.factory/"
@@ -209,7 +210,7 @@ jq '.permissions.allow -= ["Bash(./mvnw *)"]' "$SRC/.claude/settings.autopilot.j
 expect 1 "an exempt rule no longer allowed: stale"  "EXEMPT_RULES names Bash(./mvnw *), which no allow rule holds"
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/\A---\n/, "---\nallowed-tools: Read Bash(rm -rf *)\n") or abort; File.write(f, s)' \
-    "$root/.claude/skills/ship-record/SKILL.md"
+    "$root/plugins/autopilot/skills/ship-record/SKILL.md"
 expect 1 "a preloaded skill's allowed-tools"        "ship-record/SKILL.md (allowed-tools, preloaded by shipper): the allow rule Bash(rm -rf *)"
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/^allowed-tools:.*$/, "allowed-tools: Bash(rm -rf *)") or abort; File.write(f, s)' \
@@ -217,7 +218,7 @@ ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/^allowed-tool
 expect 0 "a skill no autopilot agent preloads is not read"
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/\A---\n/, "---\nallowed-tools:\n  - Read\n  - Bash(find .ai/runs -delete)\n") or abort; File.write(f, s)' \
-    "$root/.claude/skills/ship-record/SKILL.md"
+    "$root/plugins/autopilot/skills/ship-record/SKILL.md"
 expect 1 "a preloaded skill's allowed-tools as a YAML list" "the allow rule Bash(find .ai/runs -delete)"
 fresh
 AGENT_FILE="$root/plugins/autopilot/agents/shipper.md" ruby -e '
