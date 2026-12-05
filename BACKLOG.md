@@ -212,7 +212,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
-| [0-346](#0-346-the-autopilots-scripts-and-hooks-are-not-in-a-plugin) | The autopilot's scripts and hooks are not in a plugin | ci | High | Open |
 | [0-347](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | The autopilot's agents, workflows and skills are not in a plugin | ci | High | In progress (4b.1) |
 | [0-348](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | The plugin's agents and core rules still name this product | ci | High | Open |
 | [0-349](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | A product cannot install the plugin and get its settings | ci | High | Open |
@@ -5005,33 +5004,6 @@ test waits for it), pays the sum instead of the longest.
 AC1. `verify` of all modules takes under 3.5 minutes on the runner, measured over at least three runs with no new
      flaky failure.
 AC2. JaCoCo's per-module check and the changed-lines gate read the same reports as before.
-
----
-
-### 0-346. The autopilot's scripts and hooks are not in a plugin
-
-**Type:** ci · **Priority:** High · **Status:** Open. Step 4a of `.ai/context/migration/plugin.md` (ADR-0070).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-345 · **Follow-up of:** #0-332
-**Touches:** factory (`plugins/autopilot/scripts/`, `plugins/autopilot/hooks/`, `scripts/factory/`, `.claude/settings*.json`, `factory-guards.yml`, the tests: owner-only)
-
-**Problem.** A plugin agent ignores frontmatter hooks, and the scripts must come from the plugin, not the product.
-
-**Acceptance criteria (draft).**
-AC1. The scripts and hooks are in the plugin; each agent's guards are in its `hooks.json`, keyed on `agent_type`.
-AC2. `guard-factory-scripts` refuses a script whose resolved path is outside the pinned plugin's directory (the allow
-     rule's path pattern is wide, ADR-0070 point 6).
-AC3. Behaviour unchanged (Factory guards, the hooks' tests, one live item).
-AC4. `.factory/adapter.json`'s commands and `trustedPaths` name the scripts' new paths, and its check still passes.
-AC5. The stack's guards are the profile's (`plugins/autopilot/profiles/spring-boot/hooks/`): `guard-tests.sh`'s Maven
-     and Surefire patterns and `guard-migrations.sh` (moved here from #0-345 by the owner, 2026-12-04); the core keeps
-     the stack-neutral ones (`--no-verify`, `git commit -n`).
-
-**Approach (planned 2026-12-04, the owner: D1–D4 as recommended, after spike 4a.0).** Two pull requests: 4a.1 moves
-`scripts/factory/` to `plugins/autopilot/scripts/` (the workflows name the script only, `factory-ops` says where the
-scripts live; the resolved-path check of AC2); 4a.2 moves the hooks into the plugin's `hooks.json`, loaded through a
-directory marketplace in `.claude/settings.json` (D1; spike: not from a `--settings` file), every hook refusing a
-`CLAUDE_PLUGIN_ROOT` that is not this repository's `plugins/autopilot` (the spike's risk), with AC5.
-`scripts/factory-admin/` stays in the product until step 8 (D4). Record: `.ai/context/migration/plugin.md`, step 4a.
 
 ---
 

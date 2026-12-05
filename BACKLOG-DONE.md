@@ -205,6 +205,7 @@ resolvable.
 | 0-86 | auth-service scans through `@SpringBootApplication(scanBasePackages = {auth, shared}, exclude = UserDetailsServiceAutoConfiguration)` instead of a plain `@ComponentScan`, so Boot's `TypeExcludeFilter` applies and a `@SpringBootTest` no longer loads `AuthApiTestApplication`/`AuthWebMvcTestConfig` (the slice's no-op `TokenRevocationChecker` and mock `MfaSessionStatusService` stayed out); `shared` still scanned; ADR-0073; the six other services are a later item; details in [the section](#0-86-integration-tests-load-the-web-slice-test-configuration) | PR #753 |
 | 0-73 | springdoc is off in the packaged `application.yml` of the six services that have it (auth, ingestion, incident, notification, oncall, postmortem): `/v3/api-docs` and `/swagger-ui` answer 404 by default, a test per service; on only where the environment sets `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` (docker-compose, the k8s dev overlay; `application-local.yml` for local runs); `PUBLIC_PATHS` unchanged (owner's Q1); ADR-0074; README "Infrastructure Hardening" gap closed; the six copies are #0-360; details in [the section](#0-73-swagger-ui-and-the-openapi-document-are-public-in-every-profile) | PR #755 |
 | 0-156 | Secrets are scanned before the commit and before the push (ADR-0075): `.githooks/pre-commit` (`secret-scan.sh --staged`) and `pre-push`, on in the devcontainer (a fixed root-owned `core.hooksPath`, betterleaks from `.devcontainer/betterleaks.pin`, held to ci.yml's version), opt-in on a host; the autopilot's test gate and push guard scan the branch (`.factory/autopilot.json` `secretScan`) and stop on a finding; `gitleaks:allow: <reason>` required; `.githooks/` Owner-only ([details](#0-156-secrets-are-scanned-only-after-the-push)) | PR #756 |
+| 0-346 | The autopilot's scripts and hooks are the `autopilot` plugin's (ADR-0070, step 4a): `scripts/factory/` moved to `plugins/autopilot/scripts/` with the resolved-path check (4a.1), the hooks into the plugin's `hooks.json`, each agent's guard keyed on `agent_type` and loaded through a directory marketplace (4a.2a), the stack's guards the `spring-boot` profile's through `profile-hook.sh` (4a.2b); details in [the section](#0-346-the-autopilots-scripts-and-hooks-are-not-in-a-plugin) | PRs #748, #751, #754, #758 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6361,3 +6362,30 @@ AC2. A developer who enables the hook gets the same refusal, with the same rules
 AC3. README "Infrastructure Hardening" lists the control and drops the gap.
 
 **Done (2026-12-04, ADR-0075).** AC1: an agent's commit of a secret-shaped string is refused by the devcontainer's `.githooks/pre-commit` (`secret-scan.sh --staged`), and what gets past it is stopped by the test gate (`run-tests.sh`) and the push guard (`guard-git-push.sh`), both through `.factory/autopilot.json`'s `secretScan.command` (`test-pre-commit.sh`, `test-run-tests.sh`, `test-hooks.sh`). AC2: `.githooks/pre-commit` and `pre-push`, opt-in on a host with `.github/scripts/install-git-hooks.sh` (two wrappers in `.git/hooks`; never a hooks path in the tree, review round 1), run `secret-scan-local.sh`: CI's script and rules, and CI's betterleaks version or a refusal (`test-secret-scan-local.sh`, `test-pre-push.sh`; the same binary in a container on x64, `.devcontainer/betterleaks.pin`). AC3: README "Infrastructure Hardening" lists the control and drops the gap. The allow marker's reason is required (`gitleaks:allow: <reason>`). The fold of `fixup!` commits by a factory script, written first, was dropped for the pre-commit hook after `/research 0-156` (ADR-0075 "Alternatives"). Review round 1: the push guard scans from the lock's base commit (sec-5c1e), the container's `core.hooksPath` is a fixed root-owned directory and a host's opt-in two wrappers in `.git/hooks` (sec-a7d2). Follow-ups: #0-361 (the copied test keys), #0-362 (the path gate before a fix-tests round's commits), #0-363 (forms of `--no-verify` the guard does not read), #0-364 (the scan's script from the base, its record in the gate's artifact).
+
+---
+
+### 0-346. The autopilot's scripts and hooks are not in a plugin
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #758 (2026-12-05); delivered by PRs #748 (4a.1), #751 (4a.2a) and #754 (4a.2b), its record closed in #758. Step 4a of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-345 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/scripts/`, `plugins/autopilot/hooks/`, `scripts/factory/`, `.claude/settings*.json`, `factory-guards.yml`, the tests: owner-only)
+
+**Problem.** A plugin agent ignores frontmatter hooks, and the scripts must come from the plugin, not the product.
+
+**Acceptance criteria (draft).**
+AC1. The scripts and hooks are in the plugin; each agent's guards are in its `hooks.json`, keyed on `agent_type`.
+AC2. `guard-factory-scripts` refuses a script whose resolved path is outside the pinned plugin's directory (the allow
+     rule's path pattern is wide, ADR-0070 point 6).
+AC3. Behaviour unchanged (Factory guards, the hooks' tests, one live item).
+AC4. `.factory/adapter.json`'s commands and `trustedPaths` name the scripts' new paths, and its check still passes.
+AC5. The stack's guards are the profile's (`plugins/autopilot/profiles/spring-boot/hooks/`): `guard-tests.sh`'s Maven
+     and Surefire patterns and `guard-migrations.sh` (moved here from #0-345 by the owner, 2026-12-04); the core keeps
+     the stack-neutral ones (`--no-verify`, `git commit -n`).
+
+**Approach (planned 2026-12-04, the owner: D1–D4 as recommended, after spike 4a.0).** Two pull requests: 4a.1 moves
+`scripts/factory/` to `plugins/autopilot/scripts/` (the workflows name the script only, `factory-ops` says where the
+scripts live; the resolved-path check of AC2); 4a.2 moves the hooks into the plugin's `hooks.json`, loaded through a
+directory marketplace in `.claude/settings.json` (D1; spike: not from a `--settings` file), every hook refusing a
+`CLAUDE_PLUGIN_ROOT` that is not this repository's `plugins/autopilot` (the spike's risk), with AC5.
+`scripts/factory-admin/` stays in the product until step 8 (D4). Record: `.ai/context/migration/plugin.md`, step 4a.
