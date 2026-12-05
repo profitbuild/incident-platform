@@ -355,4 +355,14 @@ pinned 2.1.328, the same results in both):**
   by the product's path, not `${CLAUDE_PLUGIN_ROOT}/scripts/` (4a.1's D2): that needs the allow rule and
   `factory-ops-bash.sh` to take the plugin's absolute path, which matters only once the plugin leaves this repository
   (step 8).
-- **Live test:** after the merge, a new session (the moved agents load at its start), then one item.
+- **Live test (2026-12-05, #0-361, run `20261205-083156`, after PR #758 merged as `4f33d990`; PR #761, merged as
+  `c0c85206`):** the first run with the agents in the plugin, in a new devcontainer session on the pinned Claude Code
+  (the preflight refuses any other). The isolation record is `20261205-083156 -> autopilot:review-general`: a Workflow's
+  `agent()` with `agentType: "autopilot:review-general"` starts the plugin's agent and its hooks get that `agent_type`,
+  the claim the manual review of 4b.1 could not verify. The run went through the plan, the implementation, the gate
+  (round 2: auth-service and shared, 1627 tests, 0 failures), the panel of five dimensions in two rounds
+  (general's blocking gen-3c71 in round 1, a copy of the two values left in `AesEncryptionServiceTest`, resolved in
+  round 2), the verifier (two claims unverifiable, the owner checked both: Secret Scan on the PR green, a class's own
+  `@TestPropertySource` wins over `@AuthTestKeys`) and the shipper, `shipped` at 08:41. CI green, Secret Scan
+  included, with no force-push this time (#0-73's run needed one). 4b.1 holds. Not exercised: `claude -p --agent
+  autopilot:implementer` (`scripts/factory-admin/local-implement.sh`), which no run of the workflow uses.
