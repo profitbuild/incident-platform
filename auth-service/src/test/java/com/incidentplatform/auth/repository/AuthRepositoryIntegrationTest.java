@@ -49,6 +49,7 @@ import com.incidentplatform.auth.service.ResendInviteService;
 import com.incidentplatform.auth.service.TenantProvisioningService;
 import com.incidentplatform.auth.service.TotpService;
 import com.incidentplatform.auth.service.UserService;
+import com.incidentplatform.auth.support.AuthTestKeys;
 import com.incidentplatform.shared.audit.AuditEventPublisher;
 import com.incidentplatform.shared.audit.AuditEventTypes;
 import com.incidentplatform.shared.exception.BusinessException;
@@ -163,19 +164,11 @@ import static org.assertj.core.api.Assertions.within;
 @Testcontainers
 @Transactional
 @TestPropertySource(properties = {
-        "jwt.secret=test-secret-key-minimum-64-characters-long-for-hs256-algorithm-padding",
-        // AesEncryptionService's constructor requires this — a 32-byte
-        // base64-encoded key — with no default value, so the full
-        // @SpringBootTest context (which instantiates every bean,
-        // including MfaService -> AesEncryptionService, unlike a slice
-        // test) fails to start without it. All-zero bytes: this is a
-        // test-only key, never used for real encryption, only needs to
-        // satisfy AesEncryptionService's 32-byte length check.
-        "mfa.encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
-        // Same reasoning as above, now for the second AesEncryptionService
-        // bean (backlog #0-21's slackEncryptionService).
-        "slack.encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        "jwt.secret=test-secret-key-minimum-64-characters-long-for-hs256-algorithm-padding"
 })
+// The full @SpringBootTest context builds both AesEncryptionService beans (MFA and Slack), which
+// need a 32-byte key and have no default.
+@AuthTestKeys
 @DisplayName("auth-service repositories — real Postgres integration")
 class AuthRepositoryIntegrationTest {
 

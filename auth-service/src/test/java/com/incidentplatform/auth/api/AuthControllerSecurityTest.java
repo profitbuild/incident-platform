@@ -7,6 +7,7 @@ import com.incidentplatform.auth.dto.MfaEnableResponse;
 import com.incidentplatform.auth.dto.MfaSetupResponse;
 import com.incidentplatform.auth.domain.User;
 import com.incidentplatform.auth.service.*;
+import com.incidentplatform.auth.support.AuthTestKeys;
 import com.incidentplatform.shared.exception.BusinessException;
 import com.incidentplatform.shared.exception.ErrorCodes;
 import com.incidentplatform.shared.security.ApiKeyAuthFilter;
@@ -55,10 +56,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.service-token-ttl=PT1H",
         "jwt.refresh-token-ttl=P30D",
         "spring.application.name=auth-service",
-        "security.cors.allowed-origins=http://localhost:4200",
-        "mfa.encryption-key=dGVzdC1rZXktMzItYnl0ZXMtZm9yLWRldi1vbmx5ISE=",
-        "slack.encryption-key=c2xhY2sta2V5LTMyLWJ5dGVzLWZvci1kZXYtb25seSE="
+        "security.cors.allowed-origins=http://localhost:4200"
 })
+@AuthTestKeys
 @DisplayName("AuthController")
 class AuthControllerSecurityTest {
 

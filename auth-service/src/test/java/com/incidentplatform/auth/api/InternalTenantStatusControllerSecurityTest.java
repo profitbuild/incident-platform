@@ -2,6 +2,7 @@ package com.incidentplatform.auth.api;
 
 import com.incidentplatform.auth.config.SecurityConfig;
 import com.incidentplatform.auth.service.TenantAccessService;
+import com.incidentplatform.auth.support.AuthTestKeys;
 import com.incidentplatform.shared.security.ApiKeyAuthFilter;
 import com.incidentplatform.shared.security.IntrospectionPrincipal;
 import com.incidentplatform.shared.security.JwtUtils;
@@ -51,10 +52,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.secret=test-secret-key-minimum-64-characters-long-for-hs256-algorithm-padding",
         "jwt.access-token-ttl=PT15M",
         "jwt.service-token-ttl=PT1H",
-        "spring.application.name=auth-service",
-        "mfa.encryption-key=dGVzdC1rZXktMzItYnl0ZXMtZm9yLWRldi1vbmx5ISE=",
-        "slack.encryption-key=c2xhY2sta2V5LTMyLWJ5dGVzLWZvci1kZXYtb25seSE="
+        "spring.application.name=auth-service"
 })
+@AuthTestKeys
 @DisplayName("InternalTenantStatusController — security")
 class InternalTenantStatusControllerSecurityTest {
 

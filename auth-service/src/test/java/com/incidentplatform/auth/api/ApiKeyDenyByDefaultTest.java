@@ -22,6 +22,7 @@ import com.incidentplatform.auth.service.UserManagementService;
 import com.incidentplatform.auth.service.UserQueryService;
 import com.incidentplatform.auth.service.MfaSessionStatusService;
 import com.incidentplatform.auth.service.UserService;
+import com.incidentplatform.auth.support.AuthTestKeys;
 import com.incidentplatform.shared.security.ApiKeyAuthFilter;
 import com.incidentplatform.shared.security.ApiKeyAuthFilter.ApiKeyLookupResult;
 import com.incidentplatform.shared.security.JwtProperties;
@@ -121,10 +122,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.access-token-ttl=PT15M",
         "jwt.service-token-ttl=PT1H",
         "jwt.refresh-token-ttl=P30D",
-        "spring.application.name=auth-service",
-        "mfa.encryption-key=dGVzdC1rZXktMzItYnl0ZXMtZm9yLWRldi1vbmx5ISE=",
-        "slack.encryption-key=c2xhY2sta2V5LTMyLWJ5dGVzLWZvci1kZXYtb25seSE="
+        "spring.application.name=auth-service"
 })
+@AuthTestKeys
 @DisplayName("API keys — denied on every auth-service route but the listed team routes")
 class ApiKeyDenyByDefaultTest {
 
@@ -413,13 +413,10 @@ class ApiKeyDenyByDefaultTest {
             "jwt.access-token-ttl=PT15M",
             "jwt.service-token-ttl=PT1H",
             "jwt.refresh-token-ttl=P30D",
-            "spring.application.name=auth-service",
-            // The outer class's two test keys again (OVERRIDE inherits none of its properties): base64 of
-            // "test-key-32-bytes-for-dev-only!!" and "slack-key-32-bytes-for-dev-only!", the values of every
-            // auth-service security test, no secret.
-            "mfa.encryption-key=dGVzdC1rZXktMzItYnl0ZXMtZm9yLWRldi1vbmx5ISE=", // gitleaks:allow: dev-only test key
-            "slack.encryption-key=c2xhY2sta2V5LTMyLWJ5dGVzLWZvci1kZXYtb25seSE=" // gitleaks:allow: dev-only test key
+            "spring.application.name=auth-service"
     })
+    // OVERRIDE inherits no outer configuration, so the keys are repeated.
+    @AuthTestKeys
     @DisplayName("with a route a chain permits")
     class OpenRoute {
 
