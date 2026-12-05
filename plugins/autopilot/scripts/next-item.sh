@@ -23,7 +23,7 @@
 #   3. queue: when .ai/plan/queue.md exists on the base, its first row that is not done — strictly in
 #      order: when that row cannot start (not ready, a dependency open, waiting for the owner's merge),
 #      nothing starts. The queue must pass check-queue.sh, or nothing starts. An exhausted queue means
-#      "run /plan-backlog", not a fallback: the owner approved that order and no other;
+#      "run /autopilot:plan-backlog", not a fallback: the owner approved that order and no other;
 #   4. priority (no queue file): ready items by priority (High, Medium, Low), then table order.
 #
 # Output: {"ok", "reasons", "item": "#0-N"|null, "source", "eligible", "reason", "touches", "modules",
@@ -120,7 +120,7 @@ jq -n --argjson items "$backlog" --argjson 'done' "$done_ids" --argjson q "$queu
         ($q.rows | map(select(.item != "" and (isDone(.item) | not))) | first) as $head
         | if $head == null then
             {ok: true, reasons: [], item: null, source: "queue", eligible: false,
-             reason: "the approved queue is done: run /plan-backlog for the next one", skipped: $hbSkipped}
+             reason: "the approved queue is done: run /autopilot:plan-backlog for the next one", skipped: $hbSkipped}
           elif why($head.item) == null then pick($head.item; "queue"; ($head.index + 1)) + {skipped: $hbSkipped}
           else
             {ok: true, reasons: [], item: null, source: "queue", eligible: false,

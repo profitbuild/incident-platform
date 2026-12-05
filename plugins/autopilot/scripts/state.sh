@@ -7,7 +7,7 @@
 #     stage: the autopilot phase a blocked item stopped in (pick, plan, implement, review, acceptance, ship),
 #     so the audit can tell where a problem was detected from where it was introduced (backlog #0-122; #0-42's
 #     history said only "blocked", with no PR and no stage). "-" stands for "no PR", or for no stage.
-#   state.sh unlock [<run id>]   with a run id, only that run's lock (the owner's /factory-unlock, backlog #0-251)
+#   state.sh unlock [<run id>]   with a run id, only that run's lock (the owner's /autopilot:factory-unlock, backlog #0-251)
 #   state.sh branch <type/name>   records the run's own branch in the lock, once (backlog #0-131)
 #   state.sh touch <run id>       the run's heartbeat: refreshes its lock's mtime, only its own (backlog #0-251)
 #   state.sh lock                 who holds the lock and how long ago it was last refreshed (backlog #0-251)

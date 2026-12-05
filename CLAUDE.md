@@ -136,14 +136,14 @@ it — read that file before changing code in its area (`.ai/README.md` has the 
 
 ## AI factory
 
-Work from `BACKLOG.md` can run unattended through the autopilot (`/backlog-autopilot`, a dynamic
-workflow in `.claude/workflows/`), in the order of the approved queue `.ai/plan/queue.md`
-(`/plan-backlog` proposes it). Its agents, rules and limits are described in `.ai/README.md` and
+Work from `BACKLOG.md` can run unattended through the autopilot (`/autopilot:backlog-autopilot`, a dynamic
+workflow in `plugins/autopilot/workflows/`), in the order of the approved queue `.ai/plan/queue.md`
+(`/autopilot:plan-backlog` proposes it). Its agents, rules and limits are described in `.ai/README.md` and
 `docs/ai-factory.md`. Three things matter in any session:
 
 - `.ai/rules/` and `.ai/plan/` are human-owned: agents read them and never edit them (the planner only
   proposes, in a PR). Changes to them, to `.claude/` and to `.github/` go through the owner
-  (CODEOWNERS; `/apply-audit` for audit recommendations). The full list of paths no agent writes is
+  (CODEOWNERS; `/autopilot:apply-audit` for audit recommendations). The full list of paths no agent writes is
   `.ai/rules/protected-paths.md`; an item whose `**Touches:**` names one never reaches the autopilot.
 - The factory is migrating to ADR-0055's target one step at a time (ADR-0063's M1–M12): `.ai/context/migration.md` maps
   each step to its backlog items and its plan file (`.ai/context/migration/m<N>.md`). Read it before any migration work;
@@ -160,7 +160,7 @@ The plugin's agents name no product (backlog #0-299); they read this file first,
 source. This part says where things are, not what they say. The task names the item and its own files.
 - **The item:** its section in `BACKLOG.md` (until the queue moves to GitHub Issues, M5).
 - **A task's record:** `.ai/work/<item>/`, each file from its template in `.ai/work/_template/`.
-- **An ADR:** the procedure of `.claude/skills/write-adr/SKILL.md`, read as a document and followed step by step (a
+- **An ADR:** the procedure of `plugins/autopilot/skills/write-adr/SKILL.md`, read as a document and followed step by step (a
   plugin agent does not load it as a skill).
 - **The rules your role reads:** `.ai/README.md` "Step 4", the row of your role (architect, implementer); for
   planning also `.ai/context/project.md` and the ADRs of the areas touched.
@@ -200,7 +200,7 @@ source. This part says where things are, not what they say. The task names the i
   than a shortcut, say so explicitly and let me decide, don't default to the easy path.
 - **Branch first.** A change starts on its own branch, created from a `main` that is clean and up to date with
   `origin/main` (`git switch -c <prefix>/<name>`, the prefixes of "Conventions"), before the first edit; `main` stays
-  equal to `origin/main`. `/myship` ships the branch it finds; `/ready` and `/plan-backlog` create theirs (2026-12-03).
+  equal to `origin/main`. `/myship` ships the branch it finds; `/autopilot:ready` and `/autopilot:plan-backlog` create theirs (2026-12-03).
 - **Git commands ready to paste.** When a change is done, give me the exact
   `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
   per service as noted above — not just a description of what to do.

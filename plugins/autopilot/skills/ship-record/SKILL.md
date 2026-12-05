@@ -25,7 +25,7 @@ Acceptance left a question it could not settle (`NEEDS_HUMAN`). Its words, quote
 - **Merge** it: accepted as it is; the item is done (it is in BACKLOG-DONE.md already).
 - **Change** it: push the change to this branch yourself; CI and your merge settle it. (An autopilot resume of a
   shipped PR does not exist yet: backlog #0-334.)
-- **Close** it: nothing reaches `main`, so the item stays open there (rewrite it with `/ready`); its branch keeps
+- **Close** it: nothing reaches `main`, so the item stays open there (rewrite it with `/autopilot:ready`); its branch keeps
   the queue away from it until deleted.
 ```
 
@@ -112,7 +112,7 @@ each — the audit compares them with the panel over time.>
 
 ## Follow-ups created
 <only if you created any: one line each, `#0-M — <title> (Follow-up of #<item>, Touches …)`, then:
-"Proposed by the implementer, not ready. To run them right after this item: `/ready #0-M` and merge;
+"Proposed by the implementer, not ready. To run them right after this item: `/autopilot:ready #0-M` and merge;
 once this PR is merged too, the autopilot takes them before the next queue row.">
 
 ## Proposed backlog items

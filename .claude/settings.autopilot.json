@@ -8,13 +8,12 @@
       "Write",
       "Glob",
       "Grep",
-      "Workflow(backlog-autopilot)",
-      "Workflow(audit)",
-      "Workflow(docs-audit)",
-      "Workflow(seed-bugs)",
-      "Workflow(factory-unlock)",
+      "Workflow(autopilot:backlog-autopilot)",
+      "Workflow(autopilot:audit)",
+      "Workflow(autopilot:docs-audit)",
+      "Workflow(autopilot:seed-bugs)",
+      "Workflow(autopilot:factory-unlock)",
       "Bash(./mvnw *)",
-      "Bash(.claude/scripts/wait-merge.sh *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -155,7 +154,7 @@
     "FACTORY_AUDIT_EVERY": "10",
     "FACTORY_MAX_BLOCKED": "2",
     "FACTORY_MAX_MERGES_PER_DAY": "5",
-    "FACTORY_SETTINGS_SHA256": "8e62c075b87b3862003f650e461bbea4d8fcd35151318c1ac6672697365be570"
+    "FACTORY_SETTINGS_SHA256": "9407cb057157241602842968b4282871d743cbfd60eaaac8d41bb261dcd971b2"
   },
   "extraKnownMarketplaces": {
     "incident-platform": {

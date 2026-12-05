@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Compiles the planted module of a /seed-bugs run, after seed-fold.sh and before the panel (backlog #0-181). Prints one
+# Compiles the planted module of a /autopilot:seed-bugs run, after seed-fold.sh and before the panel (backlog #0-181). Prints one
 # JSON object:
 #   {"ok": true, "compiled": true|false, "modules", "reason"?}   or   {"ok": false, "reason"}
 #

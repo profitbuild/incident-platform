@@ -30,14 +30,22 @@ while [[ $norm == *//* ]]; do norm=${norm//\/\//\/}; done
 while [[ $norm == */./* ]]; do norm=${norm//\/.\//\/}; done
 json_checked "$rc" "the autopilot's hooks"
 # bash's own match, not grep: a grep that fails would read as "no match" and let the call through.
-# Backlog #0-326 (review round 1): the continuous session's wait (.claude/scripts/wait-merge.sh) is the main session's
-# alone, the reverse of the factory scripts below: its allow rule holds for the whole session, and an agent steered by
-# text it reads (an implementer, the shipper) could send a misleading `stopped …` push or leave a poller running.
-# The main session has no agent_type; any agent_type is refused.
-if [[ $cmd == *.claude/scripts/wait-merge.sh* ]]; then
+# Backlog #0-326 (review round 1): the continuous session's wait (plugins/autopilot/scripts/wait-merge.sh) is the main
+# session's alone, the reverse of the factory scripts below: its allow rule holds for the whole session, and an agent
+# steered by text it reads (an implementer, the shipper) could send a misleading `stopped …` push or leave a poller
+# running. The main session has no agent_type; any agent_type is refused.
+# Backlog #0-347 (step 4b.2): the script moved here from .claude/scripts/, where it lived only because the rule below
+# refuses every command naming the plugin to anything but factory-ops. The one exception is this exact command, from
+# the main session, with the plugin as on the base (the same check as factory-ops' calls): no chain, no other
+# argument, no `./` or other spelling, so the exception names one program and nothing an agent could append to it.
+if [[ $norm == *plugins/autopilot/scripts/wait-merge.sh* ]]; then
     agent=$(json_get "$input" '.agent_type'); rc=$?
     json_checked "$rc" "the autopilot's hooks"
-    [ -z "$agent" ] || block "only the main session runs .claude/scripts/wait-merge.sh (the continuous session's wait, backlog #0-326); an agent never does"
+    [ -z "$agent" ] || block "only the main session runs plugins/autopilot/scripts/wait-merge.sh (the continuous session's wait, backlog #0-326); an agent never does"
+    if finds "$cmd" '^plugins/autopilot/scripts/wait-merge\.sh [0-9]{1,7}( --last)?$'; then
+        why=$(factory_scripts_intact) || block "factory scripts were changed on this branch ($why): the wait runs only as it is on the base branch"
+        exit 0
+    fi
 fi
 # The whole plugin (backlog #0-346): its scripts and its profiles' scripts are the gates.
 # And the owner's scripts/factory-admin/, which the old trigger (*scripts/factory*) matched too (review round 1 of #0-346).

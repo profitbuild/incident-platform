@@ -16,7 +16,7 @@ mkdir -p "$RUNS_DIR"
 
 command -v jq >/dev/null 2>&1 || { echo '{"ok":false,"reasons":["jq is not installed"]}'; exit 1; }
 
-# The branch a /seed-bugs run plants its defect on: a name that says nothing of the run (backlog #0-177). The workflow
+# The branch a /autopilot:seed-bugs run plants its defect on: a name that says nothing of the run (backlog #0-177). The workflow
 # derives it from the pattern and the run id (seed-bugs.js, seedBranchOf); seed-branch.sh, seed-check.sh and
 # seed-fold.sh take it as given and accept nothing else.
 # shellcheck disable=SC2034 # read by the seed-*.sh scripts that source this file, not here

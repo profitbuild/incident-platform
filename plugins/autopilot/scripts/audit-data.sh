@@ -6,13 +6,13 @@
 # "Owner labels" below; body with the verdict JSON in <details>), items with **Escaped from:**, seeded-defect results, the local run history, and the
 # transcript directory (Claude Code keeps transcripts for cleanupPeriodDays, 90 in settings.json).
 #
-# For the pipeline audit (backlog #0-121) it also collects the merged /ready PRs (branches docs/backlog-ready-*, with
-# their "Ready check" section; the items each one readied are read from its merge, "Which /ready PR" below) and derives the CASES by the rules in .ai/rules/audit.md, "Pipeline audit" —
+# For the pipeline audit (backlog #0-121) it also collects the merged /autopilot:ready PRs (branches docs/backlog-ready-*, with
+# their "Ready check" section; the items each one readied are read from its merge, "Which /autopilot:ready PR" below) and derives the CASES by the rules in .ai/rules/audit.md, "Pipeline audit" —
 # this script is their one implementation. Derived from what the pipeline already records, so no agent and no person
-# has to remember to log a case. Only MERGED /ready PRs are read at all: merging is the owner's, so a PR opened from
+# has to remember to log a case. Only MERGED /autopilot:ready PRs are read at all: merging is the owner's, so a PR opened from
 # a fork on a docs/backlog-ready-* branch neither stands in for one nor puts its text in front of the analyst.
-# A case's /ready PR is the newest that readied its item and was merged before the run started (backlog #0-220): see
-# "Which /ready PR" below.
+# A case's /autopilot:ready PR is the newest that readied its item and was merged before the run started (backlog #0-220): see
+# "Which /autopilot:ready PR" below.
 #
 # Owner labels (backlog #0-126): a `human:*` label counts only when the owner added it, read from the PR's
 # label events (the last `labeled` event of a label still on the PR). The data keeps `verifiedLabels` and
@@ -56,7 +56,7 @@ owner="" repo=""
 if command -v gh >/dev/null 2>&1; then
     gh pr list --label autopilot --state all --search "updated:>=$since" --limit 200 \
        --json number,title,state,labels,body,mergedAt,closedAt,url,headRefName,isDraft,author > "$prs_file" 2>/dev/null || echo '[]' > "$prs_file"
-    # No date filter: an item's /ready PR is normally merged before the period its autopilot run falls in.
+    # No date filter: an item's /autopilot:ready PR is normally merged before the period its autopilot run falls in.
     gh pr list --state all --search "head:docs/backlog-ready" --limit 200 \
        --json number,title,state,body,mergedAt,url,headRefName,mergeCommit > "$ready_file" 2>/dev/null || echo '[]' > "$ready_file"
     # Who added each label, only for the PRs that carry a human:* one. A failed call leaves that PR without events:
@@ -171,7 +171,7 @@ while IFS= read -r line; do
                     item: (if $i == "" then null else $i end), stage: $s}}' \
        "$vouch_file" > "$vouch_file.tmp" && mv "$vouch_file.tmp" "$vouch_file"
 done < <(jq -rn --argjson a "$escaped" --argjson b "$escaped_new" '$a + $b | unique[]')
-# Which /ready PR (backlog #0-220). The items each merged /ready PR readied: the sections its merge made or changed in
+# Which /autopilot:ready PR (backlog #0-220). The items each merged /autopilot:ready PR readied: the sections its merge made or changed in
 # BACKLOG.md that are ready or human-only after it (readied_items, _backlog.sh), read from the local history as the
 # markers are (no replace refs; blobs read raw, so no textconv). Fixed: only a branch named exactly
 # docs/backlog-ready-<item> counted, so the items #575 readied on docs/backlog-ready-0-196-0-197 (#0-196, #0-197,
@@ -214,13 +214,13 @@ jq -n --arg since "$since" --slurpfile prs "$prs_file" --slurpfile ready "$ready
   # %Y%m%d-%H%M%S), as an ISO time that compares with mergedAt as a string.
   def run_start: first_match("Autopilot run ([0-9]{8}-[0-9]{6})")
                  | if . == null then null else "\(.[0:4])-\(.[4:6])-\(.[6:8])T\(.[9:11]):\(.[11:13]):\(.[13:15])Z" end;
-  # Whether this /ready PR readied the item: by its merge (above), or by its branch name where the merge was unread.
+  # Whether this /autopilot:ready PR readied the item: by its merge (above), or by its branch name where the merge was unread.
   def readies($id): ($readyItems[0][(.number | tostring)] // {from: "branch"}) as $r
                     | if $r.from == "diff" then any($r.items[]; . == $id) else .headRefName == ("docs/backlog-ready-" + $id) end;
-  # The /ready PR of an item (backlog #0-220): the newest merged before $bound, the start of the run (or, with no PR, its
+  # The /autopilot:ready PR of an item (backlog #0-220): the newest merged before $bound, the start of the run (or, with no PR, its
   # stop), so the analyst reads the criteria the run had, not a later correction. Fixed: the newest overall, so the
   # BLOCKED #581 (run 20261102-113931) got #582, merged at 12:16Z with the corrected criteria, not #578 (11:19Z), the
-  # /ready on its base. A null $bound (no run known) keeps the newest, and the case says so (readyBound "none").
+  # /autopilot:ready on its base. A null $bound (no run known) keeps the newest, and the case says so (readyBound "none").
   def ready_of($id; $bound): [$ready[0][] | select(.mergedAt != null) | select(readies($id))
                               | select($bound == null or .mergedAt < $bound)]
                      | sort_by(.mergedAt, .number) | last
@@ -249,7 +249,7 @@ jq -n --arg since "$since" --slurpfile prs "$prs_file" --slurpfile ready "$ready
       | . + {labels: [.labels[] | select(.name | ascii_downcase | startswith("human:") | not)],
              verifiedLabels: [$checked[] | select(.reason == null) | .label],
              unverifiedLabels: [$checked[] | select(.reason != null)]})) as $prsV
-  # The start of the run that shipped the merged PR of each item: the bound of the /ready PR of an escaped case.
+  # The start of the run that shipped the merged PR of each item: the bound of the /autopilot:ready PR of an escaped case.
   | ([$prsV[] | select(.mergedAt != null) | {item: (item_of), start: ((.body // "") | run_start)}
       | select(.item != null and .start != null)] | group_by(.item) | map({key: .[0].item, value: (map(.start) | max)})
       | from_entries) as $runOf

@@ -109,7 +109,7 @@ SAFE_PREFIXES = {
   %w[gh issue view] => 'reads GitHub', %w[gh issue list] => 'reads GitHub', %w[gh run view] => 'reads GitHub',
   %w[gh run list] => 'reads GitHub', %w[gh label list] => 'reads GitHub',
   # Backlog #0-326: the continuous session's wait, owner-only code (.claude/); it removes and moves nothing.
-  %w[.claude/scripts/wait-merge.sh] => 'reads GitHub (gh pr view) and pushes through plugins/autopilot/scripts/notify.sh; writes no path'
+  %w[plugins/autopilot/scripts/wait-merge.sh] => 'reads GitHub (gh pr view) and pushes through plugins/autopilot/scripts/notify.sh; writes no path'
 }.freeze
 # Allow rules outside SAFE_PREFIXES, each with its reason.
 # git's commands that act on the working tree reach the gitignored runtime state, which lives in it: `git add` stages
@@ -278,7 +278,9 @@ rule_sources = SETTINGS.zip(settings).flat_map do |file, s|
   (s.dig('permissions', 'allow') || []).map { |r| [r, file.sub("#{ROOT}/", '')] }
 end
 preloaded.each do |skill, agents|
-  path = File.join(ROOT, '.claude', 'skills', skill, 'SKILL.md')
+  # The factory's skills are the plugin's since backlog #0-347 (step 4b.2): an agent preloads one by its bare name or
+  # as `autopilot:<skill>` (spike 4b.0), and the product holds no skill of those names.
+  path = File.join(PLUGIN_ROOT, 'skills', skill.delete_prefix('autopilot:'), 'SKILL.md')
   unless File.file?(path)
     fail!("#{agents.join(', ')} preload#{agents.size == 1 ? 's' : ''} the skill #{skill}, which has no #{path.sub("#{ROOT}/", '')}")
     next

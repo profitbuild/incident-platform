@@ -44,8 +44,8 @@ if [ -n "${AUTOPILOT_CONFIG:-}" ]; then
     fi
     profile=$(jq -r .profile <<<"$AUTOPILOT_CONFIG")
     pjson="plugins/autopilot/profiles/$profile/profile.json"
-    on_demand=$(sed -n "s/^const PANEL_ON_DEMAND = \[\(.*\)\]$/\1/p" .claude/workflows/backlog-autopilot.js | tr -d " '" | tr ',' '\n' | jq -R . | jq -sc .)
-    [ "$on_demand" != "[]" ] || fail "cannot read PANEL_ON_DEMAND from .claude/workflows/backlog-autopilot.js"
+    on_demand=$(sed -n "s/^const PANEL_ON_DEMAND = \[\(.*\)\]$/\1/p" plugins/autopilot/workflows/backlog-autopilot.js | tr -d " '" | tr ',' '\n' | jq -R . | jq -sc .)
+    [ "$on_demand" != "[]" ] || fail "cannot read PANEL_ON_DEMAND from plugins/autopilot/workflows/backlog-autopilot.js"
     # shellcheck disable=SC2016 # a jq program: $p, $s and $d are jq's variables
     why=$(jq -r --arg p "$profile" --argjson d "$on_demand" '
         def str: type == "string";

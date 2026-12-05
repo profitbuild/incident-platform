@@ -263,9 +263,10 @@ end
 # settings.json, ...), would load into every session past every check here (review round 1 of #0-346, FAC-A04). So
 # plugin.json holds only the fields that load nothing, and the root only the directories this plugin is made of;
 # hooks/hooks.json, checked above, is its one wiring place. agents/ is one of them since backlog #0-347 (step 4b.1):
-# the factory's agents, `autopilot:<agent>`, each read by rules 3, 5 and 6 below.
+# the factory's agents, `autopilot:<agent>`, each read by rules 3, 5 and 6 below. skills/ and workflows/ since step 4b.2:
+# the factory's skills and workflows, `/autopilot:<name>`; each skill read by rule 3 below as the product's are.
 PLUGIN_FIELDS = %w[name version description].freeze
-PLUGIN_ROOT_ENTRIES = %w[.claude-plugin agents hooks profiles schemas scripts].freeze
+PLUGIN_ROOT_ENTRIES = %w[.claude-plugin agents hooks profiles schemas scripts skills workflows].freeze
 plugin = read_json('plugins/autopilot/.claude-plugin/plugin.json')
 if plugin
   extra = plugin.keys - PLUGIN_FIELDS
@@ -336,7 +337,10 @@ plugin_agents = Dir.glob(File.join(PLUGIN, 'agents', '**', '*.md')).sort
 fail!('plugins/autopilot/agents has no agent definition') if plugin_agents.empty?
 plugin_agents.each { |file| check_markdown(file, 'autopilot:') }
 Dir.glob(File.join(claude, 'agents', '**', '*.md')).sort.each { |file| check_markdown(file, '') }
-(Dir.glob(File.join(claude, 'skills', '**', 'SKILL.md')) + Dir.glob(File.join(claude, 'commands', '**', '*.md'))).sort.each do |file|
+# The plugin's skills (backlog #0-347, step 4b.2) and the product's own (the owner's, `myship` and `research`).
+plugin_skills = Dir.glob(File.join(PLUGIN, 'skills', '**', 'SKILL.md')).sort
+fail!('plugins/autopilot/skills has no skill') if plugin_skills.empty?
+(plugin_skills + Dir.glob(File.join(claude, 'skills', '**', 'SKILL.md')) + Dir.glob(File.join(claude, 'commands', '**', '*.md'))).sort.each do |file|
   check_markdown(file)
 end
 

@@ -46,7 +46,7 @@ unfinished or untested, stop and say so instead of finishing it here.
    `test/`, `chore/`, `perf/`, `build/`, `ci/`, `style/`) and a short
    kebab-case name, based on the changed files and the description above.
    Create and switch to the branch with `git checkout -b`.
-   A change made by `/ready` or `/plan-backlog` (only `BACKLOG.md`, or `.ai/plan/queue.md` with it) touches no Maven
+   A change made by `/autopilot:ready` or `/autopilot:plan-backlog` (only `BACKLOG.md`, or `.ai/plan/queue.md` with it) touches no Maven
    module, so step 2 runs nothing; it is already on the branch that skill created (`docs/backlog-ready-0-N`,
    `plan/<date>`), takes the commit message and the PR body that skill's last steps name, and its PR moves no backlog
    item (step 7). The PR body's `## Ready check` is the item's `**Ready check.**` paragraph, copied; a queue's table

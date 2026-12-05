@@ -7,7 +7,7 @@ export const meta = {
 // ============================================================================================
 // Run in an autopilot session, from a clean main at origin/main, args
 //   { pattern: 'P-01', commit: '<sha of a merged autopilot change>', runId: '<any unique id>' }
-// or the same three words in that order, as `/seed-bugs P-01 <sha> <run id>` passes them (one string). A `C-` pattern
+// or the same three words in that order, as `/autopilot:seed-bugs P-01 <sha> <run id>` passes them (one string). A `C-` pattern
 // (backlog #0-180) is a clean run: a correct change planted, its false alarms recorded in .ai/runs/benchmark/clean.md.
 // The commit's code must still apply to main (seed-branch.sh refuses it otherwise): choose a recent one.
 // The script cannot pick at random (relaunch must repeat the same calls): choose the pattern and the
@@ -31,7 +31,7 @@ const PANEL = ['general', 'architecture', 'security', 'performance', 'migration'
 const as = (type, prompt, opts = {}) => agent(prompt, { ...opts, [AGENT_TYPE_OPTION]: `${AGENT_PLUGIN}:${type}`, label: opts.label ?? type })
 const runAll = (thunks) => parallel(thunks)
 
-// Fixed (backlog #0-174): `/seed-bugs P-10 <sha> <run id>` hands the script its words as one string, and the run
+// Fixed (backlog #0-174): `/autopilot:seed-bugs P-10 <sha> <run id>` hands the script its words as one string, and the run
 // stopped NOT_STARTED; the words are read in the order of the object's keys, and checked the same way.
 const SAFE = /^[A-Za-z0-9._-]+$/
 const words = typeof args === 'string' ? args.trim().split(/\s+/) : null

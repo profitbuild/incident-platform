@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# The spring-boot profile's compile of a /seed-bugs plant (backlog #0-181, moved here by #0-345): plugins/autopilot/scripts/
+# The spring-boot profile's compile of a /autopilot:seed-bugs plant (backlog #0-181, moved here by #0-345): plugins/autopilot/scripts/
 # seed-compile.sh checks the run's state before and the tree after; this decides what to compile, compiles it and
 # reads the failure. Prints one JSON object, seed-compile.sh's answer:
 #   {"ok": true, "compiled": true|false, "modules", "reason"?}   or   {"ok": false, "reason"}

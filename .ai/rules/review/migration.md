@@ -72,4 +72,4 @@ numbering and style of that service's migration directory).
 
 ## Calibration
 
-Added only by `/apply-audit` from accepted audit recommendations. Empty until the first audit.
+Added only by `/autopilot:apply-audit` from accepted audit recommendations. Empty until the first audit.

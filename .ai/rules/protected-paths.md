@@ -11,10 +11,10 @@ work (`ready.md` point 3): it is `human-only`, or split so the owner does that p
   (a diff that touches them needs the owner), `next-item.sh` / `check-queue.sh` (an item whose
   `**Touches:**` names one never starts and cannot be queued) and `.github/scripts/check-factory-guards.sh`
   rule 6 (a PR changing the build configuration needs the owner; from the merge base).
-- **Agents** read this file: `ready-checker` and `/ready` (the item is not autopilot work), the planner
+- **Agents** read this file: `ready-checker` and `/autopilot:ready` (the item is not autopilot work), the planner
   (not queued), the architect (stop before the implementer), the implementer (out of scope, stop), every
   reviewer (`NEEDS_HUMAN`, `.ai/rules/review/_common.md`).
-- **`/review`** reads the Owner-only list as it is on `main` (its Step 2, `git show
+- **`/autopilot:review`** reads the Owner-only list as it is on `main` (its Step 2, `git show
   origin/main:.ai/rules/protected-paths.md`): a diff that touches one of its paths has `review-security` and
   `review-architecture` also read `.ai/rules/review/factory.md` (backlog #0-161, ADR-0038); when the list
   cannot be read, those rules apply.
@@ -29,7 +29,7 @@ work (`ready.md` point 3): it is `human-only`, or split so the owner does that p
 
 Fixed (backlog #0-122, found by #0-42's run, draft PR #477): the list existed in about ten places that had
 drifted apart (the hook did not cover `.ai/audit/decisions.md`; a copy treated all of `CLAUDE.md` as
-protected), and `/ready` marked an item `ready` whose criteria needed `.github/`, which only the
+protected), and `/autopilot:ready` marked an item `ready` whose criteria needed `.github/`, which only the
 implementer then refused.
 
 Format: one entry per line between the markers, `` - `<path>` — <why> ``. A path ending in `/` is a
@@ -41,14 +41,14 @@ directory and everything under it; any other path is one file.
 - `.ai/rules/` — the rules every agent is judged by
 - `.ai/plan/` — the execution queue the owner approves
 - `.ai/audit/decisions.md` — the owner's decisions on audit recommendations
-- `.claude/` — agent definitions, skills, workflows, hooks and the autopilot's permissions
+- `.claude/` — the owner's own skills and the autopilot's permissions (the factory's agents, skills, workflows and hooks are the plugin's since #0-346 and #0-347)
 - `.github/` — CI, the checks that guard `main`, CODEOWNERS
 - `architecture-tests/` — the ArchUnit rules and their frozen store
 - `AGENTS.md` — the instructions every assistant reads first
 - `scripts/factory-admin/` — the owner's tools (breaker and audit counter reset, the local implementer, the seed-run scan)
 - `.devcontainer/` — the sandbox and its firewall
 - `.factory/` — the product's adapter: the dispatcher's gate, its trusted paths and the factory version it runs (backlog #0-278), and the autopilot's configuration (`autopilot.json`, backlog #0-344)
-- `plugins/` — the factory's plugin and its marketplace (`plugins/.claude-plugin/marketplace.json` decides where the plugin, and so every guard hook, loads from; review round 1 of #0-346), built here before it moves to `profitbuild/factory` (ADR-0070, backlog #0-344): its scripts, the autopilot's deterministic gates, since #0-346 (they were `scripts/factory/`), and its profiles
+- `plugins/` — the factory's plugin and its marketplace (`plugins/.claude-plugin/marketplace.json` decides where the plugin, and so every guard hook, loads from; review round 1 of #0-346), built here before it moves to `profitbuild/factory` (ADR-0070, backlog #0-344): its scripts, the autopilot's deterministic gates, since #0-346 (they were `scripts/factory/`), its profiles, and its agents, skills and workflows since #0-347 (they were `.claude/`)
 - `.githooks/` — the pre-commit and pre-push hooks that scan for secrets, on for every commit and push in the devcontainer, the autopilot's included (backlog #0-156)
 <!-- protected:end -->
 

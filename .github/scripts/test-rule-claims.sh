@@ -85,7 +85,7 @@ layout() {
         '        run: |' '          .github/scripts/check-factory-guards.sh "$BASE_SHA" "$HEAD_SHA"'
     local f
     for f in .github/scripts/check-profiles.sh .github/scripts/check-jars.sh .github/scripts/check-envs.rb \
-             .github/scripts/check-factory-guards.sh plugins/autopilot/hooks/test-hooks.sh .claude/workflows/seed-bugs.js \
+             .github/scripts/check-factory-guards.sh plugins/autopilot/hooks/test-hooks.sh plugins/autopilot/workflows/seed-bugs.js \
              shared/src/test/java/x/DenyByDefaultTest.java; do
         put "$f" '# a check'
     done

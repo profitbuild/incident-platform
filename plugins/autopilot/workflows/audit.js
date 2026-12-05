@@ -6,12 +6,12 @@ export const meta = {
 
 // ============================================================================================
 // Run every N shipped items (the autopilot's preflight stops with "audit due"), in an autopilot session:
-//   claude --settings .claude/settings.autopilot.json   then   /audit <since> <date> [target] [dimension…]
-//   e.g. /audit 2026-10-01 2026-11-12   or   /audit 2026-10-01 2026-11-12 reviewers security docs
+//   claude --settings .claude/settings.autopilot.json   then   /autopilot:audit <since> <date> [target] [dimension…]
+//   e.g. /autopilot:audit 2026-10-01 2026-11-12   or   /autopilot:audit 2026-10-01 2026-11-12 reviewers security docs
 //   or args { since: 'YYYY-MM-DD', date: 'YYYY-MM-DD', target?: 'all' | 'reviewers' | 'pipeline', dimensions?: ['security', …] }
 // `since` = the date of the previous report (or the first autopilot PR); `date` = today. Both are
 // passed in because a workflow script cannot read the clock (relaunch must repeat the same calls).
-// The owner then ticks decisions in the report and runs /apply-audit in a normal session.
+// The owner then ticks decisions in the report and runs /autopilot:apply-audit in a normal session.
 // Targets: 'reviewers' (one analyst per review dimension) and 'pipeline' (backlog #0-121: one analyst that
 // traces every case — an item that did not go through cleanly — from the stage that introduced the problem to
 // the one that detected it, and says why each stage in between let it through). 'all' (the default) runs both,
@@ -61,8 +61,8 @@ const ops = (script, argv, schema, label) => as('factory-ops', `Run the factory 
 const runAll = (thunks) => parallel(thunks)
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-// Fixed (backlog #0-175, AC1): `/audit 2026-10-01 2026-11-12` hands the script its words as one string, and the run
-// stopped NOT_STARTED, as `/seed-bugs`' did (#0-174, seed-bugs.js). The words are read in the order of the object's keys
+// Fixed (backlog #0-175, AC1): `/autopilot:audit 2026-10-01 2026-11-12` hands the script its words as one string, and the run
+// stopped NOT_STARTED, as `/autopilot:seed-bugs`' did (#0-174, seed-bugs.js). The words are read in the order of the object's keys
 // (since, date, target, then every dimension) and checked as the object's values are. A dimension is checked against
 // ALL in both forms: unchecked, a mistyped one started an analyst for a dimension the panel does not have.
 const USAGE = 'pass args { since, date, target?, dimensions? }, or the words "<since> <date> [all|reviewers|pipeline] [dimension…]" (dates YYYY-MM-DD)'
@@ -96,7 +96,7 @@ async function run() {
   }
   // A pipeline case can come from the run history or an escaped defect alone, with no autopilot PR in the period.
   if (data.prs === 0 && !data.cases) return { outcome: 'NOTHING_TO_AUDIT', reason: `no autopilot PR and no pipeline case since ${params.since}` }
-  log(`${data.prs} autopilot PRs since ${params.since}, ${data.prsWithHumanLabels} with owner labels; ${data.cases ?? 0} pipeline cases, ${data.readyPrs ?? 0} /ready PRs`)
+  log(`${data.prs} autopilot PRs since ${params.since}, ${data.prsWithHumanLabels} with owner labels; ${data.cases ?? 0} pipeline cases, ${data.readyPrs ?? 0} /autopilot:ready PRs`)
   if (data.prsWithHumanLabels === 0) log('No PR carries a verified owner label (human:* added by the owner): confidence cannot exceed medium, and no security/architecture relaxation is possible this cycle.')
   // Owner labels count only when the owner added them (backlog #0-126), escape markers only when the owner's PR brought
   // them to main (backlog #0-129); what did not count goes into every report.
@@ -162,7 +162,7 @@ async function run() {
   if (!reports.length && failures.length) return { outcome: 'FAILED', failures }
   if (!reports.length) return { outcome: 'NOTHING_TO_AUDIT', reason: `nothing to report for target ${target} since ${params.since}` }
   await ops('notify.sh', ['audit-report', params.date], NOTIFIED, 'notify')
-  return { outcome: failures.length ? 'PARTIAL' : 'REPORTED', reports, failures, next: `review the decision boxes, then run /apply-audit <report> for each of: ${reports.map((r) => r.report).join(', ')}` }
+  return { outcome: failures.length ? 'PARTIAL' : 'REPORTED', reports, failures, next: `review the decision boxes, then run /autopilot:apply-audit <report> for each of: ${reports.map((r) => r.report).join(', ')}` }
 }
 
 // The audit, inside its error boundary (backlog #0-213, as seed-bugs.js's measure(), #0-176): an exception of this

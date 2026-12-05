@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# The branch a /seed-bugs run plants its defect on (backlog #0-173). Prints one JSON object:
+# The branch a /autopilot:seed-bugs run plants its defect on (backlog #0-173). Prints one JSON object:
 #   {"ok": true, "branch", "base", "head", "files": [...]}   or   {"ok": false, "reason"}
 #
 #   seed-branch.sh <branch> <commit>
@@ -20,7 +20,7 @@
 # return-to-main.sh removes it.
 # Nothing the panel reads names the run (backlog #0-177): <branch> is `review/<8 hex>`, a name the workflow derives from
 # the pattern and the run id and the reviewers cannot read back, and A's message is the one `git revert` would write.
-# The P-10..P-12 runs had `seed/<pattern>-<run id>` in the panel's prompt and "seed base … (/seed-bugs, not for
+# The P-10..P-12 runs had `seed/<pattern>-<run id>` in the panel's prompt and "seed base … (/autopilot:seed-bugs, not for
 # review)" one `git log` away; their reviewers' transcripts show no read of the catalogue, but the measure must not rest
 # on that.
 # Only the change's code is replayed: Markdown and the backlog files would clash with today's main. A rename is a
@@ -53,7 +53,7 @@ branch_name=$1 commit=$2
 [[ $branch_name =~ $SEED_BRANCH_RE ]] || refuse "not a seed branch name (review/<8 hex>): ${branch_name:0:40}"
 [[ $commit =~ ^[0-9a-f]{7,40}$ ]] || refuse "not a commit: ${commit:0:40}"
 
-[ "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" = main ] || refuse "not on main: start /seed-bugs from main"
+[ "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" = main ] || refuse "not on main: start /autopilot:seed-bugs from main"
 dirty=$(git status --porcelain --untracked-files=all 2>/dev/null) || refuse "cannot read the working tree's status"
 [ -z "$dirty" ] || refuse "the working tree is not clean"
 head=$(git rev-parse HEAD) || refuse "cannot read HEAD"

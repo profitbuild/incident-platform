@@ -455,7 +455,7 @@ gh_label_unsafe() {
     return 0
 }
 
-# seed_record — the /seed-bugs run on the checked-out branch (backlog #0-172): `<base> <head>` from .ai/runs/SEED
+# seed_record — the /autopilot:seed-bugs run on the checked-out branch (backlog #0-172): `<base> <head>` from .ai/runs/SEED
 # (`<branch> <base> <head>`, written by plugins/autopilot/scripts/seed-branch.sh, removed by return-to-main.sh), when HEAD is
 # on the `review/<8 hex>` branch it names. Nothing on any other branch, so a record a crashed run left behind speaks
 # for its own branch only (seed-branch.sh refuses a branch that exists). Returns 2 when the record exists but cannot
@@ -611,7 +611,7 @@ base_ref() {
     if git rev-parse --verify --quiet refs/remotes/origin/main >/dev/null 2>&1; then echo refs/remotes/origin/main; else echo refs/heads/main; fi
 }
 
-# migration_base_ref — the base guard-migrations.sh compares with: base_ref, except on a /seed-bugs run's branch
+# migration_base_ref — the base guard-migrations.sh compares with: base_ref, except on a /autopilot:seed-bugs run's branch
 # (backlog #0-172), where it is the run's base, main with the merged change reverted. A migration the change added is
 # new there, as it was on the change's own branch, so the seeder can plant in it with Edit (against origin/main, where
 # every migration of a merged change is, P-19 was refused). Only this guard reads it: base_ref stays main's (or the

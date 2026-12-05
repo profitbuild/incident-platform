@@ -6,7 +6,7 @@ export const meta = {
 
 // ============================================================================================
 // Run occasionally (with the reviewer audit, every 10–15 items), in an autopilot session:
-//   /docs-audit 2026-11-12          or args { date: 'YYYY-MM-DD' }
+//   /autopilot:docs-audit 2026-11-12          or args { date: 'YYYY-MM-DD' }
 // Drift that a single PR's review cannot see (a README naming a class removed
 // three items ago in another PR) shows up here. The owner decides which drafts become backlog items;
 // nothing is written to BACKLOG.md by this workflow.
@@ -35,8 +35,8 @@ const as = async (type, prompt, opts = {}) => {
   }
 }
 
-// Fixed (backlog #0-175, AC1): `/docs-audit 2026-11-12` hands the script its word as one string, and the run stopped
-// NOT_STARTED, as `/seed-bugs`' did (#0-174, seed-bugs.js). The one word is the date, checked as the object's value is;
+// Fixed (backlog #0-175, AC1): `/autopilot:docs-audit 2026-11-12` hands the script its word as one string, and the run stopped
+// NOT_STARTED, as `/autopilot:seed-bugs`' did (#0-174, seed-bugs.js). The one word is the date, checked as the object's value is;
 // the date names the report's file, so it is checked as a date, not only present.
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 const words = typeof args === 'string' ? args.trim().split(/\s+/).filter(Boolean) : null

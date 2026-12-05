@@ -31,6 +31,7 @@ fresh() {
     cp -Rp "$SRC/plugins/.claude-plugin" "$root/plugins/" && cp -Rp "$SRC/plugins/autopilot/hooks" "$root/plugins/autopilot/"
     cp -Rp "$SRC/plugins/autopilot/.claude-plugin" "$root/plugins/autopilot/" && cp -Rp "$SRC/plugins/autopilot/profiles" "$root/plugins/autopilot/"
     cp -Rp "$SRC/plugins/autopilot/agents" "$root/plugins/autopilot/"
+    cp -Rp "$SRC/plugins/autopilot/skills" "$SRC/plugins/autopilot/workflows" "$root/plugins/autopilot/"  # step 4b.2
     mkdir -p "$root/.claude/agents"
     rm -f "$root/.claude/settings.local.json"
 }
@@ -144,7 +145,8 @@ for field in hooks mcpServers agents commands; do
 done
 fresh; jqi plugins/autopilot/.claude-plugin/plugin.json '.name = "other"'
 expect 1 "plugin.json naming another plugin" 'is not the plugin autopilot'
-for entry in commands skills .mcp.json settings.json; do
+# skills/ and workflows/ are the plugin's own since backlog #0-347 (step 4b.2), so no longer in this list.
+for entry in commands output-styles .mcp.json .lsp.json settings.json; do
     fresh; mkdir -p "$root/plugins/autopilot/$entry"
     expect 1 "a $entry at the plugin's root" "plugins/autopilot/ holds $entry"
 done
@@ -161,6 +163,11 @@ expect 1 "an agent with frontmatter hooks" 'plugins/autopilot/agents/probe.md: d
 fresh; mkdir -p "$root/.claude/skills/deep/inner"
 printf -- '---\nname: inner\nhooks:\n  PreToolUse: []\n---\n\nBody.\n' > "$root/.claude/skills/deep/inner/SKILL.md"
 expect 1 "a skill in a subdirectory with frontmatter hooks" 'skills/deep/inner/SKILL.md: declares hooks in its frontmatter'
+# Backlog #0-347 (step 4b.2): the plugin's skills are read as the product's are.
+fresh; printf -- '---\nname: review\nhooks:\n  PreToolUse: []\n---\n\nBody.\n' > "$root/plugins/autopilot/skills/review/SKILL.md"
+expect 1 "a plugin skill with frontmatter hooks" 'plugins/autopilot/skills/review/SKILL.md: declares hooks in its frontmatter'
+fresh; rm -rf "$root/plugins/autopilot/skills"
+expect 1 "a plugin with no skill" 'plugins/autopilot/skills has no skill'
 fresh; mkdir -p "$root/.claude/skills/open"; printf -- '---\nname: open\n' > "$root/.claude/skills/open/SKILL.md"
 expect 1 "a skill whose frontmatter does not close" 'skills/open/SKILL.md: no frontmatter between two --- lines'
 fresh; mkdir -p "$root/.claude/commands"; printf 'A command with no frontmatter.\n' > "$root/.claude/commands/plain.md"

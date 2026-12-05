@@ -1,7 +1,7 @@
 # Definition of ready
 
 Owned by the maintainer; agents never edit it. A backlog item gets `**Autopilot:** ready` only from the
-owner, and only when everything below holds. The `/ready` skill (and the `ready-checker` agent behind it)
+owner, and only when everything below holds. The `/autopilot:ready` skill (and the `ready-checker` agent behind it)
 checks an item against this list and drafts what is missing; it never sets `ready` itself.
 
 Most failures of an unattended run are decided before it starts: an item that a human would have to
@@ -50,7 +50,7 @@ clarify in round 3 should have been clarified before the picker ever saw it.
    "Security inventory") — list `root (README.md "Infrastructure Hardening")` and give it a criterion; an item
    that creates knowledge not inferable from the source, or a decision, writes `.ai/context/` or an ADR in
    `.ai/decisions/` (CLAUDE.md "`.ai/`") — list `root (.ai/context/…)` and give it a criterion.
-   Fixed (backlog #0-125): `/ready #0-124` left it out, and the run recorded `backlog-estimate-off` (PR #482).
+   Fixed (backlog #0-125): `/autopilot:ready #0-124` left it out, and the run recorded `backlog-estimate-off` (PR #482).
 9. **The owner's check**: a `**Owner's check.**` paragraph at the end of the item's section, before its `**Ready
    check.**`, one or two lines — how the owner checks the change by hand once it is merged (where to click or which
    call to make, and what to see). It is never an acceptance criterion: a step someone does by hand is no evidence
@@ -80,8 +80,8 @@ Items of type `design` (until decided), anything the owner wants to do by hand t
 
 `proposed` items: follow-ups the shipper created from an implementer's "Follow-up needed"
 (`planning.md`, "Follow-ups"). They are drafts written by an agent; they become `ready` like any other
-item, through `/ready` and the owner's merge — never automatically.
+item, through `/autopilot:ready` and the owner's merge — never automatically.
 
 ## Calibration
 
-Added only by `/apply-audit` from accepted audit recommendations. Empty until the first audit.
+Added only by `/autopilot:apply-audit` from accepted audit recommendations. Empty until the first audit.

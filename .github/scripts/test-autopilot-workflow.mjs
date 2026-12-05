@@ -1,7 +1,7 @@
 // ============================================================
-// Tests the logic of .claude/workflows/backlog-autopilot.js (backlog #0-163): its helper functions one by one, and
+// Tests the logic of plugins/autopilot/workflows/backlog-autopilot.js (backlog #0-163): its helper functions one by one, and
 // whole runs with a fake agent() that answers each agent and factory script as a scenario says.
-// And how .claude/workflows/seed-bugs.js turns the seeder's answer into an outcome (backlog #0-170), reads its args and
+// And how plugins/autopilot/workflows/seed-bugs.js turns the seeder's answer into an outcome (backlog #0-170), reads its args and
 // types the factory scripts' answers (#0-174) and the panel's verdicts, and ends on main after an error (#0-176).
 // And that /backlog-autopilot, /audit and /docs-audit start from their command's words as from the object (#0-175, AC1).
 //
@@ -34,7 +34,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const FILE = process.env.WORKFLOW
-  ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', '.claude', 'workflows', 'backlog-autopilot.js')
+  ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'autopilot', 'workflows', 'backlog-autopilot.js')
 const SRC = readFileSync(FILE, 'utf8')
 const HELPERS = '// ---------------------------------------------------------------- helpers'
 const RUN = '// ---------------------------------------------------------------- run'
@@ -430,7 +430,7 @@ test('isolation: the probe is the exact command the hook records, for this run, 
 })
 
 test('isolation: the workflow\'s probe is the one isolation-probe.sh records (backlog #0-252)', () => {
-  const hook = readFileSync(join(dirname(FILE), '..', '..', 'plugins', 'autopilot', 'hooks', 'isolation-probe.sh'), 'utf8')
+  const hook = readFileSync(join(dirname(FILE), '..', 'hooks', 'isolation-probe.sh'), 'utf8')
   const pattern = hook.match(/^probe='\^([^']+)\$'$/m)?.[1]
   assert.ok(pattern, "isolation-probe.sh holds its probe as probe='^…$'")
   const form = SRC.match(/const ISOLATION_PROBE = \(run\) => `([^`]+)`/)?.[1]
@@ -973,7 +973,7 @@ test("the workflow's rule of an item's branch is the scripts' rule (#0-216)", as
   // stops a run at whichever copy is stricter. The same text first, then the same answers from both engines (bash's
   // ERE is not JavaScript's: a `\d` or a class the two read differently would pass the first check alone).
   const { ITEM_BRANCH } = await helpers()
-  const common = readFileSync(join(dirname(FILE), '../../plugins/autopilot/scripts/_common.sh'), 'utf8')
+  const common = readFileSync(join(dirname(FILE), '../scripts/_common.sh'), 'utf8')
   const shell = common.match(/^ITEM_BRANCH_RE='([^']+)'$/m)?.[1]
   assert.ok(shell, '_common.sh defines ITEM_BRANCH_RE')
   assert.equal(ITEM_BRANCH.source.replaceAll('\\/', '/'), shell)
@@ -1574,7 +1574,7 @@ test('seed-bugs: seed-record.sh accepts exactly the panel\'s dimensions (#0-177,
   // same dimensions as the audit's ALL and the rule files of the autopilot's RULE_FILE_OF, factory.md aside (#0-115's
   // k8s.md, review round 1): a new dimension added to one of the four would drift unseen in the others.
   const panel = SEED.match(/^const PANEL = \[([^\]]*)\]/m)[1].match(/'([a-z][a-z0-9]*)'/g).map((d) => d.slice(1, -1))
-  const record = readFileSync(join(dirname(FILE), '../../plugins/autopilot/scripts/seed-record.sh'), 'utf8')
+  const record = readFileSync(join(dirname(FILE), '../scripts/seed-record.sh'), 'utf8')
   const dims = record.match(/^DIMENSIONS=" ([a-z0-9 ]+) "$/m)[1].split(' ')
   assert.deepEqual([...dims].sort(), [...panel].sort())
   const audit = readFileSync(join(dirname(FILE), 'audit.js'), 'utf8')
@@ -1586,7 +1586,7 @@ test('seed-bugs: seed-record.sh accepts exactly the panel\'s dimensions (#0-177,
 
 test('seed-bugs: the branch the workflow names is one the scripts accept (#0-177, review round 2)', async () => {
   // The format lives twice, seedBranchOf in the workflow and SEED_BRANCH_RE in _common.sh: a drift refuses every run.
-  const common = readFileSync(join(dirname(FILE), '../../plugins/autopilot/scripts/_common.sh'), 'utf8')
+  const common = readFileSync(join(dirname(FILE), '../scripts/_common.sh'), 'utf8')
   const accepted = new RegExp(common.match(/^SEED_BRANCH_RE='([^']+)'$/m)[1])
   for (const args of [SEED_ARGS, { pattern: 'P-01', commit: 'abc1234', runId: 'sec-after-p01' }, { pattern: 'P-18', commit: 'abc1234', runId: 'x' }]) {
     const { calls } = await seed({ 'defect-seeder': TRUTH }, args)
@@ -2147,7 +2147,7 @@ test('every key a factory script prints is in the schema its workflow reads it w
   // would stop every run. So the keys are read from the scripts' own jq objects, not from examples written here.
   const auto = await schemasNamed(['PREFLIGHT', 'TESTS', 'PATHS', 'NEXT', 'STARTED', 'RESUMED', 'BACK_TO_MAIN', 'ISOLATION_RECORD', 'CLEANED'])
   const { AUDIT_DATA } = await auditSchemas(['AUDIT_DATA'])
-  const script = (name) => readFileSync(join(dirname(FILE), '../../plugins/autopilot/scripts', name), 'utf8')
+  const script = (name) => readFileSync(join(dirname(FILE), '../scripts', name), 'utf8')
   for (const [name, anchors, schema, label] of [
     ['preflight.sh', ['ok'], auto.PREFLIGHT, 'PREFLIGHT'], ['run-tests.sh', ['status'], auto.TESTS, 'TESTS'],
     ['changed-paths.sh', ['base', 'error'], auto.PATHS, 'PATHS'], ['next-item.sh', ['ok', 'skipped'], auto.NEXT, 'NEXT'],
@@ -2312,7 +2312,7 @@ test('factory-unlock: no word shows the lock, its run id releases it, any other 
   assert.deepEqual({ ...shown.outcome, next: undefined }, { outcome: 'LOCKED', runId: '20261202-101500', branch: 'fix/0-1-x',
     minutesSinceHeartbeat: 95, next: undefined })
   assert.match(shown.outcome.next, /check|\/workflows/)
-  assert.match(shown.outcome.next, /\/factory-unlock 20261202-101500$/)
+  assert.match(shown.outcome.next, /\/autopilot:factory-unlock 20261202-101500$/)
   assert.deepEqual(shown.calls.map((c) => c.prompt), ["Run the factory script: state.sh 'lock'"])
   assert.equal((await runOf(UNLOCK, {}, LOCKED_BY('R1'))).outcome.outcome, 'LOCKED', 'the object form, no run id')
 

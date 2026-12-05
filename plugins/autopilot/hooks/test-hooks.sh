@@ -561,9 +561,21 @@ expect 2 "modified profile script"        "$FS" -- "$(ops_call autopilot:factory
 expect 2 "untracked profile script"       "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 (cd "$WORK/repo" && rm plugins/autopilot/profiles/p/evil.sh)
 # Backlog #0-326: the continuous session's wait is the main session's alone.
-expect 0 "the main session runs the wait"           "$FS" -- "$(ops_call '' '.claude/scripts/wait-merge.sh 719')"
-for who in implementer implementer-light shipper factory-ops review-general picker; do
-    expect 2 "$who runs the wait"                   "$FS" -- "$(ops_call "$who" '.claude/scripts/wait-merge.sh 719 --last')"
+expect 0 "the main session runs the wait"           "$FS" -- "$(ops_call '' 'plugins/autopilot/scripts/wait-merge.sh 719')"
+expect 0 "the main session runs the last wait"      "$FS" -- "$(ops_call '' 'plugins/autopilot/scripts/wait-merge.sh 719 --last')"
+# Backlog #0-347 (step 4b.2): the wait is in the plugin, so the main session's exception is its exact command alone.
+for run in 'plugins/autopilot/scripts/wait-merge.sh 719; plugins/autopilot/scripts/state.sh unlock' \
+           'plugins/autopilot/scripts/wait-merge.sh 719 && touch x' 'plugins/autopilot/scripts/wait-merge.sh 719 --now' \
+           'plugins/autopilot/scripts/wait-merge.sh $(id)' './plugins/autopilot/scripts/wait-merge.sh 719' \
+           'plugins//autopilot/scripts/wait-merge.sh 719' 'bash plugins/autopilot/scripts/wait-merge.sh 719' \
+           $'plugins/autopilot/scripts/wait-merge.sh 719\nplugins/autopilot/scripts/state.sh unlock'; do
+    expect 2 "the main session runs: $run"          "$FS" -- "$(ops_call '' "$run")"
+done
+(cd "$WORK/repo" && mkdir -p plugins/autopilot/scripts && echo x > plugins/autopilot/scripts/wait-merge.sh)
+expect 2 "the main session runs a changed wait"     "$FS" -- "$(ops_call '' 'plugins/autopilot/scripts/wait-merge.sh 719')"
+(cd "$WORK/repo" && rm plugins/autopilot/scripts/wait-merge.sh)
+for who in implementer implementer-light shipper factory-ops review-general picker autopilot:implementer autopilot:shipper autopilot:factory-ops; do
+    expect 2 "$who runs the wait"                   "$FS" -- "$(ops_call "$who" 'plugins/autopilot/scripts/wait-merge.sh 719 --last')"
 done
 # Backlog #0-131: only factory-ops runs them; the lock (and the run's branch in it) moves through these scripts.
 for who in implementer implementer-light shipper picker review-general ''; do

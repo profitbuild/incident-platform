@@ -4,7 +4,7 @@
 # Sourced, not run.
 #
 #   config_load [<ref>]   reads the file from <ref> (git show; a run's base commit) or, with no ref, from the
-#                         working tree (/plan-backlog's check-queue.sh, the owner's own checks); validates it; sets
+#                         working tree (/autopilot:plan-backlog's check-queue.sh, the owner's own checks); validates it; sets
 #                         AUTOPILOT_CONFIG (the JSON), BRANCH_PREFIX_OF and KNOWN_MODULES for _backlog.sh's callers.
 #                         Returns 1 with the reasons on stderr, one per line, when the file is missing or invalid:
 #                         every caller stops then (fail closed), as a run without its product's rules must not start.
@@ -18,7 +18,7 @@
 # Why: the scripts held this product's modules, branch prefixes, labels, CI workflow and base branch in their code, so
 # a second product meant editing them. A run reads the file from its base commit, never from a branch an agent wrote
 # (.factory/ is an Owner-only path besides), as _protected.sh reads the protected paths. Two reads of the working tree
-# remain, both not a run's decision: config_load with no ref (check-queue.sh on /plan-backlog's proposal, the owner's
+# remain, both not a run's decision: config_load with no ref (check-queue.sh on /autopilot:plan-backlog's proposal, the owner's
 # checks), and preflight.sh's read of the base branch's name, validated, to know what to fetch (review round 1).
 # CONFIG_REQUIRED is the schema's `required` (plugins/autopilot/schemas/autopilot.schema.json):
 # .github/scripts/check-autopilot-config.sh fails when the two differ, so the validator and the schema cannot drift.

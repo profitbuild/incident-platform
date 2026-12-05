@@ -32,7 +32,7 @@ Read every digit present in $ARGUMENTS, in any order, separator, or duplication,
 token aside: that token names a pull request of profitbuild/factory to review instead of this repository's
 uncommitted changes (next section).
 
-If $ARGUMENTS is empty (bare `/review`), the explicitly-requested set is `1, 2, 3, 7` (the old default
+If $ARGUMENTS is empty (bare `/autopilot:review`), the explicitly-requested set is `1, 2, 3, 7` (the old default
 `1, 2, 3`, now that the old code reviewer is split into general and architecture). `6` is never part of
 this default — it only runs when typed explicitly.
 

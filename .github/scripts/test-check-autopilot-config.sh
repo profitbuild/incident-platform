@@ -21,7 +21,7 @@ fresh() {
     cp "$SRC/.factory/autopilot.json" "$SRC/.factory/adapter.json" "$R/.factory/"
     cp "$SRC/plugins/autopilot/schemas/autopilot.schema.json" "$SRC/plugins/autopilot/schemas/profile.schema.json" "$R/plugins/autopilot/schemas/"
     cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$R/plugins/autopilot/profiles/"
-    mkdir -p "$R/.claude/workflows" && cp "$SRC/.claude/workflows/backlog-autopilot.js" "$R/.claude/workflows/"
+    mkdir -p "$R/plugins/autopilot/workflows" && cp "$SRC/plugins/autopilot/workflows/backlog-autopilot.js" "$R/plugins/autopilot/workflows/"
 }
 # change <file under the root> <jq program>
 change() { jq "$2" "$R/$1" > "$R/$1.new" && mv "$R/$1.new" "$R/$1"; }

@@ -4,8 +4,8 @@
 # {"live": false, "reason"} and exits 1. plugins/autopilot/hooks/plugin-probe.sh, a hook of every session, records the
 # time it saw this script's call (.ai/runs/plugin-hooks-live); a session without the plugin's hooks (the one that
 # installs the plugin may be one, in `claude -p`; one where its marketplace was declined) has no such record, and every guard of the agents is off
-# there. Run first by /review and by the workflows that start agents without the preflight (/audit, /docs-audit,
-# /seed-bugs), which stop on false; the preflight reads the same record, written by factory-ops-bash.sh.
+# there. Run first by /autopilot:review and by the workflows that start agents without the preflight (/autopilot:audit, /autopilot:docs-audit,
+# /autopilot:seed-bugs), which stop on false; the preflight reads the same record, written by factory-ops-bash.sh.
 #   plugin-live.sh            (no arguments)
 # ============================================================
 set -uo pipefail

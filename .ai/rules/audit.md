@@ -2,7 +2,7 @@
 
 Owned by the maintainer; agents never edit it. Read by every audit agent. An audit measures how the
 agents work, rates what it finds, and **recommends** changes; only the owner decides, and only
-`/apply-audit` (run by the owner) changes agents or rules.
+`/autopilot:apply-audit` (run by the owner) changes agents or rules.
 
 ## Two ratings for every finding
 
@@ -91,7 +91,7 @@ A `high` severity with `low` confidence is listed separately as "serious if true
 | Kind | Target |
 |---|---|
 | universal — how the agent works in any project | the agent definition, `plugins/autopilot/agents/<name>.md` (`.claude/agents/` before backlog #0-347; the ready-checker, planner, architect, implementer, reviewers, acceptance-reviewer, shipper) |
-| a step the owner runs | the skill, `.claude/skills/<name>/SKILL.md` (`/ready`, `/plan-backlog`, `/review`, `/myship`) |
+| a step the owner runs | the skill, `.claude/skills/<name>/SKILL.md` (`/autopilot:ready`, `/autopilot:plan-backlog`, `/autopilot:review`, `/myship`) |
 | project-specific — calibration to this codebase | the `## Calibration` section of the rule file the agent reads (`.ai/rules/review/<dimension>.md`, `acceptance.md`, `implementation.md`, `ready.md`, `planning.md`) |
 | a missing hard gate | a draft backlog item (a test or CI check beats a prompt line) |
 
@@ -132,7 +132,7 @@ it; predicting more than happened is not a miss.
 | Category | What happened | Points at |
 |---|---|---|
 | `consistent` | the diff stayed within both Touches and the plan | — |
-| `backlog-estimate-off` | beyond Touches, within the plan | item preparation: `/ready`, `ready-checker`, the item's text |
+| `backlog-estimate-off` | beyond Touches, within the plan | item preparation: `/autopilot:ready`, `ready-checker`, the item's text |
 | `plan-off` | within Touches, beyond the plan | the architect |
 | `implementation-drift` | beyond both, and both predicted the same | the implementer: scope creep, or something nobody foresaw (check `handoff.md` and the follow-ups) |
 | `unclear-item` | beyond both, and they predicted different things | the item itself: ambiguous, or too big (`ready.md`) |
@@ -146,8 +146,8 @@ criterion of the Touches experiment (`planning.md`).
 **Stop stage** — for a BLOCKED item, `.ai/runs/state.json` (`history[]`, in the audit data) records the
 phase that stopped it (`pick`, `plan`, `implement`, `review`, `acceptance`, `ship`) and its draft PR. That
 is where the problem was **detected**; where it was **introduced** is the auditor's finding, read from the
-draft PR, `handoff.md`, the item's text and the `/ready` PR that made it ready (its "Ready check" section;
-`git log -L` on the item in `BACKLOG.md` finds it). A wide gap between the two (introduced in `/ready`,
+draft PR, `handoff.md`, the item's text and the `/autopilot:ready` PR that made it ready (its "Ready check" section;
+`git log -L` on the item in `BACKLOG.md` finds it). A wide gap between the two (introduced in `/autopilot:ready`,
 detected at `implement`) points at the earlier stage, not at the one that stopped the item.
 
 **Rule selection** — the rules the architect listed for the implementer (`plannedRules`), the rule files
@@ -158,7 +158,7 @@ when the plan listed no rule from it, so a file with one listed rule and a misse
 here). A blocking finding on a listed rule, or on a
 core rule (`GEN-`, `ARC-`, `SEC-`), is an **implementation miss**: the implementer had the rule in front
 of it. `FAC-` rules (`factory.md`) are neither: they judge only paths no autopilot item reaches, so they appear
-in the owner's manual `/review` alone (backlog #0-161). Rules missed repeatedly are candidates for the architect's calibration, or for a test (a rule a
+in the owner's manual `/autopilot:review` alone (backlog #0-161). Rules missed repeatedly are candidates for the architect's calibration, or for a test (a rule a
 check enforces needs no one to remember it).
 
 ## Pipeline audit
@@ -172,17 +172,17 @@ more than one review round, had a scope category that points at a stage (`backlo
 `implementation-drift`, `unclear-item`, `diff-outside-plan`, `diff-outside-touches`; `consistent`, `within-*` and
 `not-measured` are clean), an acceptance other than ACCEPT, or an owner label `human:fp-*`, `human:missed-*` or
 `human:introduced-*`; a BLOCKED run without a PR; and an escaped defect (`**Fixes:** #0-N · **Escaped from:**
-<stage>`, vouched for as above; one whose stage cannot be read is an `escaped:unparsed` case). Each carries the item's merged `/ready` PR.
+<stage>`, vouched for as above; one whose stage cannot be read is an `escaped:unparsed` case). Each carries the item's merged `/autopilot:ready` PR.
 
-**Which `/ready` PR** (backlog #0-220): the newest one that readied the item and was merged before the run started
+**Which `/autopilot:ready` PR** (backlog #0-220): the newest one that readied the item and was merged before the run started
 (`readyPr`, with `readyBound: run`), so the analyst reads the criteria the run had, not a correction merged after it.
 A PR readied an item when its merge made or changed the item's section in `BACKLOG.md` and left it `ready` or
-`human-only`: one `/ready` PR can ready several items, on the branch of one of them (`readyPr.itemsFrom: diff`); when
+`human-only`: one `/autopilot:ready` PR can ready several items, on the branch of one of them (`readyPr.itemsFrom: diff`); when
 its merge is not in the local history, only its branch name counts (`itemsFrom: branch`). The bound is the run's
 start from its PR (`Autopilot run <runId>`); for a BLOCKED run without a PR it is the stop (`readyBound: stop`: a
-`/ready` merged during the run would pass); for an escaped defect, the run that shipped the item's merged PR, found among the autopilot PRs of the
+`/autopilot:ready` merged during the run would pass); for an escaped defect, the run that shipped the item's merged PR, found among the autopilot PRs of the
 period only: an escape found after its item's PR left the period has none. With no run known (`readyBound: none`)
-the newest is given: it may postdate the run, so the analyst finds the `/ready` the run had from the item's history
+the newest is given: it may postdate the run, so the analyst finds the `/autopilot:ready` the run had from the item's history
 (`git log -L` on its section, as `audit-pipeline.md` says). Until 2026-11-12 `.ai/rules/acceptance.md`
 made every `Risk: high` item `NEEDS_HUMAN`: an `acceptance:NEEDS_HUMAN` signal on a `risk-high` PR shipped before
 then is that rule, not a case, unless its acceptance reason names another.
@@ -191,10 +191,10 @@ then is that rule, not a case, unless its acceptance reason names another.
 
 | Stage | Who | Artifacts |
 |---|---|---|
-| `ready` | `/ready`, `ready-checker`, the owner | the item's text and criteria; the `/ready` PR and its "Ready check" |
-| `queue` | `/plan-backlog`, planner | `.ai/plan/queue.md` and its PR |
+| `ready` | `/autopilot:ready`, `ready-checker`, the owner | the item's text and criteria; the `/autopilot:ready` PR and its "Ready check" |
+| `queue` | `/autopilot:plan-backlog`, planner | `.ai/plan/queue.md` and its PR |
 | `pick` | `next-item.sh`, `check-queue.sh`, `cleanup-merged.sh` (#0-326), picker, `start-item.sh`, `resume-item.sh` | the run's start; the gates' refusals |
-| `wait` | `.claude/scripts/wait-merge.sh`, `/autopilot-continuous` (#0-326) | between runs of a continuous session: its stops (`stopped pr-closed`, `wait-timeout`, `wait-error`, `item-limit`) reach ntfy only, not a PR or the state; they decide nothing about an item already shipped |
+| `wait` | `plugins/autopilot/scripts/wait-merge.sh`, `/autopilot:autopilot-continuous` (#0-326) | between runs of a continuous session: its stops (`stopped pr-closed`, `wait-timeout`, `wait-error`, `item-limit`) reach ntfy only, not a PR or the state; they decide nothing about an item already shipped |
 | `plan` | architect | `.ai/work/<item>/progress.md` (the plan line, the rules listed), a Proposed ADR |
 | `implement` | implementer | the diff, `handoff.md`, the self-check, the test gate |
 | `review` | the panel, the verifier | the verdicts and rounds in the PR, its "Unverified claims" |
@@ -221,7 +221,7 @@ class:
   for criteria checkable by a CI script, which live in `.github/`);
 - **rule not applied** — a rule covered it and the actor did not follow it;
 - **judgment** — the rule left the call to the actor and the call was wrong;
-- **no data** — the record cannot tell which actor put it in, or why (e.g. a `/ready` PR without a "Ready check"
+- **no data** — the record cannot tell which actor put it in, or why (e.g. a `/autopilot:ready` PR without a "Ready check"
   section); the analyst says so instead of guessing.
 
 Fixed (backlog #0-127, found by the first pipeline audit, 2026-10-10): it traced #0-42 to `ready` but did not say why `ready` put it in, nor
