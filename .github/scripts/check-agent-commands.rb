@@ -107,9 +107,10 @@ SAFE_PREFIXES = {
   %w[gh pr create] => 'acts on GitHub', %w[gh pr edit] => 'acts on GitHub', %w[gh pr view] => 'reads GitHub',
   %w[gh pr list] => 'reads GitHub', %w[gh pr ready] => 'acts on GitHub', %w[gh pr diff] => 'reads GitHub',
   %w[gh issue view] => 'reads GitHub', %w[gh issue list] => 'reads GitHub', %w[gh run view] => 'reads GitHub',
-  %w[gh run list] => 'reads GitHub', %w[gh label list] => 'reads GitHub',
-  # Backlog #0-326: the continuous session's wait, owner-only code (.claude/); it removes and moves nothing.
-  %w[plugins/autopilot/scripts/wait-merge.sh] => 'reads GitHub (gh pr view) and pushes through plugins/autopilot/scripts/notify.sh; writes no path'
+  %w[gh run list] => 'reads GitHub', %w[gh label list] => 'reads GitHub'
+  # The continuous session's wait (backlog #0-326) had its own prefix here while it lived in .claude/scripts/; since
+  # #0-347 (step 4b.2) it is plugins/autopilot/scripts/wait-merge.sh, allowed by the exempt Bash(plugins/autopilot/scripts/*)
+  # below, and the allow rule that named it is gone, so the entry would have no rule left to stand for.
 }.freeze
 # Allow rules outside SAFE_PREFIXES, each with its reason.
 # git's commands that act on the working tree reach the gitignored runtime state, which lives in it: `git add` stages
@@ -118,7 +119,7 @@ SAFE_PREFIXES = {
 # (review rounds 1-2 of #0-235); moving the state out of the working tree is backlog #0-236.
 GIT_TREE = "acts on the working tree, where the gitignored runtime state lives; git_runtime_unsafe (_lib.sh) refuses its plain forms (add -f, a path into or above the state), a heuristic until the state leaves the working tree: backlog #0-236"
 GIT_SWITCH = "overwrites or removes an ignored file from a commit that tracks it (one made after git add -f, refused, or a reviewed commit on main); no guard refuses any form of it: open until the state leaves the working tree, backlog #0-236"
-FACTORY_SCRIPTS = 'only factory-ops runs them (guard-factory-scripts.sh), as they are on the base commit, one call per run (ADR-0053); state.sh is what writes the lock'
+FACTORY_SCRIPTS = 'only factory-ops runs them (guard-factory-scripts.sh), as they are on the base commit, one call per run (ADR-0053); state.sh is what writes the lock; the one exception is the main session\'s exact `wait-merge.sh <pr> [--last]`, which reads GitHub and pushes through notify.sh, writing no path (backlog #0-326, #0-347)'
 EXEMPT_RULES = {
   'Bash(./mvnw *)' => "Maven runs the build's own code, which can remove any path; no rule can bound it: backlog #0-116",
   'Bash(plugins/autopilot/scripts/*)' => FACTORY_SCRIPTS,

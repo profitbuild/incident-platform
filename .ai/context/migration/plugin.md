@@ -392,7 +392,9 @@ exact commands of the list run unasked, every other asks the owner).
   its hash is recomputed (ADR-0052). `/autopilot:autopilot-continuous` runs `autopilot:backlog-autopilot`. Every path
   that named `.claude/workflows/`, `.claude/skills/<factory skill>` or `.claude/scripts/` now names the plugin's; the
   commands the owner types and the scripts' and workflows' messages that name one say `/autopilot:<name>` (D2).
-  History (`BACKLOG*.md`, the ADRs, `.ai/audit/`, these migration records) keeps the names of its day.
+  History (`BACKLOG*.md`, the ADRs, `.ai/audit/`, these migration records) keeps the names of its day, open items'
+  `**Touches:**` lines included, as after #0-346 and 4b.1 (`scripts/factory/`, `.claude/agents/`): a path there is
+  read as the file it named, now under `plugins/autopilot/`, and both trees are Owner-only.
 - **Q1, `wait-merge.sh` into the plugin** (`plugins/autopilot/scripts/`; it was `.claude/scripts/`): it lived there
   because `guard-factory-scripts.sh` refuses every command naming the plugin to anything but `autopilot:factory-ops`,
   and the continuous session's main session runs it. Found while moving it (the analysis had missed it); the owner

@@ -8,8 +8,10 @@
 # implementer or shipper steered by the text it reads could `state.sh unlock`, `preflight.sh` and
 # `state.sh branch <another>`, and move the one branch guard-git-push.sh lets it push. Keyed on agent_type (the
 # session-level hook sees every agent's call, ADR-0041): no agent_type, the main session included, is refused
-# too. Any command that names plugins/autopilot/scripts/ is refused to them, but one: a single read-only git command
-# (`git grep|diff|log|show|ls-files|blame …`, no separator, substitution or redirect) that only names a path.
+# too. Any command that names plugins/autopilot/scripts/ is refused to them, but two: a single read-only git command
+# (`git grep|diff|log|show|ls-files|blame …`, no separator, substitution or redirect) that only names a path, and the
+# main session's exact `plugins/autopilot/scripts/wait-merge.sh <pr> [--last]`, the continuous session's wait, which no
+# agent runs (backlog #0-326, #0-347 step 4b.2; below).
 # Not a match on how a script is run (review round 2: quoting or grouping the command word would need its own
 # case each); what is not that one shape is refused. Code an agent runs through ./mvnw is not seen here (#0-116).
 # ============================================================

@@ -1,6 +1,6 @@
 ---
 name: acceptance-reviewer
-description: Business acceptance of a change after the technical panel approved — maps every acceptance criterion of the backlog item to evidence, flags scope creep. Read-only. Used by the autopilot and /accept.
+description: Business acceptance of a change after the technical panel approved — maps every acceptance criterion of the backlog item to evidence, flags scope creep. Read-only. Used by the autopilot and /autopilot:accept.
 tools: Read, Grep, Glob, Bash
 model: claude-opus-5-5
 maxTurns: 30

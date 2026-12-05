@@ -1,6 +1,6 @@
 ---
 name: ready-checker
-description: Checks one backlog item against the definition of ready and drafts what is missing (numbered acceptance criteria, risk, complexity, dependencies, Touches, the owner's check, a bug's reproduction, the impact). Never sets ready itself. Used by /ready.
+description: Checks one backlog item against the definition of ready and drafts what is missing (numbered acceptance criteria, risk, complexity, dependencies, Touches, the owner's check, a bug's reproduction, the impact). Never sets ready itself. Used by /autopilot:ready.
 tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5-5
 maxTurns: 30
