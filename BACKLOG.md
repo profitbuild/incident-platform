@@ -5011,7 +5011,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ### 0-347. The autopilot's agents, workflows and skills are not in a plugin
 
-**Type:** ci · **Priority:** High · **Status:** In progress: 4b.1 (the agents) done (PR #758, live-tested with #0-361, PR #761); 4b.2 (the workflows and the skills) in its pull request. Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
+**Type:** ci · **Priority:** High · **Status:** In progress: 4b.1 (the agents) done (PR #758, live-tested with #0-361, PR #761); 4b.2 (the workflows and the skills) in PR #764. Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-346 · **Follow-up of:** #0-332
 **Touches:** factory (`plugins/autopilot/agents/`, `workflows/`, `skills/`, `.claude/agents/`, `.claude/workflows/`, `.claude/skills/`, `.github/scripts/` checks naming agents, `plugins/autopilot/hooks/hooks.json`'s `--agent` keys, `factory-guards.yml`: owner-only)
 
