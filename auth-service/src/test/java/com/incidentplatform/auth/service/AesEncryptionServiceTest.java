@@ -21,8 +21,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("AesEncryptionService")
 class AesEncryptionServiceTest {
 
-    private static final String MFA_KEY = "dGVzdC1rZXktMzItYnl0ZXMtZm9yLWRldi1vbmx5ISE=";
-    private static final String SLACK_KEY = "c2xhY2sta2V5LTMyLWJ5dGVzLWZvci1kZXYtb25seSE=";
+    // Two distinct 32-byte keys built in code, so the base64 values of AuthTestKeys occur only there (backlog #0-361).
+    private static final String MFA_KEY = keyOfByte((byte) 1);
+    private static final String SLACK_KEY = keyOfByte((byte) 2);
+
+    private static String keyOfByte(final byte fill) {
+        final byte[] key = new byte[32];
+        java.util.Arrays.fill(key, fill);
+        return Base64.getEncoder().encodeToString(key);
+    }
 
     @Test
     @DisplayName("round-trips a value under its own key")
