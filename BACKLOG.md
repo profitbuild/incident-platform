@@ -3191,7 +3191,7 @@ file holding the expected answer (review round 1 of #0-248).
 
 ### 0-246. Service classes below 60% coverage, found with #0-57
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. Moved out of #0-58 in its `/ready` (2026-11-14); narrowed to
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261205-164026. Moved out of #0-58 in its `/ready` (2026-11-14); narrowed to
 incident-service's publisher and outbox persistence by its `/ready` (2026-12-05), the rest moved to #0-378.
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** incident-service (com.incidentplatform.incident.service: tests only, src/test/java/com/incidentplatform/incident/service/)
