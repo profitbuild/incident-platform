@@ -443,4 +443,32 @@ exact commands of the list run unasked, every other asks the owner).
 - **4c.2:** the core rules move to `plugins/autopilot/rules/`; the product's review dimensions stay in `.ai/rules/`.
 - **Rejected:** a profile text file for the agents (an ADR-0070 amendment), a baseline or ratchet of occurrences, three
   pull requests: configuration before step 6 shows a second product needs it.
-- **Not done yet:** all of it.
+- **Not done yet:** 4c.2 (the core rules).
+
+**4c.1, the text (2026-12-05; the owner: Q1–Q4 of the analysis):**
+- **Done:** the agents, skills and workflows name none of this product's modules, stack or domain. What the implementer
+  was told about a test run (`-am`, `-q`, the report file, `shared` under `-q`) is in `CLAUDE.md` "Commands", which it
+  now reads for it; what a session may never do stays in `.ai/rules/implementation.md`, which no agent edits (review
+  round 1: in the `agent-editable` block an implementer could have weakened it unseen); the
+  examples are made up (`orders-service`, `OrderTest`, D4), the review dimensions' descriptions general (their criteria
+  are the product's rules), and `/autopilot:review`'s gates 4 and 5 read the profile's `paths.sh` patterns instead of
+  copying them. Q4: the preflight returns the base commit's `baseBranch` and `labels`, the workflow refuses to start
+  without them and gives both to the shipper (ship and blocked modes), whose definition uses the task's names; the
+  command examples keep this repository's (`--base main`) for `check-agent-commands.rb`. `check-plugin-neutral.rb`
+  (Factory guards, with `test-check-plugin-neutral.sh`): modules from `.factory/autopilot.json`, the stack by the
+  configured profile, the domain as a list; the stack allowed inside an agent's one command list only; history references (`backlog #`, `ADR-`, `.ai/`
+  paths) pass only because they name none of these words, and a sentence of history naming a module or the stack fails.
+- **Why:** ADR-0070 decision 4 (the plugin's core names no product); a second product (step 6) must not be told about
+  this one. No new configuration (D2): the product's `CLAUDE.md` and `autopilot.json` already had a place for it all.
+- **Not done, and where:** the hooks and the scripts (code; `guard-protected-bash.sh`'s own `mvnw` pattern,
+  `run-tests.sh`'s "Maven module", `_lib.sh`'s own list of the labels the shipper may set, comments): #0-372 (Q1).
+  The decisions are ADR-0070's amendment of 2026-12-05.
+- **Reviewed:** `/autopilot:review 1267` in two rounds, then an independent review by a second session (2026-12-05),
+  which found the check honouring a command list anywhere (now only an agent's first one, another one or an unclosed
+  one fails), its stack words matched in one case only and missing some (`dependency:tree`, `ddl-auto`, `-pl`…), its
+  description claiming a history exemption the code does not make (now described as it is), the implementer's ban on a
+  new dependency made conditional by a pointer to `implementation.md` (restored), the workflow not requiring the
+  labels' roles (now it does), and the skills' own `main` (#0-372 AC6). What the panel missed, and why: #0-374.
+- **Not exercised:** a product whose base branch or labels differ from this repository's (`trunk`): the workflow's
+  tests pass them to the shipper's prompt, but only step 6 (#0-350) shows a shipper using them. `profitbuild/factory` stays named by the
+  `/autopilot:review factory#<n>` mode, the plugin's future home (Q3, step 8). The core rules: 4c.2.

@@ -128,6 +128,9 @@ branchpr() { printf '{"event":"pull_request","headBranch":"fix/x","status":"%s",
 
 echo "preflight.sh: main's CI result"
 expect "a green push to main passes" "[$(push completed success)]" '.ok == true and .reasons == []'
+# Backlog #0-348: the base branch's and the labels' names reach the workflow from the base commit's configuration.
+expect "a passing run names the configured base branch and labels" "[$(push completed success)]" \
+    '.ok == true and .baseBranch == "main" and .labels.autopilot == "autopilot" and .labels.needsDecision == "needs-decision"'
 expect "a red push to main stops" "[$(push completed failure)]" \
     '.ok == false and (.reasons | index("latest CI run on main: completed/failure"))'
 expect "no run of main yet passes (the \"\" arm, not an unknown status)" "[]" '.ok == true and .reasons == []'

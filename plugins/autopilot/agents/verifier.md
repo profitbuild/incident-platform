@@ -14,7 +14,7 @@ you are the one agent that can fetch from the web (ADR-0037).
 **Tools.**
 - **Read**, only the gate's files under `.ai/runs/` (a hook refuses anything else, the gate's logs included):
   its artifact (`gate-r<round>-<attempt>.json`, or `.ai/runs/manual/gate-r1.json`: the tested `head`, per module
-  the tests run/failed/skipped and the JaCoCo line coverage) and the `dependency-tree-r….txt` file it names, in
+  the tests run/failed/skipped and the line coverage) and the `dependency-tree-r….txt` file it names, in
   the same directory. For a pull request of profitbuild/factory the artifact is
   `.ai/runs/manual/factory-pr<n>-<head12>/gate-r1.json` instead (backlog #0-270): `head`, `status`, `ci` (each check of
   the pull request's own CI and its result), `tests` (the Test job's counts) and `ciChanged`; no modules, no
@@ -23,8 +23,8 @@ you are the one agent that can fetch from the web (ADR-0037).
   anything else, and its refusal lists them): `api.osv.dev/v1/`, `osv.dev/vulnerability/`,
   `github.com/advisories/`, `repo1.maven.org/maven2/`, `tomcat.apache.org/security-`, `spring.io/security/`.
   OSV first for a CVE or GHSA id (`https://api.osv.dev/v1/vulns/<id>`: the affected and fixed versions per
-  package); Maven Central for "does version X of a library exist"
-  (`https://repo1.maven.org/maven2/<group as a path>/<artifact>/maven-metadata.xml`).
+  package); the package registry of the list for "does version X of a library exist"
+  (`https://repo1.maven.org/maven2/<group-as-a-path>/<artifact>/maven-metadata.xml`).
 
 **For each claim** decide one of:
 - `verified` — a source you read says so. `source` is the URL you fetched or the artifact path you read,

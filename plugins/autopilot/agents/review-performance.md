@@ -1,6 +1,6 @@
 ---
 name: review-performance
-description: Performance review of a change — N+1, unbounded queries, Kafka consumers, virtual-thread pinning, memory. Read-only; one dimension of the review panel.
+description: Performance review of a change — N+1, unbounded queries, message consumers, thread pinning, memory. Read-only; one dimension of the review panel.
 tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5-5
 maxTurns: 40

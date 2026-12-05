@@ -98,7 +98,8 @@ const BASE = SHA('a'), HEAD = SHA('c')
 const DEFAULTS = {
   // The plugin's hooks are live (backlog #0-346): /audit, /docs-audit and /seed-bugs ask first.
   'ops:plugin-live.sh': { live: true },
-  'ops:preflight.sh': { ok: true, reasons: [], baseSha: BASE, runId: 'run-1' },
+  'ops:preflight.sh': { ok: true, reasons: [], baseSha: BASE, runId: 'run-1', baseBranch: 'main',
+    labels: { autopilot: 'autopilot', shadow: 'shadow', blocked: 'blocked', riskHigh: 'risk-high', needsDecision: 'needs-decision', stop: 'autopilot-stop' } },
   isolation: { ran: true },
   'ops:isolation.sh': { agentType: 'autopilot:review-general' },
   'ops:next-item.sh': { ok: true, item: '#0-1', source: 'queue', position: 1, eligible: true, modules: ['incident-service'],
@@ -378,6 +379,25 @@ test('preflight: no answer, a refusal or no base commit stops before anything st
   assert.deepEqual(refused.outcome, { outcome: 'NOT_STARTED', reasons: ['STOP file present'] })
   const noBase = await run({ answers: { 'ops:preflight.sh': { ok: true, reasons: [], baseSha: 'main' } } })
   assert.deepEqual(noBase.outcome.reasons, ['preflight returned no base commit'])
+})
+
+test('the shipper takes the base branch and the labels from the configuration, through the preflight (#0-348)', async () => {
+  const labels = { autopilot: 'bot', shadow: 'dry-run', blocked: 'stuck', riskHigh: 'careful', needsDecision: 'ask', stop: 'halt' }
+  const pre = { ...DEFAULTS['ops:preflight.sh'], baseBranch: 'trunk', labels }
+  const shipped = await run({ answers: { 'ops:preflight.sh': pre } })
+  assert.equal(shipped.outcome.outcome, 'SHIPPED')
+  const ship = shipped.calls.find((c) => c.key === 'shipper').prompt
+  assert.ok(ship.includes(`Base branch: trunk. Labels (role: name): ${JSON.stringify(labels)}.`), ship)
+  // The blocked mode gets them too: a draft PR is opened against the same branch, with the same labels.
+  const blocked = await run({ answers: { 'ops:preflight.sh': pre, 'acceptance-reviewer': null } })
+  assert.equal(blocked.outcome.outcome, 'BLOCKED')
+  assert.ok(blocked.calls.find((c) => c.key === 'shipper').prompt.includes('Base branch: trunk.'))
+  // Without them the run does not start: the shipper would have to guess.
+  for (const bad of [{ baseBranch: undefined }, { baseBranch: '--force' }, { baseBranch: '/main' }, { baseBranch: 'a..b' }, { labels: {} }, { labels: { autopilot: '' } }, { labels: { autopilot: 'x' } }, { labels: { ...labels, needsDecision: undefined } }]) {
+    const r = await run({ answers: { 'ops:preflight.sh': { ...pre, ...bad } } })
+    assert.deepEqual(r.outcome, { outcome: 'NOT_STARTED', reasons: ['preflight returned no base branch or labels'] }, JSON.stringify(bad))
+    assert.ok(!r.calls.some((c) => c.key === 'shipper' || c.key === 'architect'), 'nothing starts')
+  }
 })
 
 test('isolation: a probe recorded for another agent type, or for none, stops the run (backlog #0-252)', async () => {

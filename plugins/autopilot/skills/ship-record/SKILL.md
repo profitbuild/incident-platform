@@ -132,4 +132,4 @@ once this PR is merged too, the autopilot takes them before the next queue row."
 
 Then the attribution footer your session's instructions ask for, if any.
 
-Never paste logs, stack traces with data, secrets or tenant content into the description.
+Never paste logs, stack traces with data, secrets or a customer's content into the description.

@@ -1,14 +1,14 @@
 ---
 name: plan-backlog
 description: Propose the execution queue of the backlog (.ai/plan/queue.md) with the planner agent, validate it, and let the owner approve or change it before it is committed
-argument-hint: "[optional focus, e.g. \"notification-service\" or \"max 8 items\"]"
+argument-hint: "[optional focus, e.g. \"orders-service\" or \"max 8 items\"]"
 disable-model-invocation: true
 ---
 
 Propose the order in which the autopilot works through the backlog. Focus, if any: $ARGUMENTS.
 The owner approves the queue by merging it; until then nothing changes for the autopilot.
 
-**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the marketplace `incident-platform` if Claude Code asks), then run this again.
+**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the repository's marketplace, the one `plugins/.claude-plugin/marketplace.json` names, if Claude Code asks), then run this again.
 
 1. Check the repository: on `main`, clean working tree, up to date with `origin/main` (`git status`,
    `git fetch origin main`, `git log -1 origin/main`). If not, say what is off and stop — don't fix it

@@ -268,6 +268,15 @@ jobs:
           set -euo pipefail
           ruby .github/scripts/check-agent-commands.rb
 
+      # The plugin's agents, skills and workflows name none of this product's modules (.factory/autopilot.json), stack
+      # or domain: what they said lives in CLAUDE.md "Commands" and the configuration (backlog #0-348, step 4c.1); the
+      # stack's forms stay allowed in an agent's command list, which the step above checks.
+      - name: The plugin names no product
+        run: |
+          set -euo pipefail
+          .github/scripts/test-check-plugin-neutral.sh
+          ruby .github/scripts/check-plugin-neutral.rb
+
       # A line with `**Escaped from:** <stage>` but no `**Fixes:** #0-<digits>` would vanish from both audits
       # (backlog #0-128); the pattern is plugins/autopilot/scripts/_marker.sh, the one audit-data.sh reads.
       - name: Escape markers are well-formed

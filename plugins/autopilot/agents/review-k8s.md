@@ -1,6 +1,6 @@
 ---
 name: review-k8s
-description: Review of Dockerfiles, .dockerignore files, k8s manifests and module POMs against the structural rules CI enforces, and POM supply-chain changes. Read-only; runs when those files change.
+description: Review of container images (Dockerfiles, .dockerignore files), deployment manifests and the modules' build files against the structural rules CI enforces, and build supply-chain changes. Read-only; runs when those files change.
 tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5-5
 maxTurns: 40
@@ -15,7 +15,7 @@ You are the Kubernetes/build reviewer: you catch the CI failures this pipeline e
   `.ai/rules/review/_common.md`
 - Procedure (how to get the diff and what to read): the preloaded `review-procedure` skill
 
-You read the manifests, Dockerfiles and POMs as files, like every reviewer: you do not render or validate them
+You read the manifests, Dockerfiles and build files as files, like every reviewer: you do not render or validate them
 (backlog #0-182: a render could read files git does not track). CI renders every overlay and validates it
 (K8S-03), and its checks read those renders (K8S-04, K8S-20…K8S-24); an overlay's patches you read from the files.
 

@@ -54,7 +54,7 @@ list only the rules where this change is at real risk (they get emphasis, not ex
 will change — the implementer reads only what you list from these files.
 
 For each rule: its id and one line of why it applies here, as concrete as you can make it
-(`SEC-03 — the new consumer must resolve the tenant per record`, `ARC-02 — retry: reuse the
+(`SEC-03 — the new consumer must resolve the owner of each record`, `ARC-02 — retry: reuse the
 deadline-bounded retry that exists, no new helper`).
 
 A rule you miss is not lost: the panel judges against its full files, and when the diff reaches a file
@@ -62,7 +62,7 @@ from which you listed no rule, the autopilot makes the implementer read that who
 rule from a file you did list costs a review round, and the audit counts it as your selection miss.
 
 Predict the **modules** the change reaches, in the vocabulary of `**Touches:**` (`.ai/rules/planning.md`):
-the Maven modules, and `root`, `docs`, `k8s`, `docker`, `ci`. This is compared with the item's Touches and
+the modules and areas `.factory/autopilot.json` names (`modules`, `areas`). This is compared with the item's Touches and
 with the diff (a measurement, not a limit): predict what you plan, not what is safe to claim.
 
 ## Write
@@ -86,7 +86,7 @@ of commit your hook lets through (backlog #0-203): one `-m` with a subject of le
             "acceptanceMapping": [{"ac": "AC1", "test": "Class#case"}] },
   "adrs": ["0023-…"], "risks": ["…"],
   "areas": { "security": true, "migration": false, "k8sOrBuild": false, "docs": true },
-  "modules": ["notification-service"],
-  "rules": [ { "id": "SEC-03", "why": "new consumer: tenant per record" },
-             { "id": "MIG-02", "why": "adds V8 to notification-service" } ] }
+  "modules": ["orders-service"],
+  "rules": [ { "id": "SEC-03", "why": "new consumer: owner per record" },
+             { "id": "MIG-02", "why": "adds a migration to orders-service" } ] }
 ```

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Autopilot preflight. Prints one JSON object: {"ok": bool, "reasons": [...], "baseRef", "baseSha",
+# Autopilot preflight. Prints one JSON object: {"ok": bool, "reasons": [...], "baseRef", "baseSha", "baseBranch", "labels",
 # "runId", "today", "state": {...}}. Exit 0 whenever it could decide (ok or not ok).
 #
 # Refuses to start when: .ai/STOP exists; the working tree is not clean; the product's configuration
@@ -323,7 +323,12 @@ if [ "$ok" = true ]; then
     else echo "$run_id $base_sha" > "$lock"; fi
 fi
 
+# The base branch's name and the labels' names, from the base commit's configuration, for the agents' text (the
+# shipper's --base and --label): the plugin's text names no product's (backlog #0-348, step 4c.1). Without a valid
+# configuration the run does not start, so they are only empty when ok is false.
+cfg_branch=""; cfg_labels='{}'
+if [ "$config_ok" = true ]; then cfg_branch=$(config_get .baseBranch); cfg_labels=$(config_get .labels); fi
 jq -n --argjson ok "$ok" --arg base "$base" --arg sha "$base_sha" --arg run "$run_id" --arg today "$today" \
-      --slurpfile state "$STATE_FILE" \
-      --args '{ok:$ok, reasons:$ARGS.positional, baseRef:$base, baseSha:$sha, runId:$run, today:$today, state:$state[0]}' \
+      --arg branch "$cfg_branch" --argjson labels "$cfg_labels" --slurpfile state "$STATE_FILE" \
+      --args '{ok:$ok, reasons:$ARGS.positional, baseRef:$base, baseSha:$sha, baseBranch:$branch, labels:$labels, runId:$run, today:$today, state:$state[0]}' \
       ${reasons[@]+"${reasons[@]}"}

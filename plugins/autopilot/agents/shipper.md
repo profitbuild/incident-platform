@@ -16,6 +16,11 @@ Every commit you write (close, record PR, the state at a block, block) ends with
 your session's attribution names, as `--trailer "Co-Authored-By: <name> <noreply@anthropic.com>"`, as every
 commit of an autopilot run (backlog #0-203: the block commit of run 20261102-113931 had none).
 
+Your task names the product's **base branch** and its **labels** (`Base branch: …. Labels (role: name): {…}.`, from
+its `.factory/autopilot.json`, backlog #0-348). In this definition `main` stands for that base branch and `autopilot`,
+`shadow`, `blocked`, `risk-high`, `needs-decision` for the labels of those roles (`autopilot`, `shadow`, `blocked`,
+`riskHigh`, `needsDecision`): in every command use the task's names. The examples below show this repository's.
+
 Every push is exactly `git push -u origin <branch>` (a hook refuses any other form). Every run ends with
 `git switch main`, so the next run's preflight finds the repository on `main`.
 
@@ -24,8 +29,8 @@ number,url,isDraft`. A resumed item (one that was BLOCKED) already has a draft P
 a second one.
 
 The PR's title, in both modes, is the item's **conventional subject**: `<type>(<scope>): <what it does>`, the type
-the prefix of the item's branch (its Type's, `fix/` → `fix`), the scope the module the change touches (the service,
-`shared`, or `factory`), the rest from the item's title. The same rule gives a BLOCKED draft and the shipped PR the
+the prefix of the item's branch (its Type's, `fix/` → `fix`), the scope the module the change touches (as `CLAUDE.md`
+"Conventions" names scopes, or `factory`), the rest from the item's title. The same rule gives a BLOCKED draft and the shipped PR the
 same title, and it is the merge commit's message on `main`: its subject on a squash merge (step 7), its body under
 "Merge pull request #n" on the owner's `--merge` (backlog #0-254).
 
@@ -48,16 +53,16 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
 <!-- commands:start -->
 - `git status --short`
 - `git rev-parse --abbrev-ref HEAD`
-- `gh pr list --state open --head fix/0-25-notification-queue-version --json number,url,isDraft`
+- `gh pr list --state open --head fix/0-25-orders-queue-version --json number,url,isDraft`
 - `git rm -r .ai/work/0-25`
 - `git add BACKLOG.md BACKLOG-DONE.md`
 - `git add .ai/work/0-25/progress.md`
 - `git commit -m "chore(factory): close backlog #0-25" --trailer "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"`
-- `git push -u origin fix/0-25-notification-queue-version`
-- `gh pr create --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow`
-- `gh pr create --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow --label risk-high --label needs-decision`
-- `gh pr create --draft --base main --head fix/0-25-notification-queue-version --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label blocked`
-- `gh pr edit 123 --title "fix(notification-service): the subject" --body-file .ai/runs/0-25/pr-body.md --remove-label blocked --add-label autopilot`
+- `git push -u origin fix/0-25-orders-queue-version`
+- `gh pr create --base main --head fix/0-25-orders-queue-version --title "fix(orders-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow`
+- `gh pr create --base main --head fix/0-25-orders-queue-version --title "fix(orders-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow --label risk-high --label needs-decision`
+- `gh pr create --draft --base main --head fix/0-25-orders-queue-version --title "fix(orders-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label blocked`
+- `gh pr edit 123 --title "fix(orders-service): the subject" --body-file .ai/runs/0-25/pr-body.md --remove-label blocked --add-label autopilot`
 - `gh pr edit 123 --body-file .ai/runs/0-25/pr-body.md --add-label blocked`
 - `gh pr ready 123`
 - `git switch main`

@@ -233,6 +233,9 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-369](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | A reviewer can leave a claim no source settles, where a test would | ci | Medium | Open |
 | [0-370](#0-370-a-verifier-that-answers-no-claim-ships-every-claim-as-a-decision-instead-of-stopping) | A verifier that answers no claim ships every claim as a decision instead of stopping | ci | Medium | Open |
 | [0-371](#0-371-a-safe_prefixes-entry-that-no-allow-rule-uses-stays-as-a-stale-reason) | A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason | ci | Low | Open |
+| [0-372](#0-372-the-plugins-hooks-and-scripts-still-name-this-products-stack) | The plugin's hooks and scripts still name this product's stack | ci | Medium | Open |
+| [0-373](#0-373-factorymd-has-no-rule-for-an-agents-instruction-in-an-agent-editable-file-or-a-hooks-copy-of-a-configured-value) | `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value | ci | Medium | Open |
+| [0-374](#0-374-the-review-panel-does-not-try-to-get-past-a-new-check-nor-compare-a-moved-rule-with-its-source) | The review panel does not try to get past a new check, nor compare a moved rule with its source | ci | Medium | Open |
 
 ---
 
@@ -5010,7 +5013,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ### 0-348. The plugin's agents and core rules still name this product
 
-**Type:** ci · **Priority:** High · **Status:** Open. Step 4c of `.ai/context/migration/plugin.md` (ADR-0070), in two
+**Type:** ci · **Priority:** High · **Status:** In progress: 4c.1 in the pull request that records it. Step 4c of `.ai/context/migration/plugin.md` (ADR-0070), in two
 pull requests (4c.1, 4c.2), decided with the owner on 2026-12-05 (`/research` of #0-348).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-347 (done) · **Follow-up of:** #0-332
 **Touches:** factory (`plugins/autopilot/agents/`, `plugins/autopilot/skills/`, `plugins/autopilot/workflows/`, `plugins/autopilot/rules/`, `.ai/rules/`, `.factory/autopilot.json`, `CLAUDE.md` "Commands", a neutrality test and its CI step: owner-only)
@@ -5038,11 +5041,13 @@ pull requests (4c.1, 4c.2), decided with the owner on 2026-12-05 (`/research` of
 **Acceptance criteria (draft).**
 AC1. (4c.1) The plugin's agents, skills and workflows name none of this product's modules, stack or domain (D3); what
      they named is in `CLAUDE.md` "Commands" or `.factory/autopilot.json` (D2), and the agents read it from there.
-AC2. (4c.1) A neutrality test, run in CI, refuses those names in `plugins/autopilot/` (D3's exceptions allowed, and
+AC2. (4c.1) A neutrality test, run in CI, refuses those names in `plugins/autopilot/`'s agents, skills and workflows
+     (the hooks and the scripts are code, #0-372; a profile is its stack's on purpose) (D3's exceptions allowed, and
      the stack's names inside an agent's command list, D4), with a case for each kind of name it refuses and for each
      exception, a stack name outside a command list included.
-AC3. (4c.1) The implementer's command list names no module of this product, and `check-agent-commands.rb`, unchanged,
-     still checks every command an agent is told it may run (D4).
+AC3. (4c.1) The implementer's command list names no module of this product, and `check-agent-commands.rb`, its rules
+     unchanged (only its fixture's branch follows the examples), still checks every command an agent is told it may run
+     (D4).
 AC4. (4c.2) The core rules are `plugins/autopilot/rules/`; the product's review dimensions stay in `.ai/rules/`; every
      agent, skill, check and document that named a moved rule names its new path; `protected-paths.md` covers both.
 AC5. Behaviour unchanged: Factory guards, the workflow's tests, and one live item after each pull request.
@@ -5548,3 +5553,105 @@ case: the rule comes in the same change.
 **Acceptance criteria (draft).**
 AC1. `check-agent-commands.rb` fails, naming the prefix, when a `SAFE_PREFIXES` key is the prefix of no `Bash(...)` allow rule it reads, with a test in `test-agent-commands.sh` (a prefix with no rule fails; the same prefix with its rule passes).
 AC2. The check passes on `main` as it is (any stale prefix it finds is removed in the same change, with why in the commit).
+
+---
+
+### 0-372. The plugin's hooks and scripts still name this product's stack
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the analysis of #0-348 step 4c.1 (2026-12-05, the owner's Q1:
+the neutrality test covers the agents, skills and workflows; the code is this item).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 (4c.1) · **Follow-up of:** #0-348
+**Touches:** factory (`plugins/autopilot/hooks/`, `plugins/autopilot/scripts/`, `plugins/autopilot/profiles/spring-boot/`, `.github/scripts/check-plugin-neutral.rb`, their tests: owner-only)
+
+**Problem.** `check-plugin-neutral.rb` (#0-348) reads only the plugin's text. Its code still knows the stack:
+`guard-protected-bash.sh` refuses a write to `mvnw` by a pattern of its own instead of the build-configuration list of
+`.ai/rules/protected-paths.md`, `run-tests.sh` says "Maven module" in its answers, and comments in `_lib.sh`,
+`preflight.sh`, `guard-tests.sh`, `guard-write-in-repo.sh` and others name `./mvnw`, POMs and Flyway (about 25 lines
+outside `test-hooks.sh`'s fixtures). A second product of another stack (step 7, #0-333) would get a guard for a file it
+does not have and messages about a build it does not run.
+
+**Acceptance criteria (draft).**
+AC1. What the hooks and scripts do for the stack comes from the profile or the product's configuration (the build files
+     to protect from `protected-paths.md`'s build-configuration list), with tests.
+AC2. Their messages and comments name no stack; history references stay (as #0-348's D3).
+AC3. `check-plugin-neutral.rb` covers `hooks/` and `scripts/` too, with `test-hooks.sh`'s fixtures as a named exception.
+AC4. The hooks allow the labels `.factory/autopilot.json` names, not a list of their own: `_lib.sh`'s
+     `GH_LABELS_ALLOWED` holds this product's names, so since 4c.1 gives the shipper the configured ones, a product with
+     other label names would have every `gh pr create` refused (review round 1 of #0-348, security).
+AC5. `check-plugin-neutral.rb`'s stack words and its command-list markers have one home each: the words with the
+     profile (or a decision, at step 8 or #0-333, to keep them in the product), the markers shared with
+     `check-agent-commands.rb` (review round 1 of #0-348, architecture); and the check takes a verifier host out of a
+     line with the whole URL after it, so a module or a domain name written in such a URL is not read: it takes out
+     only the host and the path the configuration names (review round 3 of #0-348, security).
+AC6. The plugin's skills and agents read the base branch from the configuration too: `review`'s `allowed-tools` and steps
+     (`git fetch origin main`, `refs/remotes/origin/main`), `ready`, `plan-backlog`, `review-procedure` and `picker.md`
+     name `main`, so with `baseBranch: trunk` `/autopilot:review` would read the Owner-only list of the wrong branch;
+     and `review`'s gates 4 and 5 read the profile's `paths.sh` by the product's path
+     (`plugins/autopilot/profiles/…`), which step 8 moves (an independent review of #0-348 step 4c.1).
+
+---
+
+### 0-373. `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the rule gaps of review rounds 1 and 2 of #0-348 step 4c.1
+(2026-12-05, security and architecture).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-348
+**Touches:** factory (`.ai/rules/review/factory.md`, `.github/scripts/check-rule-claims.rb` if a rule gets a label, their tests: owner-only)
+
+**Problem.** Two kinds of drift the review rules do not name, both met in #0-348:
+1. **An instruction an agent follows, in a file an agent may write.** 4c.1 moved how to run a test from the Owner-only
+   `implementer.md` to `CLAUDE.md`'s `agent-editable` "Commands" block, which an autopilot branch may change and
+   `changed-paths.sh` does not compare. Round 1 caught the prohibitions moving there too (they went back to
+   `.ai/rules/implementation.md`); the rest stays there by the owner's D2, the test form included: an implementer
+   could drop `-am` from it on its branch, seen only in the owner's review of the PR (an independent review of 4c.1). No FAC rule says which instructions may live
+   in an agent-editable block, so a reviewer finds such a move only by chance.
+2. **A hook's own copy of a value the configuration names.** `_lib.sh`'s `GH_LABELS_ALLOWED` holds this product's labels
+   while the shipper now takes `.factory/autopilot.json`'s (#0-372 AC4 fixes this one); the base-branch pattern is in
+   the workflow, `_config.sh` and the schema. Nothing compares them, and FAC-A01 ("one list per control") is read for
+   lists, not for a value a hook hard-codes.
+
+**Acceptance criteria (draft).**
+AC1. `factory.md` has a rule (an `FAC-S` or `FAC-A` id) that an instruction limiting what an agent may run or change
+     lives in an Owner-only file, never only in an `agent-editable` block, with what an agent-editable block may hold
+     (command forms, paths).
+AC2. `factory.md` has a rule that a value the product's configuration names is read from it by every guard and script,
+     or compared with it by a check, never held as a second copy unchecked.
+AC3. Each rule names how it is held ("Enforced by" a check, or "Backed by" review), as `check-rule-claims.rb` requires.
+
+---
+
+### 0-374. The review panel does not try to get past a new check, nor compare a moved rule with its source
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): two rounds of
+`/autopilot:review 1267` (four reviewers each) passed it; an independent review by a second session then found what
+they had not.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Follow-up of:** #0-348
+**Touches:** factory (`.ai/rules/review/general.md`, `.ai/rules/review/factory.md`, `plugins/autopilot/skills/review-procedure/SKILL.md`, their tests: owner-only)
+
+**Problem.** The panel judges a change against its rules, and reads code it cannot run (no Ruby, no shell). Two kinds
+of defect passed it, each in the case below:
+1. **A new check that is not tight.** `check-plugin-neutral.rb` honoured a command-list marker in any file, so prose
+   wrapped in markers in a skill hid the stack from it; a list never closed exempted the rest of the file; its words
+   were matched in one case only and missed `dependency:tree`, `ddl-auto`, `-pl`; its description claimed a history
+   exemption the code did not make. It passed on the tree with eight names of the stack left in it: a false green on
+   the item's own criterion (AC1). No reviewer tried an input that should fail it, nor searched the tree in another
+   case than the check's.
+2. **A rule moved, its meaning changed.** `implementer.md`'s unconditional ban on a new build dependency became a
+   pointer to `.ai/rules/implementation.md`, whose ban holds "without the item asking for it": the move made it
+   conditional, against the item's AC5. Security saw the prohibitions move, not that their text differed.
+
+The rules ask for a test of each behaviour (GEN-01) and for a weaker layer to be named (FAC-A05), but not for a check's
+test to try to get past it, nor for the old and the new text of a moved rule to be compared.
+
+**Acceptance criteria (draft).**
+AC1. A review rule (general or factory): a change that adds or changes a check names the inputs that should get past
+     it (a marker or exemption out of place, another case or spelling, an unclosed block, the check's own description
+     against its code), and each has a failing case in the check's test; a reviewer who finds one without a case
+     raises it as blocking.
+AC2. A review rule: a change that moves a rule, a prohibition or an instruction (to another file, or behind a pointer)
+     quotes the old text and the new one; a reviewer compares them and raises any change of meaning as blocking unless
+     the item asks for it.
+AC3. `review-procedure` tells the reviewers to search the tree for what a new check refuses in more than the check's
+     own spelling, when the check runs on the tree.
+AC4. A replay of #0-348 4c.1's round 1 under the new rules finds the conditional ban (AC2) and at least the marker and
+     case gaps (AC1).

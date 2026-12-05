@@ -74,7 +74,7 @@ const MAX_AGENT_CALLS = 45        // budget per item; a runaway item stops inste
 
 const PANEL_ALWAYS = ['general', 'architecture', 'security', 'performance', 'docs']
 // The dimensions a profile may add to the panel when its paths script names them (changed-paths.sh's `dimensions`,
-// backlog #0-345: the spring-boot profile's migration and k8s). One it names beyond these stops the item: no reviewer
+// backlog #0-345: the configured profile's, migration and k8s today). One it names beyond these stops the item: no reviewer
 // would run for it.
 const PANEL_ON_DEMAND = ['migration', 'k8s']
 const CORE_RULE_FILES = ['general', 'architecture', 'security']          // the implementer always reads these in full
@@ -88,6 +88,10 @@ let calls = 0                     // work agents only; ops, shipper and notifica
 let budgetExceeded = false
 let runId = 'unknown'
 const base = { ref: 'origin/main', sha: null }
+// The base branch's and the labels' names, from the configuration through the preflight: the shipper's --base and
+// --label (backlog #0-348, step 4c.1: the plugin's text names no product's).
+const target = { baseBranch: null, labels: null }
+const targetLine = () => `Base branch: ${target.baseBranch}. Labels (role: name): ${JSON.stringify(target.labels)}.`
 const CLAIM_ID = /^ver-[0-9a-f]{8}$/
 const ACCEPT_UNVERIFIABLE = new Set(Array.isArray(params?.acceptUnverifiable) && params?.branch ? params.acceptUnverifiable : [])
 const record = { item: null, source: null, implementer: null, plannedRules: [], selfCheck: null, scope: null,
@@ -205,8 +209,8 @@ const LOCAL_REVIEW = answerOf({ ran: { type: 'boolean' }, model: { type: 'string
 // keys of each script's jq output and fails when one is not here (test-autopilot-workflow.mjs), and the code checks the
 // fields it relies on, since none is required any more.
 const PREFLIGHT = answerOf({ ok: { type: 'boolean' }, reasons: { type: 'array', items: { type: 'string' } },
-  baseRef: { type: 'string' }, baseSha: { type: 'string' }, runId: { type: 'string' }, today: { type: 'string' },
-  state: { type: 'object' } })
+  baseRef: { type: 'string' }, baseSha: { type: 'string' }, baseBranch: { type: 'string' }, labels: { type: 'object', additionalProperties: { type: 'string' } },
+  runId: { type: 'string' }, today: { type: 'string' }, state: { type: 'object' } })
 // The isolation check (backlog #0-252, ADR-0058): review-general runs one probe command, the session-level hook
 // plugins/autopilot/hooks/isolation-probe.sh records the `agent_type` Claude Code gives that call (the runtime's, never the
 // model's), refuses the command, and isolation.sh reads the record. The run goes on only when it is review-general's.
@@ -358,6 +362,7 @@ async function stopItem(item, reason, kind = 'blocked') {
   if (item?.branch) {
     const draft = await as('shipper', [
       `Mode: blocked. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, run ${runId}.`,
+      targetLine(),
       `Reason: ${reason}`,
       `Review record so far (JSON): ${JSON.stringify(record)}`,
     ].join('\n'), { schema: SHIP })
@@ -436,7 +441,7 @@ async function testGate(item, round) {
   return { ok: false, reason: `tests still failing after ${MAX_TEST_FIXES} fix attempts` }
 }
 
-// Paths only the owner may change, edited migrations, removed tests, POM supply chain.
+// Paths only the owner may change, edited migrations, removed tests, build-file supply chain.
 async function pathGate(previousSha) {
   const p = await ops('changed-paths.sh', previousSha ? [base.ref, previousSha] : [base.ref], PATHS, 'changed paths')
   if (!p) return { ok: false, reason: 'changed-paths returned no result' }
@@ -467,7 +472,7 @@ async function reviewRound(item, round, dimensions, mergeBase, previousSha, prev
     `mergeBase: ${mergeBase}. round: ${round}.`,
     round > 1 ? `previousRoundSha: ${previousSha}. Your blocking findings of the previous round: ${JSON.stringify(previous[dim] ?? [])}` : '',
     // The gate's artifact, not only its verdict (backlog #0-160): tests, coverage and dependency tree of this HEAD.
-    `The test gate passed (./mvnw verify, affected modules, JaCoCo check). Its artifact: ${gateArtifact} — read it, check its head equals \`git rev-parse HEAD\`, and use its numbers and dependency tree instead of marking them unverified.`,
+    `The test gate passed (the profile's build of the affected modules, its tests and coverage check). Its artifact: ${gateArtifact} — read it, check its head equals \`git rev-parse HEAD\`, and use its numbers and dependency tree instead of marking them unverified.`,
     `Acceptance criteria of the item:\n${(item.acceptanceCriteria ?? []).join('\n')}`,
     `Answer with the verdict JSON only.`,
   ].filter(Boolean).join('\n'), { schema: VERDICT, label: `${dim} r${round}` })))
@@ -654,6 +659,18 @@ async function main() {
   }
   base.ref = pre.baseSha
   base.sha = pre.baseSha
+  // Backlog #0-348: the shipper takes the branch and the labels from here, so a run without them ships nothing.
+  // The roles the shipper sets (shipper.md), each a non-empty name; _config.sh checks the same on the configuration.
+  const SHIPPER_ROLES = ['autopilot', 'shadow', 'blocked', 'riskHigh', 'needsDecision']
+  const labels = pre.labels && typeof pre.labels === 'object' ? pre.labels : {}
+  if (typeof pre.baseBranch !== 'string' || !/^(?![-/])(?!.*\.\.)[A-Za-z0-9._\/-]+$/.test(pre.baseBranch)
+      || SHIPPER_ROLES.some((r) => typeof labels[r] !== 'string' || !labels[r])) {
+    await release(['unlock'], STATE_UNLOCKED)
+    await notify('stopped', 'preflight')
+    return { outcome: 'NOT_STARTED', reasons: ['preflight returned no base branch or labels'] }
+  }
+  target.baseBranch = pre.baseBranch
+  target.labels = pre.labels
 
   // A reviewer that can edit files is not a reviewer: if the custom agent type did not apply, stop here. The type is the
   // one Claude Code gave the probe's call, read from the hook's record (backlog #0-252).
@@ -891,7 +908,7 @@ async function main() {
   let lastGate = null           // the test gate of the last reviewed HEAD (its artifact goes to acceptance)
 
   for (let round = 1; round <= MAX_ROUNDS; round++) {
-    // Path gate first: a plugin or build change on the branch must be flagged before `mvn verify` runs it.
+    // Path gate first: a plugin or build change on the branch must be flagged before the gate's build runs it.
     const pg = await pathGate(previousSha)
     if (!pg.ok) return stopItem(item, pg.reason, pg.needsHuman ? 'needs-human' : 'blocked')
     const gate = await testGate(item, round)
@@ -902,7 +919,7 @@ async function main() {
 
     if (round === 1) {
       dimensions = [...PANEL_ALWAYS]
-      // The profile's, in the panel's order (backlog #0-345: the workflow read the spring-boot fields by name).
+      // The profile's, in the panel's order (backlog #0-345: the workflow read the first profile's fields by name).
       for (const d of PANEL_ON_DEMAND) if (pg.paths.dimensions.includes(d)) dimensions.push(d)
       if (params.localReview) {
         record.local = await ops('local-review.sh', [item.id, base.ref], LOCAL_REVIEW, 'local second opinion')
@@ -958,7 +975,7 @@ async function main() {
     // A refuted claim goes back to the dimensions that raised it, as their own finding to resolve (review round 1).
     for (const f of refuted) for (const d of f.raisedBy) (previous[d] ??= []).push(f)
     // Round 2+: the reviewers that blocked, plus security and general on every delta — a fix for one
-    // dimension can break another, and a tenant leak in a fix must not ship as an outOfScope sentence.
+    // dimension can break another, and a data leak in a fix must not ship as an outOfScope sentence.
     dimensions = [...new Set([...failing.map((v) => v.dimension), ...refuted.flatMap((f) => f.raisedBy), 'security', 'general'])]
   }
   if (!approved) return stopItem(item, `review did not converge in ${MAX_ROUNDS} rounds${lastIds?.includes('ver-') ? ' (a claim of the panel was refuted by the verifier)' : ''}`)
@@ -1020,6 +1037,7 @@ async function main() {
   const merge = !SHADOW && !riskHigh && acc.verdict === 'ACCEPT' && record.unsettled.length === 0
   const shipped = await as('shipper', [
     `Mode: ship. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, run ${runId}.`,
+    targetLine(),
     `shadow: ${SHADOW}. risk-high: ${riskHigh}. merge: ${merge}. needs-decision: ${needsDecision}.`,
     `Review record (JSON, put it in the PR as the ship-record skill says): ${JSON.stringify(record)}`,
   ].join('\n'), { schema: SHIP })

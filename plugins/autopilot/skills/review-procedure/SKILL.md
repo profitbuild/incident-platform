@@ -31,7 +31,7 @@ Your task says where the change comes from:
   Read them with the Read tool; never `git -C` into a `factory` clone (your guard refuses it: git would run programs
   that clone's configuration names), and a clone of `factory` on this machine, if one is named, is its `main`, not
   this pull request. Its test gate is the pull request's own CI, in the directory's `gate-r1.json`, shaped unlike
-  the Maven gate of 5. below: `head` and `base`, `status`, `ci` (every check with its result), `tests` (the Test job's
+  the build gate of 5. below: `head` and `base`, `status`, `ci` (every check with its result), `tests` (the Test job's
   counts), `notWritten` (symlinks and submodules), `ciChanged` (the pull request changes something under `.github/`,
   the CI that ran: judge it as a change of its gate), `previousRewritten` (a force-push since the previous round:
   `delta.diff` does not show what it dropped, so judge the whole `factory.diff`), `notRun`; no `dirty`, modules or coverage.
@@ -76,19 +76,19 @@ four times in one review, and one stopped reading after a refusal.
 5. The test gate's artifact your task names (`.ai/runs/<item>/gate-r<round>-<attempt>.json` in the autopilot,
    `.ai/runs/manual/gate-r1.json` in a manual `/autopilot:review`): the HEAD it tested
    (check it equals `git rev-parse HEAD`; `dirty: true` in a manual `/autopilot:review`, which tests the working
-   tree), per module the tests run, failed and skipped and the JaCoCo line coverage, and the path of the
-   `dependency:tree` of the affected modules. You cannot run the tests yourself; what this file answers is
+   tree), per module the tests run, failed and skipped and the line coverage, and the path of the
+   dependency tree of the affected modules. You cannot run the tests yourself; what this file answers is
    not `unverified` — a test count, the coverage of a module, which version of a library is resolved. Your
    task says when no gate ran. The numbers come from the branch's own build: its test code runs during
    `verify` and could write report files that inflate them (it cannot turn a red build green — the gate's
-   status is Maven's exit code). Treat them as what the branch reports; the PR's CI, on a fresh runner, is
+   status is the build's exit code). Treat them as what the branch reports; the PR's CI, on a fresh runner, is
    the authority on them. Before backlog #0-160 reviewers were told only "the gate passed", and the
-   resolved Tomcat version of #0-157 stayed unverified by all six.
+   resolved version of #0-157's web server library stayed unverified by all six.
 
 What stays in `unverified` is checked after the panel by the verifier agent, which gets only your claims —
 not the diff, not the code (backlog #0-160): write each one as a single fact it can check alone, with names
-and versions in it ("tomcat-embed-core 10.1.61 fixes CVE-2026-1234", "org.example:lib 2.4.1 exists on Maven
-Central"), never "the version bump above is safe". A claim it refutes comes back to the next round as a
+and versions in it ("org.example:web-server 10.1.61 fixes CVE-2026-1234", "org.example:lib 2.4.1 exists in its package
+registry"), never "the version bump above is safe". A claim it refutes comes back to the next round as a
 blocking finding; one it cannot settle ships as the owner's decision at the top of the PR, never auto-merged
 (backlog #0-367).
 
