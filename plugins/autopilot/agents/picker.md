@@ -91,14 +91,14 @@ the branch as `<prefix>/<item>-<slug>`: the prefix is the workflow's, read from 
 commit (`plugins/autopilot/scripts/next-item.sh`), and the workflow puts it in front of your slug and passes the name to
 `start-item.sh`. Fixed (backlog #0-195): you chose the prefix from a table here, and four runs gave a `security` item
 `feat/`. The slug: 3–5 lowercase words of letters and digits joined by single hyphens, from the item's title, e.g.
-`notification-queue-version` (the branch is then `refactor/0-25-notification-queue-version`). Answer it in `slug`; a
+`orders-queue-version` (the branch is then `refactor/0-25-orders-queue-version`). Answer it in `slug`; a
 `branch` you answer outside resume mode is not used.
 
 ## Answer (JSON)
 
 ```json
 { "none": false, "itemId": "#0-25", "title": "…", "type": "tech-debt", "priority": "Medium",
-  "risk": "low", "complexity": "low", "slug": "notification-queue-version", "workDir": ".ai/work/0-25",
+  "risk": "low", "complexity": "low", "slug": "orders-queue-version", "workDir": ".ai/work/0-25",
   "acceptanceCriteria": ["AC1. …", "AC2. …"] }
 ```
 

@@ -59,6 +59,9 @@ ruby .github/scripts/check-shell.rb "$(command -v shellcheck)"; ruby .github/scr
 # The autopilot workflow's logic (backlog #0-163): its helpers and whole runs against a fake agent(), on the Node of
 # .node-version (ADR-0043; Node's built-in modules only, no npm)
 node .github/scripts/test-autopilot-workflow.mjs
+# The plugin's agents, skills and workflows name none of this product's modules, stack or domain (backlog #0-348), on the
+# Ruby of .ruby-version (or through ci-local.sh --job factory-guards --step "The plugin names no product")
+.github/scripts/test-check-plugin-neutral.sh; ruby .github/scripts/check-plugin-neutral.rb
 # Secrets in the commits a branch adds, the way CI's secret-scan job does (backlog #0-109, ADR-0036): betterleaks at the
 # BETTERLEAKS_VERSION in ci.yml (another version is refused); a line that holds no secret takes `gitleaks:allow: <reason>`
 .github/scripts/secret-scan-local.sh "$(git merge-base origin/main HEAD)" HEAD
@@ -76,6 +79,16 @@ ruby .github/scripts/repository-settings.rb check
 ```
 
 `make test-unit` (`-Dgroups="unit"`) is in the Makefile but no test carries a JUnit `unit` tag — it runs nothing. Use `./mvnw test`.
+
+**A test run in an autopilot session** (`dontAsk`; the plugin's agents name no product and read how to test here,
+backlog #0-348): `./mvnw -q test -pl <module> -am -Dtest=<Class>`, or `./mvnw -q verify -pl <module> -am`, one command
+as it is. Its output reaches the agent whole, a failing test's message included; for more, Read
+`<module>/target/surefire-reports/<Class>.txt`. Never pipe or redirect Maven's output to cut it. Keep `-am`: without
+it Maven takes `shared` from `~/.m2`, where the devcontainer has none and the owner's machine may hold an older one than
+the branch (backlog #0-222). Under `-q` a passing run prints nothing; a misspelt class in a service fails, but in
+`shared` (`-pl shared`) it runs no test and also prints nothing, so there check that its report file exists. What
+a session may never do (skip the tests, add a build repository, plugin or dependency, edit an applied migration) is in
+`.ai/rules/implementation.md`, which no agent edits.
 <!-- agent-editable:end commands -->
 
 ### Local run prerequisite

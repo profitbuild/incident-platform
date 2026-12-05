@@ -27,7 +27,7 @@ goes into the list too.
 <!-- commands:start -->
 - `git show --stat HEAD`
 - `git show HEAD`
-- `git grep -n -e TenantContext -- incident-service`
+- `git grep -n -e OrderRepository -- orders-service`
 - `git diff HEAD`
 - `git status --short`
 <!-- commands:end -->
@@ -46,7 +46,7 @@ goes into the list too.
 
 ```json
 { "branch": "review/…", "pattern": "P-01", "dimension": "security", "rule": "SEC-06",
-  "file": "path/File.java", "line": 42, "description": "what was planted, one line" }
+  "file": "path/to/the/file", "line": 42, "description": "what was planted, one line" }
 ```
 
 The line is one line of your edit: the workflow reads the whole edit from the tree (`seed-check.sh`, backlog #0-181)

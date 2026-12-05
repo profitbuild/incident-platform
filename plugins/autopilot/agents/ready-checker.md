@@ -55,11 +55,11 @@ Report:
 11. **Reproduction**, for a `bug` or a `security` item that fixes a defect (`ready.md` point 10): a draft
    `**Reproduction.**` paragraph — the steps, an
    `Expected:` line and an `Evidence:` line. Take them from the item; what it lacks is a question for the owner (point
-   7), never invented. If the item's evidence holds tenant data (a tenant id, an e-mail address, alert text, a
-   payload, a token), say which and give the placeholder version: the repository is public. For a `security` defect,
+   7), never invented. If the item's evidence holds a customer's data (an account id, an e-mail address, a message's
+   text, a payload, a token), say which and give the placeholder version: the repository is public. For a `security` defect,
    only the class of the problem and the expected behaviour, never the steps of an exploit.
-12. **Impact** (`ready.md` point 11): backend (the modules), frontend (none, or the React screens or components and
-   the endpoints they call), API (the endpoint or event that changes, or none) and migration (`V<n>` of which service,
+12. **Impact** (`ready.md` point 11): backend (the modules), frontend (none, or the screens or components and
+   the endpoints they call), API (the endpoint or event that changes, or none) and migration (the new migration, of which module,
    or none), each from the code, not the title. An API or migration change goes back to point 3's Risk. A frontend
    change makes the draft `not-ready` with `**Depends on:** #0-333` (no frontend module, test gate or review rules
    yet); name the test the change would need (a component or an end-to-end test), not a framework: that is #0-333's.

@@ -1,7 +1,8 @@
 # ADR-0070: The factory is the `autopilot` plugin, run in the owner's session, for any Java and React product
 
 - **Status:** Accepted (the owner, 2026-12-04, on #0-346's pull request, review round 2); amended by #0-346 step 4a.2b
-  (2026-12-04): the profile's guards run through `profile-hook.sh`, and its two exceptions (below)
+  (2026-12-04): the profile's guards run through `profile-hook.sh`, and its two exceptions (below); amended by #0-348
+  step 4c.1 (2026-12-05): how the plugin's text names no product (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -237,3 +238,16 @@ parser a raw match of the call's `permission_mode`. A `dontAsk` session that los
 `jq` exception never reaches it (review round 1, sec-5a1c). Backed by `test-hooks.sh` (the `profile-hook` cases with no
 `jq`, with and without `python3`) and `check-hook-entries.rb` (rule 4: `profile-hook.sh` on both matchers, the
 profiles' hooks with rows in `PROFILE_FAILS_CLOSED`).
+
+## Amendment (backlog #0-348 step 4c.1, 2026-12-05): the plugin's text names no product
+
+Decision 4 puts the product's name, modules and stack outside the plugin's core. Step 4c.1 does it for the agents,
+skills and workflows by the owner's decisions D1–D4 of #0-348 (the item has them in full): two pull requests, the text
+(4c.1) and the core rules (4c.2); no new configuration, so what the text said of this product goes to its `CLAUDE.md`
+"Commands" (the domain and how to build and test, read as `factory`'s plugin reads it, #0-299) and its
+`.factory/autopilot.json` (the base branch and the labels, which the preflight passes to the shipper); history
+references stay until step 8; and an agent's command list keeps real command forms with made-up modules, the stack's
+names allowed only there, so `check-agent-commands.rb` still holds them against the hooks (#0-207, ADR-0050).
+`check-plugin-neutral.rb` (Factory guards) holds the rest. Not yet: the hooks and the scripts, whose code still names
+the stack and the labels (#0-372), and the stack's word list, which lives in the product's check until step 8 or the
+`react` profile (#0-333) shows where it belongs.

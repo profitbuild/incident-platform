@@ -8,7 +8,7 @@ disable-model-invocation: true
 Prepare backlog item $ARGUMENTS for the autopilot. This is phase 0 work: the quality of every unattended
 run is decided here.
 
-**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the marketplace `incident-platform` if Claude Code asks), then run this again.
+**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the repository's marketplace, the one `plugins/.claude-plugin/marketplace.json` names, if Claude Code asks), then run this again.
 
 1. Check the repository first: on `main`, clean working tree, up to date with `origin/main` (`git status`,
    `git fetch origin main`, `git log -1 origin/main`), so the checker reads the backlog as it is and the item's branch
@@ -31,10 +31,10 @@ run is decided here.
    `BACKLOG.md` there — the `**Autopilot:**` line under the Type/Priority/Status line (replace it if it exists, e.g.
    a follow-up's `proposed`; keep its `**Follow-up of:**`), the `**Touches:**` line under it, on one line however
    long (`_backlog.sh` reads only the line that starts with `**Touches:**`: wrapped, #0-229's failed `check-queue.sh`
-   and #0-133's silently lost postmortem-service, fixed in #726; the parser itself is #0-335), and an `**Acceptance
+   and #0-133's silently lost module, fixed in #726; the parser itself is #0-335), and an `**Acceptance
    criteria.**` block with the numbered criteria (keep the existing prose `**Acceptance.**` paragraph; a follow-up's
    draft criteria are replaced by the confirmed ones), and at the end of its section, in this order: a
-   `**Reproduction.**` paragraph for a bug (its steps, `Expected:`, `Evidence:` with no tenant data, `ready.md` point
+   `**Reproduction.**` paragraph for a bug (its steps, `Expected:`, `Evidence:` with no customer's data, `ready.md` point
    10), an `**Owner's check.**` paragraph (`ready.md` point 9: never an `AC`; the shipper puts it in the autopilot's
    PR after `## Decision needed`, if any, and before `## Summary`), and a `**Ready check.**` paragraph (step 6). The
    impact (`ready.md` point 11) goes into Touches or the criteria. Touch nothing else in the file.

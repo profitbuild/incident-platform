@@ -225,15 +225,15 @@ async function measure() {
     return finish({ outcome: 'FAILED', reason: `the seeder's edit was not folded: ${String(fold?.reason ?? JSON.stringify(fold)).slice(0, 300)}` })
   }
   // Fixed (backlog #0-181): nothing compiled the plant. In docs-after-p17 the seeder's static method read an instance
-  // field, incident-service did not build, and two reviewers said so: the panel was measured on a defect easier to see
+  // field, its module did not build, and two reviewers said so: the panel was measured on a defect easier to see
   // than the pattern's. seed-compile.sh compiles the modules the edit reaches (offline, with their tests; skipped for a
-  // POM or no Java). A plant that does not build is the seeder's mistake, FAILED with the compiler's first error (not
+  // build file or no source the profile compiles). A plant that does not build is the seeder's mistake, FAILED with the compiler's first error (not
   // SKIPPED, #0-170); an environment that cannot build is FAILED with its cause. Never a retry (ADR-0044 decision 9).
   const built = await ops('seed-compile.sh', [BRANCH, seed.head, fold.head], 'seed compile')
   if (built?.ok !== true || typeof built.compiled !== 'boolean') {
     return finish({ outcome: 'FAILED', reason: `the plant does not build: ${String(built?.reason ?? built?.error ?? JSON.stringify(built)).slice(0, 300)}` })
   }
-  // Whether the plant was compiled reaches the outcome (FAC-A03, review round 1): a POM plant (P-20/P-21) or Java outside a
+  // Whether the plant was compiled reaches the outcome (FAC-A03, review round 1): a build-file plant (P-20/P-21) or source outside a
   // module is measured uncompiled, and the owner who lands the row says so in its note.
 
   phase('Review')

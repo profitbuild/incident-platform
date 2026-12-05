@@ -10,7 +10,7 @@ Review the current uncommitted changes using the project's review agents. This i
 the same panel the autopilot runs: the agents, criteria (`.ai/rules/review/`) and verdict format are the
 same, so a change you review here is judged exactly as an autopilot change would be.
 
-**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the marketplace `incident-platform` if Claude Code asks), then run this again.
+**Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the repository's marketplace, the one `plugins/.claude-plugin/marketplace.json` names, if Claude Code asks), then run this again.
 
 The agents are the autopilot plugin's (backlog #0-347): invoke each by its type `autopilot:<name>`; a bare name selects no agent. The names below without it (`review-general`, …) mean that agent.
 
@@ -20,10 +20,10 @@ Argument: $ARGUMENTS
 
 - `1` → `autopilot:review-general` (correctness, test adequacy, conventions — the former `code-reviewer`'s test and
   conventions sections)
-- `2` → `autopilot:review-security` (tenant isolation, auth, injection, secrets)
-- `3` → `autopilot:review-performance` (N+1, Kafka throughput, concurrency, memory)
-- `4` → `autopilot:review-migration` (Flyway migrations, entity ↔ schema)
-- `5` → `autopilot:review-k8s` (Dockerfile/Deployment/service-parent/kustomize, POM supply chain)
+- `2` → `autopilot:review-security` (data isolation between customers, auth, injection, secrets)
+- `3` → `autopilot:review-performance` (N+1, message throughput, concurrency, memory)
+- `4` → `autopilot:review-migration` (database migrations, entity ↔ schema)
+- `5` → `autopilot:review-k8s` (container images, deployment manifests, build files and their supply chain)
 - `6` → `autopilot:review-docs` (README.md/CLAUDE.md/.ai/ and Javadoc consistency with the diff)
 - `7` → `autopilot:review-architecture` (boundaries, decided patterns, ADRs — the former `code-reviewer`'s
   shared-security and patterns sections)
@@ -98,14 +98,14 @@ tree (a directory marketplace): its agents, the reviewers and the verifier among
 
 **Run this check every time, no matter what $ARGUMENTS was:**
 
-- Migration files or entities: does the changed-files list contain a path matching
-  `src/main/resources/db/migration/.*\.(sql|java)$`, or does the diff add/change an `@Entity`, `@Table`,
-  `@Column` or `@Version`? If yes, add `review-migration`.
-- K8s/build files: does the changed-files list contain a path matching
-  `(^|/)k8s/|(^|/)Dockerfile(\.dockerignore)?$|(^|/)pom\.xml$|^\.dockerignore$`? If yes, add `review-k8s`.
-  (`.dockerignore` decides what reaches every image's build context, and a `Dockerfile.dockerignore`
-  replaces it for that Dockerfile's build, so both are reviewed with the Dockerfiles; the autopilot's
-  gate, `plugins/autopilot/scripts/changed-paths.sh`, matches them the same way.)
+- For each review dimension the stack's profile adds (`.factory/autopilot.json` names the profile; its
+  `plugins/autopilot/profiles/<profile>/profile.json` lists the `dimensions`, `migration` and `k8s` today): read the
+  patterns that profile's `paths.sh` matches for that dimension, and if the changed files or the diff match one, add
+  that reviewer. Which patterns call which reviewer: `review-migration` for the migration files and the entity
+  annotations a diff adds or changes (`paths.sh`'s `migrations` and `entities`); `review-k8s` for the deployment
+  manifests, the container files and the build files (its `k8s`); the same `dimensions` its `diff` mode prints. The autopilot's gate
+  (`plugins/autopilot/scripts/changed-paths.sh`, which runs that `paths.sh` on a commit) decides the same way; this
+  step reads the same patterns because the change here is not committed yet (backlog #0-348).
 
 If `4` or `5` was explicitly typed but its check finds no match, note it as skipped in the final report.
 `review-docs` (`6`) has no auto-gate here.
@@ -129,10 +129,10 @@ owner, as it should.
 
 ## Step 3: Run the test gate on the working tree
 
-Run `plugins/autopilot/scripts/run-tests.sh --working-tree manual 1` — the autopilot's gate (`./mvnw verify` of the
+Run `plugins/autopilot/scripts/run-tests.sh --working-tree manual 1` — the autopilot's gate (the profile's build of the
 affected modules), on the uncommitted changes. It prints JSON; on `pass` its `artifact` is
-`.ai/runs/manual/gate-r1.json`: the tested HEAD, per module the tests and the JaCoCo line coverage, and the
-`dependency:tree` file. The reviewers have no Maven and no network, so this file is how they check a claim
+`.ai/runs/manual/gate-r1.json`: the tested HEAD, per module the tests and the line coverage, and the
+dependency tree file. The reviewers have no build tool and no network, so this file is how they check a claim
 about a test, the coverage or a resolved version instead of marking it unverified (backlog #0-160).
 
 - `pass` → go on, and give the artifact's path to every reviewer (Step 4).
@@ -143,7 +143,7 @@ about a test, the coverage or a resolved version instead of marking it unverifie
   every reviewer "no test gate ran" instead of naming an artifact.
 
 It runs every time, for the whole set: one `verify` costs minutes, a review built on "unverified" costs a
-round. The gate runs the change's build and tests — its test code and POM plugins — on this machine, before
+round. The gate runs the change's build and tests — its test code and build plugins — on this machine, before
 any reviewer has read them, so it is not in `allowed-tools`: Claude Code asks the owner for every run, and on
 code the owner did not write (a bot's branch checked out) that prompt is the moment to read it first.
 
@@ -181,7 +181,7 @@ Present each reviewer's findings under its own heading (`## General review`, `##
 claim, source or why). Say in one line which gated reviewers were added or skipped. Don't merge or re-rank
 findings across reviewers.
 
-Then one line: whether any reviewer raised a **blocking** finding per `.ai/rules/review/_common.md` (tenant
+Then one line: whether any reviewer raised a **blocking** finding per `.ai/rules/review/_common.md` (data
 isolation, auth, shared security, startup-breaking migration/build, data loss — and any finding citing a
 rule with a concrete impact), a `NEEDS_HUMAN`, a refuted claim or an unverifiable one. That decides whether it's
 safe to move on to `/myship`. And one line on whether `factory.md` applied (Step 2) and for which paths, so the

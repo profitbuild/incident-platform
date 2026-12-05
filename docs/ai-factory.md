@@ -591,6 +591,11 @@ The agents' instructions are not a boundary; these are, each with its limit:
   `/autopilot:seed-bugs`, `patterns.md`, a pattern id; ADR-0044), and a pattern citing a missing or retired id of its
   dimension's file (`FAC-S` is security's, `FAC-A` architecture's). It reads backticked names only: a label's
   plain words, and a synonym of the measure, are still the reviewer's and the owner's to see.
+- **The plugin names no product** (backlog #0-348): Factory guards' "The plugin names no product"
+  (`.github/scripts/check-plugin-neutral.rb`) fails a line of the plugin's agents, skills or workflows that names a
+  module of `.factory/autopilot.json`, the configured profile's stack outside an agent's command list, or this
+  product's domain; the product's own words go to CLAUDE.md "Commands" (`.ai/context/infrastructure.md` has the
+  details).
 - **Every test script runs in CI** (backlog #0-340, ADR-0069): Factory guards' "Every test script runs in CI"
   (`.github/scripts/check-test-scripts.rb`) fails a test script (`.github/scripts/test-*`, `plugins/autopilot/hooks/test-*`)
   that no workflow step runs and `.github/scripts/test-scripts-exempt.txt` does not exempt with `run by <script>`

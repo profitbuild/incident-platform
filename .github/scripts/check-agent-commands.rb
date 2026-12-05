@@ -20,7 +20,7 @@
 #   3. every PreToolUse hook that would see the call exits 0: the Bash entries of the plugin's hooks.json (backlog
 #      #0-346; the `--agent` guards with the call's agent_type, in dontAsk mode, as the autopilot's session runs them),
 #      run in a throwaway repository whose `.ai/runs/LOCK` records the branch the list pushes
-#      (`fix/0-25-notification-queue-version`), as a run's lock does.
+#      (`fix/0-25-orders-queue-version`), as a run's lock does.
 #   4. no allow rule lets an agent run a program that can remove or move a path it does not name (backlog #0-235,
 #      ADR-0054): every `Bash(...)` allow rule of both settings files, and of the `allowed-tools` of every skill an
 #      autopilot agent preloads (`skills:`), starts with a prefix of SAFE_PREFIXES, or is in EXEMPT_RULES with its
@@ -127,7 +127,7 @@ EXEMPT_RULES = {
   'Bash(git add *)' => GIT_TREE, 'Bash(git rm *)' => GIT_TREE, 'Bash(git mv *)' => GIT_TREE,
   'Bash(git switch *)' => GIT_SWITCH, 'Bash(git checkout -b *)' => GIT_SWITCH
 }.freeze
-LOCK_BRANCH = 'fix/0-25-notification-queue-version'
+LOCK_BRANCH = 'fix/0-25-orders-queue-version'
 START = '<!-- commands:start -->'
 STOP = '<!-- commands:end -->'
 
