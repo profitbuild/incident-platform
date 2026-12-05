@@ -26,8 +26,8 @@ next-item.sh (code: ready follow-up → ready High bug → approved queue .ai/pl
   → verifier (when the panel approves and left claims unverified; #0-160, ADR-0037)
        gets only the claims, the commit and the gate's artifact, never the diff · reads only the gate's files ·
        WebFetch only https under OSV, GitHub advisories, Maven Central, Tomcat/Spring security pages, no query
-       refuted → a blocking finding, back to the implementer (last round → BLOCKED) · unverifiable → BLOCKED,
-       the owner accepts the ids they read by resuming with acceptUnverifiable: [ids] · every verdict in the PR
+       refuted → a blocking finding, back to the implementer (last round → BLOCKED) · unverifiable → the run goes
+       on and ships a ready PR labelled `needs-decision`, the claims on top, never auto-merged (#0-367) · every verdict in the PR
   → acceptance-reviewer        REJECT → one fix → tests → one delta round → acceptance again · NEEDS_HUMAN → BLOCKED (risk-high: shipped labelled `needs-decision`, the question on top, #0-227)
   → shipper (outside the loop) PR with the full review record · item moved to BACKLOG-DONE.md · auto-merge only outside shadow mode
   → CI + Factory guards + CODEOWNERS on the PR · Main guard: red main → autopilot-stop issue
@@ -414,7 +414,7 @@ subscription. Three apps on the phone, each with one job:
 
   | Priority | Event | What to do |
   |---|---|---|
-  | 5 | `needs-human <item> <stage>` | decide: a reviewer's or acceptance's `NEEDS_HUMAN`, an upheld dispute, the path gate, an unverifiable claim; the draft says what. `needs-human <pr> -`: a risk-high PR labelled `needs-decision` (acceptance left a question, #0-227): read its top section, then merge to accept it as is, or push a change to its branch yourself (no autopilot resume of a shipped PR yet, #0-334) |
+  | 5 | `needs-human <item> <stage>` | decide: a reviewer's or acceptance's `NEEDS_HUMAN`, an upheld dispute, the path gate; the draft says what. `needs-human <pr> -`: a PR labelled `needs-decision` (a risk-high item's acceptance left a question, or the verifier could not settle a claim of the panel, #0-367, #0-227): read its top section, then merge to accept it as is, or push a change to its branch yourself (no autopilot resume of a shipped PR yet, #0-334) |
   | 4 | `pr-ready <pr>` | review and merge it (GitHub Mobile) |
   | 4 | `blocked <item> <stage>` | read the draft: fix, split or resume later (`blocked run <stage>`: no item had started, the reason is in the session) |
   | 4 | `ship-error <pr>` | the PR exists but its shipping step failed: finish it by hand |

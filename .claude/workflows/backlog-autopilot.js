@@ -91,7 +91,7 @@ const base = { ref: 'origin/main', sha: null }
 const CLAIM_ID = /^ver-[0-9a-f]{8}$/
 const ACCEPT_UNVERIFIABLE = new Set(Array.isArray(params?.acceptUnverifiable) && params?.branch ? params.acceptUnverifiable : [])
 const record = { item: null, source: null, implementer: null, plannedRules: [], selfCheck: null, scope: null,
-  rounds: [], acceptance: null, tests: [], nonBlocking: [], adrs: [], local: null, verification: [] }
+  rounds: [], acceptance: null, tests: [], nonBlocking: [], adrs: [], local: null, verification: [], unsettled: [] }
 
 // ---------------------------------------------------------------- helpers
 
@@ -347,7 +347,8 @@ const prArg = (url) => (url && SAFE.test(url) ? url : '-')
 // records the stop against the item with no draft PR, as there is no branch of the run to push; null, before any
 // item, only releases the lock.
 // `kind` (backlog #0-328): `needs-human` when the stop waits for the owner's decision (a reviewer's NEEDS_HUMAN, an upheld
-// dispute, the path gate, the verifier's unverifiable claims, acceptance's NEEDS_HUMAN), `blocked` for every other stop. It is
+// dispute, the path gate, acceptance's NEEDS_HUMAN on a low-risk item), `blocked` for every other stop. The verifier's
+// unverifiable claims stop nothing since backlog #0-367: they ship as the PR's decision (unsettledClaims below). It is
 // passed by the caller, never read from the reason's text, which can hold an agent's words.
 async function stopItem(item, reason, kind = 'blocked') {
   if (budgetExceeded) reason = `agent budget of ${MAX_AGENT_CALLS} calls exceeded — split the item (last step: ${reason})`
@@ -538,12 +539,17 @@ const refutedFindings = (items) => items.filter((i) => i.verdict === 'refuted').
   dimension: 'verification', id: i.id, ruleId: 'VERIFY', issue: `refuted: ${i.claim}`, raisedBy: i.dimensions,
   impact: i.why, fix: `the source says otherwise: ${i.source} — "${i.quote}"`,
 }))
-const unsettledReason = (items) => {
-  const open = items.filter((i) => i.verdict === 'unverifiable' && !i.acceptedByOwner)
-  return open.length
-    ? `NEEDS_HUMAN — the verifier could not settle ${open.length} claim(s) of the panel (the owner accepts them by resuming with acceptUnverifiable: [ids]): ${open.map((i) => `${i.id} ${i.claim} (${i.why})`).join(' | ').slice(0, 900)}`
-    : null
-}
+// The claims the verifier could not settle and the owner did not accept (backlog #0-367, ADR-0037 amended): they no
+// longer stop the item. Fixed: each such claim ended the run BLOCKED as a draft, for the owner to settle and resume
+// (`acceptUnverifiable`), and every one so far was true (#0-86, #0-73, #0-361: eight claims, three resumes, the
+// circuit breaker tripped by two of them), while the owner reads every PR before merging anyway. Now the run goes on
+// to acceptance and ships a ready PR with the claims as its decision: `needs-decision`, each claim listed first in the
+// body (ship-record), never auto-merged. A refuted claim still blocks like a finding (refutedFindings).
+const unsettledClaims = (items) => items.filter((i) => i.verdict === 'unverifiable' && !i.acceptedByOwner)
+  .map((i) => ({ id: i.id, claim: i.claim, dimensions: i.dimensions, why: i.why }))
+// record.unsettled is set, never added to, from the last verification of the run: each verification checks the latest
+// word of every dimension, so the last one holds every claim still open at the head that ships, and a claim it settled
+// or a reviewer dropped leaves the decision (review round 1 of #0-367: an earlier round's claim stayed listed).
 
 // What the run holds, for its error boundary (backlog #0-213):
 // - `lock`: from the preflight that took `.ai/runs/LOCK` until a `state.sh` call releases it (release() below);
@@ -926,8 +932,8 @@ async function main() {
       if (!ver.ok) return stopItem(item, ver.reason)
       refuted = refutedFindings(ver.items)
       if (!refuted.length) {
-        const why = unsettledReason(ver.items)
-        if (why) return stopItem(item, why, 'needs-human')
+        // An unsettled claim no longer stops the item: it goes to the PR as the owner's decision (#0-367).
+        record.unsettled = unsettledClaims(ver.items)
         approved = true; break
       }
       // A refuted claim blocks like a blocking finding; the dimensions that raised it review the fix.
@@ -982,12 +988,11 @@ async function main() {
     const delta = await reviewRound(item, 3, round1, mergeBase, lastHead, {}, gate.artifact)
     lastGate = gate
     if (delta.some((v) => !valid(v) || v.verdict !== 'APPROVE')) return stopItem(item, 'the acceptance fix did not pass a final review round')
-    // No fix round is left: a refuted claim stops the item, an unsettled one waits for the owner.
+    // No fix round is left: a refuted claim stops the item, an unsettled one goes to the PR's decision (#0-367).
     const ver = await verifyClaims(item, 'acc', gate.head, gate.artifact)
     if (!ver.ok) return stopItem(item, ver.reason)
     if (refutedFindings(ver.items).length) return stopItem(item, `the verifier refuted a claim of the final review round: ${refutedFindings(ver.items).map((f) => f.issue).join(' | ').slice(0, 900)}`)
-    const unsettled = unsettledReason(ver.items)
-    if (unsettled) return stopItem(item, unsettled, 'needs-human')
+    record.unsettled = unsettledClaims(ver.items)
     acc = await as('acceptance-reviewer', `Autopilot acceptance, second and last time. Item ${item.itemId}, branch ${item.branch}, mergeBase ${mergeBase}. The test gate's artifact of this HEAD: ${lastGate.artifact}. Answer with the acceptance JSON only.`, { schema: ACCEPT })
     if (!acc || acc.verdict === 'REJECT') return stopItem(item, 'acceptance rejected twice')
   }
@@ -1005,11 +1010,14 @@ async function main() {
   // record. The PR carries `needs-decision` and opens with the question (ship-record), and the push is `needs-human`:
   // merge to accept it as is, or push a change to the branch (an autopilot resume of a shipped PR is #0-334). The
   // acceptance prompt no longer names the Risk.
-  const needsDecision = acc.verdict === 'NEEDS_HUMAN' && riskHigh
-  if (needsDecision) record.decision = String(acc.reason ?? 'acceptance gave no reason')
+  // Backlog #0-367: the verifier's unsettled claims make it a decision too, whatever the risk; the PR is never merged by
+  // the autopilot then, as acceptance's NEEDS_HUMAN is not.
+  const acceptanceQuestion = acc.verdict === 'NEEDS_HUMAN' && riskHigh
+  if (acceptanceQuestion) record.decision = String(acc.reason ?? 'acceptance gave no reason')
+  const needsDecision = acceptanceQuestion || record.unsettled.length > 0
 
   await enterPhase('Ship')
-  const merge = !SHADOW && !riskHigh && acc.verdict === 'ACCEPT'
+  const merge = !SHADOW && !riskHigh && acc.verdict === 'ACCEPT' && record.unsettled.length === 0
   const shipped = await as('shipper', [
     `Mode: ship. Item ${item.itemId} ("${item.title}"), branch ${item.branch}, run ${runId}.`,
     `shadow: ${SHADOW}. risk-high: ${riskHigh}. merge: ${merge}. needs-decision: ${needsDecision}.`,

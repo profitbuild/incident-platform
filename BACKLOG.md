@@ -231,6 +231,9 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Open |
 | [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
+| [0-368](#0-368-the-gate-does-not-render-the-k8s-manifests-a-change-touches-so-claims-about-them-go-unsettled) | The gate does not render the k8s manifests a change touches, so claims about them go unsettled | ci | Medium | Open |
+| [0-369](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | A reviewer can leave a claim no source settles, where a test would | ci | Medium | Open |
+| [0-370](#0-370-a-verifier-that-answers-no-claim-ships-every-claim-as-a-decision-instead-of-stopping) | A verifier that answers no claim ships every claim as a decision instead of stopping | ci | Medium | Open |
 
 ---
 
@@ -5468,3 +5471,71 @@ of them leaves it stale again, unseen.
 AC1. A change that adds a place Claude Code loads from (a marketplace path, a plugin's directory) and leaves the
      pre-read command without it fails Factory guards, with a test of the check.
 AC2. ADR-0042 names the check as what holds decision 3's list.
+
+---
+
+### 0-368. The gate does not render the k8s manifests a change touches, so claims about them go unsettled
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the owner's decision on #0-367 (2026-12-05: the verifier
+gets more evidence produced by trusted code, not more powers).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`plugins/autopilot/profiles/spring-boot/` or the core's `run-tests.sh`, the gate's artifact, the verifier's read scope, their tests: owner-only)
+
+**Problem.** The verifier reads only the test gate's artifact (ADR-0037), and the artifact holds no rendered manifest.
+#0-73's run stopped on four claims about what `kubectl kustomize` renders for the changed overlays (all true; the owner
+rendered them by hand). Since #0-367 such a claim no longer stops the run, but it reaches the owner unsettled.
+
+**Approach (to decide).** When a change touches `k8s/`, the gate renders each overlay the change reaches (`kubectl
+kustomize`, CI's version, as `validate-k8s-manifests` does) into `.ai/runs/<item>/k8s-<overlay>-r<round>.yaml`, names the
+files in the artifact, and the verifier's read scope gains them. The render is code of the base, run on the branch's
+manifests: it reads, it runs nothing of the branch.
+
+**Acceptance criteria (draft).**
+AC1. A run whose change touches a k8s overlay has that overlay's rendered manifests in its artifact, readable by the verifier.
+AC2. A claim about a rendered field of a touched overlay is answered `verified` or `refuted`, with the file as its source.
+
+---
+
+### 0-369. A reviewer can leave a claim no source settles, where a test would
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the owner's decision on #0-367 (2026-12-05).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`.ai/rules/review/_common.md`, the review agents' definitions, `plugins/autopilot/agents/`, the workflow's fix-review prompt: owner-only)
+
+**Problem.** A reviewer lists in `unverified` a claim about the change's own behaviour that only running code shows,
+which the verifier can never settle from documents. #0-361's `ver-e9fab8e2` ("the class's own @TestPropertySource wins
+over a composed one on a conflicting key") was such a claim: no test asserted it, and the owner settled it with a
+throwaway test. Since #0-367 it would reach the owner unsettled; a test would have settled it in the run.
+
+**Approach (to decide).** A review rule: a claim about the change's own runtime behaviour is not an `unverified` entry
+but a finding asking for the test that shows it (non-blocking unless the claim carries the verdict), which the
+implementer writes and the gate runs; `unverified` keeps claims about the outside world (a dependency, a standard,
+an advisory).
+
+**Acceptance criteria (draft).**
+AC1. The review rules tell a claim the verifier can settle from a claim a test settles, and the reviewers raise the second as a test to write.
+AC2. A replay of #0-361's round 1 under the rule leaves `ver-e9fab8e2` as a test request, not an unverified claim.
+
+---
+
+### 0-370. A verifier that answers no claim ships every claim as a decision instead of stopping
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From review round 3 of #0-367 (architecture, non-blocking FAC-A02).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js` `verifyClaims`, `.github/scripts/test-autopilot-workflow.mjs`, ADR-0037: owner-only)
+
+**Problem.** `verifyClaims` counts a claim the verifier left without an answer (or answered without a source and a
+quote) as `unverifiable`, which is fail-closed. Before #0-367 that stopped the item, so a verifier that answered
+nothing, a valid `{"items": []}` included, showed up as a stop. Since #0-367 an unverifiable claim ships as the PR's
+`needs-decision`: a verifier broken the same way on every run (a changed definition, a read scope that refuses the
+artifact) now turns every claim of every run into a decision, never auto-merged but never seen as the verifier's
+failure either, only as PR bodies full of unsettled claims.
+
+**Approach (to decide).** Tell "the verifier answered and could not settle" from "the verifier did not answer": a
+verification with claims in which no claim has an answer of its own (every item filled in by the fail-closed default)
+stops the item as `verifier gave no answer` does, so the breaker counts it.
+
+**Acceptance criteria (draft).**
+AC1. A run whose verifier returns `{"items": []}` for one or more claims stops the item with a reason that names the verifier, in both verifier stages, with a test each.
+AC2. A run whose verifier answers at least one claim and leaves another without an answer still ships the unanswered one as the decision (#0-367), with a test.
+AC3. ADR-0037's amendment names the distinction.

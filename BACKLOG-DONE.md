@@ -207,6 +207,7 @@ resolvable.
 | 0-156 | Secrets are scanned before the commit and before the push (ADR-0075): `.githooks/pre-commit` (`secret-scan.sh --staged`) and `pre-push`, on in the devcontainer (a fixed root-owned `core.hooksPath`, betterleaks from `.devcontainer/betterleaks.pin`, held to ci.yml's version), opt-in on a host; the autopilot's test gate and push guard scan the branch (`.factory/autopilot.json` `secretScan`) and stop on a finding; `gitleaks:allow: <reason>` required; `.githooks/` Owner-only ([details](#0-156-secrets-are-scanned-only-after-the-push)) | PR #756 |
 | 0-346 | The autopilot's scripts and hooks are the `autopilot` plugin's (ADR-0070, step 4a): `scripts/factory/` moved to `plugins/autopilot/scripts/` with the resolved-path check (4a.1), the hooks into the plugin's `hooks.json`, each agent's guard keyed on `agent_type` and loaded through a directory marketplace (4a.2a), the stack's guards the `spring-boot` profile's through `profile-hook.sh` (4a.2b); details in [the section](#0-346-the-autopilots-scripts-and-hooks-are-not-in-a-plugin) | PRs #748, #751, #754, #758 |
 | 0-361 | auth-service's two dev-only test keys are written once, in the composed annotation `@AuthTestKeys` (one line, the only secret-scan allow comment under `auth-service/src/test`); 15 security test classes, `ApiKeyDenyByDefaultTest.OpenRoute` (OVERRIDE) and `AuthRepositoryIntegrationTest` use it, `AesEncryptionServiceTest` builds its keys in code; `AuthTestKeysOnlySourceTest` fails on any other literal key; no production code; details in [the section](#0-361-auth-services-two-dev-only-test-keys-are-copied-into-every-test-that-needs-them) | PR #761 |
+| 0-367 | An unsettled claim of the review panel no longer stops the autopilot: the run ships a ready PR labelled `needs-decision` with the claims first, never auto-merged, nothing counted by the circuit breaker; a refuted claim still blocks; ADR-0037 amended ([details](#0-367-an-unsettled-claim-of-the-panel-stops-the-run-though-the-owner-reads-every-pr-anyway)) | PR #763 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6443,3 +6444,36 @@ the pinned version, `betterleaks dir` on copies): `generic-api-key` matches ever
 without an allow comment too (`ApiKeyControllerSecurityTest`); Secret Scan reads only the commits a change adds, so
 the old copies pass and each new one fails. The one line AC1 keeps needs its allow comment. Picked as a small item for the live test of #0-347
 step 4b.1. Status `ready` by the owner.
+
+---
+
+### 0-367. An unsettled claim of the panel stops the run, though the owner reads every PR anyway
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #763 (2026-12-05), ADR-0037 amended. From the owner, 2026-12-05,
+after #0-361's run: "the autopilot must start with the item and end with a PR ready for my review and merge".
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.github/scripts/test-autopilot-workflow.mjs`, `.claude/skills/ship-record/SKILL.md`, ADR-0037, `docs/ai-factory.md`: owner-only)
+
+**Problem.** A claim the verifier could not settle ended the run BLOCKED as a draft, for the owner to settle and resume
+with `acceptUnverifiable` (ADR-0037). Every one so far was true: #0-86 two, #0-73 four, #0-361 two; each cost a resume,
+and two in a row tripped the circuit breaker (`.ai/STOP`) before #0-361 could start. The owner reads and merges every
+autopilot PR anyway (shadow mode), so the stop doubled that review.
+
+**Decision (the owner: option C, A first).** (A) An unsettled claim no longer stops: the run goes on to acceptance
+and ships a ready PR labelled `needs-decision`, the claims first in its body (`ship-record`), the push `needs-human`,
+never auto-merged, nothing counted by the breaker; a refuted claim still blocks; `acceptUnverifiable` still settles a
+claim on a resumed draft. (B) Fewer unsettled claims, as their own items: #0-355 (a dependency's code and docs),
+#0-364 (the secret scan in the gate's artifact), #0-368 (rendered k8s manifests), #0-369 (a test instead of a claim).
+
+**Done.** `unsettledClaims` replaces `unsettledReason`'s stop in both verifier stages, `record.unsettled` set from the
+run's last verification; `needs-decision` covers acceptance's question (risk-high) and the unsettled claims; `merge`
+requires none; `ship-record` writes the claims and the verifier's reasons, quoted, as the decision; ADR-0037 amended;
+README "Infrastructure Hardening" names the weaker layer; `docs/ai-factory.md`; workflow tests (126 pass). Review round
+1 (`/review 1267`): README's inventory still described the stop (arc-5a17, blocking); the verifier's `why` unquoted; a
+claim settled by the final verification stayed in the decision. Not changed: an unverifiable claim of a round that
+also had a refuted one is checked again only if its dimension repeats it, since each dimension's latest word counts,
+as for a finding it drops (security's non-blocking 2). Review round 2 (`/review 127`): the verifier's and
+the shipper's definitions, `_common.md` and `review-procedure` still said an unsettled claim stops the item, now
+corrected; the test's assertions that an id the owner did not give accepts nothing and that a resume skips pick, plan
+and implement, dropped in round 1, restored. Review round 3 (`/review 127`): all three approve; README's two "Weaker than
+before" paragraphs told apart; follow-up #0-370 (a verifier that answers no claim stops instead of shipping them all).

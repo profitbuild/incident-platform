@@ -1,6 +1,7 @@
 # ADR-0037: A verifier agent checks what the review panel could not, with WebFetch from an allow-list that a session-level hook enforces (backlog #0-160)
 
-- **Status:** Accepted (2026-10-24)
+- **Status:** Accepted (2026-10-24); amended 2026-12-05 by backlog #0-367 (an unverifiable claim no longer stops the
+  item, see "Amendment" at the end)
 - **Backlog:** #0-160 (part C; part D, the test gate's artifact, shipped in PR #513)
 - **Date:** 2026-10-23
 - **Author:** human (owner chose the hook (E2), the allow-list and the split into two PRs; written up by Claude Code in the owner's session)
@@ -67,7 +68,7 @@ first, for a safety check (`data-usage.md`), and the page's content to a model c
   quote, counts as `unverifiable`. `refuted` → a blocking finding (`dimension: verification`, `ruleId: VERIFY`,
   a stable id `ver-<8 hex>` per claim) for the next round, handed to the dimensions that raised it as their own
   finding to resolve (`previous`); at the last round the item stops. `unverifiable` → the item stops
-  `NEEDS_HUMAN`; the owner accepts the claims they read by id, resuming the branch with
+  `NEEDS_HUMAN` (amended by backlog #0-367: it ships as the PR's decision instead, see "Amendment" below); the owner accepts the claims they read by id, resuming the branch with
   `acceptUnverifiable: ["ver-…"]`, and those ship listed as accepted, never as verified; a claim the resumed panel
   raises anew has another id and stops the item again (a flag would accept it unread). After an acceptance fix the
   same check runs on the delta round, with no fix round left. A resumed panel starts again at round 1 and words
@@ -121,3 +122,16 @@ first, for a safety check (`data-usage.md`), and the page's content to a model c
   definition without `tools:`, a `WebFetch` allow rule in `settings.json` or one off the list in
   `settings.autopilot.json`, a list entry without a path prefix, a claim reaching a PR without a verdict, or the
   verifier's prompt carrying the diff, or its read scope wider than the gate's files.
+
+## Amendment (2026-12-05, backlog #0-367; the owner)
+
+`unverifiable` no longer stops the item. The run goes on to acceptance and ships a ready pull request whose decision
+is the unsettled claims: labelled `needs-decision`, the claims listed first in its body (`ship-record`), the push
+`needs-human`, never auto-merged, and the circuit breaker counts no blocked item. Why: every claim stopped so far was
+true (#0-86 two, #0-73 four, #0-361 two), each stop cost the owner a resume, two of them in a row tripped the breaker,
+and the owner reads every autopilot PR before merging anyway; the stop doubled that review instead of adding a check.
+What stays: `refuted` blocks as a finding, the verifier's sources and read scope are unchanged, and
+`acceptUnverifiable` still settles a claim by id on a resumed draft (another stop's). What is knowingly accepted: a
+false claim the owner does not check reaches `main` if merged; the decision at the top of the PR is what stands
+against it. Fewer claims left unsettled is #0-355 (a dependency's code and docs), #0-364 (the secret scan in the gate's
+artifact), #0-368 (rendered k8s manifests in the artifact) and #0-369 (a claim the panel cannot ground becomes a test).

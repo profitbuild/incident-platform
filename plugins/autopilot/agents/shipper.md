@@ -105,7 +105,8 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
    Never create labels; the preflight refuses to start while one is missing.
 6. Replace both `PR #pending` in `BACKLOG-DONE.md` (the row and the moved section's status) with the PR number,
    commit `chore(factory): record PR for backlog #<item>`, `git push -u origin <branch>`.
-7. Merge: only when your task says `merge: true` (not shadow, not risk-high):
+7. Merge: only when your task says `merge: true` (not shadow, not risk-high, no claim the verifier left unsettled,
+   backlog #0-367):
    `gh pr merge <number> --squash --auto` — GitHub merges once every required check is green. In shadow
    mode the session's settings deny `gh pr merge` anyway. If the merge command is refused or fails, the
    PR stays open: report it in `error`, do not retry, do not switch to blocked mode.
