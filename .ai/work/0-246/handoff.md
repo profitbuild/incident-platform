@@ -1,33 +1,24 @@
-# Handoff: <item id>
-
-Facts only. No reasoning about why the change is good: reviewers judge it themselves. Updated by the
-implementer after every round.
+# Handoff: 0-246
 
 ## Changed
-- <file / endpoint / topic / migration / config key>: <what changed>
+- incident-service/src/test/java/com/incidentplatform/incident/service/IncidentWebSocketPublisherTest.java: new; topic, eventType, same dto and metadata of the three publish methods, and a swallowed and logged send failure for each.
+- incident-service/src/test/java/com/incidentplatform/incident/service/IncidentEventOutboxPersistenceServiceTest.java: new; markPublished and markFailed on a found entry and on an unknown id.
+- No file under src/main changes.
 
 ## How to verify
-- `./mvnw test -pl <module> -Dtest=<Class>` — <what it shows>
+- `./mvnw -q test -pl incident-service -am -Dtest=IncidentWebSocketPublisherTest`
+- `./mvnw -q test -pl incident-service -am -Dtest=IncidentEventOutboxPersistenceServiceTest`
+- `./mvnw -q verify -pl incident-service -am`
 
 ## Tests changed and why
-- (only if an existing test changed) <test>: <the acceptance criterion or requirement that changed it>
+- None.
 
 ## Deliberately out of scope
-- <thing>: <backlog item or reason>
+- Production code of both classes.
 
 ## Noticed, not touched
-- <defect elsewhere>: <file:line> — proposed backlog item: <one line>
+- None.
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (.ai/rules/planning.md, "Follow-ups"); at most 3.
-     The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
-     and leave the section empty when there is none. -->
-### <title, as a backlog item title>
-- Why: <what is missing and what fails or stays incomplete without it, 1–2 lines>
-- Touches: <module (packages), …>
-- Risk: <low|high> · Complexity: <low|medium|high>
-- Draft criteria:
-  - AC1. <observable, checkable by a test>
 
 ## Disputed
-- <finding id>: <reason, citing code or a rule>
