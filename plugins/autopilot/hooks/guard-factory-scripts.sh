@@ -42,7 +42,8 @@ fi
 # The whole plugin (backlog #0-346): its scripts and its profiles' scripts are the gates.
 # And the owner's scripts/factory-admin/, which the old trigger (*scripts/factory*) matched too (review round 1 of #0-346).
 [[ $norm == *plugins/autopilot* || $norm == *scripts/factory-admin* ]] || exit 0
-if ! applies_to_agent factory-ops "$input"; then
+# The plugin's agent, autopilot:factory-ops (backlog #0-347: a plugin agent's agent_type carries the plugin's name).
+if ! applies_to_agent autopilot:factory-ops "$input"; then
     case "$cmd" in
         *$'\n'*) block "only the factory-ops agent runs the plugin's scripts (plugins/autopilot/) in an autopilot session; the workflow runs every factory script through it (backlog #0-131)" ;;
     esac

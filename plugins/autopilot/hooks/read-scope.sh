@@ -3,8 +3,9 @@
 # PreToolUse (Read) for an agent that may read only under some paths — the read twin of write-scope.sh, with the
 # same checks (require_in_repo: no `..`, no symlink as the last component, nothing outside the repository):
 #   read-scope.sh [--agent <name>] [--name <glob>]... <prefix>...
-#   --agent verifier   the plugin's hooks.json entry (backlog #0-346): checks only the calls whose `agent_type` is
-#                      that agent, passes every other one; without it every call is checked
+#   --agent autopilot:verifier   the plugin's hooks.json entry (backlog #0-346; the plugin's type since #0-347):
+#                      checks only the calls whose `agent_type` is that agent, passes every other one; without it
+#                      every call is checked
 #   --name <glob>      the file's name must also match one of them (a shell glob, quoted in the command)
 # The verifier can fetch from the web (webfetch-allowlist.sh): what it can read is what it could send, so it
 # reads only the files the gate writes (`--name 'gate-r*.json' --name 'dependency-tree-r*.txt' .ai/runs/`,

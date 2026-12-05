@@ -24,12 +24,14 @@ failures=0
 n=0
 root=""
 
-# fresh — a copy of the repository's .claude/ and the plugin's manifests and hooks (modes kept) in a new case root.
+# fresh — a copy of the repository's .claude/ and the plugin's manifests, agents and hooks (modes kept) in a new case root.
 fresh() {
     n=$((n+1)); root="$WORK/case$n"
     mkdir -p "$root/plugins/autopilot" && cp -Rp "$SRC/.claude" "$root/"
     cp -Rp "$SRC/plugins/.claude-plugin" "$root/plugins/" && cp -Rp "$SRC/plugins/autopilot/hooks" "$root/plugins/autopilot/"
     cp -Rp "$SRC/plugins/autopilot/.claude-plugin" "$root/plugins/autopilot/" && cp -Rp "$SRC/plugins/autopilot/profiles" "$root/plugins/autopilot/"
+    cp -Rp "$SRC/plugins/autopilot/agents" "$root/plugins/autopilot/"
+    mkdir -p "$root/.claude/agents"
     rm -f "$root/.claude/settings.local.json"
 }
 # expect <0|1> <name> [<text the output must contain>] — runs the check on $root, in the C locale (Ruby then reads
@@ -50,11 +52,15 @@ HJ=plugins/autopilot/hooks/hooks.json
 hj_cmd() { jqi "$HJ" "(.hooks.PreToolUse[].hooks[] | select(.command | endswith(\"$1\")) | .command) |= $2"; }
 # hj_drop <command end> — removes the hooks.json entry whose command ends with the text.
 hj_drop() { jqi "$HJ" "del(.hooks.PreToolUse[].hooks[] | select(.command | endswith(\"$1\")))"; }
-# agent_tools <name> <tools line or -> [<more frontmatter>] — an agent definition of the case.
-agent_tools() {
-    local tools=""
+# agent_tools <name> <tools line or -> [<more frontmatter>] — an agent definition of the case, the plugin's
+# (autopilot:<name>, backlog #0-347); project_agent the same in .claude/agents/, a product's own (its bare name).
+AG=plugins/autopilot/agents
+agent_tools() { agent_in "$AG" "$@"; }
+project_agent() { agent_in .claude/agents "$@"; }
+agent_in() {
+    local dir=$1 tools=""; shift
     [ "$2" = - ] || tools="tools: $2"$'\n'
-    printf -- '---\nname: %s\ndescription: a test agent\n%s%s\n---\n\nBody.\n' "$1" "$tools" "${3:-}" > "$root/.claude/agents/$1.md"
+    printf -- '---\nname: %s\ndescription: a test agent\n%s%s\n---\n\nBody.\n' "$1" "$tools" "${3:-}" > "$root/$dir/$1.md"
 }
 # key_agent <hook and its option, as in hooks.json> <agent> — adds the agent to that entry's --agent list.
 key_agent() { jqi "$HJ" "(.hooks.PreToolUse[].hooks[] | select(.command | contains(\"$1\")) | .command) |= sub(\"--agent \"; \"--agent $2,\")"; }
@@ -75,7 +81,7 @@ fresh; hj_cmd "guard-tests.sh" 'sub("^\"\\$\\{CLAUDE_PLUGIN_ROOT\\}\"/hooks"; "\
 expect 1 "a hook named by the project's path, not the plugin's" 'is not "${CLAUDE_PLUGIN_ROOT}"/hooks/<name>.sh with plain arguments'
 fresh; hj_cmd "guard-tests.sh" '. + " || true"'
 expect 1 "shell syntax after a hook" 'with plain arguments'
-fresh; hj_cmd "--agent architect --architect" 'sub("architect --architect"; "architect;true --architect")'
+fresh; hj_cmd "--agent autopilot:architect --architect" 'sub("architect --architect"; "architect;true --architect")'
 expect 1 "a ; in an --agent list (commas are allowed, shell syntax is not)" 'with plain arguments'
 fresh; hj_cmd "guard-tests.sh" 'sub("guard-tests"; "guard-nothing")'
 expect 1 "a hook that does not exist" 'plugins/autopilot/hooks/guard-nothing.sh does not exist'
@@ -85,13 +91,13 @@ fresh; cp -p "$root/plugins/autopilot/hooks/guard-tests.sh" "$root/plugins/autop
 jqi "$HJ" '.hooks.PreToolUse[0].hooks += [{type: "command", command: "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/new-guard.sh", onFailure: "block"}]'
 expect 1 "a hook without a row in FAILS_CLOSED" 'new-guard.sh has no row in FAILS_CLOSED'
 # Kept from before #0-346 for what the check still does (review round 1, GEN-08): arguments, shapes, other events.
-fresh; hj_cmd "--agent architect --architect" 'sub("architect --architect"; "architect|true --architect")'
+fresh; hj_cmd "--agent autopilot:architect --architect" 'sub("architect --architect"; "architect|true --architect")'
 expect 1 "a | in an --agent list" 'with plain arguments'
-fresh; hj_cmd "--agent planner .ai/plan/ BACKLOG.md" 'sub(" .ai/plan/ "; " .ai/* ")'
+fresh; hj_cmd "--agent autopilot:planner .ai/plan/ BACKLOG.md" 'sub(" .ai/plan/ "; " .ai/* ")'
 expect 1 "an unquoted * in an argument (the shell would expand it)" 'with plain arguments'
-fresh; hj_cmd "--agent planner .ai/plan/ BACKLOG.md" 'sub(" .ai/plan/ "; " '"'"'.ai/plan/ ")'
+fresh; hj_cmd "--agent autopilot:planner .ai/plan/ BACKLOG.md" 'sub(" .ai/plan/ "; " '"'"'.ai/plan/ ")'
 expect 1 "an argument with an unbalanced quote" 'with plain arguments'
-fresh; hj_cmd "--agent planner .ai/plan/ BACKLOG.md" 'sub(" .ai/plan/ "; " '"'"'.ai/*'"'"' ")'
+fresh; hj_cmd "--agent autopilot:planner .ai/plan/ BACKLOG.md" 'sub(" .ai/plan/ "; " '"'"'.ai/*'"'"' ")'
 expect 0 "a * inside single quotes is a plain argument"
 fresh; jqi "$HJ" '.hooks = []'
 expect 1 "hooks that are not a map of events" '`hooks` is not a map of events'
@@ -138,7 +144,7 @@ for field in hooks mcpServers agents commands; do
 done
 fresh; jqi plugins/autopilot/.claude-plugin/plugin.json '.name = "other"'
 expect 1 "plugin.json naming another plugin" 'is not the plugin autopilot'
-for entry in commands agents skills .mcp.json settings.json; do
+for entry in commands skills .mcp.json settings.json; do
     fresh; mkdir -p "$root/plugins/autopilot/$entry"
     expect 1 "a $entry at the plugin's root" "plugins/autopilot/ holds $entry"
 done
@@ -151,7 +157,7 @@ expect 1 "no plugin manifest" 'cannot read plugins/autopilot/.claude-plugin/plug
 
 echo "no frontmatter declares hooks (one layer, ADR-0041 amended by #0-346)"
 fresh; agent_tools probe Read $'hooks:\n  PreToolUse:\n    - matcher: "Read"\n      hooks:\n        - type: command\n          command: "x"'
-expect 1 "an agent with frontmatter hooks" '.claude/agents/probe.md: declares hooks in its frontmatter'
+expect 1 "an agent with frontmatter hooks" 'plugins/autopilot/agents/probe.md: declares hooks in its frontmatter'
 fresh; mkdir -p "$root/.claude/skills/deep/inner"
 printf -- '---\nname: inner\nhooks:\n  PreToolUse: []\n---\n\nBody.\n' > "$root/.claude/skills/deep/inner/SKILL.md"
 expect 1 "a skill in a subdirectory with frontmatter hooks" 'skills/deep/inner/SKILL.md: declares hooks in its frontmatter'
@@ -159,26 +165,37 @@ fresh; mkdir -p "$root/.claude/skills/open"; printf -- '---\nname: open\n' > "$r
 expect 1 "a skill whose frontmatter does not close" 'skills/open/SKILL.md: no frontmatter between two --- lines'
 fresh; mkdir -p "$root/.claude/commands"; printf 'A command with no frontmatter.\n' > "$root/.claude/commands/plain.md"
 expect 0 "a command with no frontmatter has no hooks"
-fresh; printf -- '---\nname: open\ndescription: never closed\n' > "$root/.claude/agents/open.md"
+fresh; printf -- '---\nname: open\ndescription: never closed\n' > "$root/$AG/open.md"
 expect 1 "an agent whose frontmatter does not close" 'open.md: no frontmatter between two --- lines'
-fresh; printf -- '---\nname: twice\nname: twice\ntools: Read\n---\n\nBody.\n' > "$root/.claude/agents/twice.md"
+fresh; printf -- '---\nname: twice\nname: twice\ntools: Read\n---\n\nBody.\n' > "$root/$AG/twice.md"
 expect 1 "a frontmatter repeating a key" 'twice.md: the frontmatter repeats the key(s) name'
 
 echo "every agent's guard, keyed on it (backlog #0-186)"
 fresh; agent_tools probe "Read, Bash"
 expect 1 "an agent with Bash and no guard keyed on it" 'probe.md: holds Bash but hooks.json keys no Bash guard'
-fresh; agent_tools probe "Read, Bash"; key_agent "readonly-bash.sh --agent acceptance-reviewer" probe
+fresh; agent_tools probe "Read, Bash"; key_agent "readonly-bash.sh --agent autopilot:acceptance-reviewer" autopilot:probe
 expect 0 "the same agent, keyed in readonly-bash.sh's list"
+# Backlog #0-347: a plugin agent's guard names it autopilot:<name>, as Claude Code gives its agent_type.
+fresh; agent_tools probe "Read, Bash"; key_agent "readonly-bash.sh --agent autopilot:acceptance-reviewer" probe
+expect 1 "a plugin agent keyed by its bare name is unguarded" 'probe.md: holds Bash but hooks.json keys no Bash guard'
+fresh; project_agent probe "Read, Bash"; key_agent "readonly-bash.sh --agent autopilot:acceptance-reviewer" probe
+expect 0 "a product's own agent, keyed by its bare name"
+fresh; project_agent probe "Read, Bash"
+expect 1 "a product's own agent with Bash and no guard" '.claude/agents/probe.md: holds Bash but hooks.json keys no Bash guard'
+fresh; rm -rf "${root:?}/${AG:?}"
+expect 1 "a plugin without agents" 'plugins/autopilot/agents has no agent definition'
 fresh; agent_tools probe "Read, Edit"
 expect 1 "an agent with a file tool and no write-scope.sh" 'hooks.json keys no write-scope.sh on a matcher with Edit'
 fresh; agent_tools probe -
 expect 1 "an agent with no tools: line (every tool)" 'probe.md: declares no tools: (so holds every tool)'
-fresh; key_agent "readonly-bash.sh --agent acceptance-reviewer" ghost
-expect 1 "an --agent naming no agent" '--agent names ghost, which is no agent of .claude/agents/: a stale guard'
-fresh; sed -i.bak 's/^tools: .*/tools: Read, Grep, Glob/' "$root/.claude/agents/shipper.md"
+fresh; key_agent "readonly-bash.sh --agent autopilot:acceptance-reviewer" ghost
+expect 1 "an --agent naming no agent" '--agent names ghost, which is no agent of plugins/autopilot/agents/'
+fresh; key_agent "readonly-bash.sh --agent autopilot:acceptance-reviewer" picker
+expect 1 "an --agent naming the bare name of a plugin agent" '--agent names picker, which is no agent of plugins/autopilot/agents/'
+fresh; sed -i.bak 's/^tools: .*/tools: Read, Grep, Glob/' "$root/$AG/shipper.md" && rm -f "$root/$AG/shipper.md.bak"
 expect 1 "an exception for an agent that needs no guard any more" 'shipper.md: has its guards, so its entry in UNGUARDED (check-hook-entries.rb) is stale'
-fresh; cp "$root/.claude/agents/picker.md" "$root/.claude/agents/picker-copy.md"
-expect 1 "two definitions of one agent" 'are both the agent picker'
+fresh; cp "$root/$AG/picker.md" "$root/$AG/picker-copy.md"
+expect 1 "two definitions of one agent" 'are both the agent autopilot:picker'
 
 echo "the required guards, one case each (backlog #0-164 AC4)"
 for cmd in plugin-probe.sh guard-tests.sh guard-protected-bash.sh guard-git-push.sh guard-factory-scripts.sh \

@@ -100,7 +100,7 @@ const DEFAULTS = {
   'ops:plugin-live.sh': { live: true },
   'ops:preflight.sh': { ok: true, reasons: [], baseSha: BASE, runId: 'run-1' },
   isolation: { ran: true },
-  'ops:isolation.sh': { agentType: 'review-general' },
+  'ops:isolation.sh': { agentType: 'autopilot:review-general' },
   'ops:next-item.sh': { ok: true, item: '#0-1', source: 'queue', position: 1, eligible: true, modules: ['incident-service'],
     risk: 'low', complexity: 'low', type: 'bug', branchPrefix: 'fix' },
   picker: { none: false, itemId: '#0-1', title: 'An item', slug: 'an-item', branch: 'fix/0-1-an-item', workDir: '.ai/work/0-1',
@@ -139,11 +139,16 @@ const approve = (dimension, extra = {}) => ({ dimension, verdict: 'APPROVE', blo
   upheldDisputes: [], unverified: [], ...extra })
 
 // answers: key → an answer, or a function of { prompt, opts, n } (n: this key's call number, from 1). Keys are the
-// agent type, `ops:<script>` for factory-ops, `isolation` for the isolation check.
+// agent's name, `ops:<script>` for factory-ops, `isolation` for the isolation check. Every call must name the plugin's
+// agent, `autopilot:<name>` (backlog #0-347: a bare name selects no agent of the plugin); the fake records the name.
+const AGENT_PLUGIN = 'autopilot:'
 function fakeAgent(answers) {
   const calls = []
   const agent = async (prompt, opts = {}) => {
-    const type = opts.agentType
+    if (typeof opts.agentType !== 'string' || !opts.agentType.startsWith(AGENT_PLUGIN)) {
+      throw new Error(`an agent call without the plugin's prefix: agentType ${JSON.stringify(opts.agentType)}`)
+    }
+    const type = opts.agentType.slice(AGENT_PLUGIN.length)
     let key = type
     if (type === 'factory-ops') key = `ops:${(prompt.match(/Run the factory script: ([\w.-]+)/) ?? [])[1]}`
     else if (opts.label === 'isolation check') key = 'isolation'
@@ -379,16 +384,18 @@ test('preflight: no answer, a refusal or no base commit stops before anything st
 
 test('isolation: a probe recorded for another agent type, or for none, stops the run (backlog #0-252)', async () => {
   for (const [record, why] of [
-    [{ agentType: 'workflow-subagent' }, /the probe came from agent type workflow-subagent, not review-general/],
-    [{ agentType: 'general-purpose' }, /not review-general: the custom agent type did not apply/],
+    [{ agentType: 'workflow-subagent' }, /the probe came from agent type workflow-subagent, not autopilot:review-general/],
+    [{ agentType: 'general-purpose' }, /not autopilot:review-general: the custom agent type did not apply/],
+    // Backlog #0-347: the project agent's bare type, from before the agents moved into the plugin, is not the plugin's.
+    [{ agentType: 'review-general' }, /the probe came from agent type review-general, not autopilot:review-general/],
     [{ agentType: null, reason: 'no isolation probe was recorded for run run-1' }, /no isolation probe was recorded for run run-1: the reviewer did not send it/],
     [{ agentType: null }, /no probe was recorded: the reviewer did not send it/],
     [{}, /no probe was recorded/],
     [{ error: 'the isolation record .ai/runs/isolation/run-1 is not a symlink' }, /isolation\.sh: the isolation record .* is not a symlink/],
     [null, /isolation\.sh returned no result/],
     // Review round 1: a type next to factory-ops' error, or next to _common.sh's failure, is not the script's answer.
-    [{ agentType: 'review-general', error: 'factory-ops could not run it' }, /isolation\.sh: factory-ops could not run it/],
-    [{ agentType: 'review-general', ok: false, reasons: ['no jq'] }, /isolation\.sh: no jq/],
+    [{ agentType: 'autopilot:review-general', error: 'factory-ops could not run it' }, /isolation\.sh: factory-ops could not run it/],
+    [{ agentType: 'autopilot:review-general', ok: false, reasons: ['no jq'] }, /isolation\.sh: no jq/],
   ]) {
     const { outcome, calls } = await run({ answers: { 'ops:isolation.sh': record } })
     assert.equal(outcome.outcome, 'NOT_STARTED', JSON.stringify(record))
@@ -415,13 +422,13 @@ test('isolation: the probe is the exact command the hook records, for this run, 
   assert.ok(iso, 'the isolation check was asked')
   assert.equal(iso.type, 'review-general')
   assert.ok(iso.prompt.includes('git rev-parse --verify --quiet isolation-probe-run-1\n'), `the probe names the preflight's run: ${iso.prompt}`)
-  assert.ok(!/review-general\.md|\.claude\/agents/.test(iso.prompt), `its prompt names no definition file: ${iso.prompt}`)
+  assert.ok(!/review-general\.md|\.claude\/agents|plugins\/autopilot\/agents/.test(iso.prompt), `its prompt names no definition file: ${iso.prompt}`)
   assert.ok(!('bare' in iso.opts), 'as() does not pass its own option on to agent()')
   const rec = calls.find((c) => c.key === 'ops:isolation.sh')
   assert.match(rec.prompt, /Run the factory script: isolation\.sh 'run-1'/)
   assert.ok(calls.indexOf(iso) < calls.indexOf(rec), 'the record is read after the probe')
   const other = calls.find((c) => c.key === 'picker')
-  assert.match(other.prompt, /\.claude\/agents\/picker\.md/, 'other agents keep the preamble')
+  assert.match(other.prompt, /the `autopilot:picker` agent defined in plugins\/autopilot\/agents\/picker\.md/, 'other agents keep the preamble')
 })
 
 test('isolation: the workflow\'s probe is the one isolation-probe.sh records (backlog #0-252)', () => {
@@ -1181,7 +1188,7 @@ test('a BLOCKED item with a branch gets a draft PR and its stop stage recorded',
   const { outcome, calls } = await run({ answers: { architect: { blocked: true, reason: 'irreversible' } } })
   assert.equal(outcome.outcome, 'BLOCKED')
   const draft = calls.find((c) => c.key === 'shipper')
-  assert.match(draft.prompt, /^You are running as the `shipper` agent[\s\S]*Mode: blocked\./)
+  assert.match(draft.prompt, /^You are running as the `autopilot:shipper` agent[\s\S]*Mode: blocked\./)
   const state = calls.filter((c) => c.key === 'ops:state.sh').map((c) => c.prompt).join('\n')
   assert.match(state, /'record' 'blocked' '0-1' 'https:\/\/github\.com\/o\/r\/pull\/7' 'plan'/)
 })
@@ -2343,4 +2350,15 @@ test('a session without the plugin\'s hooks starts no agent: /audit, /docs-audit
   }
   const none = await runOf(AUDIT, `${SINCE} ${TODAY}`, { ...AUDITED, 'ops:plugin-live.sh': null })
   assert.equal(none.outcome.outcome, 'NOT_STARTED', 'no answer from the probe is not live either')
+})
+
+test('every workflow names the plugin\'s agents, autopilot:<agent> (backlog #0-347)', () => {
+  // A bare type selects no agent of the plugin (spike 4b.0), and factory-unlock.js runs through no fake agent here.
+  for (const name of ['backlog-autopilot.js', 'seed-bugs.js', 'audit.js', 'docs-audit.js', 'factory-unlock.js']) {
+    const text = readFileSync(join(dirname(FILE), name), 'utf8')
+    assert.match(text, /^const AGENT_PLUGIN = 'autopilot'$/m, `${name} names the plugin once`)
+    const options = text.match(/\[AGENT_TYPE_OPTION\]: (`[^`]*`|[^,}\s]+)/g) ?? []
+    assert.deepEqual(options, ['[AGENT_TYPE_OPTION]: `${AGENT_PLUGIN}:${type}`'], `${name} prefixes the one type it passes`)
+    assert.ok(!/agentType: '/.test(text.replace(/\/\/.*$/gm, '')), `${name} sets no agent type by a literal`)
+  }
 })

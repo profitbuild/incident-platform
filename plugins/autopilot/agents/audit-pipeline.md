@@ -48,7 +48,8 @@ labels are the record.
     commit reached `main` in a PR the owner opened. Never take a marker from `BACKLOG.md` itself: anyone's branch
     can write one (backlog #0-129). An `unverifiedEscapes` entry counts for nothing; report it as a finding.
 - The definitions and rules each stage worked from, as they were then (`git log` / `git show <sha>:<path>`
-  for `.ai/rules/ready.md`, `.claude/agents/<agent>.md`, `.ai/rules/*.md` at the run's date).
+  for `.ai/rules/ready.md`, `plugins/autopilot/agents/<agent>.md` (`.claude/agents/<agent>.md` before backlog #0-347),
+  `.ai/rules/*.md` at the run's date).
 - `.ai/audit/decisions.md` and the previous pipeline report: what was accepted (check its metric now), what
   was rejected (do not propose it again without new evidence).
 

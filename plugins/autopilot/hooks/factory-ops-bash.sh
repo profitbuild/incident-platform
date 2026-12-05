@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# PreToolUse (Bash) for `factory-ops`, wired once in the plugin's hooks.json as `--agent factory-ops` (backlog #0-346;
+# PreToolUse (Bash) for `factory-ops`, wired once in the plugin's hooks.json as `--agent autopilot:factory-ops` (backlog #0-346, the plugin's type since #0-347;
 # it was the agent's frontmatter and a twin in each settings file): the only commands it may run are the factory's
 # own scripts under plugins/autopilot/scripts/, and only while they are identical to the base branch. The workflow script cannot run a shell itself, so this agent is
 # its hands for deterministic steps (preflight, tests, changed paths, state). Fails closed.
@@ -11,7 +11,7 @@ set -uo pipefail
 trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?), so the call is refused" >&2; exit 2 ;; esac' EXIT
 . "$(dirname "$0")/_lib.sh" || { echo "BLOCKED by ${0##*/}: cannot load _lib.sh" >&2; exit 2; }
 
-# `--agent factory-ops` (backlog #0-164, hooks.json since #0-346): any other caller passes.
+# `--agent autopilot:factory-ops` (backlog #0-164, hooks.json since #0-346, the plugin's type since #0-347): any other caller passes.
 only=""
 if [ "${1:-}" = --agent ]; then
     [ "$#" -ge 2 ] && [ -n "$2" ] || block "factory-ops-bash.sh --agent needs agent names"

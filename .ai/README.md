@@ -114,7 +114,8 @@ Directories are created when they provide real value. Current structure:
 
 Not created yet, on purpose: `context/frontend.md` (no frontend in this repository yet),
 `rules/frontend.md`, and the `agents/`, `playbooks/`, `workflows/` and `reviews/` directories of the
-earlier target structure. Agent definitions live in `.claude/agents/` for the old path, and the build agents also in
+earlier target structure. Agent definitions live in the autopilot plugin, `plugins/autopilot/agents/` (`autopilot:<name>`,
+backlog #0-347; `.claude/agents/` until then), and the build agents also in
 `factory`'s plugin (`factory:<name>`, product-neutral, backlog #0-299; the old copies go at M4, #0-290); review
 criteria live in `rules/review/`; workflows in `.claude/workflows/`.
 
@@ -218,7 +219,7 @@ AI assistants should not:
   (`.github/`).
 
 How these apply per session: `CLAUDE.md` "Working style" governs interactive sessions with the owner;
-an agent of the factory follows its definition, in `.claude/agents/` on the old path or in `factory`'s plugin on the
+an agent of the factory follows its definition, in the autopilot plugin (`plugins/autopilot/agents/`) or in `factory`'s plugin on the
 dispatcher's (`CLAUDE.md` "AI factory").
 
 ---
@@ -303,7 +304,8 @@ Implemented:
 - AI Workspace structure, documentation principles, project context
 - Context split by area; decisions as ADRs
 - Review criteria per dimension, acceptance, readiness and audit rules
-- Agents (`.claude/agents/`), the autopilot and audit workflows (`.claude/workflows/`)
+- Agents (`plugins/autopilot/agents/`, `autopilot:<name>`, backlog #0-347), the autopilot and audit workflows
+  (`.claude/workflows/`)
 
 Secret scanning: CI's Secret Scan job, on every commit a pull request adds (#0-109, ADR-0036); before the commit and
 the push, the `.githooks/` hooks (on in the devcontainer, opt-in on a host with `.github/scripts/install-git-hooks.sh`)

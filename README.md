@@ -556,7 +556,8 @@ security boundary, so every rule that matters is also enforced outside the model
   fail-closed table (a hook without a row fails Factory guards).
 - **Least privilege per agent**: reviewers, the architect, the auditors and the autopilot's picker run read-only Bash allow-lists
   and write scopes (`plugins/autopilot/hooks/readonly-bash.sh`, `write-scope.sh`), entries of the autopilot plugin's
-  `hooks.json` keyed on the agent's `agent_type` (`--agent`), loaded in every session (since backlog #0-346: one layer,
+  `hooks.json` keyed on the agent's `agent_type` (`--agent autopilot:<agent>`: the agents are the plugin's since backlog
+  #0-347, and Claude Code names a plugin agent's type `<plugin>:<agent>`), loaded in every session (since #0-346: one layer,
   a plugin's agent ignores frontmatter hooks; ADR-0041 amended), each hook refusing a plugin that is not this
   repository's (another clone's marketplace registration), and the guards of the autopilot's own session returning in
   the owner's (`autopilot_only`); Factory guards checks that every guard is still wired and no settings file or

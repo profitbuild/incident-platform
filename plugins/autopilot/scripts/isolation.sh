@@ -16,6 +16,9 @@
 set -uo pipefail
 . "$(dirname "$0")/_common.sh"
 fail() { jq -n --arg e "$1" '{error: $e}'; exit 1; }
+# An agent type, `<agent>` or `<plugin>:<agent>` (backlog #0-347), matched in the C locale as the hooks' `matches`
+# (_lib.sh), so no locale's collation widens [a-z] (review round 2 of #0-347).
+agent_type_ok() { local LC_ALL=C; [[ $1 =~ ^([a-z0-9-]{1,64}:)?[a-z0-9-]{1,64}$ ]]; }
 run=${1:-}
 [ "$#" -eq 1 ] && [[ $run =~ ^[A-Za-z0-9_-]{1,64}$ ]] || fail "usage: isolation.sh <run id>"
 lock="$RUNS_DIR/LOCK" mark="$RUNS_DIR/isolation/$run"
@@ -23,7 +26,7 @@ lock="$RUNS_DIR/LOCK" mark="$RUNS_DIR/isolation/$run"
 [ ! -L "$RUNS_DIR/isolation" ] || fail "$RUNS_DIR/isolation is a symlink, so its records are not the probe's"
 if [ -L "$mark" ]; then
     type=$(readlink "$mark") || fail "cannot read the isolation record $mark"
-    [[ $type =~ ^[a-z0-9-]{1,64}$ ]] || fail "the isolation record $mark holds no agent type"
+    agent_type_ok "$type" || fail "the isolation record $mark holds no agent type"
     newer=$(find -P "$mark" -prune -newer "$lock" 2>/dev/null) || fail "cannot compare the isolation record $mark with $lock"
     if [ -n "$newer" ]; then jq -n --arg t "$type" '{agentType: $t}'
     else jq -n --arg r "the isolation record of run $run is older than the lock, so it is not this run's probe" '{agentType: null, reason: $r}'; fi

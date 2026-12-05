@@ -16,7 +16,8 @@
   its trailers read back, the scope as an allowlist with modes, the task's lasting repository and the resume); its
   4.4–4.7 plan replaced by ADR-0063's
   M2/M3; see ADR-0070 (2026-12-04: the session runner is no rollback
-  to be removed but the factory's target, the `autopilot` plugin; the dispatcher is optional, later)
+  to be removed but the factory's target, the `autopilot` plugin; the dispatcher is optional, later); D5's old-path
+  definitions moved into that plugin by #0-347 (2026-12-05, below)
 - **Backlog:** #0-267 (stage 4.1); stage 4's later items are created as their turn comes, each from its step of the
   plan `.ai/context/migration/stage-4.md`
 - **Date:** 2026-11-17
@@ -74,7 +75,9 @@ and `--plugin-dir` (code.claude.com/docs/en/headless.md, cli-reference.md).
   own files through the task the dispatcher writes. Their hooks are the plugin's `hooks/hooks.json`, since Claude Code
   ignores a plugin agent's frontmatter `hooks:`; the dispatcher calls them by the plugin's name (`factory:<agent>`),
   as a clone's `.claude/agents/` would take a bare name first. The product's own three definitions stay for the old
-  path until M4 (ADR-0063). What a stack needs (the `spring-boot` profile) moves into `factory` with M6.1.
+  path until M4 (ADR-0063). **Amended (2026-12-05, #0-347 step 4b.1):** they, with the old path's 18 other agents,
+  are the `autopilot` plugin's now (`plugins/autopilot/agents/`, run as `autopilot:<agent>`; ADR-0070), and the
+  product has no `.claude/agents/`; still the old path's, still not the dispatcher's. What a stack needs (the `spring-boot` profile) moves into `factory` with M6.1.
   **Amended (2026-11-18, #0-269, the owner): who writes `factory`'s code.** The rulesets bind everyone but an admin,
   and a session that holds the owner's token is an admin: there only the session's deny rules, which match command
   text, keep it from a merge, a ruleset or a tag. So the code of `factory` (4.2 onwards) is to be written by a session that

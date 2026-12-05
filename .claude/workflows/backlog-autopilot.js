@@ -43,13 +43,17 @@ export const meta = {
 // plugins/autopilot/scripts/*.sh and returns their JSON unchanged.
 //
 // VERIFY BEFORE THE FIRST RUN (run /workflow-authoring to load the script reference):
-//   1. AGENT_TYPE_OPTION — the agent() option that selects a custom agent from .claude/agents/. The public
+//   1. AGENT_TYPE_OPTION — the agent() option that selects a custom agent (the plugin's, AGENT_PLUGIN). The public
 //      docs checked on 2026-10-05 mention "agent type" but not the option's name. The isolation check in
 //      Preflight stops the run if the option is wrong (a reviewer that can edit files is not a reviewer).
 //   2. parallel() — that it takes an array of functions returning agent() promises, as used in runAll().
 // ============================================================================================
 
 const AGENT_TYPE_OPTION = 'agentType'
+// The factory's agents are the autopilot plugin's (backlog #0-347, step 4b.1): Claude Code names a plugin agent
+// `<plugin>:<agent>`, and a bare name selects no agent of the plugin (spike 4b.0). The calls below name the agent;
+// the type passed to agent() is `${AGENT_PLUGIN}:<agent>`, the one place that knows the plugin's name.
+const AGENT_PLUGIN = 'autopilot'
 // Fixed (backlog #0-175, AC1): Claude Code hands the script the command's words as one string, so
 // `/backlog-autopilot #0-25` read no args.item and ran the queue's next item instead. The words are read as seed-bugs.js
 // reads its own (#0-174): one word is the item, two are the item and the branch to resume, and both are then checked as
@@ -116,10 +120,10 @@ async function as(type, prompt, { bare = false, ...opts } = {}) {
   // type is the one the runtime gives the call, so nothing should invite the agent to read or follow another file
   // first; its answer is read by nothing since #0-252.
   const preamble = bare ? `Autopilot run ${runId}.\n\n`
-    : `You are running as the \`${type}\` agent defined in .claude/agents/${type}.md. ` +
+    : `You are running as the \`${AGENT_PLUGIN}:${type}\` agent defined in plugins/autopilot/agents/${type}.md. ` +
       `If your instructions are not that definition, read the file and follow it exactly. Autopilot run ${runId}.\n\n`
   try {
-    return await agent(preamble + prompt, { ...opts, [AGENT_TYPE_OPTION]: type, label })
+    return await agent(preamble + prompt, { ...opts, [AGENT_TYPE_OPTION]: `${AGENT_PLUGIN}:${type}`, label })
   } catch (e) {
     const why = String(e?.message ?? e).replace(/\s+/g, ' ').trim().slice(0, 300) || 'no reason given'
     noAnswer = `${label}: ${why}`
@@ -262,7 +266,7 @@ const VERDICT = {
     unverified: { type: 'array', items: { type: 'string' } },
   },
 }
-// The verifier's answer: one entry per claim, by its index (.claude/agents/verifier.md).
+// The verifier's answer: one entry per claim, by its index (plugins/autopilot/agents/verifier.md).
 const VERIFICATION = {
   type: 'object', required: ['items'],
   properties: { items: { type: 'array', items: { type: 'object', required: ['index', 'verdict', 'why'],
@@ -653,12 +657,12 @@ async function main() {
     { schema: PROBE_SENT, label: 'isolation check', bare: true })
   const probed = await ops('isolation.sh', [runId], ISOLATION_RECORD, 'isolation record')
   // failureOf first (review round 1): an answer that carries both a type and factory-ops' error is not the script's.
-  if (!probed || failureOf(probed) || probed.agentType !== 'review-general') {
+  if (!probed || failureOf(probed) || probed.agentType !== `${AGENT_PLUGIN}:review-general`) {
     await release(['unlock'], STATE_UNLOCKED)
     const why = !probed ? 'isolation.sh returned no result'
       : failureOf(probed) ? `isolation.sh: ${failureOf(probed)}`
-        : !probed.agentType ? `${probed.reason ?? 'no probe was recorded'}: the reviewer did not send it, or Claude Code gave the hook no agent_type (check that isolation-probe.sh is wired in .claude/settings.autopilot.json)`
-          : `the probe came from agent type ${probed.agentType}, not review-general: the custom agent type did not apply, check AGENT_TYPE_OPTION in .claude/workflows/backlog-autopilot.js`
+        : !probed.agentType ? `${probed.reason ?? 'no probe was recorded'}: the reviewer did not send it, or Claude Code gave the hook no agent_type (check that isolation-probe.sh is wired in plugins/autopilot/hooks/hooks.json)`
+          : `the probe came from agent type ${probed.agentType}, not ${AGENT_PLUGIN}:review-general: the custom agent type did not apply, check AGENT_TYPE_OPTION and AGENT_PLUGIN in .claude/workflows/backlog-autopilot.js`
     await notify('stopped', 'isolation')
     return { outcome: 'NOT_STARTED', reasons: [`agent isolation check failed: ${why}`] }
   }

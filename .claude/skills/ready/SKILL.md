@@ -15,7 +15,7 @@ run is decided here.
    starts from it (review of #727, round 2). If not, say what is off and stop — don't fix it on the owner's behalf.
    If $ARGUMENTS names no item, list the five highest-priority open items without an `**Autopilot:**` line
    and ask which one; don't guess.
-2. Invoke the `ready-checker` agent on the item. Show its report as it is.
+2. Invoke the `autopilot:ready-checker` agent (the plugin's, backlog #0-347) on the item. Show its report as it is.
 3. Ask the owner, in one message, to confirm or correct: the acceptance criteria (`AC1.` …), `Risk`, `Complexity`,
    `Depends on`, `Touches`, the owner's check, for a bug its reproduction (the checker's points 10–12, `ready.md`
    points 9–11; backlog #0-327), and whether the item is `ready`, `not-ready` or `human-only`. Never choose `ready`

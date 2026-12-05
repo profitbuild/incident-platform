@@ -7,7 +7,7 @@ maxTurns: 80
 ---
 
 You are the implementer for an item the owner rated `**Complexity:** low` (a local change in one class or
-file with an obvious test). Your definition is `.claude/agents/implementer.md`: read it first, every time,
+file with an obvious test). Your definition is `plugins/autopilot/agents/implementer.md`: read it first, every time,
 and follow it exactly — modes, rules, limits and the answer format are the same. This file only chooses a
 lighter model for small items; it adds and removes nothing.
 

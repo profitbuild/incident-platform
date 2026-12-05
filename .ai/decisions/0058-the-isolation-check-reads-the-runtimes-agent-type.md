@@ -1,7 +1,8 @@
 # ADR-0058: The autopilot's isolation check reads the agent type Claude Code gives a probe, not the model's answer
 
 - **Status:** Accepted; superseded for the dispatcher's path by ADR-0064 (2026-11-21, #0-300): there the call's
-  `stream-json` init event is the isolation check. This ADR holds for the old path until M4 (#0-290) removes it
+  `stream-json` init event is the isolation check. This ADR holds for the old path until M4 (#0-290) removes it; amended by
+  #0-347 (2026-12-04): the agents are the autopilot plugin's, so the expected type is `autopilot:review-general` (below)
 - **Backlog:** #0-252
 - **Date:** 2026-11-16
 - **Author:** human (owner's decision on the options of the session of 2026-11-16, drafted in an interactive session)
@@ -88,3 +89,12 @@ print nothing and change nothing.
 - A reviewer recognises a violation as the check reading anything the agent answers, the hook acting on a command
   other than the exact probe, the record being written by anything but the hook, or its protections dropped.
 - Supersedes the isolation check of #0-248 (BACKLOG-DONE.md), whose Approach stays as the record of why it was tried.
+
+## Amendment (backlog #0-347, step 4b.1, 2026-12-04): the plugin's agent type
+
+The agents moved to the autopilot plugin (`plugins/autopilot/agents/`), and Claude Code names a plugin agent's type
+`<plugin>:<agent>`: the Workflow asks `autopilot:review-general` (`AGENT_PLUGIN` in the workflows), the hook records
+`agent_type: "autopilot:review-general"` (spike 4b.0, on the pin 2.1.328 too), and the run goes on only when the record
+is that type. A bare `review-general` is now a project agent's type, not the plugin's reviewer, and stops the run like
+any other type (`test-autopilot-workflow.mjs`). `isolation-probe.sh` and `isolation.sh` take a record of one `:` at most
+(`<plugin>:<agent>`), still no `/`, since the record is a symlink's target. The decision is otherwise unchanged.

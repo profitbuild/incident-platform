@@ -16,16 +16,19 @@ failures=0
 CHECK="$SRC/.github/scripts/check-web-access.sh"
 AP="$SRC/.claude/settings.autopilot.json"
 SH="$SRC/.claude/settings.json"
-AG="$SRC/.claude/agents"
+AG="$SRC/plugins/autopilot/agents"
+PA="$WORK/no-project-agents"   # the product's own agents: none here (backlog #0-347)
+mkdir -p "$PA"
 CFG="$SRC/.factory/autopilot.json"
 FW="$SRC/.devcontainer/init-firewall.sh"
 HJ="$SRC/plugins/autopilot/hooks/hooks.json"
 
 # expect <0|1> <name> [settings.autopilot.json] [settings.json] [agents dir] [autopilot.json] [firewall] [hooks.json]
+#        [project agents dir]
 expect() {
     local want=$1 name=$2; shift 2
     local rc
-    (cd "$SRC" && "$CHECK" "${1:-$AP}" "${2:-$SH}" "${3:-$AG}" "${4:-$CFG}" "${5:-$FW}" "${6:-$HJ}" >/dev/null 2>&1); rc=$?
+    (cd "$SRC" && "$CHECK" "${1:-$AP}" "${2:-$SH}" "${3:-$AG}" "${4:-$CFG}" "${5:-$FW}" "${6:-$HJ}" "${7:-$PA}" >/dev/null 2>&1); rc=$?
     if [ "$rc" -eq "$want" ]; then echo "  ok: $name"; else echo "::error::$name: expected exit $want, got $rc"; failures=$((failures+1)); fi
 }
 # agents_with <file> <sed expression> — a copy of the agents directory with one definition changed.
@@ -60,8 +63,8 @@ jq '(.hooks.PreToolUse[] | select(.matcher == "WebFetch") | .matcher) = "Read|We
 expect 0 "hooks.json: a matcher naming WebFetch among others" "$AP" "$SH" "$AG" "$CFG" "$FW" "$WORK/hj-matcher.json"
 jq '.hooks.PreToolUse |= map(select(.matcher != "Read"))' "$HJ" > "$WORK/hj-no-read.json"
 expect 1 "hooks.json: the verifier's read scope removed" "$AP" "$SH" "$AG" "$CFG" "$FW" "$WORK/hj-no-read.json"
-jq '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= sub(" --agent verifier"; "")' "$HJ" > "$WORK/hj-read-all.json"
-expect 1 "hooks.json: the read scope without --agent verifier" "$AP" "$SH" "$AG" "$CFG" "$FW" "$WORK/hj-read-all.json"
+jq '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= sub(" --agent autopilot:verifier"; "")' "$HJ" > "$WORK/hj-read-all.json"
+expect 1 "hooks.json: the read scope without --agent autopilot:verifier" "$AP" "$SH" "$AG" "$CFG" "$FW" "$WORK/hj-read-all.json"
 jq --arg names " --name '[^']*'" '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= gsub($names; "")' "$HJ" > "$WORK/hj-read-runs.json"
 expect 1 "hooks.json: the read scope widened to .ai/runs/" "$AP" "$SH" "$AG" "$CFG" "$FW" "$WORK/hj-read-runs.json"
 jq '(.hooks.PreToolUse[] | select(.matcher == "Read") | .matcher) = "Write"' "$HJ" > "$WORK/hj-read-write.json"
@@ -94,6 +97,17 @@ jq '.verifierDomains = []' "$CFG" > "$WORK/cfg-empty-domains.json"
 expect 1 "a configuration with no verifierDomains" "$AP" "$SH" "$AG" "$WORK/cfg-empty-domains.json"
 jq '.verifierDomains += ["example.com/x/"]' "$CFG" > "$WORK/cfg-extra-domain.json"
 expect 1 "a configuration naming a host the settings do not allow" "$AP" "$SH" "$AG" "$WORK/cfg-extra-domain.json"
+
+# Backlog #0-347: the agents are the plugin's; the read scope is keyed on autopilot:verifier, and a product's own agents
+# (.claude/agents/) are held to rule 1 too.
+jq '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= sub("autopilot:verifier"; "verifier")' "$HJ" > "$WORK/hj-read-bare.json"
+expect 1 "hooks.json: the read scope keyed on a bare verifier" "$AP" "$SH" "$AG" "$CFG" "$FW" "$WORK/hj-read-bare.json"
+mkdir -p "$WORK/pa-fetch" && printf -- '---\nname: helper\ndescription: d\ntools: Read, WebFetch\n---\n' > "$WORK/pa-fetch/helper.md"
+expect 1 "a product's own agent with WebFetch" "$AP" "$SH" "$AG" "$CFG" "$FW" "$HJ" "$WORK/pa-fetch"
+mkdir -p "$WORK/pa-verifier" && cp "$AG/verifier.md" "$WORK/pa-verifier/verifier.md"
+expect 1 "a product's own verifier beside the plugin's" "$AP" "$SH" "$AG" "$CFG" "$FW" "$HJ" "$WORK/pa-verifier"
+mkdir -p "$WORK/pa-plain" && printf -- '---\nname: helper\ndescription: d\ntools: Read\n---\n' > "$WORK/pa-plain/helper.md"
+expect 0 "a product's own agent without web access" "$AP" "$SH" "$AG" "$CFG" "$FW" "$HJ" "$WORK/pa-plain"
 
 if [ "$failures" -gt 0 ]; then echo "$failures web access test(s) failed"; exit 1; fi
 echo "All web access tests passed."

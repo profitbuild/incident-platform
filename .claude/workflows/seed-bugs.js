@@ -18,13 +18,17 @@ export const meta = {
 // ============================================================================================
 
 const AGENT_TYPE_OPTION = 'agentType'
+// The factory's agents are the autopilot plugin's (backlog #0-347, step 4b.1): Claude Code names a plugin agent
+// `<plugin>:<agent>`, and a bare name selects no agent of the plugin (spike 4b.0). The calls below name the agent;
+// the type passed to agent() is `${AGENT_PLUGIN}:<agent>`, the one place that knows the plugin's name.
+const AGENT_PLUGIN = 'autopilot'
 // Every dimension runs on every seeded branch, whether or not the change reaches its area. The autopilot differs here:
 // it adds migration and k8s only when the change touches their paths (changed-paths.sh). A reviewer told nothing must
 // decide itself that the change is not its own; for a pattern outside migration's or k8s's area their "Also caught by"
 // or "No answer" entries have no autopilot counterpart. k8s joined with #0-115's k8s.md (P-20..P-22). The same list is
 // seed-record.sh's DIMENSIONS, audit.js's ALL and backlog-autopilot.js's RULE_FILE_OF (a test compares all four).
 const PANEL = ['general', 'architecture', 'security', 'performance', 'migration', 'docs', 'k8s']
-const as = (type, prompt, opts = {}) => agent(prompt, { ...opts, [AGENT_TYPE_OPTION]: type, label: opts.label ?? type })
+const as = (type, prompt, opts = {}) => agent(prompt, { ...opts, [AGENT_TYPE_OPTION]: `${AGENT_PLUGIN}:${type}`, label: opts.label ?? type })
 const runAll = (thunks) => parallel(thunks)
 
 // Fixed (backlog #0-174): `/seed-bugs P-10 <sha> <run id>` hands the script its words as one string, and the run

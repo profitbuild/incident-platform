@@ -1,6 +1,6 @@
 # ADR-0042: The owner's review trusts nothing of the branch it reviews: `/review` and `/accept` pre-approve exact commands, and the reviewers read their rules from origin/main (backlog #0-165)
 
-- **Status:** Accepted (2026-10-25)
+- **Status:** Accepted (2026-10-25); amended by #0-347 (2026-12-05): decision 3's paths include `plugins/` (below)
 - **Backlog:** #0-165
 - **Date:** 2026-10-25
 - **Author:** human (owner chose 1C + 2A of the research and a written session rule, then moved the hook of 1C to
@@ -66,3 +66,13 @@ written here, its first version could be passed by quoting, line continuations a
   one reviewer read `_common.md` with the Read tool); `scripts/factory/local-review.sh`, the advisory second
   opinion, which still reads `_common.md` and `general.md` from the working tree; a branch's session-steering
   changes the owner does not read before `/review`.
+
+## Amendment (backlog #0-347, step 4b.1, 2026-12-05): `plugins/` steers the session too
+
+The factory's agents (the reviewers and the verifier among them, #0-347) and its guard hooks (#0-346) moved from
+`.claude/` to the autopilot plugin, `plugins/autopilot/`, which Claude Code reads live from the working tree (a
+directory marketplace, `.ai/context/migration/plugin.md` spike 4a.0). A branch that rewrites
+`plugins/autopilot/agents/review-security.md` would be reviewed by its own reviewer, so decision 3's paths are now
+`.claude/`, `plugins/`, `CLAUDE.md` and `.ai/context/` (`/review`, Step 2). Caught by the architecture reviewer in
+round 1 of #0-347's manual review; no check yet ties this list to the directories Claude Code loads agents, skills
+and hooks from. The decision is otherwise unchanged.

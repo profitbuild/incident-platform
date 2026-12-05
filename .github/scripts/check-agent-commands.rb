@@ -66,7 +66,13 @@ HOOKS_FOR = if (i = args.index('--hooks-for'))
             end
 abort("check-agent-commands.rb: unknown arguments: #{args.drop(1).join(' ')}") if args.size > 1
 ROOT = File.expand_path(args[0] || '.')
-AGENTS_DIR = File.join(ROOT, '.claude', 'agents')
+# The plugin's agents (backlog #0-347, step 4b.1: they were .claude/agents/). EXEMPT, ALSO_FOR and --hooks-for name
+# them by their definition's name; Claude Code gives their calls the agent_type `autopilot:<name>` (spike 4b.0), and
+# the hooks run below get that. Only the plugin's: a product's own agent in .claude/agents/ is not one the autopilot's
+# workflows start (they call `${AGENT_PLUGIN}:<agent>` alone), so no autopilot session runs its commands; its guard
+# and its tools are still checked, by check-hook-entries.rb and check-web-access.sh (review round 1 of #0-347).
+AGENTS_DIR = File.join(ROOT, 'plugins', 'autopilot', 'agents')
+AGENT_TYPE_PREFIX = 'autopilot:'
 SETTINGS = %w[settings.json settings.autopilot.json].map { |f| File.join(ROOT, '.claude', f) }.freeze
 
 # The list of a definition applies to the agents named here too (implementer-light reads implementer.md and follows
@@ -325,7 +331,7 @@ Dir.mktmpdir('agent-commands') do |repo|
         fail!("#{where}: the deny rule #{hit} matches it") if hit
         next unless hooks_run_for.call(agent)
 
-        input = JSON.generate({ 'agent_type' => agent, 'permission_mode' => 'dontAsk', 'tool_name' => 'Bash',
+        input = JSON.generate({ 'agent_type' => AGENT_TYPE_PREFIX + agent, 'permission_mode' => 'dontAsk', 'tool_name' => 'Bash',
                                 'tool_input' => { 'command' => cmd } })
         session_hooks.each do |hook|
           status, out = run_hook(hook, input, repo)

@@ -7,12 +7,13 @@
 # What this checks is the wiring around it, which a change to
 # one file could break without any test noticing:
 #   check-web-access.sh [settings.autopilot.json] [settings.json] [agents dir] [autopilot.json] [init-firewall.sh] [hooks.json]
+#                       [project agents dir]
 #   1. every agent definition declares `tools:` (an agent without it inherits every tool, WebFetch included);
 #      no agent but verifier.md names WebFetch, none names WebSearch; the verifier has only Read and
 #      WebFetch, and the prefixes its definition names are exactly the configuration's list;
 #   2. the plugin's hooks.json (backlog #0-346: the one place the hooks are wired, in every session) runs the hook with
 #      no argument on WebFetch (it takes the strict rule in the autopilot's session and --interactive's in the owner's,
-#      autopilot_only) and scopes the verifier's Read (read-scope.sh --agent verifier $READ_SCOPE on a Read matcher:
+#      autopilot_only) and scopes the verifier's Read (read-scope.sh --agent autopilot:verifier $READ_SCOPE on a Read matcher:
 #      what it can read is what it could send);
 #   3. settings.autopilot.json denies WebSearch, allows WebFetch only as `WebFetch(domain:<host>)` with a host of the
 #      allow-list, and every host of the list has its rule (else `dontAsk` refuses what the hook passed);
@@ -27,7 +28,10 @@ set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "::error::not inside the repository"; exit 1; }
 autopilot=${1:-$ROOT/.claude/settings.autopilot.json}
 shared=${2:-$ROOT/.claude/settings.json}
-agents=${3:-$ROOT/.claude/agents}
+# The plugin's agents (backlog #0-347, step 4b.1: they were .claude/agents/); a product's own, in .claude/agents/, are
+# held to rule 1 too, and may not be the verifier: the hooks key it as autopilot:verifier.
+agents=${3:-$ROOT/plugins/autopilot/agents}
+project_agents=${7:-$ROOT/.claude/agents}
 config=${4:-$ROOT/.factory/autopilot.json}
 firewall=${5:-$ROOT/.devcontainer/init-firewall.sh}
 hooks_json=${6:-$ROOT/plugins/autopilot/hooks/hooks.json}
@@ -50,9 +54,10 @@ hosts=$(printf '%s\n' "$list" | sed -n 's|/.*||p' | sort -u)
 # 1. Agent definitions. The frontmatter is the block between the first two `---` lines.
 front() { awk '/^---[[:space:]]*$/ {n++; next} n == 1' "$1"; }
 found_verifier=0
-for f in "$agents"/*.md; do
+for f in "$agents"/*.md "$project_agents"/*.md; do
     [ -f "$f" ] || continue
     name=$(basename "$f" .md)
+    case "$f" in "$project_agents"/*) [ "$name" != verifier ] || { fail "$f: the verifier is the plugin's agent (autopilot:verifier), not a project's"; continue; } ;; esac
     tools=$(front "$f" | sed -n 's/^tools:[[:space:]]*//p')
     [ -n "$tools" ] || { fail "$f declares no tools: (an agent without it gets every tool, WebFetch included)"; continue; }
     words=$(printf '%s' "$tools" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/(.*//')
@@ -82,8 +87,8 @@ fetch_hooks() {
 jq -e . "$hooks_json" >/dev/null 2>&1 || { echo "::error::cannot read $hooks_json"; exit 1; }
 fetch_hooks "$hooks_json" | grep -qE '/hooks/webfetch-allowlist\.sh"?$' \
     || fail "$hooks_json does not run webfetch-allowlist.sh (without an option) on WebFetch"
-fetch_hooks "$hooks_json" Read | ends_with "/hooks/read-scope.sh --agent verifier $READ_SCOPE" \
-    || fail "$hooks_json does not run read-scope.sh --agent verifier $READ_SCOPE on Read"
+fetch_hooks "$hooks_json" Read | ends_with "/hooks/read-scope.sh --agent autopilot:verifier $READ_SCOPE" \
+    || fail "$hooks_json does not run read-scope.sh --agent autopilot:verifier $READ_SCOPE on Read"
 
 # 3. The settings.
 jq -e . "$autopilot" >/dev/null 2>&1 || { echo "::error::cannot read $autopilot"; exit 1; }

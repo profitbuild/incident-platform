@@ -199,6 +199,7 @@ expect 0 "diff a workflow"               "$P" -- "$(bash_call 'git diff main -- 
 expect 2 "sed -i a rule"                 "$P" -- "$(bash_call 'sed -i s/a/b/ .ai/rules/review/security.md')"
 expect 2 "redirect into settings"        "$P" -- "$(bash_call 'echo {} > .claude/settings.json')"
 expect 2 "copy over an agent"            "$P" -- "$(bash_call 'cp /tmp/x .claude/agents/review-security.md')"
+expect 2 "copy over a plugin agent"      "$P" -- "$(bash_call 'cp /tmp/x plugins/autopilot/agents/review-security.md')"
 expect 2 "git checkout a workflow"       "$P" -- "$(bash_call 'git checkout HEAD~1 -- .github/workflows/ci.yml')"
 expect 2 "python writes AGENTS.md"       "$P" -- "$(bash_call 'python3 -c "open(\"AGENTS.md\",\"w\")"')"
 expect 2 "redirect into audit decisions" "$P" -- "$(bash_call 'echo accept >> .ai/audit/decisions.md')"
@@ -275,7 +276,7 @@ expect 0 "a glob in an unrelated command"       "$P" -- "$(bash_call 'ls docs/*.
 # names (.factory/autopilot.json `labels`, backlog #0-344), so they are compared here. Read as one line, as a value can
 # wrap.
 . "$HOOKS/_lib.sh"
-shipper_text=$(tr '\n' ' ' < "$HOOKS/../../../.claude/agents/shipper.md")
+shipper_text=$(tr '\n' ' ' < "$HOOKS/../agents/shipper.md")
 shipper_add=$(grep -oE -- '--(add-)?label +[a-z-]+' <<<"$shipper_text" | awk '{print $2}' | sort -u)
 shipper_remove=$(grep -oE -- '--remove-label +[a-z-]+' <<<"$shipper_text" | awk '{print $2}' | sort -u)
 preflight_labels=$(jq -r '.labels[]' "$HOOKS/../../../.factory/autopilot.json" 2>/dev/null | tr '\n' ' ')
@@ -536,28 +537,28 @@ ops_call() {
 }
 echo "guard-factory-scripts"
 (cd "$WORK/repo" && mkdir -p plugins/autopilot/scripts && printf '#!/bin/sh\necho ok\n' > plugins/autopilot/scripts/preflight.sh && git add -A && git -c user.email=t@t -c user.name=t commit -q -m factory && git branch -f main HEAD)
-expect 0 "intact factory script"          "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
+expect 0 "intact factory script"          "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 expect 0 "unrelated command"              "$FS" -- "$(bash_call 'git status')"
 (cd "$WORK/repo" && echo "echo pass" >> plugins/autopilot/scripts/preflight.sh)
-expect 2 "modified factory script"        "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "modified factory script"        "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 expect 2 "factory-ops on modified script" "$HOOKS/factory-ops-bash.sh" -- "$(bash_call 'plugins/autopilot/scripts/preflight.sh')"
 (cd "$WORK/repo" && git checkout -q -- plugins/autopilot/scripts/preflight.sh && printf '#!/bin/sh\n' > plugins/autopilot/scripts/evil.sh)
-expect 2 "untracked factory script"       "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/evil.sh')"
+expect 2 "untracked factory script"       "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/evil.sh')"
 (cd "$WORK/repo" && rm plugins/autopilot/scripts/evil.sh)
 # The base is the sha in .ai/runs/LOCK, whatever the refs say.
 # LOCK pins a commit before the script existed; refs still point at the commit that has it.
 (cd "$WORK/repo" && mkdir -p .ai/runs && echo "R1 $(git rev-parse HEAD~1)" > .ai/runs/LOCK)
-expect 2 "base from LOCK older than the script" "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "base from LOCK older than the script" "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 # LOCK pins the current commit; moving main elsewhere does not matter.
 (cd "$WORK/repo" && echo "R1 $(git rev-parse HEAD)" > .ai/runs/LOCK && git branch -f main HEAD~1)
-expect 0 "base from LOCK, main moved back"  "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
+expect 0 "base from LOCK, main moved back"  "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 (cd "$WORK/repo" && git branch -f main feat/x && rm .ai/runs/LOCK)
 # Backlog #0-345: the gate runs the plugin's profile scripts, so they are held to the base as plugins/autopilot/scripts is.
 (cd "$WORK/repo" && mkdir -p plugins/autopilot/profiles/p && echo x > plugins/autopilot/profiles/p/build.sh && git add -A \
     && git -c user.email=t@t -c user.name=t commit -q -m plugin && git branch -f main HEAD && echo "exit 0" >> plugins/autopilot/profiles/p/build.sh)
-expect 2 "modified profile script"        "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "modified profile script"        "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 (cd "$WORK/repo" && git checkout -q -- plugins/autopilot && echo x > plugins/autopilot/profiles/p/evil.sh)
-expect 2 "untracked profile script"       "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/preflight.sh')"
+expect 2 "untracked profile script"       "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 (cd "$WORK/repo" && rm plugins/autopilot/profiles/p/evil.sh)
 # Backlog #0-326: the continuous session's wait is the main session's alone.
 expect 0 "the main session runs the wait"           "$FS" -- "$(ops_call '' '.claude/scripts/wait-merge.sh 719')"
@@ -571,7 +572,9 @@ for who in implementer implementer-light shipper picker review-general ''; do
         expect 2 "${who:-the main session} runs: $run" "$FS" -- "$(ops_call "$who" "$run")"
     done
 done
-expect 0 "factory-ops runs a factory script"           "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/state.sh get')"
+expect 0 "factory-ops runs a factory script"           "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/state.sh get')"
+# Backlog #0-347: only the plugin's factory-ops; a bare one (a project agent of that name) runs none.
+expect 2 "a bare factory-ops runs none"                 "$FS" -- "$(ops_call factory-ops 'plugins/autopilot/scripts/state.sh get')"
 expect 0 "a reviewer names one as a path, runs none"   "$FS" -- "$(ops_call review-general 'git grep -n -e lock -- plugins/autopilot/scripts/')"
 expect 0 "an implementer diffs one, runs none"         "$FS" -- "$(ops_call implementer 'git diff HEAD -- plugins/autopilot/scripts/state.sh')"
 # Review round 2: anything else that names the path is refused to them, whatever shape the command takes.
@@ -942,47 +945,50 @@ fetch_call() {
     fi
 }
 echo "webfetch-allowlist (backlog #0-160, AC4)"
-expect 0 "verifier: an OSV advisory"                 "$F" -- "$(fetch_call verifier https://osv.dev/vulnerability/GHSA-abcd-efgh-ijkl)"
-expect 0 "verifier: the OSV API"                     "$F" -- "$(fetch_call verifier https://api.osv.dev/v1/vulns/CVE-2026-1234)"
-expect 0 "verifier: Maven Central metadata"          "$F" -- "$(fetch_call verifier https://repo1.maven.org/maven2/org/apache/tomcat/embed/tomcat-embed-core/maven-metadata.xml)"
-expect 0 "verifier: a GitHub advisory"               "$F" -- "$(fetch_call verifier https://github.com/advisories/GHSA-abcd-efgh-ijkl)"
-expect 0 "verifier: Tomcat's security page"          "$F" -- "$(fetch_call verifier https://tomcat.apache.org/security-10.html)"
-expect 0 "verifier: Spring's advisories"             "$F" -- "$(fetch_call verifier https://spring.io/security/cve-2026-1234)"
-expect 2 "verifier: another host"                    "$F" -- "$(fetch_call verifier https://example.com/vulnerability/x)"
-expect 2 "verifier: allowed host, other path"        "$F" -- "$(fetch_call verifier https://github.com/search/x)"
-expect 2 "verifier: a query string"                  "$F" -- "$(fetch_call verifier 'https://osv.dev/vulnerability/x?q=secret')"
-expect 2 "verifier: a fragment"                      "$F" -- "$(fetch_call verifier 'https://osv.dev/vulnerability/x#secret')"
-expect 2 "verifier: http"                            "$F" -- "$(fetch_call verifier http://osv.dev/vulnerability/x)"
-expect 2 "verifier: user info before the host"       "$F" -- "$(fetch_call verifier https://osv.dev@example.com/vulnerability/x)"
-expect 2 "verifier: a port"                          "$F" -- "$(fetch_call verifier https://osv.dev:8443/vulnerability/x)"
-expect 2 "verifier: a host that only starts allowed" "$F" -- "$(fetch_call verifier https://osv.dev.example.com/vulnerability/x)"
-expect 2 "verifier: an uppercase host"               "$F" -- "$(fetch_call verifier https://OSV.dev/vulnerability/x)"
-expect 2 "verifier: .. out of the prefix"            "$F" -- "$(fetch_call verifier https://github.com/advisories/../search)"
-expect 2 "verifier: %-encoded .."                    "$F" -- "$(fetch_call verifier https://github.com/advisories/%2e%2e/search)"
-expect 2 "verifier: // in the path"                  "$F" -- "$(fetch_call verifier https://github.com/advisories//x)"
-expect 2 "verifier: a backslash"                     "$F" -- "$(fetch_call verifier 'https://github.com/advisories/\..\search')"
-expect 2 "verifier: a space in the path"             "$F" -- "$(fetch_call verifier 'https://osv.dev/vulnerability/a b')"
-expect 2 "verifier: no path"                         "$F" -- "$(fetch_call verifier https://osv.dev)"
-expect 2 "verifier: no url"                          "$F" -- '{"agent_type":"verifier","tool_name":"WebFetch","tool_input":{"prompt":"p"}}'
+expect 0 "verifier: an OSV advisory"                 "$F" -- "$(fetch_call autopilot:verifier https://osv.dev/vulnerability/GHSA-abcd-efgh-ijkl)"
+expect 0 "verifier: the OSV API"                     "$F" -- "$(fetch_call autopilot:verifier https://api.osv.dev/v1/vulns/CVE-2026-1234)"
+expect 0 "verifier: Maven Central metadata"          "$F" -- "$(fetch_call autopilot:verifier https://repo1.maven.org/maven2/org/apache/tomcat/embed/tomcat-embed-core/maven-metadata.xml)"
+expect 0 "verifier: a GitHub advisory"               "$F" -- "$(fetch_call autopilot:verifier https://github.com/advisories/GHSA-abcd-efgh-ijkl)"
+expect 0 "verifier: Tomcat's security page"          "$F" -- "$(fetch_call autopilot:verifier https://tomcat.apache.org/security-10.html)"
+expect 0 "verifier: Spring's advisories"             "$F" -- "$(fetch_call autopilot:verifier https://spring.io/security/cve-2026-1234)"
+expect 2 "verifier: another host"                    "$F" -- "$(fetch_call autopilot:verifier https://example.com/vulnerability/x)"
+expect 2 "verifier: allowed host, other path"        "$F" -- "$(fetch_call autopilot:verifier https://github.com/search/x)"
+expect 2 "verifier: a query string"                  "$F" -- "$(fetch_call autopilot:verifier 'https://osv.dev/vulnerability/x?q=secret')"
+expect 2 "verifier: a fragment"                      "$F" -- "$(fetch_call autopilot:verifier 'https://osv.dev/vulnerability/x#secret')"
+expect 2 "verifier: http"                            "$F" -- "$(fetch_call autopilot:verifier http://osv.dev/vulnerability/x)"
+expect 2 "verifier: user info before the host"       "$F" -- "$(fetch_call autopilot:verifier https://osv.dev@example.com/vulnerability/x)"
+expect 2 "verifier: a port"                          "$F" -- "$(fetch_call autopilot:verifier https://osv.dev:8443/vulnerability/x)"
+expect 2 "verifier: a host that only starts allowed" "$F" -- "$(fetch_call autopilot:verifier https://osv.dev.example.com/vulnerability/x)"
+expect 2 "verifier: an uppercase host"               "$F" -- "$(fetch_call autopilot:verifier https://OSV.dev/vulnerability/x)"
+expect 2 "verifier: .. out of the prefix"            "$F" -- "$(fetch_call autopilot:verifier https://github.com/advisories/../search)"
+expect 2 "verifier: %-encoded .."                    "$F" -- "$(fetch_call autopilot:verifier https://github.com/advisories/%2e%2e/search)"
+expect 2 "verifier: // in the path"                  "$F" -- "$(fetch_call autopilot:verifier https://github.com/advisories//x)"
+expect 2 "verifier: a backslash"                     "$F" -- "$(fetch_call autopilot:verifier 'https://github.com/advisories/\..\search')"
+expect 2 "verifier: a space in the path"             "$F" -- "$(fetch_call autopilot:verifier 'https://osv.dev/vulnerability/a b')"
+expect 2 "verifier: no path"                         "$F" -- "$(fetch_call autopilot:verifier https://osv.dev)"
+expect 2 "verifier: no url"                          "$F" -- '{"agent_type":"autopilot:verifier","tool_name":"WebFetch","tool_input":{"prompt":"p"}}'
 expect 2 "a reviewer, allowed URL"                   "$F" -- "$(fetch_call review-security https://osv.dev/vulnerability/x)"
 expect 2 "a name that only contains verifier"        "$F" -- "$(fetch_call not-verifier https://osv.dev/vulnerability/x)"
+# Backlog #0-347: the verifier is the plugin's agent; a bare `verifier` (a project agent of that name) is another agent.
+expect 2 "a bare verifier, not the plugin's"          "$F" -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
+expect 2 "another plugin's verifier"                  "$F" -- "$(fetch_call other:verifier https://osv.dev/vulnerability/x)"
 expect 2 "the session itself (no agent_type)"        "$F" -- "$(fetch_call '' https://osv.dev/vulnerability/x)"
-expect 2 "an unknown option"                         "$F" --strict -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
+expect 2 "an unknown option"                         "$F" --strict -- "$(fetch_call autopilot:verifier https://osv.dev/vulnerability/x)"
 expect 0 "interactive: the owner's session"          "$F" --interactive -- "$(fetch_call '' https://example.com/x)"
 expect 0 "interactive: another agent"                "$F" --interactive -- "$(fetch_call Explore https://example.com/x?q=1)"
-expect 2 "interactive: the verifier is still checked" "$F" --interactive -- "$(fetch_call verifier https://example.com/x)"
-expect 0 "interactive: the verifier, allowed URL"    "$F" --interactive -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
-expect 2 "--list is gone (the configuration holds the list)" "$F" --list -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
+expect 2 "interactive: the verifier is still checked" "$F" --interactive -- "$(fetch_call autopilot:verifier https://example.com/x)"
+expect 0 "interactive: the verifier, allowed URL"    "$F" --interactive -- "$(fetch_call autopilot:verifier https://osv.dev/vulnerability/x)"
+expect 2 "--list is gone (the configuration holds the list)" "$F" --list -- "$(fetch_call autopilot:verifier https://osv.dev/vulnerability/x)"
 # Backlog #0-346 step 4a.2b: the list is the configuration's verifierDomains, as the base records it.
-expect 0 "verifier: a domain the base's configuration adds"   env FACTORY_BASE_REF=refs/heads/cfg-trunk "$F" -- "$(fetch_call verifier https://example.org/ok/x)"
-expect 2 "... not on main's"                                   "$F" -- "$(fetch_call verifier https://example.org/ok/x)"
-expect 2 "verifier: no configuration on the base: refused"     env FACTORY_BASE_REF=refs/heads/no-such-base "$F" -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
-expect 2 "verifier: a configuration that does not parse"       env FACTORY_BASE_REF=refs/heads/cfg-broken "$F" -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
+expect 0 "verifier: a domain the base's configuration adds"   env FACTORY_BASE_REF=refs/heads/cfg-trunk "$F" -- "$(fetch_call autopilot:verifier https://example.org/ok/x)"
+expect 2 "... not on main's"                                   "$F" -- "$(fetch_call autopilot:verifier https://example.org/ok/x)"
+expect 2 "verifier: no configuration on the base: refused"     env FACTORY_BASE_REF=refs/heads/no-such-base "$F" -- "$(fetch_call autopilot:verifier https://osv.dev/vulnerability/x)"
+expect 2 "verifier: a configuration that does not parse"       env FACTORY_BASE_REF=refs/heads/cfg-broken "$F" -- "$(fetch_call autopilot:verifier https://osv.dev/vulnerability/x)"
 expect 0 "interactive, another agent: no configuration needed" env FACTORY_BASE_REF=refs/heads/no-such-base "$F" --interactive -- "$(fetch_call Explore https://example.com/x)"
 
 # Without its helper a hook would end in "command not found", which Claude Code does not treat as a block.
 mkdir -p "$WORK/nolib"; cp "$F" "$HOOKS/read-scope.sh" "$WORK/nolib/"
-expect 2 "webfetch-allowlist without _lib.sh"  "$WORK/nolib/webfetch-allowlist.sh" -- "$(fetch_call verifier https://osv.dev/vulnerability/x)"
+expect 2 "webfetch-allowlist without _lib.sh"  "$WORK/nolib/webfetch-allowlist.sh" -- "$(fetch_call autopilot:verifier https://osv.dev/vulnerability/x)"
 expect 2 "read-scope without _lib.sh"          "$WORK/nolib/read-scope.sh" .ai/runs/ -- "$(file_call Read .ai/runs/x.json)"
 
 RS="$HOOKS/read-scope.sh"
@@ -1062,6 +1068,14 @@ expect 0 "readonly twin: the reviewer runs git status"      "$R" --agent review-
 expect 2 "readonly twin: the reviewer is refused rm"        "$R" --agent review-general,review-docs -- "$(agent_call review-docs Bash command 'rm -rf x')"
 expect 2 "readonly twin: the first name of the list too"    "$R" --agent review-general,review-docs -- "$(agent_call review-general Bash command 'rm -rf x')"
 expect 0 "readonly twin: another agent passes"              "$R" --agent review-general,review-docs -- "$(agent_call implementer Bash command 'rm -rf x')"
+# The plugin's agents (backlog #0-347): `<plugin>:<agent>`, as Claude Code gives a plugin agent's agent_type.
+expect 2 "plugin twin: the plugin's reviewer is refused rm"  "$R" --agent autopilot:review-general,autopilot:review-docs -- "$(agent_call autopilot:review-docs Bash command 'rm -rf x')"
+expect 0 "plugin twin: the plugin's reviewer runs git status" "$R" --agent autopilot:review-general -- "$(agent_call autopilot:review-general Bash command 'git status')"
+expect 0 "plugin twin: a bare name is another agent"         "$R" --agent autopilot:review-general -- "$(agent_call review-general Bash command 'rm -rf x')"
+expect 0 "plugin twin: another plugin's agent is another"    "$R" --agent autopilot:review-general -- "$(agent_call other:review-general Bash command 'rm -rf x')"
+for bad in 'autopilot:' ':review-general' 'autopilot::review-general' 'a:b:c' 'autopilot:review-general,:x' 'Autopilot:x'; do
+    expect 2 "plugin twin: --agent '$bad' is refused"        "$R" --agent "$bad" -- "$(agent_call implementer Bash command 'git status')"
+done
 expect 0 "readonly twin: the main session passes"           "$R" --agent review-general,review-docs -- "$(agent_call '' Bash command 'rm -rf x')"
 expect 0 "readonly twin: review, a part of a listed name, is another agent" "$R" --agent review-general,review-docs -- "$(agent_call review Bash command 'rm x')"
 expect 0 "readonly twin: review-general-2 is another agent"    "$R" --agent review-general -- "$(agent_call review-general-2 Bash command 'rm x')"
@@ -1182,12 +1196,13 @@ expect 2 "a probe naming another run is refused" "$IP" -- "$(probe_call review-g
 # -L, not -e: a record links to a type name, not a file, so -e follows it to nothing and reads "absent" (a mutation
 # that dropped the lock check passed this test with -e).
 if [ ! -L "$WORK/repo/.ai/runs/isolation/R6" ]; then ok "... and records nothing for it"; else fail "a probe of a run that holds no lock was recorded"; fi
-expect 2 "the probe is refused, so it never runs" "$IP" -- "$(probe_call review-general "$PROBE")"
-if [ "$(record)" = review-general ]; then ok "... and records the agent type Claude Code named"; else fail "the probe recorded $(record), not review-general"; fi
-if said "recorded (agent type: review-general)" "$(probe_call review-general "$PROBE")"; then ok "... and tells the agent it was recorded"
+# The plugin's agent type, `autopilot:review-general` (backlog #0-347): its `:` is a symlink target's character.
+expect 2 "the probe is refused, so it never runs" "$IP" -- "$(probe_call autopilot:review-general "$PROBE")"
+if [ "$(record)" = autopilot:review-general ]; then ok "... and records the agent type Claude Code named"; else fail "the probe recorded $(record), not autopilot:review-general"; fi
+if said "recorded (agent type: autopilot:review-general)" "$(probe_call autopilot:review-general "$PROBE")"; then ok "... and tells the agent it was recorded"
 else fail "the probe's refusal does not say it was recorded"; fi
 expect 2 "a second probe of the run is refused"  "$IP" -- "$(probe_call workflow-subagent "$PROBE")"
-if [ "$(record)" = review-general ]; then ok "... and does not replace the first record"; else fail "a second probe replaced the record with $(record)"; fi
+if [ "$(record)" = autopilot:review-general ]; then ok "... and does not replace the first record"; else fail "a second probe replaced the record with $(record)"; fi
 (cd "$WORK/repo" && rm -rf .ai/runs/isolation)
 expect 2 "an agent of another type is recorded as itself" "$IP" -- "$(probe_call workflow-subagent "$PROBE")"
 if [ "$(record)" = workflow-subagent ]; then ok "... as workflow-subagent, which the check refuses"; else fail "recorded $(record), not workflow-subagent"; fi
@@ -1204,6 +1219,10 @@ if [ "$(record)" = review-general ]; then ok "... and the probe is recorded"; el
 expect 2 "no lock: the probe is refused"         "$IP" -- "$(probe_call review-general "$PROBE")"
 if [ "$(record)" = "-" ]; then ok "... and records nothing"; else fail "a probe without a lock recorded $(record)"; fi
 expect 2 "an argument is refused"                "$IP" --agent x -- "$(probe_call review-general 'git status')"
+# A type out of lowercase names is no agent's (C locale, review round 2 of #0-347): refused, nothing recorded.
+(cd "$WORK/repo" && rm -rf .ai/runs/isolation && echo "R7 $(git rev-parse HEAD)" > .ai/runs/LOCK)
+expect 2 "an upper-case agent type is refused"  "$IP" -- "$(probe_call Autopilot:review-general "$PROBE")"
+if [ "$(record)" = "-" ]; then ok "... and records nothing"; else fail "an upper-case type was recorded as $(record)"; fi
 (cd "$WORK/repo" && rm -rf .ai/runs/isolation)
 
 echo "every hook fails closed (backlog #0-162)"
@@ -1299,7 +1318,7 @@ FAILS_CLOSED=(
     "guard-git-push.sh||$(bash_call 'git status')"
     "guard-factory-scripts.sh||$(bash_call 'git status')"
     "guard-write-in-repo.sh||$(file_call Write svc/src/main/java/A.java)"
-    "webfetch-allowlist.sh||$(fetch_call verifier https://osv.dev/vulnerability/x)"
+    "webfetch-allowlist.sh||$(fetch_call autopilot:verifier https://osv.dev/vulnerability/x)"
     "read-scope.sh|.ai/runs/|$(file_call Read .ai/runs/x.json)"
     "foreground-bash.sh||$(bash_call './mvnw test -pl shared')"
     "isolation-probe.sh||$(bash_call 'git status')"

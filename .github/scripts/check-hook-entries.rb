@@ -27,7 +27,8 @@
 #      factory-ops-bash.sh `--agent` naming it), and every agent holding a file tool a write-scope.sh keyed on it on a
 #      matcher covering them; an agent whose `tools:` names no tool holds them all. The exceptions are UNGUARDED's, each
 #      with its reason; an exception for no agent, or for an agent that has its guards, is stale, and so is an `--agent`
-#      naming no agent of .claude/agents/. No two definitions share a `name:`.
+#      naming no agent. The plugin's agents (plugins/autopilot/agents/) are `autopilot:<name>`, as Claude Code gives
+#      their agent_type, a product's own (.claude/agents/) their bare name (backlog #0-347). No two share a name.
 # The YAML and JSON are parsed, not matched as text: a file that does not parse, a frontmatter that does not close, a
 # hooks block of another shape and a key repeated in one map fail the check (which one Claude Code keeps is not
 # documented, review round 2 of #0-162).
@@ -52,8 +53,9 @@ MARKETPLACE = 'incident-platform'
 # The arguments take no shell syntax (`;`, `|`, `&`, `$`, backticks, parentheses, redirections, double quotes, a
 # newline): `guard-tests.sh || true` is a hook that never fails, and `x.sh; other` runs a second command. A `*`
 # only inside single quotes: unquoted, the shell expands it against the session's directory when the hook runs,
-# so `write-scope.sh .ai/*` would hand the hook a list of files rather than its scope (review round 2).
-ARG = %r{(?:[A-Za-z0-9_./=,-]|'[A-Za-z0-9_./*= -]*')+}.freeze
+# so `write-scope.sh .ai/*` would hand the hook a list of files rather than its scope (review round 2). A `:` for the
+# plugin's agents, `--agent autopilot:<agent>` (backlog #0-347): no shell syntax.
+ARG = %r{(?:[A-Za-z0-9_./=,:-]|'[A-Za-z0-9_./*= -]*')+}.freeze
 COMMAND = %r{\A"\$\{CLAUDE_PLUGIN_ROOT\}"/hooks/([A-Za-z0-9_-]+\.sh)(?: #{ARG})*\z}.freeze
 
 # The guards hooks.json must run (#0-164 AC4), with the tools their matcher must cover, and isolation-probe.sh, which
@@ -83,10 +85,10 @@ BASH_GUARDS = %w[readonly-bash.sh factory-ops-bash.sh].freeze
 WRITE_GUARDS = %w[write-scope.sh].freeze
 WRITE_TOOLS = %w[Edit Write MultiEdit NotebookEdit].freeze
 UNGUARDED = {
-  'implementer' => 'writes the item\'s code and tests anywhere but the protected paths; settings.autopilot.json\'s denies, ' \
+  'autopilot:implementer' => 'writes the item\'s code and tests anywhere but the protected paths; settings.autopilot.json\'s denies, ' \
                    'guard-write-in-repo.sh, guard-protected-bash.sh, guard-tests.sh and the profile\'s hooks (profile-hook.sh) bound it',
-  'implementer-light' => 'the implementer on a lighter model, bounded the same way',
-  'shipper' => 'pushes the run\'s branch and opens its pull request; bounded like the implementer, and guard-git-push.sh ' \
+  'autopilot:implementer-light' => 'the implementer on a lighter model, bounded the same way',
+  'autopilot:shipper' => 'pushes the run\'s branch and opens its pull request; bounded like the implementer, and guard-git-push.sh ' \
                '(the run\'s own branch only)'
 }.freeze
 # Every agent definition read, for rule 6: {name:, where:, tools: [names] or nil (no `tools:`, every tool)}.
@@ -260,9 +262,10 @@ end
 # of plugin.json, or a default component directory or file at its root (commands/, agents/, skills/, .mcp.json,
 # settings.json, ...), would load into every session past every check here (review round 1 of #0-346, FAC-A04). So
 # plugin.json holds only the fields that load nothing, and the root only the directories this plugin is made of;
-# hooks/hooks.json, checked above, is its one wiring place.
+# hooks/hooks.json, checked above, is its one wiring place. agents/ is one of them since backlog #0-347 (step 4b.1):
+# the factory's agents, `autopilot:<agent>`, each read by rules 3, 5 and 6 below.
 PLUGIN_FIELDS = %w[name version description].freeze
-PLUGIN_ROOT_ENTRIES = %w[.claude-plugin hooks profiles schemas scripts].freeze
+PLUGIN_ROOT_ENTRIES = %w[.claude-plugin agents hooks profiles schemas scripts].freeze
 plugin = read_json('plugins/autopilot/.claude-plugin/plugin.json')
 if plugin
   extra = plugin.keys - PLUGIN_FIELDS
@@ -282,11 +285,14 @@ end
 
 # 3. No frontmatter declares hooks. An agent must have a frontmatter; a skill or a command without one has none, but
 # one that opens a frontmatter must close it and be YAML, or Claude Code and this would read it apart.
-def check_markdown(file, agent = false)
+# <agent>: nil for a skill or a command; for an agent, the prefix of its type: '' for a project agent (.claude/agents/,
+# its bare name) and 'autopilot:' for the plugin's (backlog #0-347: Claude Code names a plugin agent
+# `<plugin>:<name>`, in the Agent tool, a workflow's agentType and the hooks' agent_type; spike 4b.0).
+def check_markdown(file, agent = nil)
   where = file.sub("#{ROOT}/", '')
   lines = File.readlines(file, encoding: 'UTF-8')
   opened = lines.first.to_s =~ /\A---\s*\z/
-  return if !opened && !agent
+  return if !opened && agent.nil?
 
   close = lines.each_index.find { |i| i > 0 && lines[i] =~ /\A---\s*\z/ }
   unless opened && close
@@ -312,22 +318,24 @@ def check_markdown(file, agent = false)
   if front.key?('hooks')
     fail!("#{where}: declares hooks in its frontmatter: since backlog #0-346 every guard is in plugins/autopilot/hooks/hooks.json, keyed on agent_type (ADR-0041 amended)")
   end
-  return unless agent
+  return if agent.nil?
 
   # A tool is named by what precedes a specifier (`Bash(git:*)` is Bash, review round 1 of #0-186), and `tools:` that
   # names none (absent, empty, blank) is read as every tool.
   tools = front['tools']
   tools = tools.scan(/(?:[^,(]|\([^)]*\))+/) if tools.is_a?(String)
   tools = tools.is_a?(Array) ? tools.map { |t| t.to_s.sub(/\(.*\z/m, '').strip }.reject(&:empty?) : []
-  @agents << { name: (front['name'] || File.basename(file, '.md')).to_s, where: where, tools: tools.empty? ? nil : tools }
+  @agents << { name: agent + (front['name'] || File.basename(file, '.md')).to_s, where: where, tools: tools.empty? ? nil : tools }
 rescue SystemCallError => e
   fail!("cannot read #{where}: #{e.message}")
 end
 
 claude = File.join(ROOT, '.claude')
-agents = Dir.glob(File.join(claude, 'agents', '**', '*.md')).sort
-fail!('.claude/agents has no agent definition') if agents.empty?
-agents.each { |file| check_markdown(file, true) }
+# The plugin's agents (backlog #0-347), and the product's own, if it has any (none here since 4b.1).
+plugin_agents = Dir.glob(File.join(PLUGIN, 'agents', '**', '*.md')).sort
+fail!('plugins/autopilot/agents has no agent definition') if plugin_agents.empty?
+plugin_agents.each { |file| check_markdown(file, 'autopilot:') }
+Dir.glob(File.join(claude, 'agents', '**', '*.md')).sort.each { |file| check_markdown(file, '') }
 (Dir.glob(File.join(claude, 'skills', '**', 'SKILL.md')) + Dir.glob(File.join(claude, 'commands', '**', '*.md'))).sort.each do |file|
   check_markdown(file)
 end
@@ -373,7 +381,7 @@ end
 names = @agents.map { |a| a[:name] }
 @entries.each do |e|
   keyed.call(e).each do |n|
-    fail!("#{e[:where]}: --agent names #{n}, which is no agent of .claude/agents/: a stale guard") unless names.include?(n)
+    fail!("#{e[:where]}: --agent names #{n}, which is no agent of plugins/autopilot/agents/ (as autopilot:<name>) or .claude/agents/: a stale guard") unless names.include?(n)
   end
 end
 guarded = 0
@@ -407,7 +415,7 @@ end
 UNGUARDED.each_key do |name|
   next if @agents.any? { |a| a[:name] == name }
 
-  fail!("UNGUARDED (check-hook-entries.rb) names #{name}, which is no agent of .claude/agents/: a stale exception")
+  fail!("UNGUARDED (check-hook-entries.rb) names #{name}, which is no agent of plugins/autopilot/agents/ (as autopilot:<name>) or .claude/agents/: a stale exception")
 end
 
 if @failures > 0
