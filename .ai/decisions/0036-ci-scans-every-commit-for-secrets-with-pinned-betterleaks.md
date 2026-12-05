@@ -83,10 +83,10 @@ expired, untracked since ff2b4da, a history rewrite judged disproportionate then
 - In this public repository a branch is public once pushed: both this check and push protection run after the
   push. A finding is a secret to rotate, not to delete; what the check stops is the secret reaching `main`
   unnoticed. Stopping it before the push (a pre-commit hook for developers, the factory's push path for agents)
-  is #0-156.
+  is #0-156: done in ADR-0075 (pre-commit and pre-push hooks, the autopilot's gate and push guard).
 - An allow comment passes whatever its line holds: a reviewer reads each one with its reason, which the
   warnings point to (a real secret allowed is still public). The comment's reason is not enforced by the
-  script.
+  script; since ADR-0075 (#0-156) a marker without one (`gitleaks:allow: <reason>`) fails it.
 - A test that needs a secret-shaped value builds it at run time, or allows its line (`test-secret-scan.sh`
   does both).
 - betterleaks v2 changes the CLI and the config: its first stable release comes as a Renovate major bump, read

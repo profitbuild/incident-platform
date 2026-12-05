@@ -31,7 +31,7 @@
 # check), a `<NAME>_SHA256` after another name's `_VERSION`, a pin without `verify=`, and an unknown method.
 #
 # Run: GH_TOKEN=... .github/scripts/check-pinned-tools.sh [--expect <n>] [files]   (default: every workflow,
-# and every composite action's action.yml: the same places renovate.json's custom manager reads). A file is read
+# every composite action's action.yml and .devcontainer/betterleaks.pin: the same places renovate.json's custom manager reads). A file is read
 # through the git repository that holds it when a key has expired (backlog #0-152): that needs the history back
 # to the key's expiry, so CI checks out with fetch-depth 0; a shallow clone makes every pin new.
 # --expect fails unless exactly <n> distinct pins are found: a job that checks its own pin before using a
@@ -49,7 +49,9 @@ if [ "${1:-}" = --expect ]; then
     expect=$2; shift 2
 fi
 if [ $# -gt 0 ]; then files=("$@"); else
-    files=("$ROOT"/.github/workflows/*.yml "$ROOT"/.github/workflows/*.yaml "$ROOT"/.github/actions/*/action.yml "$ROOT"/.github/actions/*/action.yaml)
+    # And the devcontainer's betterleaks (backlog #0-156): two pins in the workflows' form, in a file of its own.
+    files=("$ROOT"/.github/workflows/*.yml "$ROOT"/.github/workflows/*.yaml "$ROOT"/.github/actions/*/action.yml "$ROOT"/.github/actions/*/action.yaml
+           "$ROOT"/.devcontainer/betterleaks.pin)
 fi
 
 errors=0

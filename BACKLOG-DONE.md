@@ -204,6 +204,7 @@ resolvable.
 | 0-28 | An hourly ShedLock'd `NotificationScheduler.purgeTerminalQueueEntries` deletes SENT/FAILED `notification_queue` rows 30 days after `processed_at` and UNDELIVERABLE ones after 90 days, never PENDING, at most 1000 per run oldest first, count logged at INFO; retentions validated (7-day floor, UNDELIVERABLE not shorter); platform-wide native DELETE; no migration or index; ADR-0072; details in [the section](#0-28-notification_queue-rows-are-never-purged) | PR #749 |
 | 0-86 | auth-service scans through `@SpringBootApplication(scanBasePackages = {auth, shared}, exclude = UserDetailsServiceAutoConfiguration)` instead of a plain `@ComponentScan`, so Boot's `TypeExcludeFilter` applies and a `@SpringBootTest` no longer loads `AuthApiTestApplication`/`AuthWebMvcTestConfig` (the slice's no-op `TokenRevocationChecker` and mock `MfaSessionStatusService` stayed out); `shared` still scanned; ADR-0073; the six other services are a later item; details in [the section](#0-86-integration-tests-load-the-web-slice-test-configuration) | PR #753 |
 | 0-73 | springdoc is off in the packaged `application.yml` of the six services that have it (auth, ingestion, incident, notification, oncall, postmortem): `/v3/api-docs` and `/swagger-ui` answer 404 by default, a test per service; on only where the environment sets `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` (docker-compose, the k8s dev overlay; `application-local.yml` for local runs); `PUBLIC_PATHS` unchanged (owner's Q1); ADR-0074; README "Infrastructure Hardening" gap closed; the six copies are #0-360; details in [the section](#0-73-swagger-ui-and-the-openapi-document-are-public-in-every-profile) | PR #755 |
+| 0-156 | Secrets are scanned before the commit and before the push (ADR-0075): `.githooks/pre-commit` (`secret-scan.sh --staged`) and `pre-push`, on in the devcontainer (a fixed root-owned `core.hooksPath`, betterleaks from `.devcontainer/betterleaks.pin`, held to ci.yml's version), opt-in on a host; the autopilot's test gate and push guard scan the branch (`.factory/autopilot.json` `secretScan`) and stop on a finding; `gitleaks:allow: <reason>` required; `.githooks/` Owner-only ([details](#0-156-secrets-are-scanned-only-after-the-push)) | this PR |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6324,3 +6325,39 @@ Q3 the docs only in compose, the dev cluster and local runs; Q4 README's Swagger
 enabled (local, compose, dev)". The size is accepted as one PR: the same two keys and a test in each service. README
 "Infrastructure Hardening": the gap line of #0-73 becomes a control (a deliverable checked in review, not an AC). No new
 `.github/` check: AC3 is a render the review or the owner runs.
+
+### 0-156. Secrets are scanned only after the push
+
+**Type:** security · **Priority:** Medium · **Status:** Done (2026-12-04, ADR-0075) — found in the analysis of #0-109 (2026-10-18)
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-109
+
+**Problem.** The Secret Scan job (#0-109, ADR-0036) and GitHub's push protection both run after the push. This
+repository is public, so a secret on a pushed branch is published before either says anything: the finding
+means rotating it, not deleting it. Nothing scans before the push: no git hook in the repository
+(`.githooks`, `core.hooksPath`: none), and the autopilot's push path (`plugins/autopilot/hooks/guard-git-push.sh`, the
+shipper) checks branches, not content. Also open: an allow comment (`gitleaks:allow: <reason>`) passes whatever its line
+holds, its reason unchecked.
+
+**Seen (2026-11-06, #0-197, PR #590).** The autopilot shipped a PR whose Secret Scan failed at once: the implementer
+repeated auth-service's two dev-only test keys (`mfa.encryption-key`, `slack.encryption-key`, base64 of
+`test-key-32-bytes-for-dev-only!!` and `slack-key-32-bytes-for-dev-only!`, the values of every auth-service security
+test) in a nested class with `@NestedTestConfiguration(OVERRIDE)`, which inherits none of the outer properties, and
+`generic-api-key` matched the two new lines. No secret, but the gate, the panel (all five APPROVE) and acceptance
+passed it: none of them runs `secret-scan.sh`. A fix commit on top does not clear it, since the scan reads every
+commit of the range (`git log -p -m`, ADR-0036): the owner folded the `gitleaks:allow: <reason>` comments into the implementer's
+commit (`fixup!` + `git rebase --autosquash`) and force-pushed the bot's branch (head `30e1bf3e` → `f3f40556`). So for
+an agent the check belongs before its commit is final, not only before the push: run on the branch's commits by the
+test gate (`run-tests.sh`, which already knows the run's base), a finding is a fixable failure for the
+implementer, who can still amend its own commit (to decide with the Approach below).
+
+**Approach.** The same pinned betterleaks before the push: in the factory's push path (the session hook or the
+shipper's script, `.claude/`, owner-only) on the commits the push sends, and as an opt-in pre-push hook for
+developers (`core.hooksPath` to a committed directory), in the devcontainer by default. Decide whether an allow
+comment must carry a reason the script checks (like `# not-a-download: <why>`, #0-149).
+
+**Acceptance criteria.**
+AC1. An agent's push of a commit holding a secret-shaped string is refused before it reaches GitHub.
+AC2. A developer who enables the hook gets the same refusal, with the same rules and binary as CI.
+AC3. README "Infrastructure Hardening" lists the control and drops the gap.
+
+**Done (2026-12-04, ADR-0075).** AC1: an agent's commit of a secret-shaped string is refused by the devcontainer's `.githooks/pre-commit` (`secret-scan.sh --staged`), and what gets past it is stopped by the test gate (`run-tests.sh`) and the push guard (`guard-git-push.sh`), both through `.factory/autopilot.json`'s `secretScan.command` (`test-pre-commit.sh`, `test-run-tests.sh`, `test-hooks.sh`). AC2: `.githooks/pre-commit` and `pre-push`, opt-in on a host with `.github/scripts/install-git-hooks.sh` (two wrappers in `.git/hooks`; never a hooks path in the tree, review round 1), run `secret-scan-local.sh`: CI's script and rules, and CI's betterleaks version or a refusal (`test-secret-scan-local.sh`, `test-pre-push.sh`; the same binary in a container on x64, `.devcontainer/betterleaks.pin`). AC3: README "Infrastructure Hardening" lists the control and drops the gap. The allow marker's reason is required (`gitleaks:allow: <reason>`). The fold of `fixup!` commits by a factory script, written first, was dropped for the pre-commit hook after `/research 0-156` (ADR-0075 "Alternatives"). Review round 1: the push guard scans from the lock's base commit (sec-5c1e), the container's `core.hooksPath` is a fixed root-owned directory and a host's opt-in two wrappers in `.git/hooks` (sec-a7d2). Follow-ups: #0-361 (the copied test keys), #0-362 (the path gate before a fix-tests round's commits), #0-363 (forms of `--no-verify` the guard does not read), #0-364 (the scan's script from the base, its record in the gate's artifact).

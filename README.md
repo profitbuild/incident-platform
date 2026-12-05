@@ -400,11 +400,22 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   request fails it too, in the commit that added it). Generic passwords and keys count, the form of this project's own secrets (the JWT secret, the AES keys,
   the database passwords), which push protection (below) does not recognise. Nothing in the repository changes
   the rules: `secret-scan.sh` refuses a `.gitleaks.toml`/`.betterleaks.toml` and an ignore file; a finding that
-  is no secret is allowed on its line with `gitleaks:allow` and its reason, and every commit that adds or removes
-  one gets a warning naming it. Findings are annotations without the value. It runs after the push, like push protection: a pushed branch is already public, so a finding is a
-  secret to rotate; what it stops is that secret reaching `main` unseen (before the push: #0-156). The 1170
+  is no secret is allowed on its line with `gitleaks:allow: <reason>`, the reason required (a marker without one fails,
+  #0-156), and every commit that adds or removes one gets a warning naming it. Findings are annotations without the
+  value. It runs after the push, like push protection: a pushed branch is already public, so a finding there is a
+  secret to rotate; what it stops is that secret reaching `main` unseen. The 1170
   commits on `main` were scanned once when it was added (fixtures, placeholders and the Alertmanager dev token
   untracked in ff2b4da; nothing to rotate).
+- **Secrets scanned before the commit and before the push** (backlog #0-156, ADR-0075): `.githooks/pre-commit` scans
+  the staged change and refuses the commit (`secret-scan.sh --staged`), `.githooks/pre-push` the commits each pushed
+  ref adds, both through `secret-scan-local.sh`: CI's script, rules and betterleaks version (another version refuses).
+  On for every commit and push in `/workspace` in the devcontainer (the image's `core.hooksPath`, a root-owned
+  directory with those two hooks only, so no checked-out tree adds one such as `post-checkout`; betterleaks from
+  `.devcontainer/betterleaks.pin`, which Factory guards holds to ci.yml's version), the agents' included, which
+  `guard-tests.sh` keeps from `--no-verify`; opt-in on a host (`.github/scripts/install-git-hooks.sh`, two wrappers in
+  `.git/hooks`). The autopilot's
+  test gate and push guard scan the branch with the same command (`.factory/autopilot.json` `secretScan`) and stop on
+  a finding, a commit made without the hook. `.githooks/` is Owner-only.
 
 **In repository settings**
 
@@ -955,8 +966,8 @@ reads what `factory` holds, the devcontainer's volumes with the bot's token and 
 and on the Mac, where the old path (`/backlog-autopilot`) runs alone since #0-313 withdrew the VM's rollback
 (ADR-0062 point 5 as amended), all of the above stays as it was: its tests reach the Mac's loopback (#0-240) on
 Docker Desktop's daemon (#0-116) until M4 removes the old path (the dispatcher's plan; ADR-0070 keeps it, as the
-`autopilot` plugin); secrets are scanned only after the push, when a
-branch is already public, and an allow comment passes whatever its line holds (#0-156, ADR-0036); no Maven Enforcer
+`autopilot` plugin); a developer's secret-scan hooks are opt-in on a host and can be skipped (`--no-verify`),
+so there CI's Secret Scan, after the push, is the only scan that always runs (ADR-0075); no Maven Enforcer
 (#0-110); the shell guards are heuristics, the commit gates and the PR checks are the reliable lines; an owner's
 session on a Claude Code older than 2.1.295 ignores the hooks' `onFailure` without a word, so there a hook that
 cannot start or times out does not block (only the autopilot's preflight checks the version; ADR-0039);
@@ -1635,7 +1646,8 @@ Always runs (seconds). Installs the pinned betterleaks (backlog #0-109, ADR-0036
 `secret-scan.sh` with it, then the scan: every commit from the pull request's base to its head, or from a push's
 previous `main` to the new one, with betterleaks' default rules (no config or ignore file of the repository is
 read: the script fails on one). One `::error` annotation per finding (rule, file, line, commit), never the value;
-a line that holds no secret says so with `gitleaks:allow` and its reason. A required check of `main`.
+a line that holds no secret says so with `gitleaks:allow: <reason>` (the reason required, #0-156). A required check
+of `main`. The same script runs before the commit and the push through `.githooks/` (ADR-0075).
 
 ### Security Scanning
 

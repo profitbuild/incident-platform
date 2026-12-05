@@ -93,6 +93,11 @@ jobs:
       #   after the seeder (seed-branch.sh, seed-check.sh; backlog #0-173, ADR-0044); nothing on it names the run, the
       #   defect is folded into the change, and a run's row goes to the gitignored .ai/runs/ (seed-fold.sh,
       #   seed-record.sh; #0-177); the plant is compiled before the panel (seed-compile.sh, #0-181).
+      # - test-secret-scan-local.sh, test-pre-commit.sh, test-pre-push.sh, test-install-git-hooks.sh: the secret scan
+      #   before the push (backlog #0-156, ADR-0075): the betterleaks it runs and its version, the pre-commit and
+      #   pre-push hooks, and how they are turned on (a host's installer, the devcontainer's fixed hooks directory),
+      #   running no other hook of a tree. With stub scanners: the real one's cases are ci.yml's secret-scan job
+      #   (test-secret-scan.sh), which installs betterleaks.
       - name: Factory script tests (parallel)
         run: >-
           .github/scripts/run-parallel.sh
@@ -106,9 +111,20 @@ jobs:
           .github/scripts/test-rule-claims.sh
           .github/scripts/test-hook-entries.sh
           .github/scripts/test-seed-branch.sh
+          .github/scripts/test-secret-scan-local.sh
+          .github/scripts/test-pre-commit.sh
+          .github/scripts/test-pre-push.sh
+          .github/scripts/test-install-git-hooks.sh
 
       - name: Parallel runner tests
         run: .github/scripts/test-run-parallel.sh
+
+      # The devcontainer's betterleaks (.devcontainer/betterleaks.pin, x64 and arm64) is the version of ci.yml's
+      # secret-scan job, and its x64 asset the one hashed there (backlog #0-156): the pre-commit and pre-push hooks, the
+      # autopilot's gate and its push guard must read the rules CI reads. Renovate bumps both files in one pull request; one that
+      # bumps only some fails here. Both pins against the release: lint-workflows' check-pinned-tools.sh.
+      - name: The devcontainer's betterleaks is CI's version
+        run: .github/scripts/secret-scan-local.sh --check-pins
 
       - name: Guard check tests
         run: .github/scripts/test-factory-guards.sh

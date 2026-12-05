@@ -69,7 +69,7 @@ fi
 # <plugins>. Like `.claude/` and `.github/` it is matched anywhere in the command, so a product's `src/plugins/` is
 # still refused (the copies stay literal text, no anchor: check-protected-paths.sh reads one flat alternation), and a
 # write to the directory itself (`rm -rf plugins`) is left to changed-paths.sh and CODEOWNERS (review round 2).
-protected='(\.ai/rules|\.ai/plan/|\.ai/audit/decisions\.md|\.claude/|\.github/|architecture-tests|AGENTS\.md|scripts/factory-admin|\.devcontainer|\.factory|plugins/|\.mvn/|\.ruby-version|\.node-version|\.git/|\.ai/runs/LOCK|\.ai/runs/state\.json|\.ai/runs/ops-calls|\.ai/runs/isolation|\.ai/runs/plugin-hooks-live|\.ai/STOP)'
+protected='(\.ai/rules|\.ai/plan/|\.ai/audit/decisions\.md|\.claude/|\.github/|architecture-tests|AGENTS\.md|scripts/factory-admin|\.devcontainer|\.factory|plugins/|\.githooks|\.mvn/|\.ruby-version|\.node-version|\.git/|\.ai/runs/LOCK|\.ai/runs/state\.json|\.ai/runs/ops-calls|\.ai/runs/isolation|\.ai/runs/plugin-hooks-live|\.ai/STOP)'
 # The paths are matched as text, after the spellings a path resolves through without changing (review round 3 of
 # #0-235): `//` is `/`, `/./` is `/`. Without it `git log --output=.ai/runs//LOCK`, an allowed read, overwrote the lock
 # with a branch and a base the agent chose, and `mkdir -p .ai/runs//ops-calls/<id>` blocked a factory-ops run. `..`

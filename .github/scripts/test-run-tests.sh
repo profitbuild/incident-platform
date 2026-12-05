@@ -101,6 +101,26 @@ echo "BUILD SUCCESS"
 STUB
 chmod +x "$WORK/repo/mvnw"
 
+# The stub secret scan at the configuration's secretScan.command (backlog #0-156): SCAN_MODE says what it answers, and
+# SCAN_ARGS, if set, gets the range it was given. Committed in the base, as the product's own script is.
+mkdir -p "$WORK/repo/.github/scripts"
+cat > "$WORK/repo/.github/scripts/secret-scan-local.sh" <<'STUB'
+#!/usr/bin/env bash
+[ -n "${SCAN_ARGS:-}" ] && echo "$1 $2" > "$SCAN_ARGS"
+case "${SCAN_MODE:-clean}" in
+    clean) echo "No secret in the 1 commit(s)."; exit 0 ;;
+    found)
+        echo "::warning file=b.txt::commit 0123456789ab adds or removes an allow comment in b.txt"
+        echo "::error file=a.txt,line=3::generic-api-key in commit 0123456789ab: a secret, or what looks like one"
+        echo "1 finding(s) in the 1 commit(s)."
+        exit 1 ;;
+    silent) exit 1 ;;
+    broken) echo "::error::no betterleaks to scan with"; exit 2 ;;
+esac
+exit 3
+STUB
+chmod +x "$WORK/repo/.github/scripts/secret-scan-local.sh"
+
 cd "$WORK/repo" || exit 1
 git init -q -b main
 printf '.ai/runs/\n.ai/STOP\ntarget/\n' > .gitignore
@@ -195,6 +215,32 @@ echo "run-tests.sh: nothing to build"
 branch README.md
 expect "no Maven module changed: pass with an artifact" '.status == "pass" and .artifact != null' ok 0-1 3-0
 artifact "the artifact says nothing was built" '.modules == "" and .built == [] and .totals.tests == 0 and (.note | test("nothing to build"))'
+
+echo "run-tests.sh: the secret scan of the branch's commits (backlog #0-156)"
+branch notification-service/src/main/java/x/A.java
+export SCAN_ARGS="$WORK/scan-args"
+expect "a clean scan and a green build pass" '.status == "pass" and .artifact != null' ok 0-1 6-0
+if [ "$(cat "$SCAN_ARGS")" = "main HEAD" ]; then ok "the scan reads <base>..HEAD"; else fail "the scan read '$(cat "$SCAN_ARGS")', not 'main HEAD'"; fi
+unset SCAN_ARGS
+export SCAN_MODE=found
+expect "a finding: stop for the owner (a commit the pre-commit hook did not see), no artifact" \
+    '.status == "stop" and .artifact == null and (.summary[0] | test("in a commit the pre-commit hook did not see"))' ok 0-1 6-1
+if [ ! -e .ai/runs/0-1/gate-r6-1.json ]; then ok "a finding leaves no artifact file"; else fail "a finding left an artifact"; fi
+expect "the stop names the scan's error lines, not its warnings" \
+    '(.summary[0] | test("::error file=a.txt,line=3::generic-api-key in commit 0123456789ab")) and (.summary[0] | test("::warning") | not)' ok 0-1 6-2
+expect "a finding stops before the build: no red build is reported as fixable" '.status == "stop"' fail 0-1 6-4
+export SCAN_MODE=silent
+expect "a scan that finds something and says nothing: stop, said so" '.status == "stop" and (.summary[0] | test("no line of its own"))' ok 0-1 6-6
+export SCAN_MODE=broken
+expect "a scan that cannot run: stop, never a pass" '.status == "stop" and (.summary[0] | test("the secret scan could not run \\(exit 2\\): ::error::no betterleaks"))' ok 0-1 6-7
+expect "--working-tree: a scan that cannot run is a line of the summary" \
+    '.status == "pass" and any(.summary[]; test("the secret scan did not run \\(exit 2\\)"))' ok --working-tree manual 9
+branch README.md
+export SCAN_MODE=found
+expect "nothing to build, but a finding: stop" '.status == "stop" and .artifact == null and (.summary[0] | test("generic-api-key"))' ok 0-1 6-8
+export SCAN_MODE=broken
+expect "nothing to build, a scan that cannot run: stop" '.status == "stop"' ok 0-1 6-9
+unset SCAN_MODE
 
 echo "run-tests.sh: the configured profile builds (backlog #0-345)"
 branch notification-service/src/main/java/x/A.java

@@ -19,9 +19,10 @@
 
   "customManagers": [
     {
-      "description": "CI tools pinned in a workflow's or a composite action's env (backlog #0-147, ADR-0033): a `# renovate:` comment, then <NAME>_VERSION (a release tag) and <NAME>_SHA256. Renovate bumps the tag and computes the new SHA-256 from the release asset that had the old one; .github/scripts/check-pinned-tools.sh then checks it against the publisher (the comment's verify=).",
+      "description": "CI tools pinned in a workflow's or a composite action's env, and the devcontainer's betterleaks.pin (backlog #0-147, ADR-0033; #0-156): a `# renovate:` comment, then <NAME>_VERSION (a release tag) and <NAME>_SHA256. Renovate bumps the tag and computes the new SHA-256 from the release asset that had the old one; .github/scripts/check-pinned-tools.sh then checks it against the publisher (the comment's verify=).",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/", "/^\\.github/actions/[^/]+/action\\.ya?ml$/"],
+      "managerFilePatterns": ["/^\\.github/workflows/[^/]+\\.ya?ml$/", "/^\\.github/actions/[^/]+/action\\.ya?ml$/",
+                             "/^\\.devcontainer/betterleaks\\.pin$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>github-release-attachments) depName=(?<depName>\\S+) verify=\\S+\\s+[A-Z0-9_]+_VERSION: (?<currentValue>\\S+)\\s+[A-Z0-9_]+_SHA256: (?<currentDigest>[0-9a-f]{64})"
       ]

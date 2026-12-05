@@ -206,7 +206,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-152](#0-152-refresh-the-snyk-cli-signing-key-before-2027-01-06) | Refresh the Snyk CLI signing key before 2027-01-06 | ci | Medium | Open |
 | [0-153](#0-153-decide-which-paths-need-the-owners-review-before-auto-merge) | Decide which paths need the owner's review, before auto-merge | design | Medium | Open |
 | [0-155](#0-155-a-scan-that-cannot-run-on-main-alerts-no-one) | A scan that cannot run on `main` alerts no one | ci | Medium | Open |
-| [0-156](#0-156-secrets-are-scanned-only-after-the-push) | Secrets are scanned only after the push | security | Medium | Open |
 | [0-158](#0-158-spring-boot-35-is-out-of-open-source-support-decide-the-move-to-4x) | Spring Boot 3.5 is out of open-source support; decide the move to 4.x | design | High | Open |
 | [0-159](#0-159-security-version-overrides-in-the-root-pom-are-bumped-and-checked-by-hand) | Security version overrides in the root POM are bumped and checked by hand | ci | Medium | Open |
 | [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Blocked (superseded, ADR-0055) |
@@ -228,6 +227,10 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
 | [0-360](#0-360-a-new-service-gets-springdoc-off-by-default-only-if-a-reviewer-remembers) | A new service gets springdoc off by default only if a reviewer remembers | tech-debt | Low | Open |
+| [0-361](#0-361-auth-services-two-dev-only-test-keys-are-copied-into-every-test-that-needs-them) | auth-service's two dev-only test keys are copied into every test that needs them | tech-debt | Low | Open |
+| [0-362](#0-362-the-path-gate-does-not-see-the-commits-of-a-fix-tests-round-before-the-panel) | The path gate does not see the commits of a fix-tests round before the panel | ci | Medium | Open |
+| [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Open |
+| [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Open |
 
 ---
 
@@ -2083,41 +2086,6 @@ AC2. A scan that only finds issues (#0-69) does not.
 
 ---
 
-### 0-156. Secrets are scanned only after the push
-
-**Type:** security · **Priority:** Medium · **Status:** Open — found in the analysis of #0-109 (2026-10-18)
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-109
-
-**Problem.** The Secret Scan job (#0-109, ADR-0036) and GitHub's push protection both run after the push. This
-repository is public, so a secret on a pushed branch is published before either says anything: the finding
-means rotating it, not deleting it. Nothing scans before the push: no git hook in the repository
-(`.githooks`, `core.hooksPath`: none), and the autopilot's push path (`plugins/autopilot/hooks/guard-git-push.sh`, the
-shipper) checks branches, not content. Also open: an allow comment (`gitleaks:allow`) passes whatever its line
-holds, its reason unchecked.
-
-**Seen (2026-11-06, #0-197, PR #590).** The autopilot shipped a PR whose Secret Scan failed at once: the implementer
-repeated auth-service's two dev-only test keys (`mfa.encryption-key`, `slack.encryption-key`, base64 of
-`test-key-32-bytes-for-dev-only!!` and `slack-key-32-bytes-for-dev-only!`, the values of every auth-service security
-test) in a nested class with `@NestedTestConfiguration(OVERRIDE)`, which inherits none of the outer properties, and
-`generic-api-key` matched the two new lines. No secret, but the gate, the panel (all five APPROVE) and acceptance
-passed it: none of them runs `secret-scan.sh`. A fix commit on top does not clear it, since the scan reads every
-commit of the range (`git log -p -m`, ADR-0036): the owner folded the `gitleaks:allow` comments into the implementer's
-commit (`fixup!` + `git rebase --autosquash`) and force-pushed the bot's branch (head `30e1bf3e` → `f3f40556`). So for
-an agent the check belongs before its commit is final, not only before the push: run on the branch's commits by the
-test gate (`run-tests.sh`, which already knows the run's base), a finding is a fixable failure for the
-implementer, who can still amend its own commit (to decide with the Approach below).
-
-**Approach.** The same pinned betterleaks before the push: in the factory's push path (the session hook or the
-shipper's script, `.claude/`, owner-only) on the commits the push sends, and as an opt-in pre-push hook for
-developers (`core.hooksPath` to a committed directory), in the devcontainer by default. Decide whether an allow
-comment must carry a reason the script checks (like `# not-a-download: <why>`, #0-149).
-
-**Acceptance criteria.**
-AC1. An agent's push of a commit holding a secret-shaped string is refused before it reaches GitHub.
-AC2. A developer who enables the hook gets the same refusal, with the same rules and binary as CI.
-AC3. README "Infrastructure Hardening" lists the control and drops the gap.
-
----
 
 ### 0-158. Spring Boot 3.5 is out of open-source support; decide the move to 4.x
 
@@ -5391,3 +5359,103 @@ to `false` in its packaged `application.yml`.
 **Acceptance criteria (draft).**
 AC1. A service that adds springdoc and sets nothing serves neither document nor UI, or the build fails until it sets
      the two keys; a test shows it.
+
+---
+
+### 0-361. auth-service's two dev-only test keys are copied into every test that needs them
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Open. From #0-156 (2026-12-04, the owner: the root cause of both
+secret-scan failures of autopilot PRs, to the backlog).
+**Autopilot:** not-ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** auth-service (its tests' configuration)
+
+**Problem.** auth-service's security tests set `mfa.encryption-key` and `slack.encryption-key` to the same two
+dev-only values (base64 of `test-key-32-bytes-for-dev-only!!` and `slack-key-32-bytes-for-dev-only!`) in each test
+class: 17 places under `auth-service/src/test`, two of them with `gitleaks:allow: <reason>` on the line because betterleaks'
+`generic-api-key` matches their form there. An implementer writing a new test copies the values, in a form the rule
+matches, and the scan fails: #0-197 (PR #590) and #0-73 (PR #755) both did, and the owner force-pushed the bot's
+branch each time. Since #0-156 the pre-commit hook refuses such a commit, at the cost of a retry.
+
+**Approach (to decide).** One source for the two values: a test property file every `@SpringBootTest` of the service
+reads (`src/test/resources/application.yml` or a `@TestPropertySource` on a shared meta-annotation), or a constant
+in one test-support class with its one `gitleaks:allow: <reason>` line; the 17 copies removed. A nested class with
+`@NestedTestConfiguration(OVERRIDE)` (#0-197's case) must still get them.
+
+**Acceptance criteria (draft).**
+AC1. The two values are written once under `auth-service/src/test`; every test that needed them still passes.
+AC2. A new test class that needs the keys gets them without writing either value.
+
+---
+
+### 0-362. The path gate does not see the commits of a fix-tests round before the panel
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. Found with #0-156 (2026-12-04), not caused by it.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js` or its move under `plugins/autopilot/`, #0-347; `.github/scripts/test-autopilot-workflow.mjs`: owner-only)
+
+**Problem.** In each review round `backlog-autopilot.js` runs the path gate (`changed-paths.sh`) first and the test
+gate after it. When the gate is `fixable`, the implementer commits a fix (`Mode: fix-tests`) and the gate runs again,
+but the path gate does not: a fix-tests commit that touches a protected path, a migration or the build configuration
+reaches the panel unseen by that round's path gate (the next round's, or CI's Factory guards on the PR, sees it). And
+the round's `head` (`pg.paths.head`, which becomes `lastHead`, the panel's `previousSha` next round and the HEAD the
+verifier is given) is the HEAD before the fix, not the one the gate tested.
+
+**Approach (to decide).** When the gate's `head` is not the path gate's, run the path gate again on it before the
+panel, and stop when the branch moved after the gate; the same after an acceptance fix. Written and tested once on
+#0-156's branch (for a fold that rewrote commits), dropped with that fold: the change and its cases are small.
+
+**Acceptance criteria (draft).**
+AC1. A fix-tests commit that touches a protected path stops the item NEEDS_HUMAN before the panel (a case of
+     `test-autopilot-workflow.mjs`).
+AC2. The panel, the verifier and the next round read the HEAD the gate tested.
+
+---
+
+### 0-363. An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read
+
+**Type:** security · **Priority:** Medium · **Status:** Open. From the security review of #0-156 (round 1, non-blocking
+and ruleGap; the owner, 2026-12-05: to the backlog).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** #0-156
+**Touches:** factory (`plugins/autopilot/hooks/guard-tests.sh`, `plugins/autopilot/hooks/test-hooks.sh`, `.ai/rules/review/factory.md`: owner-only)
+
+**Problem.** Since #0-156 the devcontainer's pre-commit hook is the primary control against a secret in an agent's
+commit, and `guard-tests.sh` is what keeps agents from skipping it: it refuses `git commit --no-verify` and a separate
+`-n`. It does not read combined short flags (`git commit -anm x`) or an abbreviation git accepts (`--no-veri`), and
+both match the allow rule `Bash(git commit *)`. The test gate and the push guard still catch such a commit, but as a
+stop for the owner instead of a fix by the implementer. Also, no review rule names git configuration that makes a
+repository's content executable (`core.hooksPath`, `core.fsmonitor`, `include.path`, filter and diff drivers) set at
+system or global level in the devcontainer: #0-156's round-1 finding sec-a7d2 rested on FAC-S01's general wording.
+
+**Approach (to decide).** Parse `git commit`'s options as git does (short flags combined, unique long-option prefixes)
+and refuse any that means `--no-verify`, or allow only a closed form of `git commit` for the implementers as the
+architect's is (`readonly-bash.sh --architect`). A FAC-S rule for executable git configuration in the image.
+
+**Acceptance criteria (draft).**
+AC1. `git commit -anm x`, `git commit --no-veri -m x` and every other spelling of skipping the hooks are refused in
+     the autopilot's session; cases in `test-hooks.sh`.
+AC2. `factory.md` holds a rule naming git configuration that runs repository content, which a reviewer can cite.
+
+---
+
+### 0-364. The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact
+
+**Type:** ci · **Priority:** Low · **Status:** Open. From the review of #0-156 (round 1: security and architecture,
+non-blocking; the owner, 2026-12-05: to the backlog).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-156
+**Touches:** factory (`plugins/autopilot/scripts/run-tests.sh`, `plugins/autopilot/hooks/guard-git-push.sh`, `.github/scripts/secret-scan-local.sh`, their tests: owner-only)
+
+**Problem.** The test gate and the push guard run `.factory/autopilot.json`'s `secretScan.command`
+(`.github/scripts/secret-scan-local.sh`, which runs `secret-scan.sh` and reads `ci.yml`) from the clone's working tree.
+Unlike `plugins/`, those files are not compared with the base (`factory_scripts_intact`) nor in `adapter.json`'s
+`trustedPaths`: their integrity rests on the write denies, the shell guard and the path gate. The scanner comes from
+`$BETTERLEAKS` or PATH, so an agent's environment could choose it if an allow rule ever admitted an env-prefixed call.
+And the gate's artifact (`gate-r<round>.json`) does not say whether the scan ran or what it found: a reviewer cannot
+tell from it (in the autopilot a scan that cannot run stops the gate, so only the record is missing).
+
+**Approach (to decide).** Run the scan from the base's blobs (as the dispatcher's trusted paths are), or check the
+three files against the base as `factory_scripts_intact` does; take the scanner from a fixed path in the container;
+record `secretScan: {ran, range, findings}` in the artifact (`factory`'s artifact contract permitting).
+
+**Acceptance criteria (draft).**
+AC1. A branch that changes `secret-scan-local.sh` or `secret-scan.sh` cannot change what the gate or the push guard runs.
+AC2. The gate's artifact says whether the secret scan ran, on which range, and with what result.

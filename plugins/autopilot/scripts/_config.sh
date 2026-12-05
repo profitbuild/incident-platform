@@ -29,7 +29,7 @@ CONFIG_FILE=.factory/autopilot.json
 # #0-344). The schema's baseBranch pattern is the same; preflight.sh checks the working tree's value with it before git.
 BRANCH_RE='^[A-Za-z0-9._][A-Za-z0-9._/-]*$'
 # shellcheck disable=SC2034 # read by check-autopilot-config.sh, which sources this file
-CONFIG_REQUIRED='["version","profile","baseBranch","modules","sharedModules","areas","branchPrefixes","labels","ciWorkflow","queue","protectedPaths","gate","verifierDomains"]'
+CONFIG_REQUIRED='["version","profile","baseBranch","modules","sharedModules","areas","branchPrefixes","labels","ciWorkflow","queue","protectedPaths","gate","verifierDomains","secretScan"]'
 
 # The validation: a list of reasons, empty when the file holds. Every field of the schema is checked for its shape,
 # and no field beyond the schema's is allowed.
@@ -68,6 +68,9 @@ CONFIG_CHECK_JQ='
      then ["gate is not {contract: gate.schema.json}"] else [] end)
   + (if has("verifierDomains") and ((.verifierDomains | strs("^[a-z0-9.-]+\\.[a-z]+/") and (unique | length) == length) | not)
      then ["verifierDomains is not a list of distinct host/path prefixes"] else [] end)
+  + (if has("secretScan") and ((.secretScan | type == "object" and keys == ["command"]
+        and (.command | str("^[A-Za-z0-9._][A-Za-z0-9._/-]*$")) and (.command | test("\\.\\.") | not)) | not)
+     then ["secretScan is not {command: <a path in the repository>}"] else [] end)
   end'
 
 config_load() {

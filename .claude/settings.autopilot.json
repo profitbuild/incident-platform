@@ -77,6 +77,8 @@
       "Write(./.factory/**)",
       "Edit(./plugins/**)",
       "Write(./plugins/**)",
+      "Edit(./.githooks/**)",
+      "Write(./.githooks/**)",
       "Edit(./mvnw)",
       "Write(./mvnw)",
       "Edit(./mvnw.cmd)",
@@ -153,7 +155,7 @@
     "FACTORY_AUDIT_EVERY": "10",
     "FACTORY_MAX_BLOCKED": "2",
     "FACTORY_MAX_MERGES_PER_DAY": "5",
-    "FACTORY_SETTINGS_SHA256": "5a5bcf26cb6e5d7e98373db48c07359f441721b30641d50bfcf4e2fd27c47c0a"
+    "FACTORY_SETTINGS_SHA256": "3909378900fcd43bc3e76cc648cc1e2989fa60f8d2ad4f50c353552b1523612a"
   },
   "extraKnownMarketplaces": {
     "incident-platform": {

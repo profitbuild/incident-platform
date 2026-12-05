@@ -49,6 +49,7 @@ directory and everything under it; any other path is one file.
 - `.devcontainer/` — the sandbox and its firewall
 - `.factory/` — the product's adapter: the dispatcher's gate, its trusted paths and the factory version it runs (backlog #0-278), and the autopilot's configuration (`autopilot.json`, backlog #0-344)
 - `plugins/` — the factory's plugin and its marketplace (`plugins/.claude-plugin/marketplace.json` decides where the plugin, and so every guard hook, loads from; review round 1 of #0-346), built here before it moves to `profitbuild/factory` (ADR-0070, backlog #0-344): its scripts, the autopilot's deterministic gates, since #0-346 (they were `scripts/factory/`), and its profiles
+- `.githooks/` — the pre-commit and pre-push hooks that scan for secrets, on for every commit and push in the devcontainer, the autopilot's included (backlog #0-156)
 <!-- protected:end -->
 
 ## Build configuration
