@@ -40,7 +40,25 @@ cluster, and by the gitignored `application-local.yml` for `spring-boot:run`.
    control (both set to `true`: the document and the UI are served) so the 404 is the keys, not a context that never
    loaded springdoc. One copy per service, no shared test helper (as ADR-0048's walk tests).
 4. A new service that adds springdoc adds the two keys, the compose and dev-overlay variables reach it, and it gets
-   the same test.
+   the same test. Since backlog #0-360 the keys are enforced, not remembered (see "Enforcement" below): a service
+   without them does not start.
+
+## Enforcement (backlog #0-360)
+
+`ApiDocsGuard` in `shared` (an `ApplicationListener<ApplicationEnvironmentPreparedEvent>` in `META-INF/spring.factories`,
+built like `StructuredLoggingGuard`) refuses to start a service when springdoc is on the class path (found by the name
+of `org.springdoc.core.configuration.SpringDocConfiguration`, with no dependency of `shared` on springdoc) and
+`springdoc.api-docs.enabled` or `springdoc.swagger-ui.enabled` has no value, or a blank one, in any property source
+(environment-variable spellings included). Any explicit value passes, `true` included, so compose, the dev overlay and
+`application-local.yml` are unchanged; without springdoc (escalation-service) it does nothing. The six services'
+`application.yml` and tests do not change. This checks the two keys instead of a reviewer's memory. Chosen over:
+
+- **A, change springdoc's default to off from `shared`**: it reverses decision 1, which keeps the literal in each
+  service's `application.yml`, and it would hide the choice from whoever reads the service.
+- **B, a test**: a test per service does not see a seventh service, and a test in `shared` that reads its sibling
+  modules depends on paths outside its module.
+
+The guard fails closed, as `StructuredLoggingGuard` does, and its message names the keys, never a value.
 
 ## Alternatives considered
 
@@ -59,9 +77,10 @@ cluster, and by the gitignored `application-local.yml` for `spring-boot:run`.
 
 - Outside compose, the dev overlay and a local run, the OpenAPI document and Swagger UI are not served: README
   "Infrastructure Hardening" lists it as a control, and #0-73's gap line goes.
-- A reviewer flags: a `springdoc.*` key set to `true` in a tracked `application.yml`, either variable in `k8s/base`,
-  staging or prod, a `springdoc` dependency in a service without the two keys and the test, or a profile file used to
-  turn the docs on.
+- A service with springdoc on its class path and without the two keys does not start (`ApiDocsGuard`, backlog
+  #0-360); the per-service test stays. A reviewer still flags: a `springdoc.*` key set to `true` in a tracked
+  `application.yml`, either variable in `k8s/base`, staging or prod, a `springdoc` dependency in a service without the
+  test, or a profile file used to turn the docs on.
 - The swagger-ui DOMPurify suppression in `owasp-suppressions.xml` stays (the bundle still ships in every jar); its
   note no longer says the UI is public in every profile.
 - Left open: the paths remain in `PUBLIC_PATHS`, so a deployment that sets the two variables serves the docs without a

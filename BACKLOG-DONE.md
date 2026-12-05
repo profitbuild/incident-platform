@@ -208,6 +208,7 @@ resolvable.
 | 0-346 | The autopilot's scripts and hooks are the `autopilot` plugin's (ADR-0070, step 4a): `scripts/factory/` moved to `plugins/autopilot/scripts/` with the resolved-path check (4a.1), the hooks into the plugin's `hooks.json`, each agent's guard keyed on `agent_type` and loaded through a directory marketplace (4a.2a), the stack's guards the `spring-boot` profile's through `profile-hook.sh` (4a.2b); details in [the section](#0-346-the-autopilots-scripts-and-hooks-are-not-in-a-plugin) | PRs #748, #751, #754, #758 |
 | 0-361 | auth-service's two dev-only test keys are written once, in the composed annotation `@AuthTestKeys` (one line, the only secret-scan allow comment under `auth-service/src/test`); 15 security test classes, `ApiKeyDenyByDefaultTest.OpenRoute` (OVERRIDE) and `AuthRepositoryIntegrationTest` use it, `AesEncryptionServiceTest` builds its keys in code; `AuthTestKeysOnlySourceTest` fails on any other literal key; no production code; details in [the section](#0-361-auth-services-two-dev-only-test-keys-are-copied-into-every-test-that-needs-them) | PR #761 |
 | 0-367 | An unsettled claim of the review panel no longer stops the autopilot: the run ships a ready PR labelled `needs-decision` with the claims first, never auto-merged, nothing counted by the circuit breaker; a refuted claim still blocks; ADR-0037 amended ([details](#0-367-an-unsettled-claim-of-the-panel-stops-the-run-though-the-owner-reads-every-pr-anyway)) | PR #763 |
+| 0-360 | A service with springdoc on its class path that does not set both `springdoc.api-docs.enabled` and `springdoc.swagger-ui.enabled` refuses to start: `ApiDocsGuard` in `shared`, registered in `spring.factories` like `StructuredLoggingGuard`, springdoc found by class name; the six services' `application.yml` and tests unchanged; ADR-0074 and README amended; details in [the section](#0-360-a-new-service-gets-springdoc-off-by-default-only-if-a-reviewer-remembers) | PR #767 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6477,3 +6478,55 @@ the shipper's definitions, `_common.md` and `review-procedure` still said an uns
 corrected; the test's assertions that an id the owner did not give accepts nothing and that a resume skips pick, plan
 and implement, dropped in round 1, restored. Review round 3 (`/review 127`): all three approve; README's two "Weaker than
 before" paragraphs told apart; follow-up #0-370 (a verifier that answers no claim stops instead of shipping them all).
+
+---
+
+### 0-360. A new service gets springdoc off by default only if a reviewer remembers
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #767 (2026-12-05). From the review of #0-73 (architecture, non-blocking, PR #755; the owner, 2026-12-04: to the backlog).
+**Autopilot:** ready · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** shared (a new start-up guard next to `shared/src/main/java/com/incidentplatform/shared/logging/StructuredLoggingGuard.java`, registered in `shared/src/main/resources/META-INF/spring.factories`, and its tests under `shared/src/test/java`), root (`.ai/decisions/0074-springdoc-is-off-unless-the-environment-turns-it-on.md`, README "Infrastructure Hardening" bullet "API docs off by default"); impact: all 7 services through `shared` (escalation-service has no springdoc, so the guard does nothing there), no API, event, migration or frontend change, the six services' `application.yml` and `*ApiDocsDisabledByDefaultTest` unchanged
+
+**Problem.** #0-73 (ADR-0074) turns springdoc off with `springdoc.api-docs.enabled: false` and
+`springdoc.swagger-ui.enabled: false` written six times, once in each service's packaged `application.yml`. A seventh
+service that adds springdoc serves its OpenAPI document and Swagger UI to anyone (they are in `shared`'s
+`PUBLIC_PATHS`) unless its author or a reviewer remembers the two keys.
+
+**Approach (decided: C, the owner 2026-12-05; see the Ready check).** (A) The default in one place every service reads (`shared`'s auto-configuration
+`EnvironmentPostProcessor` with a low-precedence property source, as `StructuredLoggingDefaults` does for logs), the six
+copies removed; (B) a check (CI or a test in `shared`) that every module with springdoc on its class path sets both keys
+to `false` in its packaged `application.yml`; (C) a start-up guard in `shared`, as `StructuredLoggingGuard` is for logs:
+a service with springdoc on its class path that does not set both keys explicitly refuses to start; the defaults stay
+where ADR-0074 put them.
+
+**Acceptance criteria.**
+AC1. `shared` registers an `ApplicationListener<ApplicationEnvironmentPreparedEvent>` in `META-INF/spring.factories`,
+     as `StructuredLoggingGuard` is registered. When springdoc is on the class path (detected by a class name, with no
+     dependency of `shared` on springdoc) and `springdoc.api-docs.enabled` or `springdoc.swagger-ui.enabled` is not set
+     in any property source, the service refuses to start, with a message naming the missing keys and ADR-0074.
+AC2. An explicit value from any property source passes the guard, `true` included (docker-compose and the Kubernetes dev
+     overlay's environment, a developer's `application-local.yml`), and without springdoc on the class path the guard
+     does nothing. A test in `shared` shows each case: a key missing (the start fails), both keys set (it starts), no
+     springdoc (no check).
+AC3. The defaults do not change: the six services' `application.yml` and their `*ApiDocsDisabledByDefaultTest` stay as
+     they are and pass (`./mvnw verify` of every module, CLAUDE.md "Commands").
+AC4. ADR-0074 records the enforcement (backlog #0-360): the guard in `shared` checks the two keys, not a reviewer's
+     memory, and why C was chosen over A (it reverses ADR-0074 decision 1) and B (a test per service does not see a
+     seventh service; a test in `shared` reading its sibling modules depends on paths outside its module).
+AC5. README "Infrastructure Hardening", bullet "API docs off by default", says in one sentence that a service with
+     springdoc that sets neither key, or only one, refuses to start (backlog #0-360).
+
+**Owner's check.** After the merge, delete `springdoc.swagger-ui.enabled` from one service's `application.yml` locally:
+`./mvnw test -pl <service> -am` fails when the application context starts, with the guard's message; restoring the key
+makes it pass, and `make dev-up` still serves Swagger UI (the environment sets `true`).
+
+**Ready check.** The checker (2026-12-05): not-ready. Points 1 (AC a draft, open between A and B), 2 (approach not
+decided), 6 (A conflicts with ADR-0074 decision 1), 8 (Touches a guess), 9 (no owner's check) and 11 (no impact) did
+not hold; 3, 4, 5 held; 10 not required (tech-debt); not a follow-up. It recommended B as a test in each service, Risk
+low. The owner decided differently: C, because a test per service does not catch a seventh service (the item's whole
+point), a test in `shared` reading the sibling modules' files depends on paths outside its module (`shared` builds
+first), A reverses ADR-0074 decision 1 (Risk high, an ADR first), and a CI or ArchUnit check would write `.github/` or
+`architecture-tests/` (protected). C is the pattern `shared` already uses for logs. Risk medium (not low): `shared`
+changes all 7 services. The checker's questions: A or B: C; a test or a CI script: neither, a guard with tests in
+`shared`; ADR-0074 still Proposed: amended in this item (AC4), its status left to the owner; README "Infrastructure
+Hardening": yes, one sentence (AC5, the control now enforces itself); a test in `shared` reading siblings: no, see above.
