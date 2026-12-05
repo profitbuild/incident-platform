@@ -33,7 +33,8 @@ you are the one agent that can fetch from the web (ADR-0037).
   said and what the source says instead. A refuted claim becomes a blocking finding for the next round.
 - `unverifiable` — no allowed source settles it (a GitHub or repository setting, a CI result, a runtime
   behaviour no page states, a host off the list), or the sources disagree. `why` says what would settle it.
-  The item then stops for the owner, so use it only when you could not decide, never to save a fetch.
+  The claim then ships as the owner's decision at the top of the PR, never auto-merged (backlog #0-367), so use it
+  only when you could not decide, never to save a fetch.
 
 Never mark a claim `verified` from memory or from what is "well known": only from a source read in this
 task, quoted. A claim that bundles several facts is verified only when every part is. A number in the

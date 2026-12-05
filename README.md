@@ -610,8 +610,13 @@ security boundary, so every rule that matters is also enforced outside the model
   Central, Tomcat's and Spring's security pages), with no query string — `plugins/autopilot/hooks/webfetch-allowlist.sh`,
   a session-level hook keyed on the agent's `agent_type`, refuses every other agent and URL in autopilot
   sessions; in the owner's sessions (`/review`, `--interactive`) it checks the verifier's fetches only, and every
-  other fetch is the owner's to approve, as before. A refuted claim blocks like a finding; one it cannot settle stops the item for the
-  owner, who accepts it by its id; every verdict is in the PR. **Weaker than before, knowingly**: WebFetch used to be absent from
+  other fetch is the owner's to approve, as before. A refuted claim blocks like a finding; every verdict is in the PR. One it
+  cannot settle no longer stops the item (backlog #0-367, ADR-0037's amendment): the run ships a ready PR labelled
+  `needs-decision`, the claims quoted first under "Decision needed", and the workflow never merges it (`merge` needs none
+  unsettled). **Weaker than before, knowingly**: before, such a claim stopped the item as a draft until the owner accepted
+  it by its id; now a false one the owner merges unchecked reaches `main`. The label, the decision at the top of the PR
+  and the merge condition are what hold it; #0-355, #0-364, #0-368 and #0-369 shrink what goes unsettled.
+  **Weaker than before, knowingly (WebFetch)**: WebFetch used to be absent from
   autopilot sessions; now a hook decides who uses it, and the autopilot's allow rules (by host, as Claude Code's
   rules match) would let any agent reach those six hosts if the hook failed open. Its tests and Factory
   guards' `check-web-access.sh` (only the verifier has WebFetch, every agent declares its tools, both settings

@@ -149,8 +149,8 @@ In both review rounds of backlog #0-60, three of four reviewers reported runs of
   SHA or tag, a repository or GitHub setting, a CI result, a test result, a library's runtime behaviour.
   Say what would verify it. After the panel the verifier agent checks each claim without the diff or the
   code (backlog #0-160): write it as one fact it can check alone, with names and versions
-  ("tomcat-embed-core 10.1.61 fixes CVE-2026-1234"). A refuted claim blocks; one it cannot settle stops
-  the item for the owner.
+  ("tomcat-embed-core 10.1.61 fixes CVE-2026-1234"). A refuted claim blocks; one it cannot settle ships
+  as the owner's decision at the top of the PR, never auto-merged (backlog #0-367).
 - **Count by listing.** When a finding states a number ("10 checkouts"), list the `file:line` of each
   occurrence. A count from skimming was wrong in the #0-60 review (9 instead of 10).
 - **Do not fix anything yourself.** You never edit files.

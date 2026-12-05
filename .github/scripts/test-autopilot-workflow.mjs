@@ -40,7 +40,7 @@ const HELPERS = '// ------------------------------------------------------------
 const RUN = '// ---------------------------------------------------------------- run'
 const EXPORTED = [
   'scopeOf', 'valid', 'ruleFilesOf', 'claimKey', 'claimId', 'openClaims', 'verifyClaims', 'refutedFindings',
-  'unsettledReason', 'q', 'record', 'CLAIM_ID', 'ACCEPT_UNVERIFIABLE', 'as', 'stopItem', 'VERDICT', 'ITEM_BRANCH',
+  'unsettledClaims', 'q', 'record', 'CLAIM_ID', 'ACCEPT_UNVERIFIABLE', 'as', 'stopItem', 'VERDICT', 'ITEM_BRANCH',
   'held', 'failSafe',
 ]
 
@@ -292,8 +292,8 @@ test('acceptUnverifiable: the owner accepts an unverifiable claim by its id, on 
   assert.equal(refuted.result.items[0].acceptedByOwner, undefined, 'a refuted claim cannot be accepted')
 })
 
-test('refutedFindings and unsettledReason', async () => {
-  const { refutedFindings, unsettledReason } = await helpers()
+test('refutedFindings and unsettledClaims', async () => {
+  const { refutedFindings, unsettledClaims } = await helpers()
   const items = [
     { id: 'ver-00000001', claim: 'R', dimensions: ['security'], verdict: 'refuted', source: 's', quote: 'q', why: 'w' },
     { id: 'ver-00000002', claim: 'U', dimensions: ['general'], verdict: 'unverifiable', why: 'no source' },
@@ -304,11 +304,9 @@ test('refutedFindings and unsettledReason', async () => {
   assert.equal(rest.length, 0)
   assert.equal(f.dimension, 'verification'); assert.equal(f.id, 'ver-00000001'); assert.deepEqual(f.raisedBy, ['security'])
   assert.ok(f.impact && f.ruleId, 'shaped like a blocking finding (valid() needs id, ruleId, impact)')
-  const why = unsettledReason(items)
-  assert.match(why, /^NEEDS_HUMAN — the verifier could not settle 1 claim/)
-  assert.match(why, /ver-00000002 U/)
-  assert.doesNotMatch(why, /ver-00000003/)
-  assert.equal(unsettledReason(items.filter((i) => i.id !== 'ver-00000002')), null)
+  // Backlog #0-367: the unsettled claims are the PR's decision, the owner's accepted ones are not.
+  assert.deepEqual(unsettledClaims(items), [{ id: 'ver-00000002', claim: 'U', dimensions: ['general'], why: 'no source' }])
+  assert.deepEqual(unsettledClaims(items.filter((i) => i.id !== 'ver-00000002')), [])
 })
 
 test('q: only ids, refs and shas reach a factory script', async () => {
@@ -590,9 +588,6 @@ test('a stop that waits for the owner is needs-human, any other blocked; each wi
     ['a reviewer\'s NEEDS_HUMAN', { 'review-security': approve('security', { verdict: 'NEEDS_HUMAN' }) },
       `'needs-human' '0-1' 'review' '${DRAFT}'`],
     ['the path gate', { 'ops:changed-paths.sh': (c) => (c.n === 1 ? DEFAULTS['ops:changed-paths.sh'] : paths) },
-      `'needs-human' '0-1' 'review' '${DRAFT}'`],
-    ['the verifier\'s unverifiable claim', { 'review-general': approve('general', { unverified: ['A claim'] }),
-      verifier: { items: [{ index: 0, verdict: 'unverifiable', source: null, quote: null, why: 'no allowed source' }] } },
       `'needs-human' '0-1' 'review' '${DRAFT}'`],
     ['acceptance\'s NEEDS_HUMAN', { 'acceptance-reviewer': { verdict: 'NEEDS_HUMAN', criteria: [], reason: 'unclear AC' } },
       `'needs-human' '0-1' 'acceptance' '${DRAFT}'`],
@@ -1089,23 +1084,61 @@ test('the same blocking findings after a fix round: no progress; three rounds wi
   assert.match(one.outcome.reason, /review did not converge in 1 rounds/)
 })
 
-test('a claim the panel could not check: unverifiable stops for the owner, who accepts it by id on resume', async () => {
+test('a claim the panel could not check ships as the PR\'s decision, never auto-merged; an accepted one does not (#0-367)', async () => {
   const claim = 'The library is not affected by CVE-2026-1'
   const answers = {
     'review-general': approve('general', { unverified: [claim] }),
     verifier: { items: [{ index: 0, verdict: 'unverifiable', source: null, quote: null, why: 'no allowed source' }] },
   }
-  const first = await run({ answers })
-  assert.equal(first.outcome.outcome, 'BLOCKED')
-  const id = first.outcome.reason.match(/ver-[0-9a-f]{8}/)[0]
-  assert.match(first.outcome.reason, /NEEDS_HUMAN — the verifier could not settle 1 claim/)
+  // Not shadow, low risk, accepted: it would merge, but the unsettled claim makes it the owner's decision.
+  const first = await run({ args: { shadow: false }, answers })
+  assert.equal(first.outcome.outcome, 'SHIPPED', 'an unsettled claim no longer stops the item')
+  assert.equal(first.outcome.mode, 'needs-decision')
+  assert.ok(first.calls.some((c) => c.key === 'acceptance-reviewer'), 'acceptance runs')
+  const ship = first.calls.find((c) => c.key === 'shipper')
+  assert.match(ship.prompt, /merge: false\. needs-decision: true\./)
+  const id = ship.prompt.match(/"unsettled":\[\{"id":"(ver-[0-9a-f]{8})"/)[1]
+  assert.match(ship.prompt, /"claim":"The library is not affected by CVE-2026-1"/)
+  assert.deepEqual(notified(first.calls), [`'needs-human' '7' '-' 'https://github.com/o/r/pull/7'`])
+  assert.ok(!stated(first.calls).some((s) => /blocked/.test(s)), 'the circuit breaker counts no blocked item')
+  // The owner's acceptance by id (a resumed draft of an older run) still settles it: no decision left.
   const resumed = await run({ args: { branch: 'fix/0-1-an-item', item: '#0-1', acceptUnverifiable: [id] }, answers })
-  assert.equal(resumed.outcome.outcome, 'SHIPPED')
+  assert.equal(resumed.outcome.outcome, 'SHIPPED'); assert.equal(resumed.outcome.mode, 'shadow')
   assert.ok(!keys(resumed.calls).includes('architect') && !keys(resumed.calls).includes('ops:next-item.sh'), 'resume skips pick, plan, implement')
-  const ship = resumed.calls.find((c) => c.key === 'shipper')
-  assert.match(ship.prompt, /"acceptedByOwner":true/)
+  const ship2 = resumed.calls.find((c) => c.key === 'shipper')
+  assert.match(ship2.prompt, /"acceptedByOwner":true/); assert.match(ship2.prompt, /"unsettled":\[\]/)
+  assert.match(ship2.prompt, /needs-decision: false\./)
+  // An id the owner did not give accepts nothing: the claim is still the decision (review round 2 of #0-367).
   const another = await run({ args: { branch: 'fix/0-1-an-item', item: '#0-1', acceptUnverifiable: ['ver-00000000'] }, answers })
-  assert.equal(another.outcome.outcome, 'BLOCKED', 'an id the owner did not give accepts nothing')
+  assert.equal(another.outcome.mode, 'needs-decision', 'an id the owner did not give accepts nothing')
+  const ship3 = another.calls.find((c) => c.key === 'shipper').prompt
+  assert.match(ship3, /"unsettled":\[\{"id":"ver-/); assert.doesNotMatch(ship3, /"acceptedByOwner":true/)
+})
+
+test('an unsettled claim of the final round after an acceptance fix ships as the decision too (#0-367)', async () => {
+  const reject = { verdict: 'REJECT', criteria: [{ id: 'AC1', met: false }] }
+  const { outcome, calls } = await run({ answers: {
+    'acceptance-reviewer': (c) => (c.n === 1 ? reject : DEFAULTS['acceptance-reviewer']),
+    'review-general': (c) => approve('general', { unverified: c.n >= 2 ? ['A claim of the delta'] : [] }),
+    verifier: { items: [{ index: 0, verdict: 'unverifiable', source: null, quote: null, why: 'no source' }] },
+  } })
+  assert.equal(outcome.outcome, 'SHIPPED'); assert.equal(outcome.mode, 'needs-decision')
+  assert.match(calls.find((c) => c.key === 'shipper').prompt, /"claim":"A claim of the delta"/)
+})
+
+test('a claim the final round after an acceptance fix settles leaves the decision (review round 1 of #0-367)', async () => {
+  const reject = { verdict: 'REJECT', criteria: [{ id: 'AC1', met: false }] }
+  const { outcome, calls } = await run({ answers: {
+    'acceptance-reviewer': (c) => (c.n === 1 ? reject : DEFAULTS['acceptance-reviewer']),
+    'review-general': approve('general', { unverified: ['A claim settled late'] }),
+    verifier: (c) => (c.n === 1
+      ? { items: [{ index: 0, verdict: 'unverifiable', source: null, quote: null, why: 'no source' }] }
+      : { items: [{ index: 0, verdict: 'verified', source: '.ai/runs/x/gate-acc.json', quote: 'q', why: 'w' }] }),
+  } })
+  assert.equal(outcome.outcome, 'SHIPPED'); assert.notEqual(outcome.mode, 'needs-decision')
+  assert.equal(calls.filter((c) => c.key === 'verifier').length, 2, 'the claim was checked again on the fixed head')
+  const ship = calls.find((c) => c.key === 'shipper').prompt
+  assert.match(ship, /"unsettled":\[\]/); assert.match(ship, /needs-decision: false\./)
 })
 
 test('a refuted claim blocks like a finding, and goes back to the dimension that raised it', async () => {

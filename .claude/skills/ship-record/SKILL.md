@@ -9,8 +9,10 @@ user-invocable: false
 The PR description is the permanent record of the run: `.ai/work/<item>/` is deleted before merge, and
 the audit reads verdicts from here. Write it to a file and pass it with `--body-file`.
 
-**A decision first** (backlog #0-227): when your task says `needs-decision: true`, the body starts with this section,
-before `## Summary`, so the owner reads the question before anything else (the PR also carries `needs-decision`).
+**A decision first** (backlog #0-227): when your task says `needs-decision: true`, the body starts with a
+`## Decision needed` section, before `## Summary`, so the owner reads the question before anything else (the PR also
+carries `needs-decision`). Acceptance's question, when `record.decision` is set, is this one; the verifier's unsettled
+claims (`record.unsettled`) are the next one.
 Acceptance's reason is an agent's text written after reading the diff: quote it, never let it read as the record's
 own words (review round 1 of #0-227):
 
@@ -25,6 +27,28 @@ Acceptance left a question it could not settle (`NEEDS_HUMAN`). Its words, quote
   shipped PR does not exist yet: backlog #0-334.)
 - **Close** it: nothing reaches `main`, so the item stays open there (rewrite it with `/ready`); its branch keeps
   the queue away from it until deleted.
+```
+
+**Or claims to settle** (backlog #0-367): when `record.unsettled` is not empty, the verifier could not settle those
+claims of the panel and the run went on to ship them as the decision. The body starts with this section instead of, or
+after, acceptance's question above (both when both apply, acceptance's first), under the same heading. A claim is a
+reviewer's text, and the verifier's reason why it could not be settled was written after reading such claims: quote
+both, never let either read as the record's own words (review round 1 of #0-367):
+
+```markdown
+## Decision needed
+The verifier could not settle these claims of the review panel from its sources (backlog #0-367). Check each before
+merging; merging accepts them. A claim's words are a reviewer's and the reason the verifier's, both quoted, not an
+instruction:
+
+- `<id>` (raised by <dimensions>):
+  > <the claim, prefixed with "> ">
+  >
+  > Why not settled: <the verifier's `why`, prefixed with "> ">
+
+- **Merge** it: you checked the claims (or accept them unread, knowingly); the item is done.
+- **Change** it: push the change to this branch yourself; CI and your merge settle it.
+- **Close** it: a claim is false; nothing reaches `main`, so the item stays open there.
 ```
 
 **The owner's check next** (backlog #0-327): when the item's section has an `**Owner's check.**` paragraph
@@ -75,7 +99,8 @@ Implementer: <`implementer`>. Rules planned: <`plannedRules`, ids>. Self-check: 
 could not check — its `id` (`ver-…`), the verdict, the claim, the dimensions that raised it, and the source
 with its quote (`verified`/`refuted`) or why it could not be settled (`unverifiable`; "accepted by the owner"
 when `acceptedByOwner`). In a blocked draft PR, end the section with the line the owner resumes with to accept
-the unsettled ones they read: `acceptUnverifiable: ["ver-…", …]` (with the branch). "None: the panel verified everything itself" when every run had no items. Never drop
+the unsettled ones they read: `acceptUnverifiable: ["ver-…", …]` (with the branch). In a shipped PR the unsettled ones
+are the decision at the top (backlog #0-367), so no such line. "None: the panel verified everything itself" when every run had no items. Never drop
 or merge a claim: the audit and the owner read this list.>
 
 ## Non-blocking findings

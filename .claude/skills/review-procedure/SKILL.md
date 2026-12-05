@@ -89,7 +89,8 @@ What stays in `unverified` is checked after the panel by the verifier agent, whi
 not the diff, not the code (backlog #0-160): write each one as a single fact it can check alone, with names
 and versions in it ("tomcat-embed-core 10.1.61 fixes CVE-2026-1234", "org.example:lib 2.4.1 exists on Maven
 Central"), never "the version bump above is safe". A claim it refutes comes back to the next round as a
-blocking finding; one it cannot settle stops the item for the owner.
+blocking finding; one it cannot settle ships as the owner's decision at the top of the PR, never auto-merged
+(backlog #0-367).
 
 ## 3. Findings
 
