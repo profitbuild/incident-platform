@@ -234,6 +234,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-368](#0-368-the-gate-does-not-render-the-k8s-manifests-a-change-touches-so-claims-about-them-go-unsettled) | The gate does not render the k8s manifests a change touches, so claims about them go unsettled | ci | Medium | Open |
 | [0-369](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | A reviewer can leave a claim no source settles, where a test would | ci | Medium | Open |
 | [0-370](#0-370-a-verifier-that-answers-no-claim-ships-every-claim-as-a-decision-instead-of-stopping) | A verifier that answers no claim ships every claim as a decision instead of stopping | ci | Medium | Open |
+| [0-371](#0-371-a-safe_prefixes-entry-that-no-allow-rule-uses-stays-as-a-stale-reason) | A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason | ci | Low | Open |
 
 ---
 
@@ -5539,3 +5540,26 @@ stops the item as `verifier gave no answer` does, so the breaker counts it.
 AC1. A run whose verifier returns `{"items": []}` for one or more claims stops the item with a reason that names the verifier, in both verifier stages, with a test each.
 AC2. A run whose verifier answers at least one claim and leaves another without an answer still ships the unanswered one as the decision (#0-367), with a test.
 AC3. ADR-0037's amendment names the distinction.
+
+### 0-371. A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason
+
+**Type:** ci · **Priority:** Low · **Status:** Open. From the review of #0-347 step 4b.2 (PR #764; architecture, rule gap, rounds 1 and 2).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.github/scripts/check-agent-commands.rb`, `.github/scripts/test-agent-commands.sh`: owner-only)
+
+**Problem.** `check-agent-commands.rb` holds every `Bash(...)` allow rule of the two settings files, and of the
+`allowed-tools` of every skill an autopilot agent preloads, to a prefix of `SAFE_PREFIXES` (each with why it removes
+or moves no path it does not name) or to an entry of `EXEMPT_RULES` with its reason (backlog #0-235). A stale
+exemption already fails (`EXEMPT_RULES names …, which no allow rule holds`); a stale prefix does not. When the allow
+rule a prefix stood for goes away, the prefix and its reason stay: the record says a program is allowed, and why,
+after nothing allows it, and the next rule that happens to start with it passes on a reason written for another
+program. Found in #0-347 step 4b.2: the entry `plugins/autopilot/scripts/wait-merge.sh` outlived the rule
+`Bash(.claude/scripts/wait-merge.sh *)` (its comment still said `.claude/`); the review caught it, no check did.
+
+**Approach.** As for `EXEMPT_RULES`: after the rules are collected, fail on every `SAFE_PREFIXES` key that no
+collected `Bash(...)` rule starts with, naming it. A prefix kept on purpose for a rule that is not there yet is not a
+case: the rule comes in the same change.
+
+**Acceptance criteria (draft).**
+AC1. `check-agent-commands.rb` fails, naming the prefix, when a `SAFE_PREFIXES` key is the prefix of no `Bash(...)` allow rule it reads, with a test in `test-agent-commands.sh` (a prefix with no rule fails; the same prefix with its rule passes).
+AC2. The check passes on `main` as it is (any stale prefix it finds is removed in the same change, with why in the commit).
