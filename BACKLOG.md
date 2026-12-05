@@ -5338,7 +5338,7 @@ AC1. A service that adds springdoc and sets nothing serves neither document nor 
 
 ### 0-361. auth-service's two dev-only test keys are copied into every test that needs them
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. From #0-156 (2026-12-04, the owner: the root cause of both
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261205-081735. From #0-156 (2026-12-04, the owner: the root cause of both
 secret-scan failures of autopilot PRs, to the backlog).
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** auth-service (src/test: com.incidentplatform.auth.api, com.incidentplatform.auth.repository, a new test-support annotation; no production code). Impact: auth-service's tests only; no frontend, API or migration change
