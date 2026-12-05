@@ -226,7 +226,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
 | [0-360](#0-360-a-new-service-gets-springdoc-off-by-default-only-if-a-reviewer-remembers) | A new service gets springdoc off by default only if a reviewer remembers | tech-debt | Low | Open |
-| [0-361](#0-361-auth-services-two-dev-only-test-keys-are-copied-into-every-test-that-needs-them) | auth-service's two dev-only test keys are copied into every test that needs them | tech-debt | Low | Open |
 | [0-362](#0-362-the-path-gate-does-not-see-the-commits-of-a-fix-tests-round-before-the-panel) | The path gate does not see the commits of a fix-tests round before the panel | ci | Medium | Open |
 | [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Open |
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Open |
@@ -5333,59 +5332,6 @@ to `false` in its packaged `application.yml`.
 **Acceptance criteria (draft).**
 AC1. A service that adds springdoc and sets nothing serves neither document nor UI, or the build fails until it sets
      the two keys; a test shows it.
-
----
-
-### 0-361. auth-service's two dev-only test keys are copied into every test that needs them
-
-**Type:** tech-debt · **Priority:** Low · **Status:** Blocked — NEEDS_HUMAN: verifier left 2 claims unsettled, ver-e9fab8e2 and ver-4d6982f5 (autopilot run 20261205-081735). From #0-156 (2026-12-04, the owner: the root cause of both
-secret-scan failures of autopilot PRs, to the backlog).
-**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** auth-service (src/test: com.incidentplatform.auth.api, com.incidentplatform.auth.repository, a new test-support annotation; no production code). Impact: auth-service's tests only; no frontend, API or migration change
-
-**Problem.** auth-service's security tests set `mfa.encryption-key` and `slack.encryption-key` to the same two
-dev-only values (base64 of `test-key-32-bytes-for-dev-only!!` and `slack-key-32-bytes-for-dev-only!`) in each test
-class: 17 places under `auth-service/src/test`, two of them with `gitleaks:allow: <reason>` on the line because betterleaks'
-`generic-api-key` matches their form there. An implementer writing a new test copies the values, in a form the rule
-matches, and the scan fails: #0-197 (PR #590) and #0-73 (PR #755) both did, and the owner force-pushed the bot's
-branch each time. Since #0-156 the pre-commit hook refuses such a commit, at the cost of a retry.
-
-**Approach (to decide).** One source for the two values: a test property file every `@SpringBootTest` of the service
-reads (`src/test/resources/application.yml` or a `@TestPropertySource` on a shared meta-annotation), or a constant
-in one test-support class with its one `gitleaks:allow: <reason>` line; the 17 copies removed. A nested class with
-`@NestedTestConfiguration(OVERRIDE)` (#0-197's case) must still get them.
-
-**Acceptance criteria.**
-AC1. The two values (the base64 of `test-key-32-bytes-for-dev-only!!` and of `slack-key-32-bytes-for-dev-only!`) each
-     occur exactly once under `auth-service/src/test`, in one test-support annotation (`@AuthTestKeys`, a composed
-     `@TestPropertySource(properties = …)`), whose one line carries `gitleaks:allow: <reason>`.
-AC2. A JUnit test in auth-service reads the test sources and fails when a `*Test.java` under `auth-service/src/test`
-     sets `mfa.encryption-key` or `slack.encryption-key` to a literal value.
-AC3. A test class that uses `@AuthTestKeys` and sets no key of its own starts its Spring context with both keys,
-     including a `@Nested` class with `@NestedTestConfiguration(OVERRIDE)` (`ApiKeyDenyByDefaultTest.OpenRoute`); the
-     class's own `@TestPropertySource` lines (`jwt.*`) still apply alongside it.
-AC4. Every existing auth-service test still passes (`./mvnw test -pl auth-service -am`).
-AC5. `AuthRepositoryIntegrationTest`'s own all-`A` keys are replaced by `@AuthTestKeys` too; if a test there needs that
-     value, it stays with a comment saying why, and AC2's test names it as its one exception.
-
-**Owner's check.** On the merged branch, `./mvnw test -pl auth-service -am` is green,
-`git grep -n "encryption-key" -- auth-service/src/test` shows the two keys set only in `@AuthTestKeys` (and named in
-AC2's test), and the scanner's allow comment appears under `auth-service/src/test` on that annotation's line only.
-
-**Ready check.** `/ready #0-361` (2026-12-05), checker: not-ready, close to ready (points 3–7 hold; 1, 2, 8, 9, 11
-drafted). The 17 places of the Problem, counted on main at e8414c94: the two values in 16 (15 files, and
-`ApiKeyDenyByDefaultTest` twice, its nested `OpenRoute` the second) and `AuthRepositoryIntegrationTest`'s all-`A` pair;
-the scanner's allow comments are on two of them (`ApiKeyDenyByDefaultTest.OpenRoute` and
-`AuthApiDocsDisabledByDefaultTest`; the checker's "three" corrected in review round 1). The owner accepted its recommendations: Q1 a composed annotation `@AuthTestKeys` in
-`src/test/java`, not `src/test/resources/application.yml` (a file of that name on the test class path hides the main
-one) nor a `.yml` of the keys (its scan finding would need a path allow-list in `.github`, owner-only); Q2 AC2 as a
-JUnit test in auth-service, the only form the autopilot may write and the one that keeps a new copy out; Q3
-`AuthRepositoryIntegrationTest` in scope (AC5), so AC2 needs no exception; Q4 no `.ai/context/` line: the annotation's
-Javadoc and AC2's test make it readable from the source. The premise, checked in review round 1 (betterleaks 1.10.1,
-the pinned version, `betterleaks dir` on copies): `generic-api-key` matches every copy of the two values, the ones
-without an allow comment too (`ApiKeyControllerSecurityTest`); Secret Scan reads only the commits a change adds, so
-the old copies pass and each new one fails. The one line AC1 keeps needs its allow comment. Picked as a small item for the live test of #0-347
-step 4b.1. Status `ready` by the owner.
 
 ---
 
