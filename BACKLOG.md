@@ -239,6 +239,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-375](#0-375-the-gate-runs-no-test-of-the-factory-so-a-factory-change-reaches-the-panel-and-the-verifier-unproven) | The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven | ci | High | Open |
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
 | [0-377](#0-377-the-owner-has-no-command-to-hand-a-change-to-a-second-session-for-an-independent-review) | The owner has no command to hand a change to a second session for an independent review | ci | Medium | Open |
+| [0-378](#0-378-the-rest-of-0-246-incident-services-websocket-controller-postmortem-services-gemini-client-and-a-stale-comment) | The rest of #0-246: incident-service's WebSocket controller, postmortem-service's Gemini client and a stale comment | tech-debt | Low | Open |
 
 ---
 
@@ -3190,22 +3191,62 @@ file holding the expected answer (review round 1 of #0-248).
 
 ### 0-246. Service classes below 60% coverage, found with #0-57
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. Moved out of #0-58 in its `/ready` (2026-11-14).
+**Type:** tech-debt · **Priority:** Low · **Status:** Open. Moved out of #0-58 in its `/ready` (2026-11-14); narrowed to
+incident-service's publisher and outbox persistence by its `/ready` (2026-12-05), the rest moved to #0-378.
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** incident-service (com.incidentplatform.incident.service: tests only, src/test/java/com/incidentplatform/incident/service/)
 
 **Problem.** Measured with #0-57 (instruction coverage), not tenant-critical: auth-service `IntegrationService`,
 `TenantSettingsService`, `TenantSettings`, `TeamMember`, `Integration`; incident-service `IncidentWebSocketPublisher`,
 `IncidentWebSocketController`, `IncidentEventOutboxPersistenceService`; notification-service `SlackActionService`,
 `SlackMessageTs`; postmortem-service `GeminiClientImpl`. The numbers are from #0-57's time and not measured since.
 
+**Measured again (2026-12-05, `./mvnw -q verify -pl auth-service,incident-service,postmortem-service,notification-service
+-am` on `main` a86df625, JaCoCo `target/site/jacoco/jacoco.csv`, lines covered/total).** incident-service
+`IncidentWebSocketPublisher` 2/36 (6%), `IncidentEventOutboxPersistenceService` 2/13 (15%), `IncidentWebSocketController`
+5/30 (17%, 0/8 branches); postmortem-service `GeminiClientImpl` 0/61; auth-service `IntegrationService` 52/78 (67%),
+`TeamMember` 73%, `TenantSettings` 85%, `Integration` 88%, `TenantSettingsService` 100%; notification-service
+`SlackActionService` 85%, `SlackMessageTs` 83% (its inner `Key` 50%). Neither of this item's two classes has a test
+class of its own; both appear only as mocks in `IncidentCommandServiceTest`, `IncidentEscalationLevelIntegrationTest`
+and `IncidentEventOutboxSchedulerTest`.
+
+**Scope (the owner, 2026-12-05).** incident-service's `IncidentWebSocketPublisher` and
+`IncidentEventOutboxPersistenceService`: unit tests, no production code changed. The controller, `GeminiClientImpl`,
+`SlackMessageTs.Key` and the stale `SlackWorkspace` comment are #0-378; the auth-service and notification-service
+classes the list named are above 60% now and left out. The item is also the live test of #0-348 step 4c.1: the
+autopilot's implementer now reads how to run a test from CLAUDE.md "Commands".
+
 **Approach.** Pick them up when they are next changed (CI's changed-lines gate asks for it). If an item is wanted for
 them, measure again first and split by service: one PR per service, none of them a guard.
 
-**Also, a stale comment (found in the `/review` of `/ready #0-25`, 2026-11-14).** auth-service's `SlackWorkspace`
-Javadoc (`domain/SlackWorkspace.java:36-38`) says "backlog #0-25 exists only because `NotificationQueueEntry` skipped
-[`@Version`] on a mutable entity". #0-25 decided state-guarded conditional UPDATEs instead, not `@Version`: when
-auth-service's `SlackWorkspace` is next changed, the comment should say it carries `@Version` as a row several places
-change over time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). The same words in
-`V17__create_slack_workspaces.sql` stay: a migration on `main` is never edited.
+**Acceptance criteria.**
+AC1. A test of `IncidentWebSocketPublisher` checks `publishCreated`, `publishUpdate` and `publishStatusChanged`: each
+     calls `convertAndSend` once on `/topic/incidents/<incident.tenantId()>` with a `WebSocketMessage` whose `eventType`
+     is `INCIDENT_CREATED`, `INCIDENT_UPDATED` and `INCIDENT_STATUS_CHANGED`, carrying the same `IncidentDto`, its
+     `metadata` `null` for the first two and the `previousStatus` for the third.
+AC2. For each of the three methods, when `SimpMessagingTemplate.convertAndSend` throws, the method does not rethrow
+     (the exception is caught and logged), so a failed push cannot roll back the caller's transaction.
+AC3. A test of `IncidentEventOutboxPersistenceService` checks `markPublished` on an entry `findById` finds: its status
+     becomes `PUBLISHED`, `publishedAt` is set, `errorMessage` is `null` and `retryCount` is unchanged.
+AC4. The same test checks `markFailed` on an entry it finds: `retryCount` goes up by one, the error message is stored
+     and the status stays `PENDING`; and for an unknown id, `markPublished` and `markFailed` change nothing and do not
+     throw.
+AC5. `./mvnw verify -pl incident-service -am` passes, and no file under `src/main` changes.
+
+**Owner's check.** After the merge, run `./mvnw verify -pl incident-service -am` on `main`: in
+`incident-service/target/site/jacoco/jacoco.csv`, `IncidentWebSocketPublisher` and
+`IncidentEventOutboxPersistenceService` show nearly every line covered (from 6% and 15%), and `git diff --stat` of the
+merge shows only files under `incident-service/src/test`. For #0-348 step 4c.1, the run's PR shows the implementer ran
+its tests in the form CLAUDE.md "Commands" gives (`./mvnw -q test -pl incident-service -am -Dtest=…`).
+
+**Ready check.** The ready-checker (2026-12-05): not ready as the item stood (no Autopilot, Touches, criteria, owner's
+check or impact), every point of `ready.md` holding once the owner's scope is written in; split recommended, the whole
+list being more than one PR. Coverage measured again first, at the owner's request: most of the old list is above 60%
+now. Its questions: the rest of the item (the owner: a new item, #0-378, this one narrowed); today's figures in the
+Problem (yes, added); a coverage threshold in the criteria (no: JaCoCo measures it in `verify`, not a test; the owner's
+check reads `jacoco.csv`). README "Infrastructure Hardening", `.ai/context/` and an ADR: no, no control or decision
+changes. Impact: backend incident-service `src/test` only; frontend, API, migration none. Risk low, Complexity low,
+`ready` by the owner.
 
 ### 0-255. An approval re-runs the whole Factory guards job
 
@@ -5746,3 +5787,25 @@ AC2. With a session's name the brief reaches it through `SendMessage`; without o
      holds the author's summary of the change.
 AC3. The answer is shown as findings, nothing edited until the owner says so.
 AC4. `docs/ai-factory.md` says when to use it: a new check, a moved rule, a change of the factory itself.
+
+---
+
+### 0-378. The rest of #0-246: incident-service's WebSocket controller, postmortem-service's Gemini client and a stale comment
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Open. Split out of #0-246 by its `/ready` (2026-12-05).
+**Follow-up of:** #0-246
+
+**Problem.** What #0-246's list held beyond its narrowed scope, measured again on 2026-12-05 (#0-246 has the command
+and the full figures): incident-service `IncidentWebSocketController` 5/30 lines (17%, 0/8 branches); postmortem-service
+`GeminiClientImpl` 0/61 lines; notification-service `SlackMessageTs.Key` 6/12 lines (50%, 0/8 branches, likely its
+`equals`/`hashCode`).
+
+**Also, a stale comment (found in the `/review` of `/ready #0-25`, 2026-11-14).** auth-service's `SlackWorkspace`
+Javadoc (`domain/SlackWorkspace.java:36-38`) says "backlog #0-25 exists only because `NotificationQueueEntry` skipped
+[`@Version`] on a mutable entity". #0-25 decided state-guarded conditional UPDATEs instead, not `@Version`: when
+auth-service's `SlackWorkspace` is next changed, the comment should say it carries `@Version` as a row several places
+change over time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). The same words in
+`V17__create_slack_workspaces.sql` stay: a migration on `main` is never edited.
+
+**Approach.** As #0-246: measure again first, one PR per service. The controller needs a look at its STOMP session and
+tenant checks first (likely Complexity medium); `GeminiClientImpl` needs a stub of its HTTP client.
