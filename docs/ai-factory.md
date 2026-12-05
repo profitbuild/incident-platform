@@ -641,7 +641,13 @@ the factory's list holds it: move the factory's list and
 betterleaks, which the image's git hooks and the autopilot's gate and push guard run (#0-156, ADR-0075), is pinned in
 `.devcontainer/betterleaks.pin` (linux-x64 and linux-arm64, `verify=release`): Renovate bumps it with ci.yml's
 `BETTERLEAKS_VERSION`, check-pinned-tools.sh checks both pins, and Factory guards fails when the two files name different
-versions (`secret-scan-local.sh --check-pins`); a bump takes a rebuild of the container.
+versions (`secret-scan-local.sh --check-pins`); a bump takes a rebuild of the container. `profitbuild/factory`'s
+`ci.yml` carries the same pin and `check-factory-copies.rb` holds the two equal, so a bump goes to `factory` first (as
+1.10.1 did: factory#31, then PR #757). On a host the hooks and `secret-scan-local.sh` refuse any other version than
+ci.yml's, so a host's betterleaks must move with the pin: from Homebrew, keep it pinned (`brew pin betterleaks`) and,
+once the repository's pin is bumped and Homebrew offers exactly that version, run `brew unpin betterleaks && brew
+upgrade betterleaks && brew pin betterleaks` (then `betterleaks version`); should Homebrew be ahead of the repository,
+bump the pin instead, never the host alone (#0-156, ADR-0075).
 Treat an upgrade of any of them like a dependency
 upgrade: change it on purpose, then run a few seeded defects and compare `results.md` before trusting it.
 
