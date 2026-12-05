@@ -1158,7 +1158,8 @@ Summary; details in [Resilience & Security](#security).
   `springdoc.swagger-ui.enabled` to `false` (backlog #0-73, ADR-0074). Only `SPRINGDOC_API_DOCS_ENABLED` and
   `SPRINGDOC_SWAGGER_UI_ENABLED` in docker-compose and the Kubernetes dev overlay, or the two keys in a developer's
   `application-local.yml`, turn them on; base, staging and prod set neither. A disabled endpoint answers 404: the
-  paths stay in `PUBLIC_PATHS`, so where the docs are enabled they need no token.
+  paths stay in `PUBLIC_PATHS`, so where the docs are enabled they need no token. A service with springdoc that sets
+  neither key, or only one, refuses to start (`ApiDocsGuard` in `shared`, backlog #0-360).
 - **MFA change notifications**: enabling or disabling MFA on any account emails the account's address (backlog
   #0-83), so an owner learns when someone else used their password to change the second factor. A password reset by
   email ends every session and unfinished login and revokes the personal API keys (backlog #0-89), but never

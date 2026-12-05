@@ -1,33 +1,24 @@
-# Handoff: <item id>
-
-Facts only. No reasoning about why the change is good: reviewers judge it themselves. Updated by the
-implementer after every round.
+# Handoff: 0-360
 
 ## Changed
-- <file / endpoint / topic / migration / config key>: <what changed>
+- shared/src/main/java/com/incidentplatform/shared/security/ApiDocsGuard.java: new start-up guard (springdoc found by class name; both springdoc keys must have a non-blank value in any property source).
+- shared/src/main/resources/META-INF/spring.factories: ApiDocsGuard registered as an ApplicationListener.
+- shared/src/test/java/com/incidentplatform/shared/security/ApiDocsGuardTest.java: new.
+- .ai/decisions/0074-...md, .ai/decisions/README.md, .ai/context/architecture.md, README.md: enforcement documented.
 
 ## How to verify
-- `./mvnw test -pl <module> -Dtest=<Class>` — <what it shows>
+- `./mvnw -q test -pl shared -am -Dtest=ApiDocsGuardTest` - every branch of the guard, a real SpringApplication start, spring.factories registration.
+- `./mvnw -q test -pl auth-service,ingestion-service,incident-service,notification-service,oncall-service,postmortem-service -am -Dtest=*ApiDocsDisabledByDefaultTest` - the six services still start with the guard active.
 
 ## Tests changed and why
-- (only if an existing test changed) <test>: <the acceptance criterion or requirement that changed it>
+- none
 
 ## Deliberately out of scope
-- <thing>: <backlog item or reason>
+- The six services' application.yml and *ApiDocsDisabledByDefaultTest (AC3).
 
 ## Noticed, not touched
-- <defect elsewhere>: <file:line> — proposed backlog item: <one line>
+- none
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (.ai/rules/planning.md, "Follow-ups"); at most 3.
-     The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
-     and leave the section empty when there is none. -->
-### <title, as a backlog item title>
-- Why: <what is missing and what fails or stays incomplete without it, 1–2 lines>
-- Touches: <module (packages), …>
-- Risk: <low|high> · Complexity: <low|medium|high>
-- Draft criteria:
-  - AC1. <observable, checkable by a test>
 
 ## Disputed
-- <finding id>: <reason, citing code or a rule>
