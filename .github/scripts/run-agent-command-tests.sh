@@ -11,11 +11,12 @@
 #
 # Their inputs, taken from the code (2026-11-14), each case of the tests running check-agent-commands.rb on a copy of
 # .claude/ only (`fresh` in test-agent-commands.sh), with CLAUDE_PROJECT_DIR set to that copy:
-#   - .claude/                                      the agents, both settings files, the hooks, the skills it reads
+#   - .claude/                                      both settings files, the skills it reads
 #   - .github/scripts/check-agent-commands.rb       the check, and test-agent-commands.sh, its cases
 #   - .github/scripts/run-agent-command-tests.sh    this script, which decides whether they run
 #   - .github/workflows/factory-guards.yml          the job that runs them
 #   - .ruby-version, .github/actions/setup-ruby/    the Ruby they run on (ADR-0040)
+#   - plugins/autopilot/                           the agents (backlog #0-347) and the hooks (#0-346) the check reads
 #   - .ai/rules/protected-paths.md, plugins/autopilot/ (the plugin's scripts since backlog #0-346, its profiles #0-345)
 #                                                    read or named by the hooks of the repository itself, not by the
 #     copies the cases make today; listed so that a hook which starts reading them through its copy is still covered

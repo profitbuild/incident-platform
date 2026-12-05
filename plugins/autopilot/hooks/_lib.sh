@@ -85,9 +85,11 @@ block() {
 # preflight pins Claude Code's version, ADR-0065, so such a change arrives only through the owner's bump).
 applies_to_agent() {
     local names=$1 input=$2 agent rc
-    case "$names" in
-        ''|*[!a-z0-9,-]*|,*|*,|*,,*) block "--agent needs agent names separated by commas, not '$names'" ;;
-    esac
+    # A name is `<agent>` (a product's own) or `<plugin>:<agent>`, as Claude Code gives a plugin agent's agent_type
+    # (backlog #0-347, spike 4b.0): at most one `:`, a name on each side of it. Matched in the C locale (finds): a
+    # `case` range such as [a-z] took `Autopilot:x` as lowercase in the owner's macOS locale (found writing 4b.1).
+    finds "$names" '^([a-z0-9-]+:)?[a-z0-9-]+(,([a-z0-9-]+:)?[a-z0-9-]+)*$' \
+        || block "--agent needs agent names (<agent> or <plugin>:<agent>) separated by commas, not '$names'"
     agent=$(json_get "$input" '.agent_type'); rc=$?
     json_checked "$rc" "the session-level guard"
     [ -n "$agent" ] || return 1
@@ -371,7 +373,7 @@ git_grep_unsafe() {
 # short-flag cluster and comma lists, and bash joins quoted pieces (`"hu"man:x`). The command is split as bash
 # splits it (shell_words), which refuses any expansion: a label or a label flag from a variable cannot be checked.
 # `gh issue edit` sets labels on a PR too (a PR is an issue to GitHub) and is checked the same way.
-GH_LABELS_ALLOWED='autopilot shadow blocked risk-high needs-decision'   # the labels .claude/agents/shipper.md sets (test-hooks.sh checks it)
+GH_LABELS_ALLOWED='autopilot shadow blocked risk-high needs-decision'   # the labels plugins/autopilot/agents/shipper.md sets (test-hooks.sh checks it)
 # Removing is narrower: the shipper only ever removes `blocked`. Removing `autopilot` would take a PR out of the audit's
 # data (it lists PRs by that label); removing a human:* label would erase the owner's word (review round 2).
 GH_LABELS_REMOVABLE='blocked'

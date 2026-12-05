@@ -213,7 +213,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
 | [0-346](#0-346-the-autopilots-scripts-and-hooks-are-not-in-a-plugin) | The autopilot's scripts and hooks are not in a plugin | ci | High | Open |
-| [0-347](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | The autopilot's agents, workflows and skills are not in a plugin | ci | High | Open |
+| [0-347](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | The autopilot's agents, workflows and skills are not in a plugin | ci | High | In progress (4b.1) |
 | [0-348](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | The plugin's agents and core rules still name this product | ci | High | Open |
 | [0-349](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | A product cannot install the plugin and get its settings | ci | High | Open |
 | [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
@@ -231,6 +231,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-362](#0-362-the-path-gate-does-not-see-the-commits-of-a-fix-tests-round-before-the-panel) | The path gate does not see the commits of a fix-tests round before the panel | ci | Medium | Open |
 | [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Open |
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Open |
+| [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
+| [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
 
 ---
 
@@ -5035,7 +5037,7 @@ directory marketplace in `.claude/settings.json` (D1; spike: not from a `--setti
 
 ### 0-347. The autopilot's agents, workflows and skills are not in a plugin
 
-**Type:** ci · **Priority:** High · **Status:** Open. Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
+**Type:** ci · **Priority:** High · **Status:** In progress: 4b.1 (the agents) in its pull request; 4b.2 (the workflows and the skills) next. Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-346 · **Follow-up of:** #0-332
 **Touches:** factory (`plugins/autopilot/agents/`, `workflows/`, `skills/`, `.claude/agents/`, `.claude/workflows/`, `.claude/skills/`, `.github/scripts/` checks naming agents, `plugins/autopilot/hooks/hooks.json`'s `--agent` keys, `factory-guards.yml`: owner-only)
 
@@ -5459,3 +5461,64 @@ record `secretScan: {ran, range, findings}` in the artifact (`factory`'s artifac
 **Acceptance criteria (draft).**
 AC1. A branch that changes `secret-scan-local.sh` or `secret-scan.sh` cannot change what the gate or the push guard runs.
 AC2. The gate's artifact says whether the secret scan ran, on which range, and with what result.
+
+---
+
+### 0-365. The owner's Claude Code on the host updates itself away from the pin
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From spike 4b.0 of #0-347 (2026-12-04, the owner's question).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-322
+**Touches:** docs (README "Step 2" or `docs/ai-factory.md` "Pinned versions", ADR-0065), possibly `plugins/autopilot/scripts/plugin-live.sh` and the skills' entry check, `.claude/settings.json` (owner-only)
+
+**Problem.** Claude Code is pinned for the autopilot (`.devcontainer/claude-code.pin`, ADR-0065): the image sets
+`DISABLE_AUTOUPDATER=1` and `DISABLE_UPDATES=1`, and the preflight refuses any other version. The owner's own sessions
+on the host are not: Claude Code there updates itself, often daily (2.1.337 on 2026-12-04, against the pin's 2.1.328).
+Two consequences:
+- The plugin's hooks guard the owner's sessions too (`/review`, `/ready`, `/plan-backlog`, `/accept`, the guards of
+  the owner's own calls), and a release that changes what a hook receives (`agent_type`, `permission_mode`) changes them
+  first on the host, unseen: `plugin-live.sh` catches hooks that do not run at all, not one that runs on other input.
+- The spikes that decide a step's design were run on the host (spike 1 on 2.1.336, 4a.0 and 4a.2.0 on 2.1.336, 4b.0
+  on 2.1.337), never on the pin the autopilot runs; only the live tests ran on the pin.
+
+**Approach (to decide).**
+- (A) The host on the pin too: updates off on the host (`DISABLE_AUTOUPDATER` and `DISABLE_UPDATES`, as the image),
+  the pinned version installed there by the same `install-claude-code.sh` or `claude install <version>`, and a bump
+  moves both (#0-322 makes it one command).
+- (B) The factory's skills run only in the devcontainer: `plugin-live.sh` (or each skill's entry) refuses a Claude Code
+  other than the pin's, so `/review` on the host stops with the reason.
+- (C) Both: A for daily work, B as the check that holds it.
+
+A rule either way: a spike that decides a design runs in the devcontainer, on the pin (`plugin.md`).
+
+**Acceptance criteria (draft).**
+AC1. A factory skill started on a Claude Code other than the pin's either does not happen (A) or stops with the
+     reason (B), with a test of the check.
+AC2. `docs/ai-factory.md` "Pinned versions" says how the host is kept on the pin and that design spikes run on it.
+
+---
+
+### 0-366. `/review`'s pre-read of someone else's branch names its paths by hand
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. From review round 1 of #0-347 (2026-12-05, arc-4b21's rule gap).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-165, #0-347
+**Touches:** `.claude/skills/review/SKILL.md`, `.github/scripts/` (a check and its test), `.github/workflows/ci.yml` (owner-only), ADR-0042
+
+**Problem.** Before `/review` of a branch the owner did not write, the owner reads what it changes in the files that
+steer the session (ADR-0042 decision 3): `git diff --stat refs/remotes/origin/main...<branch> -- .claude/ plugins/
+CLAUDE.md .ai/context/`. The list is written by hand. #0-346 and #0-347 moved the hooks and every agent definition,
+the reviewers and the verifier among them, to `plugins/autopilot/`, which Claude Code reads live from the working tree
+(a directory marketplace), and the list kept naming `.claude/` only until round 1 of #0-347's review caught it. No
+check ties the list to where Claude Code loads agents, skills, hooks and instructions from, so the next move of one
+of them leaves it stale again, unseen.
+
+**Approach (to decide).**
+- (A) A check in Factory guards: the paths of the pre-read command cover every directory the session loads from:
+  `.claude/`, each marketplace `source` of `.claude/settings.json` (`plugins/` today) and every `CLAUDE.md` / `AGENTS.md`;
+  and whether code the clone runs on its own belongs there too (`.githooks/`, run on commit and push in the
+  devcontainer since #0-156; review round 4 of #0-347).
+- (B) The list lives once, in a file the skill and ADR-0042 point to, and the check reads it from there.
+
+**Acceptance criteria (draft).**
+AC1. A change that adds a place Claude Code loads from (a marketplace path, a plugin's directory) and leaves the
+     pre-read command without it fails Factory guards, with a test of the check.
+AC2. ADR-0042 names the check as what holds decision 3's list.

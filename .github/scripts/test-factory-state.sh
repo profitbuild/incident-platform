@@ -128,6 +128,14 @@ expect_jq "another agent type is answered as it is" "$($IS R9)" '.agentType == "
 ln -sn 'not a type' .ai/runs/isolation/R10
 out=$($IS R10); rc=$?
 expect_refused "a record that holds no agent type: refused" "$out" "$rc" "holds no agent type"
+# Backlog #0-347: the plugin's agent type, `<plugin>:<agent>`, one `:` at most.
+ln -sn autopilot:review-general .ai/runs/isolation/R13
+expect_jq "the plugin's agent type is answered as it is" "$($IS R13)" '. == {agentType: "autopilot:review-general"}'
+for bad in 'a:b:c' ':review-general' 'autopilot:' 'Autopilot:review-general' 'autopilot:Review-general'; do
+    rm -f .ai/runs/isolation/R14 && ln -sn "$bad" .ai/runs/isolation/R14
+    out=$($IS R14); rc=$?
+    expect_refused "a record '$bad': refused" "$out" "$rc" "holds no agent type"
+done
 mkdir -p .ai/runs/isolation/R11
 out=$($IS R11); rc=$?
 expect_refused "a record that is not a symlink: refused" "$out" "$rc" "is not a symlink"

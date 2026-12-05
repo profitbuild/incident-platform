@@ -24,7 +24,7 @@
 # A URL passes only when: https, a lowercase host, no user info, port, query string or fragment, no `%`, `..`,
 # `//` or backslash in the path (a server may decode or normalise them into another path), and host + path
 # start with an entry of the list. A path can still carry data to an allowed host: the verifier reads only
-# .ai/runs/ (read-scope.sh, `--agent verifier` in hooks.json), so it has little to send (ADR-0037).
+# .ai/runs/ (read-scope.sh, `--agent autopilot:verifier` in hooks.json), so it has little to send (ADR-0037).
 # Every refusal says what the agent can do instead (backlog #0-123). Fails closed.
 # ============================================================
 set -uo pipefail
@@ -37,7 +37,8 @@ trap 'case $? in 0|2) ;; *) echo "BLOCKED by ${0##*/}: the guard failed (exit $?
 
 # Host + path prefixes, each a host and the start of a path (.factory/autopilot.json's verifierDomains). A host other
 # than github.com and repo1.maven.org must also be in .devcontainer/init-firewall.sh (check-web-access.sh checks it).
-VERIFIER=verifier
+# The plugin's agent: a plugin agent's agent_type is `<plugin>:<agent>` (backlog #0-347, spike 4b.0).
+VERIFIER=autopilot:verifier
 
 mode=${1:-}
 case "$mode" in

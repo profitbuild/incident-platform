@@ -284,5 +284,75 @@ failure mode and a source decided in the session):**
 - **Not done, and where:** the `--agent` keys in step 4b (#0-347); #0-353, #0-354, #0-210; from the review's rounds 1
   and 2 (non-blocking, the owner: to the backlog): #0-357 (one profile resolver, one hook-name rule), #0-358 (a whole
   host in `verifierDomains`), #0-359 (the profile's hook list without an integrity check).
-- **Live test:** after the merge, `/backlog-autopilot #0-73`.
+- **Live test (2026-12-04, #0-73, run `20261204-194452`, PR #755, merged as `f1bc97b1`):** the first run with the
+  profile's guards: the preflight passed, the implementer's edits and Maven calls went through `profile-hook.sh` to the
+  spring-boot profile's hooks, the gate green (1059 tests), the six dimensions APPROVE, the architect's ADR-0074. The
+  run stopped BLOCKED on four claims about rendered k8s manifests the verifier has no source for (#0-355); the owner
+  rendered them (all hold) and took the draft over. CI's Secret Scan then failed on dev-only test keys in the
+  implementer's commit (#0-156): the allow comments were folded into that commit and the owner force-pushed. 4a.2b
+  holds. This record closes #0-346: the PR that carries it moves the item to `BACKLOG-DONE.md`.
 
+## Step 4b: the agents, the workflows and the skills into the plugin (#0-347)
+
+**Spike 4b.0 (2026-12-04; `claude -p --plugin-dir <dir> --permission-mode dontAsk`, a minimal plugin `autopilot` and a
+scratch repository, no marketplace registered; run on the owner's Mac (2.1.337) and again in the devcontainer on the
+pinned 2.1.328, the same results in both):**
+- A plugin agent is `autopilot:<name>` for the Agent tool and for a workflow's `agent(…, {agentType})`. A project agent
+  of the same bare name lives beside it: `probe` is the project's, `autopilot:probe` the plugin's. With no project agent,
+  the bare name is refused ("the session only knows `autopilot:probe`"): every caller must name the prefix.
+- A plugin hook gets `agent_type: "autopilot:<name>"` for the plugin agent's calls (Agent tool and Workflow), and exit 2
+  blocks them. A project agent's calls carry its bare name. So every `--agent` key of `hooks.json` must become
+  `autopilot:<name>` together with its agent, and `applies_to_agent`'s name check (`[a-z0-9,-]`) must admit the `:`.
+- A plugin agent's `tools:` is enforced (no Read for a Bash-only agent). `skills:` preloads a plugin skill by its bare
+  name and by `autopilot:<skill>`.
+- A plugin workflow (`workflows/<name>.js`) is the command `/autopilot:<name>` (loaded through the Skill tool, then
+  Workflow). In `dontAsk`, `Workflow(autopilot:<name>)` in the allow list was enough; a bare `Workflow` allow was not
+  (the Skill load was denied).
+- A plugin skill is `/autopilot:<name>`; `/<name>` stays the project's skill of that name. Its `allowed-tools` holds in
+  `dontAsk` as a project skill's does (`touch` allowed ran, the other was denied).
+- A plugin agent preloads a **project** skill by `skills:` too (`skills: proj-preload` in `autopilot:probe3`; checked on
+  both versions while writing 4b.1): the agents can move before the skills they preload (4b.2).
+- **A rule from it (the owner, 2026-12-04):** a spike that decides a step's design runs in the devcontainer, on the
+  pinned Claude Code, not only on the host, whose Claude Code updates itself (#0-365). The earlier spikes (1, 4a.0,
+  4a.2.0) ran on the host, newer than the pin; their findings held in the live tests on the pin.
+
+**The plan (the owner, 2026-12-04, after the spike):**
+- **D1, two pull requests by risk.** 4b.1 moves the agents to `plugins/autopilot/agents/` as `autopilot:<agent>`, with
+  everything that names an agent: every `--agent` key of `hooks.json`, `applies_to_agent`'s name check (a `:`), the
+  verifier's name in `webfetch-allowlist.sh`, the isolation probe's record, the workflows' `agentType`, the skills'
+  calls of the Agent tool and the checks and tests that read `.claude/agents/`. 4b.2 moves the workflows and the
+  factory's skills (`review-procedure`, `ship-record`, `write-adr`, `autopilot-continuous`, `ready`, `plan-backlog`,
+  `review`, `accept`, `apply-audit`; ADR-0070 decision 4) to the plugin. Each with its review and a live item.
+- **D2, the new names only.** The owner's commands become `/autopilot:<name>` (`/autopilot:review`,
+  `/autopilot:backlog-autopilot`, …); no alias is kept under the old names (a second entry would drift). The owner's
+  own skills (`myship`, `research`) stay the product's.
+
+**4b.1, the agents (2026-12-04; the owner: D1, D2):**
+- **Done:**
+  - The 21 agents moved to `plugins/autopilot/agents/` (`git mv`; `agents/` is now one of the plugin root's entries
+    `check-hook-entries.rb` allows). Claude Code runs them as `autopilot:<agent>`.
+  - Every `--agent` key of `hooks.json` names `autopilot:<agent>`. `applies_to_agent` takes `<agent>` or
+    `<plugin>:<agent>`, matched in the C locale (a `case` range took `Autopilot:x` as lowercase on the owner's Mac);
+    `check-hook-entries.rb`'s argument pattern admits the `:`. `guard-factory-scripts.sh` keys on
+    `autopilot:factory-ops`, `webfetch-allowlist.sh` on `autopilot:verifier`.
+  - The isolation check expects `autopilot:review-general`; `isolation-probe.sh` and `isolation.sh` take a record of
+    one `:` at most (ADR-0058 amended).
+  - The workflows pass `${AGENT_PLUGIN}:<agent>` (`AGENT_PLUGIN = 'autopilot'`, one per workflow); their calls still
+    name the agent. `as()`'s preamble points at `plugins/autopilot/agents/<agent>.md`.
+  - The skills invoke `autopilot:<agent>` (`/review`, `/ready`, `/plan-backlog`, `/accept`).
+  - `/review`'s pre-read of a branch someone else wrote lists `plugins/` too, since the reviewers and the verifier
+    now load from there, live from the working tree (ADR-0042 amended; round 1 of the manual review, arc-4b21).
+    `scripts/factory-admin/local-implement.sh` runs `--agent autopilot:implementer`.
+  - The checks read the plugin's agents: `check-hook-entries.rb` (as `autopilot:<name>`, a product's own in
+    `.claude/agents/` by its bare name; `UNGUARDED` keyed `autopilot:`), `check-web-access.sh` (a product's own agent
+    held to rule 1, never the verifier), `check-agent-commands.rb` (its hooks get `autopilot:<name>`).
+  - Tests: the workflows' fake agent refuses a call without the prefix, and a test holds every workflow to
+    `AGENT_PLUGIN`; `test-hooks.sh` (plugin names in `--agent`, malformed ones refused, a bare `verifier` and a bare
+    `factory-ops` refused, the isolation record), `test-hook-entries.sh`, `test-web-access.sh`, `test-factory-state.sh`.
+- **Why:** ADR-0070 decision 1; a plugin agent ignores frontmatter hooks, and its guards match only by the type Claude
+  Code gives it.
+- **Not done, and where:** the workflows and the skills (4b.2). `factory-ops` still runs `plugins/autopilot/scripts/`
+  by the product's path, not `${CLAUDE_PLUGIN_ROOT}/scripts/` (4a.1's D2): that needs the allow rule and
+  `factory-ops-bash.sh` to take the plugin's absolute path, which matters only once the plugin leaves this repository
+  (step 8).
+- **Live test:** after the merge, a new session (the moved agents load at its start), then one item.

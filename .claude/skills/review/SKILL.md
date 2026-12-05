@@ -12,18 +12,20 @@ same, so a change you review here is judged exactly as an autopilot change would
 
 **Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the marketplace `incident-platform` if Claude Code asks), then run this again.
 
+The agents are the autopilot plugin's (backlog #0-347): invoke each by its type `autopilot:<name>`; a bare name selects no agent. The names below without it (`review-general`, …) mean that agent.
+
 ## Step 1: Parse explicitly requested reviewers from $ARGUMENTS
 
 Argument: $ARGUMENTS
 
-- `1` → `review-general` (correctness, test adequacy, conventions — the former `code-reviewer`'s test and
+- `1` → `autopilot:review-general` (correctness, test adequacy, conventions — the former `code-reviewer`'s test and
   conventions sections)
-- `2` → `review-security` (tenant isolation, auth, injection, secrets)
-- `3` → `review-performance` (N+1, Kafka throughput, concurrency, memory)
-- `4` → `review-migration` (Flyway migrations, entity ↔ schema)
-- `5` → `review-k8s` (Dockerfile/Deployment/service-parent/kustomize, POM supply chain)
-- `6` → `review-docs` (README.md/CLAUDE.md/.ai/ and Javadoc consistency with the diff)
-- `7` → `review-architecture` (boundaries, decided patterns, ADRs — the former `code-reviewer`'s
+- `2` → `autopilot:review-security` (tenant isolation, auth, injection, secrets)
+- `3` → `autopilot:review-performance` (N+1, Kafka throughput, concurrency, memory)
+- `4` → `autopilot:review-migration` (Flyway migrations, entity ↔ schema)
+- `5` → `autopilot:review-k8s` (Dockerfile/Deployment/service-parent/kustomize, POM supply chain)
+- `6` → `autopilot:review-docs` (README.md/CLAUDE.md/.ai/ and Javadoc consistency with the diff)
+- `7` → `autopilot:review-architecture` (boundaries, decided patterns, ADRs — the former `code-reviewer`'s
   shared-security and patterns sections)
 
 Read every digit present in $ARGUMENTS, in any order, separator, or duplication, the digits of a `factory#<n>`
@@ -87,10 +89,12 @@ there, only stale, and no reviewer could tell (backlog #0-165). Then `git status
 if anything is staged) to get the list of changed files. If there are no changes at all, say so and stop.
 
 **A branch you did not write** (a bot's, a contributor's): before running this skill, read what it changes in the files
-that steer this session yourself (`git diff --stat refs/remotes/origin/main...<branch> -- .claude/ CLAUDE.md
-.ai/context/`, then the files it lists; you run it yourself, it is not pre-approved). Its skills, agent definitions and `CLAUDE.md` are the ones that would
+that steer this session yourself (`git diff --stat refs/remotes/origin/main...<branch> -- .claude/ plugins/ CLAUDE.md
+.ai/context/`, then the files it lists; you run it yourself, it is not pre-approved). Its skills, agent definitions, hooks and `CLAUDE.md` are the ones that would
 review it: Claude Code picks up a changed skill or agent while a session runs, so starting the session on `main`
-does not keep them out (backlog #0-165, ADR-0042).
+does not keep them out (backlog #0-165, ADR-0042). `plugins/` holds the autopilot plugin, read live from the working
+tree (a directory marketplace): its agents, the reviewers and the verifier among them, and its guard hooks (#0-346,
+#0-347).
 
 **Run this check every time, no matter what $ARGUMENTS was:**
 
@@ -155,7 +159,7 @@ does not apply". Don't summarize the diff for them — they read it themselves.
 ## Step 5: Verify what the panel could not
 
 Collect the `unverified` lists of every reviewer's verdict JSON, drop duplicates (same claim, any case or
-spacing), and if any claim is left, invoke the `verifier` agent once with: the claims as a numbered JSON list
+spacing), and if any claim is left, invoke the `autopilot:verifier` agent once with: the claims as a numbered JSON list
 (`[{"index": 0, "claim": "…"}]`), the commit (`git rev-parse HEAD`, and that the gate ran on the working tree on
 top of it) and the gate's artifact path — **never the diff, a file list or your own summary of the change**: it
 must not be steerable by the change it checks (backlog #0-160, ADR-0037). No claim → skip it and say so. No

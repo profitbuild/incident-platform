@@ -7,12 +7,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/factory-ops-bash.sh --agent factory-ops",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/factory-ops-bash.sh --agent autopilot:factory-ops",
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/foreground-bash.sh --agent implementer,implementer-light",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/foreground-bash.sh --agent autopilot:implementer,autopilot:implementer-light",
             "onFailure": "block"
           },
           {
@@ -47,22 +47,22 @@
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/readonly-bash.sh --agent acceptance-reviewer,defect-seeder,planner,ready-checker,review-architecture,review-docs,review-general,review-k8s,review-migration,review-performance,review-security",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/readonly-bash.sh --agent autopilot:acceptance-reviewer,autopilot:defect-seeder,autopilot:planner,autopilot:ready-checker,autopilot:review-architecture,autopilot:review-docs,autopilot:review-general,autopilot:review-k8s,autopilot:review-migration,autopilot:review-performance,autopilot:review-security",
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/readonly-bash.sh --agent architect --architect",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/readonly-bash.sh --agent autopilot:architect --architect",
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/readonly-bash.sh --agent audit-pipeline,audit-reviewers --gh-read",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/readonly-bash.sh --agent autopilot:audit-pipeline,autopilot:audit-reviewers --gh-read",
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/readonly-bash.sh --agent picker --picker",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/readonly-bash.sh --agent autopilot:picker --picker",
             "onFailure": "block"
           },
           {
@@ -87,22 +87,22 @@
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/write-scope.sh --agent architect .ai/decisions/ .ai/work/",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/write-scope.sh --agent autopilot:architect .ai/decisions/ .ai/work/",
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/write-scope.sh --agent audit-synthesis .ai/audit/",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/write-scope.sh --agent autopilot:audit-synthesis .ai/audit/",
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/write-scope.sh --agent defect-seeder --seed",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/write-scope.sh --agent autopilot:defect-seeder --seed",
             "onFailure": "block"
           },
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/write-scope.sh --agent planner .ai/plan/ BACKLOG.md",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/write-scope.sh --agent autopilot:planner .ai/plan/ BACKLOG.md",
             "onFailure": "block"
           }
         ]
@@ -112,7 +112,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/read-scope.sh --agent verifier --name 'gate-r*.json' --name 'dependency-tree-r*.txt' .ai/runs/",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/read-scope.sh --agent autopilot:verifier --name 'gate-r*.json' --name 'dependency-tree-r*.txt' .ai/runs/",
             "onFailure": "block"
           }
         ]

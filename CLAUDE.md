@@ -150,9 +150,9 @@ workflow in `.claude/workflows/`), in the order of the approved queue `.ai/plan/
   a PR that changes a step's items updates it and the step's file.
 - The "Working style" below is for interactive sessions with the owner. An agent of the factory cannot ask:
   it follows its own definition (decide and record a reversible choice in an ADR, stop the item as BLOCKED on an
-  irreversible or ambiguous one). That definition is the old path's in `.claude/agents/` until the `autopilot` plugin
-  replaces it (ADR-0070, `.ai/context/migration/plugin.md`), or `factory`'s plugin's (`factory:<agent>`, ADR-0060 D5)
-  on the dispatcher's path, which reads this product as below.
+  irreversible or ambiguous one). That definition is the `autopilot` plugin's (`plugins/autopilot/agents/`, run as
+  `autopilot:<agent>`; ADR-0070, `.ai/context/migration/plugin.md`, step 4b.1), or `factory`'s plugin's
+  (`factory:<agent>`, ADR-0060 D5) on the dispatcher's path, which reads this product as below.
 
 ### This product, for the factory's agents (`factory:*`)
 
@@ -181,8 +181,9 @@ source. This part says where things are, not what they say. The task names the i
 
 ## Working style (read before implementing anything)
 
-> Applies to interactive sessions with the owner. The factory's agents follow their own definitions (the old path's
-> `.claude/agents/<name>.md`, or `factory`'s plugin's `factory:<name>`) and `.ai/rules/` instead (see "AI factory" above).
+> Applies to interactive sessions with the owner. The factory's agents follow their own definitions (the `autopilot`
+> plugin's `plugins/autopilot/agents/<name>.md`, or `factory`'s plugin's `factory:<name>`) and `.ai/rules/` instead (see
+> "AI factory" above).
 
 - **Analysis before code.** For anything beyond a trivial one-line fix:
     1. Describe the current state and its impact on the rest of the system.

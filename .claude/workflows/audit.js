@@ -20,6 +20,10 @@ export const meta = {
 // ============================================================================================
 
 const AGENT_TYPE_OPTION = 'agentType'
+// The factory's agents are the autopilot plugin's (backlog #0-347, step 4b.1): Claude Code names a plugin agent
+// `<plugin>:<agent>`, and a bare name selects no agent of the plugin (spike 4b.0). The calls below name the agent;
+// the type passed to agent() is `${AGENT_PLUGIN}:<agent>`, the one place that knows the plugin's name.
+const AGENT_PLUGIN = 'autopilot'
 const ALL = ['general', 'architecture', 'security', 'performance', 'migration', 'k8s', 'docs']
 
 const REPORT = { type: 'object', required: ['report'], properties: { report: { type: 'string' }, recommendations: { type: 'number' } } }
@@ -31,7 +35,7 @@ const noAnswer = []
 const as = async (type, prompt, opts = {}) => {
   const label = opts.label ?? type
   try {
-    return await agent(prompt, { ...opts, [AGENT_TYPE_OPTION]: type, label })
+    return await agent(prompt, { ...opts, [AGENT_TYPE_OPTION]: `${AGENT_PLUGIN}:${type}`, label })
   } catch (e) {
     const why = String(e?.message ?? e).replace(/\s+/g, ' ').trim().slice(0, 300) || 'no reason given'
     noAnswer.push(`${label}: ${why}`)

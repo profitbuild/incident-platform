@@ -26,11 +26,12 @@ failures=0
 n=0
 root=""
 
-# fresh — a copy of the repository's .claude/ (modes kept) in a new case root, in $root.
+# fresh — a copy of the repository's .claude/ and the plugin's agents and hooks (modes kept) in a new case root, in $root.
 fresh() {
     n=$((n+1)); root="$WORK/case$n"
     mkdir -p "$root/plugins/autopilot" && cp -Rp "$SRC/.claude" "$root/"
     cp -Rp "$SRC/plugins/autopilot/hooks" "$root/plugins/autopilot/"   # the guards are the plugin's (backlog #0-346)
+    cp -Rp "$SRC/plugins/autopilot/agents" "$root/plugins/autopilot/"  # and the agents (backlog #0-347)
     # profile-hook.sh reads the configuration (scripts/_config.sh) and runs the profile's hooks (backlog #0-346 AC5).
     mkdir -p "$root/plugins/autopilot/scripts" "$root/.factory" && cp -p "$SRC/plugins/autopilot/scripts/_config.sh" "$root/plugins/autopilot/scripts/"
     cp -Rp "$SRC/plugins/autopilot/profiles" "$root/plugins/autopilot/" && cp -p "$SRC/.factory/autopilot.json" "$root/.factory/"
@@ -73,7 +74,7 @@ report() {
 # listed <agent> <line> — a fresh copy whose <agent>.md command list also holds <line>, as its first line.
 listed() {
     fresh
-    AGENT_FILE="$root/.claude/agents/$1.md" LINE="$2" ruby -e '
+    AGENT_FILE="$root/plugins/autopilot/agents/$1.md" LINE="$2" ruby -e '
       f = ENV.fetch("AGENT_FILE"); s = File.read(f, encoding: "UTF-8")
       s.sub!("<!-- commands:start -->\n", "<!-- commands:start -->\n#{ENV.fetch("LINE")}\n") or abort "no list in #{f}"
       File.write(f, s)'
@@ -95,7 +96,7 @@ expect 1 "cd"                                       "cd, which Claude Code"
 listed picker '- `ls ~/.ai/work`'
 expect 1 "a ~ path"                                 "an absolute or ~ path"
 fresh
-printf '\n<!-- commands:start -->\n- `git status --short`\n<!-- commands:end -->\n' >>"$root/.claude/agents/implementer-light.md"
+printf '\n<!-- commands:start -->\n- `git status --short`\n<!-- commands:end -->\n' >>"$root/plugins/autopilot/agents/implementer-light.md"
 expect 1 "an ALSO_FOR follower with its own list: stale" "ALSO_FOR names implementer-light for implementer, and implementer-light has a command list of its own"
 listed picker '- `git show HEAD:BACKLOG.md | grep 0-25`'
 expect 1 "a pipe"                                   "a separator, pipe, redirect or substitution outside quotes"
@@ -123,22 +124,22 @@ listed picker 'git status'
 expect 1 "a list line that is not - \`command\`"     "is not \"- \`<command>\`\""
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/<!-- commands:start -->.*?<!-- commands:end -->\n/m, "") or abort; File.write(f, s)' \
-    "$root/.claude/agents/shipper.md"
+    "$root/plugins/autopilot/agents/shipper.md"
 expect 1 "an agent with Bash without a list"        "the definition of shipper runs Bash and has no command list"
 fresh
-printf -- '---\nname: new-agent\ndescription: x\ntools: Read, Bash\n---\n\nNew.\n' >"$root/.claude/agents/new-agent.md"
+printf -- '---\nname: new-agent\ndescription: x\ntools: Read, Bash\n---\n\nNew.\n' >"$root/plugins/autopilot/agents/new-agent.md"
 expect 1 "a new agent with Bash and no list"        "the definition of new-agent runs Bash and has no command list"
 fresh
-printf -- '---\nname: new-agent\ndescription: x\n---\n\nEvery tool.\n' >"$root/.claude/agents/new-agent.md"
+printf -- '---\nname: new-agent\ndescription: x\n---\n\nEvery tool.\n' >"$root/plugins/autopilot/agents/new-agent.md"
 expect 1 "a new agent with no tools: line holds Bash" "the definition of new-agent runs Bash"
 fresh
-printf -- '---\nname: new-agent\ndescription: x\ntools: Read, Write\n---\n\nNo Bash.\n' >"$root/.claude/agents/new-agent.md"
+printf -- '---\nname: new-agent\ndescription: x\ntools: Read, Write\n---\n\nNo Bash.\n' >"$root/plugins/autopilot/agents/new-agent.md"
 expect 0 "a new agent without Bash needs no list"
 fresh
-printf '\n<!-- commands:start -->\n- `git status --short`\n<!-- commands:end -->\n' >>"$root/.claude/agents/review-general.md"
+printf '\n<!-- commands:start -->\n- `git status --short`\n<!-- commands:end -->\n' >>"$root/plugins/autopilot/agents/review-general.md"
 expect 1 "an exempt agent with a list: stale"       "EXEMPT names review-general, which has a command list"
 fresh
-rm "$root/.claude/agents/factory-ops.md"
+rm "$root/plugins/autopilot/agents/factory-ops.md"
 expect 1 "an exemption for no agent: stale"         "EXEMPT names factory-ops, which is no agent with Bash"
 fresh
 jq '.permissions.deny += ["Bash(git status --short)"]' "$SRC/.claude/settings.json" >"$root/.claude/settings.json"
@@ -146,18 +147,18 @@ expect 1 "a deny rule of settings.json alone"        "the deny rule Bash(git sta
 fresh
 HJ_FILE="$root/plugins/autopilot/hooks/hooks.json" ruby -e '
   f = ENV.fetch("HJ_FILE"); s = File.read(f, encoding: "UTF-8")
-  s.sub!("foreground-bash.sh --agent implementer,implementer-light", "readonly-bash.sh --agent implementer,implementer-light") or abort "no hook in #{f}"
+  s.sub!("foreground-bash.sh --agent autopilot:implementer,autopilot:implementer-light", "readonly-bash.sh --agent autopilot:implementer,autopilot:implementer-light") or abort "no hook in #{f}"
   File.write(f, s)'
 expect 1 "implementer-light is checked with the guard keyed on it" "(implementer-light): ./mvnw -q test" implementer
 fresh
 HJ_FILE="$root/plugins/autopilot/hooks/hooks.json" ruby -e '
   f = ENV.fetch("HJ_FILE"); s = File.read(f, encoding: "UTF-8")
-  s.sub!("foreground-bash.sh --agent implementer,implementer-light", "readonly-bash.sh --agent implementer,implementer-light") or abort "no hook in #{f}"
+  s.sub!("foreground-bash.sh --agent autopilot:implementer,autopilot:implementer-light", "readonly-bash.sh --agent autopilot:implementer,autopilot:implementer-light") or abort "no hook in #{f}"
   File.write(f, s)'
 expect 1 "--hooks-for a follower alone runs its hooks" "(implementer-light): ./mvnw -q test" implementer-light
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/(<!-- commands:start -->\n).*?(<!-- commands:end -->)/m, "\\1\\2") or abort; File.write(f, s)' \
-    "$root/.claude/agents/picker.md"
+    "$root/plugins/autopilot/agents/picker.md"
 expect 1 "an empty list"                            "the command list names no command"
 
 # Rule 4 (backlog #0-235): an allow rule that lets a program remove or move a path it does not name.
@@ -219,7 +220,7 @@ ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/\A---\n/, "--
     "$root/.claude/skills/ship-record/SKILL.md"
 expect 1 "a preloaded skill's allowed-tools as a YAML list" "the allow rule Bash(find .ai/runs -delete)"
 fresh
-AGENT_FILE="$root/.claude/agents/shipper.md" ruby -e '
+AGENT_FILE="$root/plugins/autopilot/agents/shipper.md" ruby -e '
   f = ENV.fetch("AGENT_FILE"); s = File.read(f, encoding: "UTF-8")
   s.sub!("  - ship-record\n", "  - ship-record\n  - no-such-skill\n") or abort "no skills in #{f}"
   File.write(f, s)'

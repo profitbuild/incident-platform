@@ -274,7 +274,16 @@ session. Moving or renaming a hook takes effect at the next session too: until t
 `hooks.json` names a file that is gone, and every call it matches is refused (`onFailure: "block"`). Claude Code may ask once to trust the marketplace. The marketplace's name is your user's, not the
 repository's: a second clone on the same machine (one for `ci-local.sh`, say) registering it too makes the hooks of one
 clone refuse every call in the other (`plugin_root_checked`): give that clone its own Claude Code configuration, or run
-`/plugin marketplace update incident-platform` in the clone you work in.
+`/plugin marketplace update incident-platform` in the clone you work in. A `git worktree` is no such clone: Claude Code
+resolves the project settings' `./plugins` to the main clone's directory, even under a configuration of its own
+(`CLAUDE_CONFIG_DIR`), so a session in a worktree loads the main clone's plugin and `plugin-probe.sh` refuses its first
+call (the 4b.1 worktree, 2026-12-05). Work in a second clone instead; its own configuration keeps both sessions guarded
+at once, where `/plugin marketplace update` would move the one registration away from the other clone's session:
+
+```bash
+git clone https://github.com/profitbuild/incident-platform.git <dir> && cd <dir>
+CLAUDE_CONFIG_DIR=~/.claude-<name> claude   # its own login and marketplace registration; ~/.claude keeps the first clone's
+```
 
 ```bash
 # inside the devcontainer, on a clean main
@@ -609,7 +618,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
 
 ## Pinned versions
 
-Agent models are full ids in `.claude/agents/*.md`. Claude Code is pinned in `.devcontainer/claude-code.pin`
+Agent models are full ids in `plugins/autopilot/agents/*.md`. Claude Code is pinned in `.devcontainer/claude-code.pin`
 (backlog #0-249, ADR-0065): its version and the SHA-256 of its linux-x64 and linux-arm64 binaries, which
 `.devcontainer/install-claude-code.sh` holds to the manifest Anthropic signed (key `31DD DE24 … 1A7E CACE`,
 `.devcontainer/keys/`) when the image is built and in Lint Workflows (`--check`, `ci.yml`). The image installs it as root's
@@ -658,7 +667,7 @@ file as the local VM (`provision.sh`, taken as cloud-init user-data, ADR-0056), 
 | Symptom | Likely cause |
 |---|---|
 | `NOT_STARTED: another run holds the lock: <run id> …` | a run is working (`/workflows` shows it), or one died and left its lock (backlog #0-251): `/factory-unlock` shows how long ago it was last refreshed, `/factory-unlock <run id>` releases it. Untouched, it turns stale `FACTORY_LOCK_HOURS` (3) after the run's last stage |
-| `NOT_STARTED: agent isolation check failed: the probe came from agent type <type>, not review-general` | the custom agent type did not apply: `AGENT_TYPE_OPTION` is wrong (an agent started without it is `workflow-subagent`). The type is the one Claude Code gave the probe's call, recorded by `plugins/autopilot/hooks/isolation-probe.sh` (#0-252, ADR-0058) |
+| `NOT_STARTED: agent isolation check failed: the probe came from agent type <type>, not autopilot:review-general` | the custom agent type did not apply: `AGENT_TYPE_OPTION` or `AGENT_PLUGIN` is wrong (an agent started without it is `workflow-subagent`; a bare `review-general` is a project agent's type, not the plugin's, backlog #0-347). The type is the one Claude Code gave the probe's call, recorded by `plugins/autopilot/hooks/isolation-probe.sh` (#0-252, ADR-0058) |
 | `NOT_STARTED: agent isolation check failed: no isolation probe was recorded for run <id>` | the reviewer did not send the probe (`git rev-parse --verify --quiet isolation-probe-<id>`; its transcript shows its calls), or the hook did not record it: it is not wired in the plugin's `hooks.json` (Factory guards would fail), the session was not started with `settings.autopilot.json` (its marker), the plugin's hooks are not loaded in the session, or Claude Code sent the hook no `agent_type`. `ls -l .ai/runs/isolation/` shows the records of the last day |
 | `NOT_STARTED: agent isolation check failed: the isolation record of run <id> is older than the lock` | a record was there before the run took its lock, so it is not this run's probe: the preflight removes every record as it takes the lock, so something wrote one in between, or the removal did not happen. Read what made it (`ls -l --time-style=full-iso .ai/runs/isolation/`); a planted record is what this refuses (#0-252, review round 1) |
 | a resumed run stops at the pick: `no local branch <branch> to resume` | the branch is only on origin (a new VM's clone has `main` alone): in the devcontainer, `git fetch origin <branch>:<branch>` on `main`, then resume |

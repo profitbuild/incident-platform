@@ -44,8 +44,10 @@ run=${BASH_REMATCH[1]}
 
 agent=$(json_get "$input" '.agent_type'); rc=$?
 json_checked "$rc" "the isolation probe"
-[[ $agent =~ ^[a-z0-9-]{1,64}$ ]] \
-    || block "the isolation probe of run $run came with no agent_type (the main session, or a Claude Code that does not send it): nothing is recorded, so the isolation check stops the run"
+# A plugin agent's type is `<plugin>:<agent>` (backlog #0-347): the record is a symlink's target, so no `/`. Matched
+# in the C locale (finds, as applies_to_agent; review round 2 of #0-347), so no locale's collation widens [a-z].
+finds "$agent" '^([a-z0-9-]{1,64}:)?[a-z0-9-]{1,64}$' \
+    || block "the isolation probe of run $run came with no agent_type (the main session, or a Claude Code that does not send it), or with one that is not <agent> or <plugin>:<agent> in lowercase: nothing is recorded, so the isolation check stops the run"
 root=$(git rev-parse --show-toplevel 2>/dev/null) || block "cannot find the repository, so the isolation probe is not recorded"
 lockfile="$root/.ai/runs/LOCK" locked=""
 [ -f "$lockfile" ] || block "no run holds .ai/runs/LOCK, so the isolation probe of run $run is not recorded"
