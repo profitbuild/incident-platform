@@ -207,7 +207,7 @@ resolvable.
 | 0-156 | Secrets are scanned before the commit and before the push (ADR-0075): `.githooks/pre-commit` (`secret-scan.sh --staged`) and `pre-push`, on in the devcontainer (a fixed root-owned `core.hooksPath`, betterleaks from `.devcontainer/betterleaks.pin`, held to ci.yml's version), opt-in on a host; the autopilot's test gate and push guard scan the branch (`.factory/autopilot.json` `secretScan`) and stop on a finding; `gitleaks:allow: <reason>` required; `.githooks/` Owner-only ([details](#0-156-secrets-are-scanned-only-after-the-push)) | PR #756 |
 | 0-346 | The autopilot's scripts and hooks are the `autopilot` plugin's (ADR-0070, step 4a): `scripts/factory/` moved to `plugins/autopilot/scripts/` with the resolved-path check (4a.1), the hooks into the plugin's `hooks.json`, each agent's guard keyed on `agent_type` and loaded through a directory marketplace (4a.2a), the stack's guards the `spring-boot` profile's through `profile-hook.sh` (4a.2b); details in [the section](#0-346-the-autopilots-scripts-and-hooks-are-not-in-a-plugin) | PRs #748, #751, #754, #758 |
 | 0-361 | auth-service's two dev-only test keys are written once, in the composed annotation `@AuthTestKeys` (one line, the only secret-scan allow comment under `auth-service/src/test`); 15 security test classes, `ApiKeyDenyByDefaultTest.OpenRoute` (OVERRIDE) and `AuthRepositoryIntegrationTest` use it, `AesEncryptionServiceTest` builds its keys in code; `AuthTestKeysOnlySourceTest` fails on any other literal key; no production code; details in [the section](#0-361-auth-services-two-dev-only-test-keys-are-copied-into-every-test-that-needs-them) | PR #761 |
-| 0-367 | An unsettled claim of the review panel no longer stops the autopilot: the run ships a ready PR labelled `needs-decision` with the claims first, never auto-merged, nothing counted by the circuit breaker; a refuted claim still blocks; ADR-0037 amended ([details](#0-367-an-unsettled-claim-of-the-panel-stops-the-run-though-the-owner-reads-every-pr-anyway)) | PR #<n> |
+| 0-367 | An unsettled claim of the review panel no longer stops the autopilot: the run ships a ready PR labelled `needs-decision` with the claims first, never auto-merged, nothing counted by the circuit breaker; a refuted claim still blocks; ADR-0037 amended ([details](#0-367-an-unsettled-claim-of-the-panel-stops-the-run-though-the-owner-reads-every-pr-anyway)) | PR #763 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6449,7 +6449,7 @@ step 4b.1. Status `ready` by the owner.
 
 ### 0-367. An unsettled claim of the panel stops the run, though the owner reads every PR anyway
 
-**Type:** ci · **Priority:** High · **Status:** Done, PR #<n> (2026-12-05), ADR-0037 amended. From the owner, 2026-12-05,
+**Type:** ci · **Priority:** High · **Status:** Done, PR #763 (2026-12-05), ADR-0037 amended. From the owner, 2026-12-05,
 after #0-361's run: "the autopilot must start with the item and end with a PR ready for my review and merge".
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
 **Touches:** factory (`.claude/workflows/backlog-autopilot.js`, `.github/scripts/test-autopilot-workflow.mjs`, `.claude/skills/ship-record/SKILL.md`, ADR-0037, `docs/ai-factory.md`: owner-only)
