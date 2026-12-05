@@ -21,6 +21,7 @@ import com.incidentplatform.auth.service.TenantSettingsService;
 import com.incidentplatform.auth.service.UserManagementService;
 import com.incidentplatform.auth.service.UserQueryService;
 import com.incidentplatform.auth.service.UserService;
+import com.incidentplatform.auth.support.AuthTestKeys;
 import com.incidentplatform.shared.security.ApiKeyAuthFilter;
 import com.incidentplatform.shared.security.JwtProperties;
 import com.incidentplatform.shared.security.JwtUtils;
@@ -97,10 +98,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.access-token-ttl=PT15M",
         "jwt.service-token-ttl=PT1H",
         "jwt.refresh-token-ttl=P30D",
-        "spring.application.name=auth-service",
-        "mfa.encryption-key=dGVzdC1rZXktMzItYnl0ZXMtZm9yLWRldi1vbmx5ISE=",
-        "slack.encryption-key=c2xhY2sta2V5LTMyLWJ5dGVzLWZvci1kZXYtb25seSE="
+        "spring.application.name=auth-service"
 })
+@AuthTestKeys
 @DisplayName("Introspection token — denied on every route but /internal/api-keys/introspect")
 class IntrospectionTokenDenyByDefaultTest {
 

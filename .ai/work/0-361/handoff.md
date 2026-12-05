@@ -1,33 +1,24 @@
-# Handoff: <item id>
-
-Facts only. No reasoning about why the change is good: reviewers judge it themselves. Updated by the
-implementer after every round.
+# Handoff: 0-361
 
 ## Changed
-- <file / endpoint / topic / migration / config key>: <what changed>
+- auth-service/src/test/java/com/incidentplatform/auth/support/AuthTestKeys.java (new): composed `@TestPropertySource` with both dev-only keys on one line, one secret-scan allow marker.
+- auth-service/src/test/java/com/incidentplatform/auth/support/AuthTestKeysTest.java (new): keys plus own `jwt.*` apply; same in a `@Nested` OVERRIDE class.
+- auth-service/src/test/java/com/incidentplatform/auth/support/AuthTestKeysOnlySourceTest.java (new): scans `src/test/java` for a literal key outside AuthTestKeys, lower bound of 60 `*Test.java`, positive and negative control for the detector.
+- 15 classes under `auth.api` and `AuthRepositoryIntegrationTest`: the two key lines (and their comments) replaced by `@AuthTestKeys`; `ApiKeyDenyByDefaultTest.OpenRoute` carries it too (OVERRIDE). AuthRepositoryIntegrationTest's all-`A` keys are gone, no exception kept.
 
 ## How to verify
-- `./mvnw test -pl <module> -Dtest=<Class>` — <what it shows>
+- `./mvnw test -pl auth-service -am` (whole module; passed in this run).
+- `git grep -n -e "encryption-key" -e "allow: dev-only" -- auth-service/src/test` lists only the new files once they are added.
 
 ## Tests changed and why
-- (only if an existing test changed) <test>: <the acceptance criterion or requirement that changed it>
+- The 16 existing classes changed only their key configuration (AC1, AC5); no assertion touched.
 
 ## Deliberately out of scope
-- <thing>: <backlog item or reason>
+- Other services' test keys.
 
 ## Noticed, not touched
-- <defect elsewhere>: <file:line> — proposed backlog item: <one line>
+- none
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (.ai/rules/planning.md, "Follow-ups"); at most 3.
-     The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
-     and leave the section empty when there is none. -->
-### <title, as a backlog item title>
-- Why: <what is missing and what fails or stays incomplete without it, 1–2 lines>
-- Touches: <module (packages), …>
-- Risk: <low|high> · Complexity: <low|medium|high>
-- Draft criteria:
-  - AC1. <observable, checkable by a test>
 
 ## Disputed
-- <finding id>: <reason, citing code or a rule>

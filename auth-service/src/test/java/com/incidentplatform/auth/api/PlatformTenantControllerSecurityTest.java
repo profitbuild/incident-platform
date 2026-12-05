@@ -9,6 +9,7 @@ import com.incidentplatform.auth.ratelimit.PlatformRateLimiter;
 import com.incidentplatform.auth.ratelimit.RateLimitDecision;
 import com.incidentplatform.auth.service.MfaSessionStatusService;
 import com.incidentplatform.auth.service.TenantProvisioningService;
+import com.incidentplatform.auth.support.AuthTestKeys;
 import com.incidentplatform.shared.exception.BusinessException;
 import com.incidentplatform.shared.exception.ErrorCodes;
 import com.incidentplatform.shared.exception.ResourceNotFoundException;
@@ -79,10 +80,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.access-token-ttl=PT15M",
         "jwt.service-token-ttl=PT1H",
         "jwt.refresh-token-ttl=P30D",
-        "spring.application.name=auth-service",
-        "mfa.encryption-key=dGVzdC1rZXktMzItYnl0ZXMtZm9yLWRldi1vbmx5ISE=",
-        "slack.encryption-key=c2xhY2sta2V5LTMyLWJ5dGVzLWZvci1kZXYtb25seSE="
+        "spring.application.name=auth-service"
 })
+@AuthTestKeys
 @DisplayName("PlatformTenantController — security")
 class PlatformTenantControllerSecurityTest {
 

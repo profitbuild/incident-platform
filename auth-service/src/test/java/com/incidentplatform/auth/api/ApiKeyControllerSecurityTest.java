@@ -6,6 +6,7 @@ import com.incidentplatform.auth.domain.ApiKeyType;
 import com.incidentplatform.auth.dto.ApiKeyCreatedResponse;
 import com.incidentplatform.auth.dto.CreateApiKeyRequest;
 import com.incidentplatform.auth.service.ApiKeyService;
+import com.incidentplatform.auth.support.AuthTestKeys;
 import com.incidentplatform.shared.exception.BusinessException;
 import com.incidentplatform.shared.exception.ErrorCodes;
 import com.incidentplatform.shared.security.*;
@@ -70,10 +71,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "jwt.secret=test-secret-key-minimum-64-characters-long-for-hs256-algorithm-padding",
         "jwt.access-token-ttl=PT15M",
         "jwt.service-token-ttl=PT1H",
-        "spring.application.name=auth-service",
-        "mfa.encryption-key=dGVzdC1rZXktMzItYnl0ZXMtZm9yLWRldi1vbmx5ISE=",
-        "slack.encryption-key=c2xhY2sta2V5LTMyLWJ5dGVzLWZvci1kZXYtb25seSE="
+        "spring.application.name=auth-service"
 })
+@AuthTestKeys
 @DisplayName("ApiKeyController — security")
 class ApiKeyControllerSecurityTest {
 
