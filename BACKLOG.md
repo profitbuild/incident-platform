@@ -5676,7 +5676,7 @@ AC4. A step that needs a token or the network is skipped and named as skipped, n
 passed it; a second session, told to find what the panel missed and able to run the check, then found a check that was
 not tight and a ban made conditional (#0-374).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-375 (what it may run, and where its evidence comes from) · **Related:** #0-374 (the rules), #0-259 (a model of another family: another axis, measured by the same benchmark)
-**Touches:** factory (`plugins/autopilot/agents/` a new `review-challenger.md`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/hooks/hooks.json` and its read-only guard, `plugins/autopilot/skills/review/SKILL.md`, the workflow's tests, an ADR: owner-only)
+**Touches:** factory (`plugins/autopilot/agents/` a new `review-challenger.md`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/hooks/hooks.json` and its read-only guard, `plugins/autopilot/skills/review/SKILL.md`, `plugins/autopilot/scripts/run-tests.sh` and the gate's artifact (AC5), the workflow's tests, an ADR: owner-only)
 
 **Problem.** Every reviewer of the panel checks one dimension against its rule list. None reads the whole change to
 break it: an input a new check should refuse and does not, a moved rule whose text changed, a description its code
@@ -5694,6 +5694,15 @@ AC1. The workflow runs it once per item after the panel approves; its blocking f
 AC2. It is read-only (the reviewers' guard), and its answer is the typed verdict, recorded in the PR.
 AC3. A replay of #0-348 4c.1's round-2 diff gives it the marker gap and the conditional ban, or the item records why not.
 AC4. An ADR: why a challenger beside the dimensions, and how the audit counts its findings.
+AC5. Its probes run in the same round: besides its findings it answers the inputs it expects a new or changed check to
+     refuse or let through (the check, the file, the text, the expected result), as data; the gate writes each into a
+     throwaway copy of the tree, never the clone, runs that check there offline (only a check the gate runs for the
+     change, #0-375), and records each probe's actual result in its artifact. A probe whose result is not the expected
+     one is a blocking finding in the same fix round, with no second challenger call, and the implementer adds it to
+     the check's test. Tests: a probe the check refuses as expected, one it lets through (blocking), and one naming a
+     check the gate does not run (refused, not run). (From the independent review of #0-348 step 4c.2: the second
+     session found the check's gaps by running thirty such inputs; a challenger that can only ask for test cases finds
+     each one a round later.)
 
 ---
 
