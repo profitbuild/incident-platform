@@ -25,6 +25,18 @@
 # --working-tree: for the manual /review only, which reviews uncommitted changes. The gate then tests the
 # working tree instead of refusing it, records `dirty: true`, and checks that the build left the tree as it
 # found it. Refused while an autopilot run holds the lock: the autopilot tests commits.
+#
+# The secret scan (backlog #0-156, ADR-0075): before the build, the configuration's secretScan.command scans the
+# branch's commits, <base>..HEAD, as CI's Secret Scan will once they are pushed (this repository is public, so a secret
+# on a pushed branch is published; and CI reads every commit, so a fix in a later commit does not clear it). The
+# devcontainer's pre-commit hook (.githooks/pre-commit) refuses such a commit before it exists, and the implementer
+# fixes its file there; so what the gate finds (exit 1: a secret-shaped string, an allow marker without its reason) is
+# a commit git made without that hook, which only a rewrite of the branch fixes, and no agent may rewrite one (`git
+# rebase` is denied): the gate stops for the owner, with the scan's lines (commit, file, line, rule: never the value).
+# A scan that cannot run (exit 2: no betterleaks of CI's version) stops it too, as a build without Docker does; with
+# --working-tree, the owner's /review on a host that may have no betterleaks, it is a line of the summary instead, and
+# the owner's commit and push still meet the hooks they opted into, and CI. Uncommitted changes (--working-tree) are
+# not scanned here: the scan reads commits, and the pre-commit hook reads them when they are committed.
 # ============================================================
 set -uo pipefail
 . "$(dirname "$0")/_common.sh"
@@ -89,6 +101,24 @@ write_artifact() {
 cfg_ref=$base; tree_flag=(); [ "$working_tree" = true ] && { cfg_ref=""; tree_flag=(--working-tree); }
 why=$(profile_load "$cfg_ref" 2>&1 >/dev/null) || stop "$head" "no usable configuration or profile on ${cfg_ref:-the working tree}: $(tr '\n' ';' <<<"$why")"
 profile_load "$cfg_ref" 2>/dev/null
+
+# The secret scan of the branch's commits (backlog #0-156; the header says why and how its answer counts).
+scan_cmd=$(config_get '.secretScan.command')
+scan_note='[]'
+scan_out=$(bash "$scan_cmd" "$base" HEAD 2>&1); scan_rc=$?
+scan_errors=$(grep '^::error' <<<"$scan_out" | head -5 | tr '\n' ' ')
+case "$scan_rc" in
+    0) ;;
+    1)
+        stop "$head" "the secret scan found, in $base..HEAD, what CI's Secret Scan will report, in a commit the pre-commit hook did not see: nothing is pushed, the owner fixes that commit (backlog #0-156): ${scan_errors:-no line of its own}" ;;
+    *)
+        first=${scan_errors:-$(head -1 <<<"$scan_out")}
+        if [ "$working_tree" = true ]; then
+            scan_note=$(jq -nc --arg l "the secret scan did not run (exit $scan_rc): ${first:0:300}" '[$l]')
+        else
+            stop "$head" "the secret scan could not run (exit $scan_rc): ${first:0:300}"
+        fi ;;
+esac
 # Beside this script (_common.sh resolved it before its cd into the clone), whatever form of path ran it (#0-278).
 paths=$(bash "$FACTORY_SCRIPTS_DIR/changed-paths.sh" "${tree_flag[@]+"${tree_flag[@]}"}" "$base")
 if ! printf '%s' "$paths" | jq -e '(.error == null) and (.modules|type == "array")' >/dev/null 2>&1; then
@@ -112,7 +142,7 @@ fi
 [ "$all" = true ] && mods=$(config_get '.modules | join(",")')
 if [ -z "$mods" ]; then
     write_artifact "" '{}' '{}' "" "no Maven module changed: nothing to build"
-    jq -n --arg log "$log" --arg h "$head" --arg a "$artifact" '{status:"pass", exitCode:0, modules:"", log:$log, head:$h, artifact:$a, summary:["no Maven module changed: nothing to build"]}'
+    jq -n --arg log "$log" --arg h "$head" --arg a "$artifact" --argjson n "$scan_note" '{status:"pass", exitCode:0, modules:"", log:$log, head:$h, artifact:$a, summary:(["no Maven module changed: nothing to build"] + $n)}'
     exit 0
 fi
 
@@ -125,6 +155,7 @@ fi
 status=$(printf '%s' "$built" | jq -r .status)
 rc=$(printf '%s' "$built" | jq -r .exitCode)
 summary=$(printf '%s' "$built" | jq -c .summary)
+summary=$(jq -nc --argjson b "$summary" --argjson n "$scan_note" '$b + $n')
 if [ "$status" = pass ]; then
     write_artifact "$mods" "$(printf '%s' "$built" | jq -c .tests)" "$(printf '%s' "$built" | jq -c .coverage)" "$tree" ""
 fi

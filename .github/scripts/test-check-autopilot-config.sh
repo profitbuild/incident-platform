@@ -65,6 +65,19 @@ fresh dashbranch;    change .factory/autopilot.json '.baseBranch = "--prune"'
 expect fail "a base branch git would read as an option" "baseBranch is not a branch name"
 fresh dotbranch;     change .factory/autopilot.json '.baseBranch = "a..b"'
 expect fail "a base branch with .." "baseBranch is not a branch name"
+# secretScan (backlog #0-156): {command: <a path in the repository>}, nothing else; review round 1 found no negative case.
+fresh noscan;        change .factory/autopilot.json 'del(.secretScan)'
+expect fail "no secretScan" "missing field secretScan"
+fresh scanstring;    change .factory/autopilot.json '.secretScan = ".github/scripts/secret-scan-local.sh"'
+expect fail "a secretScan that is not an object" "secretScan is not {command: <a path in the repository>}"
+fresh scanextra;     change .factory/autopilot.json '.secretScan.args = ["x"]'
+expect fail "a secretScan with another field" "secretScan is not {command: <a path in the repository>}"
+fresh scanabs;       change .factory/autopilot.json '.secretScan.command = "/usr/bin/true"'
+expect fail "a secretScan command outside the repository (absolute)" "secretScan is not {command: <a path in the repository>}"
+fresh scanup;        change .factory/autopilot.json '.secretScan.command = "a/../../x.sh"'
+expect fail "a secretScan command with .." "secretScan is not {command: <a path in the repository>}"
+fresh scandash;      change .factory/autopilot.json '.secretScan.command = "-x.sh"'
+expect fail "a secretScan command git or bash would read as an option" "secretScan is not {command: <a path in the repository>}"
 fresh noprofile;     change .factory/autopilot.json '.profile = "quarkus"'
 expect fail "a profile the plugin does not hold" "plugins/autopilot/profiles/quarkus/profile.json: cannot read it as JSON"
 fresh noscript;      rm "$R/plugins/autopilot/profiles/spring-boot/build.sh"

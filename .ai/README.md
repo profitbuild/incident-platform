@@ -305,8 +305,9 @@ Implemented:
 - Review criteria per dimension, acceptance, readiness and audit rules
 - Agents (`.claude/agents/`), the autopilot and audit workflows (`.claude/workflows/`)
 
-Secret scanning: CI's Secret Scan job, on every commit a pull request adds (#0-109, ADR-0036); before the push,
-not yet (#0-156).
+Secret scanning: CI's Secret Scan job, on every commit a pull request adds (#0-109, ADR-0036); before the commit and
+the push, the `.githooks/` hooks (on in the devcontainer, opt-in on a host with `.github/scripts/install-git-hooks.sh`)
+and the autopilot's test gate and push guard (#0-156, ADR-0075).
 
 Not implemented yet (tracked in `BACKLOG.md`): architecture tests (#0-108),
 Maven Enforcer (#0-110), OpenAPI diff (#0-111), mutation testing (#0-112). The GitHub settings the

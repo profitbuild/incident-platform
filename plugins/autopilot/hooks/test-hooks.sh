@@ -50,6 +50,19 @@ expect() {
     # The product's configuration on main: the hooks read baseBranch, verifierDomains and the profile from the base
     # (base_config, backlog #0-346 step 4a.2b).
     mkdir -p .factory && cp "$HOOKS/../../../.factory/autopilot.json" .factory/
+    # The stub secret scan at the configuration's secretScan.command (backlog #0-156): SCAN_MODE says what it answers,
+    # SCAN_ARGS (if set) gets the range guard-git-push.sh gave it.
+    mkdir -p .github/scripts
+    cat > .github/scripts/secret-scan-local.sh <<'STUB'
+#!/usr/bin/env bash
+[ -n "${SCAN_ARGS:-}" ] && echo "$1 $2" > "$SCAN_ARGS"
+case "${SCAN_MODE:-clean}" in
+    clean) exit 0 ;;
+    found) echo "::error file=a.txt,line=3::generic-api-key in commit 0123456789ab"; exit 1 ;;
+    broken) echo "::error::no betterleaks to scan with"; exit 2 ;;
+esac
+exit 3
+STUB
     git add . && git -c user.email=t@t -c user.name=t commit -q -m v1
     git checkout -q -b feat/x
     echo "create table b();" > svc/src/main/resources/db/migration/V2__b.sql
@@ -412,6 +425,35 @@ expect 0 "not a push"                     "$GP" -- "$(bash_call 'git status')"
 expect 0 "fetch origin main"              "$GP" -- "$(bash_call 'git fetch origin main')"
 expect 2 "fetch moving origin/main"       "$GP" -- "$(bash_call 'git fetch . HEAD:refs/remotes/origin/main')"
 expect 2 "fetch from another remote"      "$GP" -- "$(bash_call 'git fetch evil main')"
+# Backlog #0-156: the run's own branch is scanned before it is pushed, <the lock's base commit>..refs/heads/<branch>.
+expect 2 "the run's branch with a secret-scan finding"    env SCAN_MODE=found "$GP" -- "$(bash_call 'git push -u origin fix/0-25-maintain-x')"
+expect 2 "the run's branch, a scan that cannot run"       env SCAN_MODE=broken "$GP" -- "$(bash_call 'git push -u origin fix/0-25-maintain-x')"
+expect 2 "the run's branch, a scan that answers neither"  env SCAN_MODE=other "$GP" -- "$(bash_call 'git push -u origin fix/0-25-maintain-x')"
+expect 0 "a fetch is not scanned"                         env SCAN_MODE=found "$GP" -- "$(bash_call 'git fetch origin main')"
+expect 0 "not a push is not scanned"                      env SCAN_MODE=found "$GP" -- "$(bash_call 'git status')"
+lock_sha=$(awk '{print $2}' "$WORK/repo/.ai/runs/LOCK")
+why=$(cd "$WORK/repo" && bash_call 'git push -u origin fix/0-25-maintain-x' | SCAN_MODE=found SCAN_ARGS="$WORK/scan-args" "$GP" 2>&1 >/dev/null)
+case "$why" in *"${lock_sha:0:12}..fix/0-25-maintain-x"*"generic-api-key in commit 0123456789ab"*) echo "  ok: the refusal names the range and the scan's finding" ;;
+    *) echo "::error::the push guard's refusal does not name the range and the finding: $why"; failures=$((failures+1)) ;; esac
+if [ "$(cat "$WORK/scan-args" 2>/dev/null)" = "$lock_sha refs/heads/fix/0-25-maintain-x" ]; then echo "  ok: the scan reads <the lock's base commit>..refs/heads/<branch>"
+else echo "::error::the scan read '$(cat "$WORK/scan-args" 2>/dev/null)'"; failures=$((failures+1)); fi
+# Review round 1 of #0-156 (sec-5c1e): a local branch named origin/main at HEAD would have made origin/main..<branch>
+# empty; the range starts at the lock's commit whatever such a branch says.
+(cd "$WORK/repo" && git branch -q origin/main HEAD)
+: > "$WORK/scan-args"
+(cd "$WORK/repo" && bash_call 'git push -u origin fix/0-25-maintain-x' | SCAN_MODE=clean SCAN_ARGS="$WORK/scan-args" "$GP" >/dev/null 2>&1)
+if [ "$(cat "$WORK/scan-args" 2>/dev/null)" = "$lock_sha refs/heads/fix/0-25-maintain-x" ]; then echo "  ok: a local branch named origin/main does not move the scan's start"
+else echo "::error::with a local branch origin/main the scan read '$(cat "$WORK/scan-args" 2>/dev/null)'"; failures=$((failures+1)); fi
+(cd "$WORK/repo" && git branch -q -D origin/main)
+(cd "$WORK/repo" && echo "R1 ${lock_sha:0:12} fix/0-25-maintain-x" > .ai/runs/LOCK)
+expect 2 "a lock whose base is no full commit: the push is not scanned, refused" "$GP" -- "$(bash_call 'git push -u origin fix/0-25-maintain-x')"
+(cd "$WORK/repo" && echo "R1 $lock_sha fix/0-25-maintain-x" > .ai/runs/LOCK)
+(cd "$WORK/repo" && mv .github/scripts/secret-scan-local.sh "$WORK/scan.saved")
+expect 2 "no scan command in the clone: no push"          "$GP" -- "$(bash_call 'git push -u origin fix/0-25-maintain-x')"
+(cd "$WORK/repo" && mv "$WORK/scan.saved" .github/scripts/secret-scan-local.sh)
+cfg_commit cfg-noscan 'del(.secretScan)'
+(cd "$WORK/repo" && echo "R1 $(git rev-parse cfg-noscan) fix/0-25-maintain-x" > .ai/runs/LOCK)
+expect 2 "a configuration without secretScan on the base: no push" "$GP" -- "$(bash_call 'git push -u origin fix/0-25-maintain-x')"
 (cd "$WORK/repo" && rm -f .ai/runs/LOCK)
 # Backlog #0-346 step 4a.2b: the base branch is the configuration's, as the base records it (base_config).
 TRUNK=(env FACTORY_BASE_REF=refs/heads/cfg-trunk)

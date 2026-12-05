@@ -298,7 +298,13 @@ Dir.mktmpdir('agent-commands') do |repo|
   # from the base (base_config, backlog #0-346 step 4a.2b), and an empty base refuses every call that needs it.
   FileUtils.mkdir_p(File.join(repo, '.factory'))
   FileUtils.cp(File.join(ROOT, '.factory', 'autopilot.json'), File.join(repo, '.factory', 'autopilot.json'))
-  system('git', '-C', repo, 'add', '.factory', exception: true)
+  # guard-git-push.sh scans the push it allows with the configuration's secretScan.command (backlog #0-156): a stub that
+  # finds nothing, since this checks the commands' shapes against the rules and hooks, not what any commit holds.
+  scan = File.join(repo, JSON.parse(File.read(File.join(ROOT, '.factory', 'autopilot.json'))).dig('secretScan', 'command'))
+  FileUtils.mkdir_p(File.dirname(scan))
+  File.write(scan, "#!/usr/bin/env bash\nexit 0\n")
+  File.chmod(0o755, scan)
+  system('git', '-C', repo, 'add', '.factory', '.github', exception: true)
   system('git', '-C', repo, '-c', 'user.name=check', '-c', 'user.email=check@example.invalid', 'commit', '-q',
          '-m', 'base', exception: true)
   head = Open3.capture2('git', '-C', repo, 'rev-parse', 'HEAD')[0].strip

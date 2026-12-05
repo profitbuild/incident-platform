@@ -326,6 +326,15 @@ if [ "$rc" -ne 0 ] && [[ "$out" == *"file=.github/actions/x/action.yml"* ]] && [
 else
     fail "a composite action's pin: exit $rc: $out"
 fi
+# And the devcontainer's betterleaks.pin (backlog #0-156), the one file outside .github/ it reads.
+rm "$T/.github/actions/x/action.yml"; mkdir -p "$T/.devcontainer"
+printf 'TOOL_SHA256: %s\n' "$TOOL" > "$T/.devcontainer/betterleaks.pin"
+out=$(PINNED_TOOLS_KEYS_DIR="$WORK/keys" "$T/.github/scripts/check-pinned-tools.sh" 2>&1); rc=$?
+if [ "$rc" -ne 0 ] && [[ "$out" == *"file=.devcontainer/betterleaks.pin"* ]]; then
+    ok "the devcontainer's betterleaks.pin is read too (here refused: no renovate comment)"
+else
+    fail "the devcontainer's betterleaks.pin: exit $rc: $out"
+fi
 
 if [ "$failures" -gt 0 ]; then echo "$failures pinned-tools test(s) failed"; exit 1; fi
 echo "All pinned-tools tests passed."

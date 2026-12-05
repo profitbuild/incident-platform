@@ -60,8 +60,12 @@ ruby .github/scripts/check-shell.rb "$(command -v shellcheck)"; ruby .github/scr
 # .node-version (ADR-0043; Node's built-in modules only, no npm)
 node .github/scripts/test-autopilot-workflow.mjs
 # Secrets in the commits a branch adds, the way CI's secret-scan job does (backlog #0-109, ADR-0036): betterleaks at the
-# BETTERLEAKS_VERSION in ci.yml; a line that holds no secret takes `gitleaks:allow` and its reason
-.github/scripts/secret-scan.sh "$(command -v betterleaks)" "$(git merge-base origin/main HEAD)" HEAD
+# BETTERLEAKS_VERSION in ci.yml (another version is refused); a line that holds no secret takes `gitleaks:allow: <reason>`
+.github/scripts/secret-scan-local.sh "$(git merge-base origin/main HEAD)" HEAD
+# The same scan before every commit (staged change) and push of this clone: on in the devcontainer, opt-in on a host
+# (backlog #0-156, ADR-0075): two wrappers in .git/hooks, never `core.hooksPath .githooks` (it would run any hook a
+# checked-out tree holds)
+.github/scripts/install-git-hooks.sh
 # Every CI tool pin (`# renovate:` + *_VERSION + *_SHA256) against its publisher (ADR-0033); needs gh and jq, and gpg for Snyk's
 .github/scripts/check-pinned-tools.sh
 # GitHub's ruleset of main, environments, repository settings, admins and secrets against .github/repository-settings/,

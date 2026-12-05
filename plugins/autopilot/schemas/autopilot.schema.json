@@ -17,7 +17,8 @@
     "queue",
     "protectedPaths",
     "gate",
-    "verifierDomains"
+    "verifierDomains",
+    "secretScan"
   ],
   "additionalProperties": false,
   "properties": {
@@ -176,6 +177,21 @@
         "pattern": "^[a-z0-9.-]+\\.[a-z]+/"
       },
       "description": "The URL prefixes the verifier may fetch (host and path). The hook, the settings and the devcontainer's firewall hold the same list (check-web-access.sh)."
+    },
+    "secretScan": {
+      "type": "object",
+      "required": [
+        "command"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "type": "string",
+          "pattern": "^(?!.*\\.\\.)[A-Za-z0-9._][A-Za-z0-9._/-]*$",
+          "description": "A bash script's path in the repository, not starting with - or /, no .."
+        }
+      },
+      "description": "The product's secret scan of a range of commits (backlog #0-156, ADR-0075): `bash <command> <from> <to>` (a bash script: the plugin runs it with bash) exits 0 for nothing found, 1 for something the range brings (named by commit and file, never the value), 2 when it cannot scan. The test gate runs it on the branch's commits and the push guard before the autopilot's push; any exit but 0 stops either (a commit is fixed before it exists, by the product's pre-commit hook, which no agent may rewrite past). Run from the working tree, as the profile's scripts are: it must be a path no agent may write (the product's protected paths)."
     }
   }
 }

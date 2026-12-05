@@ -28,6 +28,35 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o 
     && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list \
     && apt-get update && apt-get install -y --no-install-recommends gh && rm -rf /var/lib/apt/lists/*
 
+# betterleaks at betterleaks.pin's version, the one CI's Secret Scan runs (backlog #0-156, ADR-0075): the pre-commit and
+# pre-push hooks, on in this container (below), scan every commit and push with it, and the autopilot's test gate and
+# push guard the branch's commits. The asset of the image's architecture, checked against the pin's SHA-256 before it
+# is read; root's and read-only to `dev` in /usr/local/bin, as Claude Code below. A pin that is not a tag and 64 hex
+# characters, or an architecture with no pin, fails the build. The download and check are written here and not through
+# .github/scripts/install-pinned-tool.sh, the CI tools' one copy of them, because the image's build context is
+# .devcontainer/, which cannot reach .github/ (review round 1 of #0-156): a second pinned tool here should share one
+# script in .devcontainer/ rather than copy these lines.
+COPY betterleaks.pin /usr/local/share/betterleaks/betterleaks.pin
+RUN set -eu; \
+    pin=/usr/local/share/betterleaks/betterleaks.pin; \
+    case "$(dpkg --print-architecture)" in \
+        amd64) arch=X64; asset=x64 ;; \
+        arm64) arch=ARM64; asset=arm64 ;; \
+        *) echo "no betterleaks pin for $(dpkg --print-architecture)" >&2; exit 1 ;; \
+    esac; \
+    version=$(sed -n "s/^BETTERLEAKS_LINUX_${arch}_VERSION: *//p" "$pin"); \
+    sha=$(sed -n "s/^BETTERLEAKS_LINUX_${arch}_SHA256: *//p" "$pin"); \
+    printf '%s\n' "$version" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+' || { echo "betterleaks.pin: no version for $arch" >&2; exit 1; }; \
+    printf '%s\n' "$sha" | grep -Eqx '[0-9a-f]{64}' || { echo "betterleaks.pin: no SHA-256 for $arch" >&2; exit 1; }; \
+    tmp=$(mktemp -d); \
+    curl -fsSL -o "$tmp/betterleaks.tar.gz" \
+        "https://github.com/betterleaks/betterleaks/releases/download/${version}/betterleaks_${version#v}_linux_${asset}.tar.gz"; \
+    echo "${sha}  $tmp/betterleaks.tar.gz" | sha256sum -c --quiet -; \
+    tar -xzf "$tmp/betterleaks.tar.gz" -C "$tmp" betterleaks; \
+    install -o root -g root -m 0755 "$tmp/betterleaks" /usr/local/bin/betterleaks; \
+    rm -rf "$tmp"; \
+    test "v$(/usr/local/bin/betterleaks version)" = "$version"
+
 # Non-root user; sudo only for the firewall script, and only without arguments: `""` is sudoers' "no arguments"
 # (backlog #0-283). The script used to add every argument to its allow-list, so `sudo init-firewall.sh <host>` let code
 # in the container open any host (FAC-S02); the one host the owner's container needs comes from the image now (the
@@ -95,6 +124,16 @@ RUN mkdir -p /etc/factory-firewall \
 # preflight, 2026-10-09). One repository, one user in this container: trust it system-wide, so a rebuild
 # keeps it (a --global setting lives in the container's home and is lost).
 RUN git config --system --add safe.directory /workspace
+# The secret-scan hooks, on for every commit and push made in this container, the owner's and the autopilot's (backlog
+# #0-156, ADR-0075): /workspace's .githooks/pre-commit and pre-push scan with betterleaks (installed above) before
+# anything is committed or published. core.hooksPath is an absolute, root-owned directory holding only those two
+# names, each running /workspace's own hook there and nothing in any other repository (githooks/pre-commit says why):
+# a relative `.githooks` would run any hook a checked-out tree holds, post-checkout included (review round 1, sec-a7d2).
+# In the system config, as safe.directory, so a rebuild keeps it.
+COPY githooks/ /usr/local/share/githooks/
+RUN chown -R root:root /usr/local/share/githooks \
+    && chmod 0755 /usr/local/share/githooks /usr/local/share/githooks/pre-commit /usr/local/share/githooks/pre-push \
+    && git config --system core.hooksPath /usr/local/share/githooks
 # git push uses gh's login (the machine account's token, in the gh volume): the credential helper
 # `gh auth setup-git` would write, but in the system config, as `setup-git` writes ~/.gitconfig, which a
 # rebuild loses while the gh login survives (seen 2026-10-09: push then asked for a password). The empty

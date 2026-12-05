@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# ============================================================
+# pre-commit: what a commit would record is scanned for secrets before the commit exists (backlog #0-156, ADR-0075),
+# with CI's own script, rules and betterleaks version (.github/scripts/secret-scan-local.sh --staged). A secret that
+# never becomes a commit needs no history rewritten: CI's Secret Scan reads every commit of a branch, so a fix in a later
+# commit does not clear one, and before this hook the owner folded such fixes into the autopilot's commits and
+# force-pushed its branch (PR #590, PR #755).
+#
+# On in the devcontainer (its core.hooksPath, .devcontainer/githooks/, runs this file in /workspace), so every commit an
+# agent makes meets it, and the agents cannot skip it (guard-tests.sh refuses `git commit --no-verify` and `-n`). On a
+# host, opt in once per clone, which turns on pre-push too:
+#     .github/scripts/install-git-hooks.sh
+# with betterleaks at ci.yml's BETTERLEAKS_VERSION (or BETTERLEAKS=<path>); without it the commit is refused, saying so.
+# Never `core.hooksPath .githooks`: git would then run any hook a checked-out tree holds (review round 1, sec-a7d2).
+# Commits git makes without this hook (a rebase, a cherry-pick, a script's `commit-tree`) are scanned by pre-push, by
+# the autopilot's test gate and push guard, and by CI. Tests: .github/scripts/test-pre-commit.sh.
+# ============================================================
+set -uo pipefail
+
+root=$(git rev-parse --show-toplevel) || exit 1
+"$root/.github/scripts/secret-scan-local.sh" --staged </dev/null >&2 && exit 0
+echo "pre-commit: the commit is refused: the secret scan above found something in the staged change, or could not run (backlog #0-156)." >&2
+echo "pre-commit: a real secret: remove it from the file, and rotate it if it ever left this machine; a value that is no secret: end its line with gitleaks:allow: <why it is none>. Then git add the file and commit again." >&2
+exit 1

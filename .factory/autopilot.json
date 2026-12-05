@@ -15,5 +15,6 @@
   "protectedPaths": {"file": ".ai/rules/protected-paths.md"},
   "gate": {"contract": "gate.schema.json"},
   "verifierDomains": ["api.osv.dev/v1/", "osv.dev/vulnerability/", "github.com/advisories/",
-                      "repo1.maven.org/maven2/", "tomcat.apache.org/security-", "spring.io/security/"]
+                      "repo1.maven.org/maven2/", "tomcat.apache.org/security-", "spring.io/security/"],
+  "secretScan": {"command": ".github/scripts/secret-scan-local.sh"}
 }

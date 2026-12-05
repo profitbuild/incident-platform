@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# ============================================================
+# The image's pre-push hook (backlog #0-156, ADR-0075; review round 1, sec-a7d2): core.hooksPath of every repository in
+# this container is this root-owned directory, which holds only pre-commit and pre-push. In /workspace, the mounted
+# clone of this repository, it runs that clone's .githooks/pre-push, the secret scan; in any other repository it does
+# nothing. Why not `core.hooksPath .githooks`: a relative path makes git run whatever hook the checked-out tree holds,
+# in every repository of the container, post-checkout and post-merge included, so `gh pr checkout` of an outside
+# contributor's pull request, or a `git clone`, would run its code with the machine account's gh login. Here no tree
+# can add a hook; it can only change the two this runs, at a commit or a push in /workspace, where the branch's code
+# runs anyway (its tests). A /workspace without .githooks/pre-push (a branch from before #0-156) refuses, saying so.
+# ============================================================
+set -uo pipefail
+
+workspace=/workspace
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[ "$root" = "$workspace" ] || exit 0
+hook="$workspace/.githooks/pre-push"
+if [ ! -x "$hook" ]; then
+    echo "pre-push: $hook is missing, so nothing scans this push for secrets: rebase the branch on main (backlog #0-156)" >&2
+    exit 1
+fi
+exec "$hook" "$@"

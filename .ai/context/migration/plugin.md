@@ -133,6 +133,11 @@ review rounds):**
   tests), the four acceptance criteria met; the branch `refactor/…` from the configuration's `tech-debt` prefix, the
   labels `autopilot`, `shadow`, `risk-high` from its `labels`. The behaviour is unchanged (AC1 of #0-344): the item is
   closed.
+- **A field added later (2026-12-04, #0-156, ADR-0075):** `secretScan.command`, required, a bash script's path in the
+  product, run by the core's gate (`run-tests.sh`, on `<base>..HEAD`) and push guard (`guard-git-push.sh`, from the
+  lock's base commit): exit 0 nothing, 1 a finding, 2 no scan, and any exit but 0 stops either. Every product of the
+  plugin names one; this product's is `.github/scripts/secret-scan-local.sh` (betterleaks at CI's version), with the
+  product's own pre-commit and pre-push hooks the primary control.
 
 ## Step 3: the spring-boot profile (#0-345)
 
