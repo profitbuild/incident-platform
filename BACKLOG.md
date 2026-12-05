@@ -141,7 +141,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-242](#0-242-the-build-vms-listener-check-runs-only-when-the-vm-is-created) | The build VM's listener check runs only when the VM is created | security | Low | Open |
 | [0-243](#0-243-two-parsers-read-the-devcontainers-allow-list) | Two parsers read the devcontainer's allow-list | ci | Low | Open |
 | [0-244](#0-244-no-review-rule-covers-the-build-vms-own-allow-list) | No review rule covers the build VM's own allow-list | security | Low | Open |
-| [0-246](#0-246-service-classes-below-60-coverage-found-with-0-57) | Service classes below 60% coverage, found with #0-57 | tech-debt | Low | Open |
 | [0-255](#0-255-an-approval-re-runs-the-whole-factory-guards-job) | An approval re-runs the whole Factory guards job | ci | Low | Open |
 | [0-256](#0-256-a-pr-description-opens-with-the-list-of-changes-not-the-problem) | A PR description opens with the list of changes, not the problem | ci | Low | Open |
 | [0-257](#0-257-an-agent-takes-a-handoff-from-an-earlier-run-as-fact) | An agent takes a handoff from an earlier run as fact | ci | Medium | Open |
@@ -3188,65 +3187,6 @@ VM's copy of the devcontainer's list is judged by that meaning, not only by equa
 AC5. A FAC-A rule says a workflow's check of an agent (its type, its definition, its tools) asks for an answer the
 workflow's own prompt does not give it: #0-248 found `as()`'s preamble pointing the isolation check's agent at the
 file holding the expected answer (review round 1 of #0-248).
-
-### 0-246. Service classes below 60% coverage, found with #0-57
-
-**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261205-164026. Moved out of #0-58 in its `/ready` (2026-11-14); narrowed to
-incident-service's publisher and outbox persistence by its `/ready` (2026-12-05), the rest moved to #0-378.
-**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** incident-service (com.incidentplatform.incident.service: tests only, src/test/java/com/incidentplatform/incident/service/)
-
-**Problem.** Measured with #0-57 (instruction coverage), not tenant-critical: auth-service `IntegrationService`,
-`TenantSettingsService`, `TenantSettings`, `TeamMember`, `Integration`; incident-service `IncidentWebSocketPublisher`,
-`IncidentWebSocketController`, `IncidentEventOutboxPersistenceService`; notification-service `SlackActionService`,
-`SlackMessageTs`; postmortem-service `GeminiClientImpl`. The numbers are from #0-57's time and not measured since.
-
-**Measured again (2026-12-05, `./mvnw -q verify -pl auth-service,incident-service,postmortem-service,notification-service
--am` on `main` a86df625, JaCoCo `target/site/jacoco/jacoco.csv`, lines covered/total).** incident-service
-`IncidentWebSocketPublisher` 2/36 (6%), `IncidentEventOutboxPersistenceService` 2/13 (15%), `IncidentWebSocketController`
-5/30 (17%, 0/8 branches); postmortem-service `GeminiClientImpl` 0/61; auth-service `IntegrationService` 52/78 (67%),
-`TeamMember` 73%, `TenantSettings` 85%, `Integration` 88%, `TenantSettingsService` 100%; notification-service
-`SlackActionService` 85%, `SlackMessageTs` 83% (its inner `Key` 50%). Neither of this item's two classes has a test
-class of its own; both appear only as mocks in `IncidentCommandServiceTest`, `IncidentEscalationLevelIntegrationTest`
-and `IncidentEventOutboxSchedulerTest`.
-
-**Scope (the owner, 2026-12-05).** incident-service's `IncidentWebSocketPublisher` and
-`IncidentEventOutboxPersistenceService`: unit tests, no production code changed. The controller, `GeminiClientImpl`,
-`SlackMessageTs.Key` and the stale `SlackWorkspace` comment are #0-378; the auth-service and notification-service
-classes the list named are above 60% now and left out. The item is also the live test of #0-348 step 4c.1: the
-autopilot's implementer now reads how to run a test from CLAUDE.md "Commands".
-
-**Approach.** Pick them up when they are next changed (CI's changed-lines gate asks for it). If an item is wanted for
-them, measure again first and split by service: one PR per service, none of them a guard.
-
-**Acceptance criteria.**
-AC1. A test of `IncidentWebSocketPublisher` checks `publishCreated`, `publishUpdate` and `publishStatusChanged`: each
-     calls `convertAndSend` once on `/topic/incidents/<incident.tenantId()>` with a `WebSocketMessage` whose `eventType`
-     is `INCIDENT_CREATED`, `INCIDENT_UPDATED` and `INCIDENT_STATUS_CHANGED`, carrying the same `IncidentDto`, its
-     `metadata` `null` for the first two and the `previousStatus` for the third.
-AC2. For each of the three methods, when `SimpMessagingTemplate.convertAndSend` throws, the method does not rethrow
-     (the exception is caught and logged), so a failed push cannot roll back the caller's transaction.
-AC3. A test of `IncidentEventOutboxPersistenceService` checks `markPublished` on an entry `findById` finds: its status
-     becomes `PUBLISHED`, `publishedAt` is set, `errorMessage` is `null` and `retryCount` is unchanged.
-AC4. The same test checks `markFailed` on an entry it finds: `retryCount` goes up by one, the error message is stored
-     and the status stays `PENDING`; and for an unknown id, `markPublished` and `markFailed` change nothing and do not
-     throw.
-AC5. `./mvnw verify -pl incident-service -am` passes, and no file under `src/main` changes.
-
-**Owner's check.** After the merge, run `./mvnw verify -pl incident-service -am` on `main`: in
-`incident-service/target/site/jacoco/jacoco.csv`, `IncidentWebSocketPublisher` and
-`IncidentEventOutboxPersistenceService` show nearly every line covered (from 6% and 15%), and `git diff --stat` of the
-merge shows only files under `incident-service/src/test`. For #0-348 step 4c.1, the run's PR shows the implementer ran
-its tests in the form CLAUDE.md "Commands" gives (`./mvnw -q test -pl incident-service -am -Dtest=…`).
-
-**Ready check.** The ready-checker (2026-12-05): not ready as the item stood (no Autopilot, Touches, criteria, owner's
-check or impact), every point of `ready.md` holding once the owner's scope is written in; split recommended, the whole
-list being more than one PR. Coverage measured again first, at the owner's request: most of the old list is above 60%
-now. Its questions: the rest of the item (the owner: a new item, #0-378, this one narrowed); today's figures in the
-Problem (yes, added); a coverage threshold in the criteria (no: JaCoCo measures it in `verify`, not a test; the owner's
-check reads `jacoco.csv`). README "Infrastructure Hardening", `.ai/context/` and an ADR: no, no control or decision
-changes. Impact: backend incident-service `src/test` only; frontend, API, migration none. Risk low, Complexity low,
-`ready` by the owner.
 
 ### 0-255. An approval re-runs the whole Factory guards job
 
