@@ -209,6 +209,7 @@ resolvable.
 | 0-361 | auth-service's two dev-only test keys are written once, in the composed annotation `@AuthTestKeys` (one line, the only secret-scan allow comment under `auth-service/src/test`); 15 security test classes, `ApiKeyDenyByDefaultTest.OpenRoute` (OVERRIDE) and `AuthRepositoryIntegrationTest` use it, `AesEncryptionServiceTest` builds its keys in code; `AuthTestKeysOnlySourceTest` fails on any other literal key; no production code; details in [the section](#0-361-auth-services-two-dev-only-test-keys-are-copied-into-every-test-that-needs-them) | PR #761 |
 | 0-367 | An unsettled claim of the review panel no longer stops the autopilot: the run ships a ready PR labelled `needs-decision` with the claims first, never auto-merged, nothing counted by the circuit breaker; a refuted claim still blocks; ADR-0037 amended ([details](#0-367-an-unsettled-claim-of-the-panel-stops-the-run-though-the-owner-reads-every-pr-anyway)) | PR #763 |
 | 0-360 | A service with springdoc on its class path that does not set both `springdoc.api-docs.enabled` and `springdoc.swagger-ui.enabled` refuses to start: `ApiDocsGuard` in `shared`, registered in `spring.factories` like `StructuredLoggingGuard`, springdoc found by class name; the six services' `application.yml` and tests unchanged; ADR-0074 and README amended; details in [the section](#0-360-a-new-service-gets-springdoc-off-by-default-only-if-a-reviewer-remembers) | PR #767 |
+| 0-347 | The autopilot's agents, workflows and skills are the `autopilot` plugin's: 21 agents run as `autopilot:<agent>` with every `--agent` key, check and test following (4b.1), the five workflows and nine factory skills are `/autopilot:<name>` with `wait-merge.sh` in the plugin's scripts (4b.2); both live-tested (#0-361, #0-360); details in [the section](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | PR #768 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6530,3 +6531,24 @@ first), A reverses ADR-0074 decision 1 (Risk high, an ADR first), and a CI or Ar
 changes all 7 services. The checker's questions: A or B: C; a test or a CI script: neither, a guard with tests in
 `shared`; ADR-0074 still Proposed: amended in this item (AC4), its status left to the owner; README "Infrastructure
 Hardening": yes, one sentence (AC5, the control now enforces itself); a test in `shared` reading siblings: no, see above.
+
+---
+
+### 0-347. The autopilot's agents, workflows and skills are not in a plugin
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #768 (2026-12-05): 4b.1 (the agents) PR #758, live-tested with #0-361 (PR #761); 4b.2 (the workflows and the skills) PR #764, live-tested with #0-360 (PRs #766, #767). Step 4b of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-346 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/agents/`, `workflows/`, `skills/`, `.claude/agents/`, `.claude/workflows/`, `.claude/skills/`, `.github/scripts/` checks naming agents, `plugins/autopilot/hooks/hooks.json`'s `--agent` keys, `factory-guards.yml`: owner-only)
+
+**Problem.** The agents, workflows and skills are the project's, named without a namespace.
+
+**Acceptance criteria (draft).**
+AC1. They are the plugin's, as `autopilot:<agent>` and `/autopilot:<workflow>`; every check naming agents follows, and
+     every `--agent` key of `plugins/autopilot/hooks/hooks.json` becomes `autopilot:<agent>` with its agent, or the
+     guard silently stops matching it (ADR-0070 decision 6, review round 4 of #0-346).
+AC2. Behaviour unchanged (Factory guards, the workflow's tests, one live item).
+
+**Note (review round 1 of #0-346, 4a.1).** The workflows already name the script only (`Run the factory script:
+<name> <arguments>`); here `factory-ops`' body says `${CLAUDE_PLUGIN_ROOT}/scripts/` instead of
+`plugins/autopilot/scripts/`, an absolute path, so `factory-ops-bash.sh` (relative paths only, and a case that
+refuses an absolute one) changes in the same step, with its test.
