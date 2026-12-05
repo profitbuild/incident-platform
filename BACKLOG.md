@@ -5319,7 +5319,7 @@ AC2. The owner's session is unchanged: it runs the working tree's plugin, as for
 
 ### 0-360. A new service gets springdoc off by default only if a reviewer remembers
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. From the review of #0-73 (architecture, non-blocking, PR #755; the owner, 2026-12-04: to the backlog).
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261205-122951. From the review of #0-73 (architecture, non-blocking, PR #755; the owner, 2026-12-04: to the backlog).
 **Autopilot:** ready · **Risk:** medium · **Complexity:** low · **Depends on:** —
 **Touches:** shared (a new start-up guard next to `shared/src/main/java/com/incidentplatform/shared/logging/StructuredLoggingGuard.java`, registered in `shared/src/main/resources/META-INF/spring.factories`, and its tests under `shared/src/test/java`), root (`.ai/decisions/0074-springdoc-is-off-unless-the-environment-turns-it-on.md`, README "Infrastructure Hardening" bullet "API docs off by default"); impact: all 7 services through `shared` (escalation-service has no springdoc, so the guard does nothing there), no API, event, migration or frontend change, the six services' `application.yml` and `*ApiDocsDisabledByDefaultTest` unchanged
 
