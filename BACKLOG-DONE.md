@@ -204,7 +204,7 @@ resolvable.
 | 0-28 | An hourly ShedLock'd `NotificationScheduler.purgeTerminalQueueEntries` deletes SENT/FAILED `notification_queue` rows 30 days after `processed_at` and UNDELIVERABLE ones after 90 days, never PENDING, at most 1000 per run oldest first, count logged at INFO; retentions validated (7-day floor, UNDELIVERABLE not shorter); platform-wide native DELETE; no migration or index; ADR-0072; details in [the section](#0-28-notification_queue-rows-are-never-purged) | PR #749 |
 | 0-86 | auth-service scans through `@SpringBootApplication(scanBasePackages = {auth, shared}, exclude = UserDetailsServiceAutoConfiguration)` instead of a plain `@ComponentScan`, so Boot's `TypeExcludeFilter` applies and a `@SpringBootTest` no longer loads `AuthApiTestApplication`/`AuthWebMvcTestConfig` (the slice's no-op `TokenRevocationChecker` and mock `MfaSessionStatusService` stayed out); `shared` still scanned; ADR-0073; the six other services are a later item; details in [the section](#0-86-integration-tests-load-the-web-slice-test-configuration) | PR #753 |
 | 0-73 | springdoc is off in the packaged `application.yml` of the six services that have it (auth, ingestion, incident, notification, oncall, postmortem): `/v3/api-docs` and `/swagger-ui` answer 404 by default, a test per service; on only where the environment sets `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` (docker-compose, the k8s dev overlay; `application-local.yml` for local runs); `PUBLIC_PATHS` unchanged (owner's Q1); ADR-0074; README "Infrastructure Hardening" gap closed; the six copies are #0-360; details in [the section](#0-73-swagger-ui-and-the-openapi-document-are-public-in-every-profile) | PR #755 |
-| 0-156 | Secrets are scanned before the commit and before the push (ADR-0075): `.githooks/pre-commit` (`secret-scan.sh --staged`) and `pre-push`, on in the devcontainer (a fixed root-owned `core.hooksPath`, betterleaks from `.devcontainer/betterleaks.pin`, held to ci.yml's version), opt-in on a host; the autopilot's test gate and push guard scan the branch (`.factory/autopilot.json` `secretScan`) and stop on a finding; `gitleaks:allow: <reason>` required; `.githooks/` Owner-only ([details](#0-156-secrets-are-scanned-only-after-the-push)) | this PR |
+| 0-156 | Secrets are scanned before the commit and before the push (ADR-0075): `.githooks/pre-commit` (`secret-scan.sh --staged`) and `pre-push`, on in the devcontainer (a fixed root-owned `core.hooksPath`, betterleaks from `.devcontainer/betterleaks.pin`, held to ci.yml's version), opt-in on a host; the autopilot's test gate and push guard scan the branch (`.factory/autopilot.json` `secretScan`) and stop on a finding; `gitleaks:allow: <reason>` required; `.githooks/` Owner-only ([details](#0-156-secrets-are-scanned-only-after-the-push)) | PR #756 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6328,7 +6328,7 @@ enabled (local, compose, dev)". The size is accepted as one PR: the same two key
 
 ### 0-156. Secrets are scanned only after the push
 
-**Type:** security · **Priority:** Medium · **Status:** Done (2026-12-04, ADR-0075) — found in the analysis of #0-109 (2026-10-18)
+**Type:** security · **Priority:** Medium · **Status:** Done, PR #756 (2026-12-05), ADR-0075 — found in the analysis of #0-109 (2026-10-18)
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-109
 
 **Problem.** The Secret Scan job (#0-109, ADR-0036) and GitHub's push protection both run after the push. This
