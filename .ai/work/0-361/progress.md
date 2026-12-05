@@ -18,3 +18,5 @@ NEXT: implementer
 - [implementer r0] 3 new test-support files, 16 classes moved to `@AuthTestKeys`; tests: AuthTestKeysTest, AuthTestKeysOnlySourceTest, whole auth-service module PASS
 - [implementer rules] GEN-01: AuthTestKeysOnlySourceTest#detectorFlagsALiteralAndIgnoresAPlaceholder | GEN-03: AuthTestKeysOnlySourceTest (directory assert, 60-file bound), AuthTestKeysTest (property values) | GEN-08: only key lines moved | GEN-20: AuthTestKeys Javadoc | GEN-22: names in auth.support | GEN-24: key lines, annotation, import only | SEC-30: one literal line with its allow marker and reason in AuthTestKeys.java | ARC-03: under auth-service/src/test | DOC-11: OpenRoute and AuthRepositoryIntegrationTest comments replaced | DOC-40: one comment at OpenRoute and one at AuthRepositoryIntegrationTest
 NEXT: tests
+- [blocked] NEEDS_HUMAN: the verifier could not settle 2 claims (ver-e9fab8e2, ver-4d6982f5); the owner accepts them by resuming with acceptUnverifiable
+NEXT: owner
