@@ -210,7 +210,7 @@ resolvable.
 | 0-367 | An unsettled claim of the review panel no longer stops the autopilot: the run ships a ready PR labelled `needs-decision` with the claims first, never auto-merged, nothing counted by the circuit breaker; a refuted claim still blocks; ADR-0037 amended ([details](#0-367-an-unsettled-claim-of-the-panel-stops-the-run-though-the-owner-reads-every-pr-anyway)) | PR #763 |
 | 0-360 | A service with springdoc on its class path that does not set both `springdoc.api-docs.enabled` and `springdoc.swagger-ui.enabled` refuses to start: `ApiDocsGuard` in `shared`, registered in `spring.factories` like `StructuredLoggingGuard`, springdoc found by class name; the six services' `application.yml` and tests unchanged; ADR-0074 and README amended; details in [the section](#0-360-a-new-service-gets-springdoc-off-by-default-only-if-a-reviewer-remembers) | PR #767 |
 | 0-347 | The autopilot's agents, workflows and skills are the `autopilot` plugin's: 21 agents run as `autopilot:<agent>` with every `--agent` key, check and test following (4b.1), the five workflows and nine factory skills are `/autopilot:<name>` with `wait-merge.sh` in the plugin's scripts (4b.2); both live-tested (#0-361, #0-360); details in [the section](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | PR #768 |
-| 0-246 | Unit tests for incident-service's `IncidentWebSocketPublisher` (topic, event type, same dto, metadata, a failed send swallowed and logged) and `IncidentEventOutboxPersistenceService` (`markPublished`, `markFailed`, unknown id); no production code; the rest of the list is #0-378; details in [the section](#0-246-service-classes-below-60-coverage-found-with-0-57) | PR #pending |
+| 0-246 | Unit tests for incident-service's `IncidentWebSocketPublisher` (topic, event type, same dto, metadata, a failed send swallowed and logged) and `IncidentEventOutboxPersistenceService` (`markPublished`, `markFailed`, unknown id); no production code; the rest of the list is #0-378; details in [the section](#0-246-service-classes-below-60-coverage-found-with-0-57) | PR #772 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6558,7 +6558,7 @@ refuses an absolute one) changes in the same step, with its test.
 
 ### 0-246. Service classes below 60% coverage, found with #0-57
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-05). Moved out of #0-58 in its `/ready` (2026-11-14); narrowed to
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #772 (2026-12-05). Moved out of #0-58 in its `/ready` (2026-11-14); narrowed to
 incident-service's publisher and outbox persistence by its `/ready` (2026-12-05), the rest moved to #0-378.
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** incident-service (com.incidentplatform.incident.service: tests only, src/test/java/com/incidentplatform/incident/service/)
