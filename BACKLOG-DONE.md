@@ -211,7 +211,7 @@ resolvable.
 | 0-360 | A service with springdoc on its class path that does not set both `springdoc.api-docs.enabled` and `springdoc.swagger-ui.enabled` refuses to start: `ApiDocsGuard` in `shared`, registered in `spring.factories` like `StructuredLoggingGuard`, springdoc found by class name; the six services' `application.yml` and tests unchanged; ADR-0074 and README amended; details in [the section](#0-360-a-new-service-gets-springdoc-off-by-default-only-if-a-reviewer-remembers) | PR #767 |
 | 0-347 | The autopilot's agents, workflows and skills are the `autopilot` plugin's: 21 agents run as `autopilot:<agent>` with every `--agent` key, check and test following (4b.1), the five workflows and nine factory skills are `/autopilot:<name>` with `wait-merge.sh` in the plugin's scripts (4b.2); both live-tested (#0-361, #0-360); details in [the section](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | PR #768 |
 | 0-246 | Unit tests for incident-service's `IncidentWebSocketPublisher` (topic, event type, same dto, metadata, a failed send swallowed and logged) and `IncidentEventOutboxPersistenceService` (`markPublished`, `markFailed`, unknown id); no production code; the rest of the list is #0-378; details in [the section](#0-246-service-classes-below-60-coverage-found-with-0-57) | PR #772 |
-| 0-378 | Ten unit tests for postmortem-service's `GeminiClientImpl` (`GeminiClientImplTest`, built directly on a `RestClient` bound to `MockRestServiceServer`): request URL, key header and body, returned text, 5xx and 4xx, missing and null text, the 500-character cut, a non-JSON and an empty body, the fallback; no production code, retry and circuit breaker left out; details in [the section](#0-378-the-rest-of-0-246-postmortem-services-geminiclientimpl-tests) | PR #pending |
+| 0-378 | Ten unit tests for postmortem-service's `GeminiClientImpl` (`GeminiClientImplTest`, built directly on a `RestClient` bound to `MockRestServiceServer`): request URL, key header and body, returned text, 5xx and 4xx, missing and null text, the 500-character cut, a non-JSON and an empty body, the fallback; no production code, retry and circuit breaker left out; details in [the section](#0-378-the-rest-of-0-246-postmortem-services-geminiclientimpl-tests) | PR #777 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6620,7 +6620,7 @@ changes. Impact: backend incident-service `src/test` only; frontend, API, migrat
 
 ### 0-378. The rest of #0-246: postmortem-service's `GeminiClientImpl` tests
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-06). Split out of #0-246 by its `/ready` (2026-12-05); narrowed to
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #777 (2026-12-06). Split out of #0-246 by its `/ready` (2026-12-05); narrowed to
 postmortem-service's `GeminiClientImpl` by its own `/ready` (2026-12-06), the rest moved to #0-379.
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** postmortem-service (com.incidentplatform.postmortem.client: tests only, src/test/java/com/incidentplatform/postmortem/client/)
