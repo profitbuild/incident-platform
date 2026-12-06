@@ -5754,7 +5754,7 @@ AC4. `docs/ai-factory.md` says when to use it: a new check, a moved rule, a chan
 
 ### 0-378. The rest of #0-246: postmortem-service's `GeminiClientImpl` tests
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. Split out of #0-246 by its `/ready` (2026-12-05); narrowed to
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261206-184052. Split out of #0-246 by its `/ready` (2026-12-05); narrowed to
 postmortem-service's `GeminiClientImpl` by its own `/ready` (2026-12-06), the rest moved to #0-379.
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** postmortem-service (com.incidentplatform.postmortem.client: tests only, src/test/java/com/incidentplatform/postmortem/client/)
