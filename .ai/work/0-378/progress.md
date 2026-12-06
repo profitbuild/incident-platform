@@ -18,3 +18,4 @@ NEXT: implementer
 - [implementer r0] new GeminiClientImplTest (10 tests, AC1-AC6), verify passes
 - [implementer rules] GEN-01: GeminiClientImplTest, one test per branch | GEN-02: error-path tests (4xx/5xx, missing text, non-JSON, empty, fallback) | GEN-03: exact messages, cause type/identity, body fields, server.verify() | GEN-07: @BeforeEach builds fresh server and client | GEN-20: class Javadoc | GEN-22: path and name as required | GEN-24: only a test file added | SEC-30: API_KEY = "test-api-key"
 NEXT: tests
+- [implementer self-check] .ai/rules/review/performance.md: PERF-20, PERF-21, PERF-30, PERF-40 checked (test-only diff, no new thread, lock, findAll, cache or production client) — nothing to fix
