@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-378-gemini-client-impl-tests`; base `e4d9edc79e1311354df21536dfcea9413f2505c5`
 NEXT: architect
+- [architect] plan: one new GeminiClientImplTest (postmortem-service, package client) builds GeminiClientImpl directly on a RestClient bound to MockRestServiceServer (OncallServiceClientTest's pattern), a real ObjectMapper and GeminiProperties with a test base URL; one test per AC1-AC6 case, no src/main change; ADR: none; modules: postmortem-service; rules: GEN-01, GEN-02, GEN-03, GEN-07, GEN-20, GEN-22, GEN-24, SEC-30
+NEXT: implementer
