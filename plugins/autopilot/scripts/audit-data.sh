@@ -7,7 +7,7 @@
 # transcript directory (Claude Code keeps transcripts for cleanupPeriodDays, 90 in settings.json).
 #
 # For the pipeline audit (backlog #0-121) it also collects the merged /autopilot:ready PRs (branches docs/backlog-ready-*, with
-# their "Ready check" section; the items each one readied are read from its merge, "Which /autopilot:ready PR" below) and derives the CASES by the rules in .ai/rules/audit.md, "Pipeline audit" —
+# their "Ready check" section; the items each one readied are read from its merge, "Which /autopilot:ready PR" below) and derives the CASES by the rules in plugins/autopilot/rules/audit.md, "Pipeline audit" —
 # this script is their one implementation. Derived from what the pipeline already records, so no agent and no person
 # has to remember to log a case. Only MERGED /autopilot:ready PRs are read at all: merging is the owner's, so a PR opened from
 # a fork on a docs/backlog-ready-* branch neither stands in for one nor puts its text in front of the analyst.

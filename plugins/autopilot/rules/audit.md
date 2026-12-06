@@ -77,7 +77,7 @@ A `high` severity with `low` confidence is listed separately as "serious if true
 1. Backed by ≥3 cases (confidence `medium` or `high`).
 2. **Relaxing** a `security` or `architecture` criterion (fewer blocking findings) needs owner-confirmed
    false alarms (`human:fp-security`, `human:fp-architecture`). Opinion of the auditor is not enough:
-   a false alarm costs a round, an escaped cross-tenant leak costs far more.
+   a false alarm costs a round, an escaped cross-customer leak costs far more.
 3. Not a repeat of a recommendation rejected in `.ai/audit/decisions.md`, unless the evidence is new — say
    what is new.
 4. Removal is as valuable as addition: every report lists rules and calibration lines that did not fire
@@ -126,7 +126,7 @@ Besides verdicts and owner labels, each autopilot PR records two measurements (t
 the PR, written from the run record). They are cheap evidence for findings about the agents that plan.
 
 **Scope** — the item's `**Touches:**`, the architect's planned modules and the areas the diff reached,
-with a category (`.ai/rules/planning.md`, "Touches"). A prediction **holds** when the diff stays within
+with a category (`plugins/autopilot/rules/planning.md`, "Touches"). A prediction **holds** when the diff stays within
 it; predicting more than happened is not a miss.
 
 | Category | What happened | Points at |

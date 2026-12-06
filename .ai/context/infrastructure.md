@@ -61,7 +61,7 @@ the review rule files and `.ai/audit/benchmark/patterns.md` against the workflow
 count), or such a job by its id (ADR-0046).
 Moving such a script, renaming a required job or retiring a rule id a pattern cites fails it.
 Its step "The plugin names no product" (`check-plugin-neutral.rb`, after its cases in `test-check-plugin-neutral.sh`;
-backlog #0-348, step 4c.1 of `.ai/context/migration/plugin.md`) fails a line of `plugins/autopilot/{agents,skills,workflows}/`
+backlog #0-348, step 4c.1 of `.ai/context/migration/plugin.md`) fails a line of `plugins/autopilot/{agents,skills,workflows,rules}/` (`rules/` since step 4c.2)
 that names a module of `.factory/autopilot.json` (a one-word module, `shared`, only as a path or in backticks), the
 configured profile's stack in any case (its `STACK` list: `./mvnw`, Maven, Flyway, JaCoCo, Surefire, POM, Java,
 `dependency:tree`, `-pl`…) or this product's domain (its `DOMAIN` list: tenant, Kafka, incident, escalation, postmortem,

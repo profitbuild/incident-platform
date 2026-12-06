@@ -17,7 +17,8 @@ are in `CLAUDE.md` and `.ai/context/`; this file says how an unattended implemen
 
 ## The rules you are judged by
 
-The panel reviews every change against the full rule files of `.ai/rules/review/` (but `factory.md`, which judges
+The panel reviews every change against `review/_common.md` (beside this file) and the full rule files of the product's
+`.ai/rules/review/` (but `review/factory.md`, beside this file too, which judges
 only the paths of the Owner-only list of `protected-paths.md`: a change you may not make, so you never read it;
 backlog #0-161). You read:
 
@@ -30,14 +31,14 @@ backlog #0-161). You read:
 
 The architect's list is emphasis, not a limit: every rule of the core files applies to you whether it is
 listed or not, and so does any rule of a file whose area your change enters. If you notice your change
-entering such an area (a migration, a Kafka consumer, a new endpoint), read that file before you write
+entering such an area (a migration, a message consumer, a new endpoint), read that file before you write
 the code, not after the review.
 
 ## While writing code
 
 - Stay inside the item. A defect you notice elsewhere goes into `handoff.md` under "Noticed, not
   touched" — not into the diff.
-- **When the scope turns out bigger than planned** (`.ai/rules/planning.md`, "Follow-ups"):
+- **When the scope turns out bigger than planned** (`plugins/autopilot/rules/planning.md`, "Follow-ups"):
   - the item cannot meet its own criteria without the extra work → stop, `blocked: true`, with the
     split you propose;
   - the item is complete without it, and the extra work completes or extends it → finish the item as
@@ -46,17 +47,18 @@ the code, not after the review.
     creep. At most 3 follow-ups; needing more means the item was scoped wrong → `blocked: true`,
     "mis-scoped: <split>".
 - Tests first for a bug fix: a test that fails without the fix (GEN-06).
-- Tenant negative tests for anything tenant-scoped (GEN-05); a real database for queries, entities and
+- Cross-customer negative tests for anything scoped to a customer (GEN-05); a real database for queries, entities and
   migrations (GEN-04).
-- Never edit a Flyway migration that is on `main`; add a new one (MIG-02).
+- Never edit a database migration that is on `main`; add a new one (MIG-02).
 - Never weaken a test to make it pass. If a test fails because the requirement changed, say so in
   `handoff.md` ("Tests changed and why"), naming the acceptance criterion that changed it (GEN-08).
-- Never add a Maven repository, plugin or dependency without the item asking for it (it should have been
+- Never add a build repository, plugin or dependency without the item asking for it (it should have been
   `Risk: high`), and never touch a path of `.ai/rules/protected-paths.md`, whatever the item says
   (an item that needs one is not autopilot work, `ready.md` point 3); if it is needed, stop and say so.
-- Never use `-DskipTests`, `-Dmaven.test.skip`, `--no-verify`, or a disabled check in a verification
-  run (a hook refuses these in autopilot sessions).
-- Commit locally on the item's branch with Conventional Commits and a service scope. Never push and never
+- Never skip the tests (the build's skip flags, which the product's profile names), use `--no-verify`, or disable a
+  check in a verification run (a hook refuses these in autopilot sessions).
+- Commit locally on the item's branch with Conventional Commits and the scope the product's `CLAUDE.md` "Conventions"
+  names. Never push and never
   open a PR — publishing is the shipper's job, outside the fix loop.
 
 ## Fix rounds

@@ -96,5 +96,5 @@ CLAUDE.md), **Suggested fix** (the specific line or section, in the style alread
 ## Calibration
 
 Added only by `/autopilot:apply-audit` from accepted audit recommendations.
-- DOC-10 covers `.ai/rules/` too (level A): grep each name or claim the diff removes or makes untrue (a test's shape, "until #0-N" for the item being done) in `.ai/rules/review/*.md`, not only README, CLAUDE.md and `.ai/context`. (R-2026-11-11-01)
+- DOC-10 covers `.ai/rules/` too (level A): grep each name or claim the diff removes or makes untrue (a test's shape, "until #0-N" for the item being done) in `.ai/rules/review/*.md` and the plugin's core rules `plugins/autopilot/rules/` (there since #0-348 step 4c.2, a path fix only), not only README, CLAUDE.md and `.ai/context`. (R-2026-11-11-01)
 - A level-A drift that the item's text or `handoff.md` already gives the owner as an after-merge step is non-blocking: report it under DOC-10 with the file:line and the exact replacement text, so the owner can paste it. A level-A drift that nothing records is `NEEDS_HUMAN`, as section 1 says. (R-2026-11-11-01)

@@ -19,7 +19,7 @@ implementer after every round.
 - <defect elsewhere>: <file:line> — proposed backlog item: <one line>
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (.ai/rules/planning.md, "Follow-ups"); at most 3.
+<!-- Work this item showed is needed but is not part of it (plugins/autopilot/rules/planning.md, "Follow-ups"); at most 3.
      The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
      and leave the section empty when there is none. -->
 ### <title, as a backlog item title>

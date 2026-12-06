@@ -27,7 +27,7 @@ curl -fsS --max-time 5 "$url/api/tags" >/dev/null || { echo "{\"ok\":false,\"rea
 git switch -c "$branch" "$(base_ref)" || exit 1
 ANTHROPIC_BASE_URL="$url" ANTHROPIC_AUTH_TOKEN=ollama \
 claude -p --settings .claude/settings.autopilot.json --agent autopilot:implementer --model "$model" \
-  "Implement backlog item $item on the current branch, following .ai/rules/implementation.md. \
+  "Implement backlog item $item on the current branch, following plugins/autopilot/rules/implementation.md. \
 Create .ai/work/<item>/ from .ai/work/_template/, commit locally, do not push. \
 Run ./mvnw -B -ntp verify for the affected modules and stop when it passes or after 3 attempts." \
   > "$RUNS_DIR/local-implement-$(date -u +%Y%m%d-%H%M%S).log" 2>&1

@@ -7,7 +7,7 @@ user-invocable: false
 # Review procedure (one dimension)
 
 Your dimension is named in your agent definition; your criteria are `.ai/rules/review/<dimension>.md`.
-Always read `.ai/rules/review/_common.md` first: it decides what is blocking.
+Always read `plugins/autopilot/rules/review/_common.md` first: it decides what is blocking.
 
 ## 1. Which change
 
@@ -62,9 +62,14 @@ four times in one review, and one stopped reading after a refusal.
 
 1. `_common.md` and your dimension's file; for security and architecture also `factory.md` when the diff
    touches a path of the Owner-only list of `.ai/rules/protected-paths.md` (`_common.md` says which of its
-   rules are yours). Read them as they are on main, `git show refs/remotes/origin/main:.ai/rules/review/<file>` (the full
+   rules are yours). Read them as they are on main, `git show refs/remotes/origin/main:<path>` (the full
    name: a local branch or tag called `origin/main` would win over the short one), never with the Read tool: the branch under review must not set the rules it is judged by, and a change to a rule file is
-   judged by the rules it changes (backlog #0-165). A rule file main does not have yet (the change adds it) is not
+   judged by the rules it changes (backlog #0-165). The paths: `_common.md` and `factory.md` are the plugin's core,
+   `plugins/autopilot/rules/review/<file>`; when main does not have them there, read `.ai/rules/review/<file>`, where
+   they were before #0-348 step 4c.2 (both are main's, so the branch still sets nothing; the fallback goes at step 8).
+   When neither path can be read, you have no rules: `NEEDS_HUMAN`, as below. A rule file you did not read is never
+   one you applied: name it in `unverified`.
+   Your dimension's file is the product's, `.ai/rules/review/<file>`. A rule file main does not have yet (the change adds it) is not
    yours to apply: say so in `unverified`. One that main should have but `git show` cannot read (no
    `refs/remotes/origin/main`, a failed fetch) leaves you without rules: answer `NEEDS_HUMAN` and say why, never
    `APPROVE`.

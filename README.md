@@ -623,7 +623,7 @@ security boundary, so every rule that matters is also enforced outside the model
   run the hook, the hosts are allowed and open in the firewall) are what hold it; a URL path to an allowed
   host is still a channel, for the little the verifier can read.
 - **Review rules for the factory itself** (backlog #0-161): a change to a path of the Owner-only list is
-  judged by the security and architecture reviewers also against `.ai/rules/review/factory.md` — `FAC-S` (no
+  judged by the security and architecture reviewers also against `plugins/autopilot/rules/review/factory.md` — `FAC-S` (no
   agent that reads untrusted text may both reach a secret and send data out, the network and the allow-list,
   tools and scopes per agent, guards that fail closed, no secret within reach of an agent that can send, the
   owner's denies) and `FAC-A` (one list per control, agents' answers that fail closed, every stage in the PR

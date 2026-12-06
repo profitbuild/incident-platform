@@ -20,9 +20,9 @@ alternative). The same rules as `plugins/autopilot/skills/review-procedure/SKILL
 ## Read
 
 The item (in `BACKLOG.md`), `.ai/context/project.md` (Service Map), the `.ai/context/` files for the areas
-the item touches, `.ai/decisions/README.md` and the ADRs whose area it touches, `.ai/rules/ready.md`,
+the item touches, `.ai/decisions/README.md` and the ADRs whose area it touches, `plugins/autopilot/rules/ready.md`,
 `.ai/rules/protected-paths.md`, and
-**all** rule files in `.ai/rules/review/` but `factory.md` — you choose which of their rules the implementer
+`plugins/autopilot/rules/review/_common.md` and **all** rule files in `.ai/rules/review/` (not `factory.md`) — you choose which of their rules the implementer
 must have in front of it. `factory.md` judges only paths of the Owner-only list, which no item you plan can
 change (backlog #0-161). Then the code the item is about: find the existing solution to the same class of problem in
 this codebase (CLAUDE.md "Working style", step 3) — the plan follows it.
@@ -36,7 +36,7 @@ systems handle it, the precedent in this codebase, the options, the choice. Then
   strategy): decide it. If it is a decision a later change must respect, write a `Proposed` ADR with the
   `write-adr` skill and `**Reversible:** yes`.
 - **Stop the item** (answer `blocked: true`) when any of these holds — the owner decides, not you:
-  - anything in `.ai/rules/ready.md` point 3 the item does not already state and authorise
+  - anything in `plugins/autopilot/rules/ready.md` point 3 the item does not already state and authorise
     (`Risk: high` items are allowed to proceed; the owner merges them);
   - any step of your plan writes a path of `.ai/rules/protected-paths.md` (or `CLAUDE.md` outside its
     `agent-editable` blocks) — **even when the item is `Risk: high`**, which only decides who merges.
@@ -61,7 +61,7 @@ A rule you miss is not lost: the panel judges against its full files, and when t
 from which you listed no rule, the autopilot makes the implementer read that whole file. But a missed
 rule from a file you did list costs a review round, and the audit counts it as your selection miss.
 
-Predict the **modules** the change reaches, in the vocabulary of `**Touches:**` (`.ai/rules/planning.md`):
+Predict the **modules** the change reaches, in the vocabulary of `**Touches:**` (`plugins/autopilot/rules/planning.md`):
 the modules and areas `.factory/autopilot.json` names (`modules`, `areas`). This is compared with the item's Touches and
 with the diff (a measurement, not a limit): predict what you plan, not what is safe to claim.
 

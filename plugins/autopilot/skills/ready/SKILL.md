@@ -52,5 +52,5 @@ run is decided here.
    2026-12-03): the item's later readers (architect, implementer, acceptance) see why a criterion is there or what is
    out of scope, the review reads it with the change, and it moves with the section to `BACKLOG-DONE.md`. `/myship`
    copies it into the PR description's `## Ready check` section, the one the pipeline audit reads to tell whether a
-   problem found later began in `/autopilot:ready` (`.ai/rules/audit.md`, "Stop stage"; `audit-data.sh` looks for that
+   problem found later began in `/autopilot:ready` (`plugins/autopilot/rules/audit.md`, "Stop stage"; `audit-data.sh` looks for that
    heading).

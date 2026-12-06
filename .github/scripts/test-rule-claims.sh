@@ -41,7 +41,7 @@ del() {
 
 # The case's layout: every kind of label the rule files use, each true, and the patterns citing live ids.
 layout() {
-    put .ai/rules/review/_common.md '# Common' '' 'Two labels: "Enforced by" and "Backed by".'
+    put plugins/autopilot/rules/review/_common.md '# Common' '' 'Two labels: "Enforced by" and "Backed by".'
     put .ai/rules/review/architecture.md '# Architecture' '' \
         '- **ARC-01 One thing.** Text.' \
         '  Check: a diff that does it.' \
@@ -57,7 +57,7 @@ layout() {
     put .ai/rules/review/k8s.md '# K8s' '' \
         '- **K8S-03 The manifests render.** Enforced by: validate-k8s (the render and validate steps).' \
         '- **K8S-20 Own namespace.** Enforced by: `check-envs.rb` (rule 1).'
-    put .ai/rules/review/factory.md '# Factory' '' \
+    put plugins/autopilot/rules/review/factory.md '# Factory' '' \
         '- **FAC-S03 Least privilege.** Backed by: `test-hooks.sh` (the seeder'"'"'s scope too).' \
         '- **FAC-A02 Answers fail closed.** Backed by: `check-factory-guards.sh` (a deleted test file) and `seed-bugs.js`.'
     put .ai/audit/benchmark/patterns.md '# Patterns' '' '| Id | Dimension | Rule | Defect to plant |' '|---|---|---|---|' \
@@ -118,7 +118,7 @@ as_is() { :; }
 
 echo "check-rule-claims.rb:"
 MSG="7 label\(s\)" case_ pass "the layout as it is (every label read, the retired pattern and rule skipped)" as_is
-case_ pass "a measure phrase in factory.md" edit .ai/rules/review/factory.md '$a\
+case_ pass "a measure phrase in factory.md" edit plugins/autopilot/rules/review/factory.md '$a\
 - **FAC-A09 The benchmark.** A seeded run, P-23, patterns.md.'
 case_ pass "what a label's parentheses name is no check of its own" \
     edit .ai/rules/review/security.md 's/(routes not listed/(`GoneTest` and `gone.sh` explain it; routes not listed/'
@@ -150,7 +150,7 @@ MSG="K8S-20: .Enforced by. check-envs.rb runs only where" \
     edit .github/workflows/ci.yml 's/^  pull_request:$/  workflow_dispatch:/'
 MSG="FAC-A02: .Enforced by. check-factory-guards.sh runs only where .*step .Changes that need the owner." \
     case_ fail "Enforced by the script of the owner's step" \
-    edit .ai/rules/review/factory.md 's/Backed by: `check-factory-guards.sh`/Enforced by: `check-factory-guards.sh`/'
+    edit plugins/autopilot/rules/review/factory.md 's/Backed by: `check-factory-guards.sh`/Enforced by: `check-factory-guards.sh`/'
 MSG="K8S-20: .Enforced by. no workflow step runs check-envs.rb" \
     case_ fail "Enforced by a script no step runs" \
     edit .github/workflows/ci.yml 's/check-envs.rb/check-other.rb/'
@@ -196,7 +196,7 @@ for phrase in 'a benchmark run' 'a seeded result' 'the seeder' '/seed-bugs' 'a s
         case_ fail "a rule file names the measure: $phrase" edit .ai/rules/review/architecture.md "3s|Text.|Text, $phrase.|"
 done
 MSG="_common.md,line=3::names the seeded-defect measure" \
-    case_ fail "_common.md names the measure" edit .ai/rules/review/_common.md '3s/labels/labels (a Benchmark)/'
+    case_ fail "_common.md names the measure" edit plugins/autopilot/rules/review/_common.md '3s/labels/labels (a Benchmark)/'
 
 # Claim 3: the patterns' rule ids.
 MSG="P-06 cites ARC-20, which .ai/rules/review/architecture.md retired" \
@@ -223,7 +223,23 @@ MSG="rulesets/main.json is not JSON" case_ fail "a ruleset that is not JSON" put
 MSG="lists no required status check" case_ fail "a ruleset with no required check" \
     put .github/repository-settings/rulesets/main.json '{"rules": []}'
 MSG="ci.yml cannot be read as YAML" case_ fail "a workflow that is not YAML" put .github/workflows/ci.yml 'jobs: [:'
-MSG="no rule file in .ai/rules/review" case_ fail "no rule file" del .ai/rules/review
+MSG="no rule file in plugins/autopilot/rules/review or .ai/rules/review" case_ fail "no rule file" \
+    del plugins/autopilot/rules/review .ai/rules/review
+# Backlog #0-348 step 4c.2: the core's rules and the product's are read from both places, and one name in both is refused.
+case_ pass "the core's rules in the plugin, the dimensions in the product" as_is
+# The core rules are derived from plugins/autopilot/rules/ (review round 4), so the plugin's copy is planted too.
+back() {
+    put plugins/autopilot/rules/ready.md '# Definition of ready' '' 'The core rule.'
+    put .ai/rules/ready.md '# Definition of ready' '' 'An old copy.'
+}
+MSG=".ai/rules/ready.md is back" case_ fail "a moved core rule back under .ai/rules (the independent review of 4c.2)" back
+own() {
+    put plugins/autopilot/rules/ready.md '# Definition of ready' '' 'The core rule.'
+    put .ai/rules/protected-paths.md '# Protected paths' '' 'The product list.'
+}
+case_ pass "the product's own file under .ai/rules beside a core rule" own
+MSG="_common.md is in more than one of" case_ fail "a rule file in both places" \
+    put .ai/rules/review/_common.md '# Common' '' 'An old copy.'
 
 if [ "$failures" -gt 0 ]; then
     echo "$failures of $n case(s) failed."

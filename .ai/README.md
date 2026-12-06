@@ -92,14 +92,12 @@ Directories are created when they provide real value. Current structure:
 │   └── migration/             ← the records of finished stages (stage-1..4.md), the plans of the remaining steps M2–M12 (m<N>.md), each written before its first item,
 │                                and interim.md, the interim path's plan in phases (ADR-0066)
 ├── decisions/                 ← ADRs: README.md is the index, _template.md the format
-├── rules/                     ← HUMAN-OWNED criteria the agents are judged by
-│   ├── review/                ← one file per review dimension + _common.md
-│   ├── acceptance.md          ← what counts as evidence that an acceptance criterion holds
-│   ├── ready.md               ← when a backlog item may be marked `ready` for the autopilot
-│   ├── planning.md            ← order, Touches and follow-ups of the execution queue
-│   ├── implementation.md      ← how the implementer works (calibrated by audits)
-│   ├── protected-paths.md     ← the one list of paths no agent writes (scripts read it too)
-│   └── audit.md               ← how audits rate findings and when they may recommend a change
+├── rules/                     ← HUMAN-OWNED: the product's criteria the agents are judged by (the core rules are the
+│   │                            plugin's since #0-348 step 4c.2: plugins/autopilot/rules/ — acceptance, ready,
+│   │                            planning, implementation, audit, review/_common.md, review/factory.md)
+│   ├── review/                ← one file per review dimension (general, security, architecture, performance, docs,
+│   │                            migration, k8s)
+│   └── protected-paths.md     ← the one list of paths no agent writes (scripts read it too; its format is the plugin's)
 ├── plan/                      ← HUMAN-OWNED: the approved order of work
 │   ├── README.md              ← what the queue is and who changes it
 │   └── queue.md               ← execution queue (planner proposes via /autopilot:plan-backlog, owner merges; created by the first plan)
@@ -154,13 +152,13 @@ Existing decisions are respected unless a new ADR changes them.
 
 | Role | Read |
 |---|---|
-| implementer | `.ai/rules/implementation.md`, `.ai/rules/protected-paths.md`, the item's acceptance criteria; `.ai/rules/review/general.md`, `architecture.md`, `security.md` in full and `_common.md` (blocking criteria); from the other review files, the rules the plan lists, or the whole file when the autopilot asks for a self-check |
-| reviewer of dimension D | `.ai/rules/review/_common.md` (with `.ai/rules/protected-paths.md`), `.ai/rules/review/<D>.md`; security and architecture also `factory.md` when the diff touches an Owner-only path (#0-161) |
-| acceptance reviewer | `.ai/rules/acceptance.md` |
-| architect | `.ai/rules/ready.md`, `.ai/rules/protected-paths.md`, all of `.ai/rules/review/` but `factory.md` (it selects the rules the implementer gets; no item reaches the factory's paths), `.ai/rules/planning.md` ("Touches") |
-| planner | `.ai/rules/planning.md`, `.ai/rules/ready.md`, `.ai/rules/protected-paths.md`, `.ai/plan/queue.md` |
-| ready-checker (`/autopilot:ready`) | `.ai/rules/ready.md`, `.ai/rules/protected-paths.md` |
-| auditor | `.ai/rules/audit.md` (the pipeline auditor: its "Pipeline audit"), `.ai/audit/decisions.md` |
+| implementer | `plugins/autopilot/rules/implementation.md`, `.ai/rules/protected-paths.md`, the item's acceptance criteria; `.ai/rules/review/general.md`, `architecture.md`, `security.md` in full and `plugins/autopilot/rules/review/_common.md` (blocking criteria); from the other review files, the rules the plan lists, or the whole file when the autopilot asks for a self-check |
+| reviewer of dimension D | `plugins/autopilot/rules/review/_common.md` (with `.ai/rules/protected-paths.md`), `.ai/rules/review/<D>.md`; security and architecture also `factory.md` when the diff touches an Owner-only path (#0-161) |
+| acceptance reviewer | `plugins/autopilot/rules/acceptance.md` |
+| architect | `plugins/autopilot/rules/ready.md`, `.ai/rules/protected-paths.md`, `plugins/autopilot/rules/review/_common.md` and all of `.ai/rules/review/` (it selects the rules the implementer gets; no item reaches the factory's paths), `plugins/autopilot/rules/planning.md` ("Touches") |
+| planner | `plugins/autopilot/rules/planning.md`, `plugins/autopilot/rules/ready.md`, `.ai/rules/protected-paths.md`, `.ai/plan/queue.md` |
+| ready-checker (`/autopilot:ready`) | `plugins/autopilot/rules/ready.md`, `.ai/rules/protected-paths.md` |
+| auditor | `plugins/autopilot/rules/audit.md` (the pipeline auditor: its "Pipeline audit"), `.ai/audit/decisions.md` |
 
 ---
 
@@ -180,7 +178,7 @@ Who writes and who reads each file. One writer per file per stage; `progress.md`
 | `CLAUDE.md` elsewhere, `AGENTS.md` | owner | everyone |
 | `.ai/context/*` | owner; implementer in the same PR when the change creates the knowledge (reviewed by `review-docs`) | per reading order |
 | `.ai/decisions/NNNN-*.md` | architect (`Proposed`, reversible decisions only), owner (`Accepted`) | implementer, reviewers |
-| `.ai/rules/**` | **owner only** (deny rules + CODEOWNERS); audits only recommend | reviewers, implementer, architect, auditors |
+| `.ai/rules/**`, `plugins/autopilot/rules/**` (the core rules since #0-348 step 4c.2) | **owner only** (deny rules + CODEOWNERS; `plugins/` is Owner-only); audits only recommend | reviewers, implementer, architect, auditors |
 | `.ai/rules/protected-paths.md` | **owner only** | the agents above; `changed-paths.sh` and `next-item.sh` (from the base commit), `check-queue.sh` (the base with `--ref`, the working tree in CI); `check-protected-paths.sh` (CI) compares the deny rules, the shell-write hook and CODEOWNERS with it |
 | `.ai/work/<item>/progress.md` | every stage, append-only | autopilot on resume, every stage |
 | `.ai/work/<item>/handoff.md` | implementer | reviewers, acceptance-reviewer |

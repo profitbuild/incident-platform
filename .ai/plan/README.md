@@ -5,7 +5,7 @@ The order in which the autopilot works through `BACKLOG.md`.
 - `queue.md` — the approved execution queue. Proposed by the `planner` agent through `/plan-backlog`,
   approved by the owner by merging that PR; human-owned (CODEOWNERS, and the autopilot's settings deny
   writing it). The format and the rules for order, `**Touches:**` and follow-ups are in
-  `.ai/rules/planning.md`; `plugins/autopilot/scripts/check-queue.sh` validates it (also in CI, "Factory guards").
+  `plugins/autopilot/rules/planning.md`; `plugins/autopilot/scripts/check-queue.sh` validates it (also in CI, "Factory guards").
 - While `queue.md` does not exist, the autopilot takes `ready` items by priority. Once it exists, the
   autopilot follows it and nothing else but the two lanes below; when it is done, run `/plan-backlog` again.
 

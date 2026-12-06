@@ -1,6 +1,6 @@
 # Proofs: <item id>
 
-Each acceptance criterion and the evidence that shows it (`.ai/rules/acceptance.md`). No pasted logs and
+Each acceptance criterion and the evidence that shows it (`plugins/autopilot/rules/acceptance.md`). No pasted logs and
 no secrets: the full output is in `.ai/runs/<item>/` (gitignored), named here.
 
 | Criterion | Evidence | Kind |
