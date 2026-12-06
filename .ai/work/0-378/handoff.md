@@ -1,33 +1,22 @@
-# Handoff: <item id>
-
-Facts only. No reasoning about why the change is good: reviewers judge it themselves. Updated by the
-implementer after every round.
+# Handoff: 0-378
 
 ## Changed
-- <file / endpoint / topic / migration / config key>: <what changed>
+- postmortem-service/src/test/java/com/incidentplatform/postmortem/client/GeminiClientImplTest.java: new, 10 tests (AC1-AC6). Nothing under src/main changes.
 
 ## How to verify
-- `./mvnw test -pl <module> -Dtest=<Class>` — <what it shows>
+- `./mvnw -q test -pl postmortem-service -am -Dtest=GeminiClientImplTest` — 10 tests, 0 failures.
+- `./mvnw -q verify -pl postmortem-service -am` — passed.
 
 ## Tests changed and why
-- (only if an existing test changed) <test>: <the acceptance criterion or requirement that changed it>
+- none
 
 ## Deliberately out of scope
-- <thing>: <backlog item or reason>
+- Retry and circuit-breaker behaviour: the client is built without a Spring proxy (Ready check (a)).
+- buildRequestBody's catch stays uncovered (Ready check (b)).
 
 ## Noticed, not touched
-- <defect elsewhere>: <file:line> — proposed backlog item: <one line>
+- none
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (plugins/autopilot/rules/planning.md, "Follow-ups"); at most 3.
-     The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
-     and leave the section empty when there is none. -->
-### <title, as a backlog item title>
-- Why: <what is missing and what fails or stays incomplete without it, 1–2 lines>
-- Touches: <module (packages), …>
-- Risk: <low|high> · Complexity: <low|medium|high>
-- Draft criteria:
-  - AC1. <observable, checkable by a test>
 
 ## Disputed
-- <finding id>: <reason, citing code or a rule>

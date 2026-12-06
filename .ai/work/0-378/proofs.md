@@ -1,11 +1,13 @@
-# Proofs: <item id>
-
-Each acceptance criterion and the evidence that shows it (`plugins/autopilot/rules/acceptance.md`). No pasted logs and
-no secrets: the full output is in `.ai/runs/<item>/` (gitignored), named here.
+# Proofs: 0-378
 
 | Criterion | Evidence | Kind |
 |---|---|---|
-| AC1 | `<Class>#<method>` asserts <outcome> | test |
-| AC2 | `.github/scripts/check-<x>.sh` fails without the change (its test case: `<name>`) | CI check |
+| AC1 | `GeminiClientImplTest#generatePostsToModelEndpointWithKeyHeaderAndReturnsText` asserts URL, header, content type, body fields, returned text, no key in the URI | test |
+| AC2 | `GeminiClientImplTest#serverErrorThrowsGeminiExceptionWithRestClientCause`, `#clientErrorThrowsGeminiExceptionWithRestClientCause` | test |
+| AC3 | `GeminiClientImplTest#missingCandidatesThrowsMissingText`, `#nullTextThrowsMissingText` | test |
+| AC4 | `GeminiClientImplTest#longBodyIsTruncatedTo500InMessage`, `#shortBodyAppearsWholeInMessage` | test |
+| AC5 | `GeminiClientImplTest#nonJsonBodyThrowsParseFailure`, `#emptyBodyThrowsGeminiException` (the empty body does throw "Failed to parse Gemini response") | test |
+| AC6 | `GeminiClientImplTest#fallbackThrowsUnavailableWithCause` | test |
+| AC7 | `./mvnw -q verify -pl postmortem-service -am` passes; the diff holds only the new test file and `.ai/work/0-378` | command |
 
-Test run: `./mvnw verify -pl <modules>` — PASS, <n> tests, log `.ai/runs/<item>/tests-r<round>.log`.
+Test run: `./mvnw -q verify -pl postmortem-service -am` — PASS, GeminiClientImplTest 10 tests.

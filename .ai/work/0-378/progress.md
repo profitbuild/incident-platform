@@ -15,3 +15,6 @@ NEXT: <stage>
 NEXT: architect
 - [architect] plan: one new GeminiClientImplTest (postmortem-service, package client) builds GeminiClientImpl directly on a RestClient bound to MockRestServiceServer (OncallServiceClientTest's pattern), a real ObjectMapper and GeminiProperties with a test base URL; one test per AC1-AC6 case, no src/main change; ADR: none; modules: postmortem-service; rules: GEN-01, GEN-02, GEN-03, GEN-07, GEN-20, GEN-22, GEN-24, SEC-30
 NEXT: implementer
+- [implementer r0] new GeminiClientImplTest (10 tests, AC1-AC6), verify passes
+- [implementer rules] GEN-01: GeminiClientImplTest, one test per branch | GEN-02: error-path tests (4xx/5xx, missing text, non-JSON, empty, fallback) | GEN-03: exact messages, cause type/identity, body fields, server.verify() | GEN-07: @BeforeEach builds fresh server and client | GEN-20: class Javadoc | GEN-22: path and name as required | GEN-24: only a test file added | SEC-30: API_KEY = "test-api-key"
+NEXT: tests
