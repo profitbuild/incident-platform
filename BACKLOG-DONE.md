@@ -211,6 +211,7 @@ resolvable.
 | 0-360 | A service with springdoc on its class path that does not set both `springdoc.api-docs.enabled` and `springdoc.swagger-ui.enabled` refuses to start: `ApiDocsGuard` in `shared`, registered in `spring.factories` like `StructuredLoggingGuard`, springdoc found by class name; the six services' `application.yml` and tests unchanged; ADR-0074 and README amended; details in [the section](#0-360-a-new-service-gets-springdoc-off-by-default-only-if-a-reviewer-remembers) | PR #767 |
 | 0-347 | The autopilot's agents, workflows and skills are the `autopilot` plugin's: 21 agents run as `autopilot:<agent>` with every `--agent` key, check and test following (4b.1), the five workflows and nine factory skills are `/autopilot:<name>` with `wait-merge.sh` in the plugin's scripts (4b.2); both live-tested (#0-361, #0-360); details in [the section](#0-347-the-autopilots-agents-workflows-and-skills-are-not-in-a-plugin) | PR #768 |
 | 0-246 | Unit tests for incident-service's `IncidentWebSocketPublisher` (topic, event type, same dto, metadata, a failed send swallowed and logged) and `IncidentEventOutboxPersistenceService` (`markPublished`, `markFailed`, unknown id); no production code; the rest of the list is #0-378; details in [the section](#0-246-service-classes-below-60-coverage-found-with-0-57) | PR #772 |
+| 0-378 | Ten unit tests for postmortem-service's `GeminiClientImpl` (`GeminiClientImplTest`, built directly on a `RestClient` bound to `MockRestServiceServer`): request URL, key header and body, returned text, 5xx and 4xx, missing and null text, the 500-character cut, a non-JSON and an empty body, the fallback; no production code, retry and circuit breaker left out; details in [the section](#0-378-the-rest-of-0-246-postmortem-services-geminiclientimpl-tests) | PR #pending |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6614,3 +6615,65 @@ Problem (yes, added); a coverage threshold in the criteria (no: JaCoCo measures 
 check reads `jacoco.csv`). README "Infrastructure Hardening", `.ai/context/` and an ADR: no, no control or decision
 changes. Impact: backend incident-service `src/test` only; frontend, API, migration none. Risk low, Complexity low,
 `ready` by the owner.
+
+---
+
+### 0-378. The rest of #0-246: postmortem-service's `GeminiClientImpl` tests
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-06). Split out of #0-246 by its `/ready` (2026-12-05); narrowed to
+postmortem-service's `GeminiClientImpl` by its own `/ready` (2026-12-06), the rest moved to #0-379.
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** postmortem-service (com.incidentplatform.postmortem.client: tests only, src/test/java/com/incidentplatform/postmortem/client/)
+**Follow-up of:** #0-246
+
+**Problem.** What #0-246's list held beyond its narrowed scope, measured again on 2026-12-05 (#0-246 has the command
+and the full figures): incident-service `IncidentWebSocketController` 5/30 lines (17%, 0/8 branches); postmortem-service
+`GeminiClientImpl` 0/61 lines; notification-service `SlackMessageTs.Key` 6/12 lines (50%, 0/8 branches, likely its
+`equals`/`hashCode`). This item now covers `GeminiClientImpl` only (0/61 lines, 0/8 branches, 0/7 methods in
+`postmortem-service/target/site/jacoco/jacoco.csv`, read 2026-12-06; the module's other classes are at or near full);
+the controller, `SlackMessageTs.Key` and the stale `SlackWorkspace` comment below are #0-379.
+
+**Also, a stale comment (found in the `/review` of `/ready #0-25`, 2026-11-14).** auth-service's `SlackWorkspace`
+Javadoc (`domain/SlackWorkspace.java:36-38`) says "backlog #0-25 exists only because `NotificationQueueEntry` skipped
+[`@Version`] on a mutable entity". #0-25 decided state-guarded conditional UPDATEs instead, not `@Version`: when
+auth-service's `SlackWorkspace` is next changed, the comment should say it carries `@Version` as a row several places
+change over time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). The same words in
+`V17__create_slack_workspaces.sql` stay: a migration on `main` is never edited. (Moved to #0-379.)
+
+**Approach.** As #0-246: measure again first, one PR per service. `GeminiClientImpl` needs a stub of its HTTP client:
+the tests build `GeminiClientImpl` directly, its `RestClient` bound to `MockRestServiceServer` (the pattern of
+escalation-service's `OncallServiceClientTest`), a real `ObjectMapper` and `GeminiProperties` with a test base URL; built
+directly, `@Retry`/`@CircuitBreaker` do not run, so each `generate` is one request.
+
+**Acceptance criteria.**
+AC1. `generate(system, user)` POSTs to `<base>/v1beta/models/<model>:generateContent` with the header `x-goog-api-key:
+<apiKey>`, a JSON content type and a body whose `system_instruction.parts[0].text` is `system` and
+`contents[0].parts[0].text` is `user`, and returns `candidates[0].content.parts[0].text`; the request URI carries no key.
+AC2. A 5xx and a 4xx response each make `generate` throw `GeminiException`, its cause a `RestClientException`, its
+message starting "Gemini API request failed".
+AC3. A response with no `candidates`, and one whose text is JSON `null`, each throw `GeminiException` "Gemini response
+missing text field".
+AC4. On that missing-text path a body longer than 500 characters appears in the message cut to its first 500 and ending
+"... [truncated]" (the 501st is not in it); a shorter body appears whole.
+AC5. A 200 body that is not JSON throws `GeminiException` "Failed to parse Gemini response". An empty 200 body also
+throws `GeminiException`, if the module's Jackson behaves so (`readTree(null)`): the implementer checks it, and otherwise
+leaves that half out and says why in the PR.
+AC6. `generateFallback(system, user, ex)` throws `GeminiException` "Gemini API unavailable: <ex's message>" with `ex` as
+its cause.
+AC7. `./mvnw verify -pl postmortem-service -am` passes, and no file under `postmortem-service/src/main` changes.
+
+**Owner's check.** After the merge, run `./mvnw verify -pl postmortem-service -am` on `main`: in
+`postmortem-service/target/site/jacoco/jacoco.csv`, `GeminiClientImpl` shows (nearly) 61 lines covered, up from 0, and
+`git diff --stat` of the merge shows only files under `postmortem-service/src/test`. No real Gemini call is needed.
+
+**Ready check.** `/autopilot:ready #0-378` (2026-12-06), narrowed by the owner to postmortem-service's `GeminiClientImpl`,
+the first `/ready` on the rules moved into the plugin (#0-348 step 4c.2). The checker: points 2-6 hold (no open decision,
+tests only so point 3 gives `Risk: low`, one module of about 150 test lines, no dependency, no ADR names the class); 1, 7,
+8, 9 and 11 were missing and are drafted above; 10 does not apply (tech-debt). Impact: postmortem-service tests only; no
+frontend, API or migration. No coverage criterion: JaCoCo measures in `verify`, the owner's check reads it (as #0-246).
+Its questions, answered by the owner: (a) a resilience test in a Spring context (three attempts, the fallback, like
+`SlackApiClientResilienceTest`): no, it tests the resilience4j configuration, not the client, and is its own item if
+wanted; (b) `buildRequestBody`'s `catch` may stay uncovered: yes, reaching it needs a mocked `ObjectMapper` for a branch
+that cannot happen. AC4 and AC5 (proposed by the checker) are kept, AC5's empty-body half conditional on the Jackson
+version (its premise P2, which the checker could not tell). Split: the checker preferred a new item for the Gemini work;
+the owner kept #0-378 for it and moved the rest to #0-379, as #0-246 was narrowed.
