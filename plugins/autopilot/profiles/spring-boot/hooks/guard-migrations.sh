@@ -13,7 +13,7 @@
 # Fails open with a warning if neither jq nor python3 is installed (interactive sessions must not break);
 # the autopilot's devcontainer has jq; the same for a base ref that does not exist (below). Every other
 # failure refuses (backlog #0-162): a parser that fails, a git that fails, a crash, a helper that does not load.
-# Both exceptions are named in FAC-S04 (.ai/rules/review/factory.md).
+# Both exceptions are named in FAC-S04 (plugins/autopilot/rules/review/factory.md).
 # ============================================================
 set -uo pipefail
 # Fails closed (backlog #0-162): Claude Code runs the call after any exit status but 2, so a crash (an unset

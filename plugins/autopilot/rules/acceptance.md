@@ -13,8 +13,8 @@ An acceptance criterion `ACn` holds only with evidence of one of these kinds, na
 
 | Kind | Counts when | Example |
 |---|---|---|
-| test | a test **asserts** the criterion's observable outcome — not that a method was called, not that nothing threw. The test gate ran it | `TenantSuspensionIT#readOnlyTenantGets503` asserts status 503 and `Retry-After` |
-| CI check | a check script under `.github/scripts/` (with its own test) that fails without the change | "jars contain no Testcontainers" as a check script, not a manual `jar tf` |
+| test | a test **asserts** the criterion's observable outcome — not that a method was called, not that nothing threw. The test gate ran it | `AccountSuspensionIT#readOnlyAccountGets503` asserts status 503 and `Retry-After` |
+| CI check | a check script under `.github/scripts/` (with its own test) that fails without the change | "jars contain no test-only libraries" as a check script, not a manual `jar tf` |
 | code + doc | only for a criterion about documentation or configuration text itself | README section and line |
 
 A command that someone has to run by hand is not evidence in an autopilot run: nobody runs it, and a
@@ -58,7 +58,7 @@ Small consequential changes are fine (a test fixture, a doc line the change made
 {
   "item": "#0-58",
   "verdict": "ACCEPT | REJECT | NEEDS_HUMAN",
-  "criteria": [ { "id": "AC1", "met": true, "evidence": "IncidentSoftDeleteTest#hidesDeleted asserts …", "missing": null } ],
+  "criteria": [ { "id": "AC1", "met": true, "evidence": "OrderSoftDeleteTest#hidesDeleted asserts …", "missing": null } ],
   "scopeCreep": ["one line each"],
   "reason": "one paragraph for the PR description"
 }

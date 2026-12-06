@@ -150,6 +150,9 @@ for entry in commands output-styles .mcp.json .lsp.json settings.json; do
     fresh; mkdir -p "$root/plugins/autopilot/$entry"
     expect 1 "a $entry at the plugin's root" "plugins/autopilot/ holds $entry"
 done
+# rules/ holds the core rules since backlog #0-348 step 4c.2: a directory Claude Code does not load (review round 1).
+fresh; mkdir -p "$root/plugins/autopilot/rules/review" && echo '# Common' > "$root/plugins/autopilot/rules/review/_common.md"
+expect 0 "the core rules' rules/ at the plugin's root passes (#0-348 step 4c.2)"
 fresh; touch "$root/plugins/autopilot/.DS_Store" "$root/plugins/autopilot/.claude-plugin/.DS_Store"
 expect 0 "Finder's .DS_Store in the plugin's root and manifest directory passes (review round 2)"
 fresh; echo '{}' > "$root/plugins/autopilot/.claude-plugin/hooks.json"

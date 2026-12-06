@@ -26,8 +26,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
   line under the Type/Priority/Status line, and a third with the predicted reach:
   `**Autopilot:** ready | proposed | not-ready | human-only · **Risk:** low | high · **Complexity:** low | medium | high · **Depends on:** #0-N, …`
   `**Touches:** <module> (<packages>), …` — the modules the change is expected to reach (vocabulary and
-  rules: `.ai/rules/planning.md`, "Touches").
-  - `ready` is set **only by the owner**, after `.ai/rules/ready.md` holds (the `/ready` skill drafts it);
+  rules: `plugins/autopilot/rules/planning.md`, "Touches").
+  - `ready` is set **only by the owner**, after `plugins/autopilot/rules/ready.md` holds (the `/autopilot:ready` skill drafts it);
     the autopilot takes only `ready` items whose dependencies are `Done`, in the order of the approved
     queue `.ai/plan/queue.md` (`/plan-backlog` proposes it; without a queue, by priority).
   - `proposed` marks a follow-up the autopilot created from an implementer's "Follow-up needed"; it also
@@ -2040,7 +2040,7 @@ them as authority (the architecture, security and CI rules, the decided patterns
 on the protected list. A PR that changes only Markdown skips the build (`detect-changes`), so a bot PR rewriting
 `.ai/context/security.md`, or adding an ADR that "decides" a pattern the reviewers then accept, merges on green.
 Harmless while the owner reads every PR (shadow mode); decide before phase 3 whether they become code-owned (the
-autopilot's own knowledge updates, `.ai/rules/implementation.md`, then wait for the owner) or stay open with
+autopilot's own knowledge updates, `plugins/autopilot/rules/implementation.md`, then wait for the owner) or stay open with
 another check.
 
 **Also (review round 2 of #0-166 PR 1, 2026-10-25).** The build-config list (`mvnw`, `mvnw.cmd`, `.mvn/`, and
@@ -4997,7 +4997,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ### 0-348. The plugin's agents and core rules still name this product
 
-**Type:** ci · **Priority:** High · **Status:** In progress: 4c.1 done (PR #769, live-tested with #0-246, PR #772); 4c.2 next. Step 4c of `.ai/context/migration/plugin.md` (ADR-0070), in two
+**Type:** ci · **Priority:** High · **Status:** In progress: 4c.1 done (PR #769, live-tested with #0-246, PR #772); 4c.2 in the pull request that records it. Step 4c of `.ai/context/migration/plugin.md` (ADR-0070), in two
 pull requests (4c.1, 4c.2), decided with the owner on 2026-12-05 (`/research` of #0-348).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-347 (done) · **Follow-up of:** #0-332
 **Touches:** factory (`plugins/autopilot/agents/`, `plugins/autopilot/skills/`, `plugins/autopilot/workflows/`, `plugins/autopilot/rules/`, `.ai/rules/`, `.factory/autopilot.json`, `CLAUDE.md` "Commands", a neutrality test and its CI step: owner-only)
@@ -5571,7 +5571,12 @@ AC6. The plugin's skills and agents read the base branch from the configuration 
      (`git fetch origin main`, `refs/remotes/origin/main`), `ready`, `plan-backlog`, `review-procedure` and `picker.md`
      name `main`, so with `baseBranch: trunk` `/autopilot:review` would read the Owner-only list of the wrong branch;
      and `review`'s gates 4 and 5 read the profile's `paths.sh` by the product's path
-     (`plugins/autopilot/profiles/…`), which step 8 moves (an independent review of #0-348 step 4c.1).
+     (`plugins/autopilot/profiles/…`), which step 8 moves (an independent review of #0-348 step 4c.1). The same for
+     the core rules (`plugins/autopilot/rules/…`, read by path since 4c.2, with `review-procedure`'s fallback to
+     `.ai/rules/review/`, removed then), and `_protected.sh`, which reads `.ai/rules/protected-paths.md` by a path of
+     its own instead of `.factory/autopilot.json`'s `protectedPaths.file`. And the product's review-dimension rules,
+     which the core rules name as `.ai/rules/review/` by literal path: no configuration key holds that directory yet
+     (review round 3 of #0-348 step 4c.2).
 
 ---
 
@@ -5639,6 +5644,13 @@ AC3. `review-procedure` tells the reviewers to search the tree for what a new ch
      own spelling, when the check runs on the tree.
 AC4. A replay of #0-348 4c.1's round 1 under the new rules finds the conditional ban (AC2) and at least the marker and
      case gaps (AC1).
+
+**A third case (review round 1 of #0-348 step 4c.2, architecture's rule gap).** Moving a file leaves its readers'
+paths behind where no check reads them: the moved `_common.md` still told reviewers to read it from the old
+directory, `seed-scan.sh`'s exemption for the rules read from main named only the old one, three agent definitions
+pointed at the old place, and a first wording of `ready.md` point 3 was narrower than the text it replaced. AC2 covers
+the last; a rule for the first three (a moved file's readers are found with a search of its old path, in every case
+and in prose, and each named in the change) belongs here too.
 
 ---
 

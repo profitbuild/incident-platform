@@ -6,7 +6,8 @@
 # (`incident-service`), its stack (`./mvnw`, Flyway, JaCoCo) and its domain (tenants, Kafka). What they named now lives
 # where the product keeps it: the domain and the stack in the product's CLAUDE.md "Commands" (read as `factory`'s
 # plugin reads it, #0-299), the base branch and the labels in .factory/autopilot.json, passed to the shipper by the
-# workflow. This refuses, in plugins/autopilot/{agents,skills,workflows}/, a line that names
+# workflow. This refuses, in plugins/autopilot/{agents,skills,workflows,rules}/ (rules/ since step 4c.2, the core
+# rules moved there), a line that names
 #   - a module of the product: every `modules` entry of .factory/autopilot.json (a name without a hyphen, `shared`,
 #     only as a path, `shared/`, or in backticks, since it is also an English word);
 #   - the stack of the configured profile (STACK below, keyed by `profile`; any case);
@@ -31,22 +32,27 @@ require 'json'
 require_relative 'run-blocks'
 
 ROOT = File.expand_path(ARGV[0] || '.')
-DIRS = %w[agents skills workflows].freeze
+DIRS = %w[agents skills workflows rules].freeze
 START = '<!-- commands:start -->'
 STOP = '<!-- commands:end -->'
 
 # The stack of each profile the plugin has: the words a product of that stack writes and another stack would not
 # read. Matched in any case (`maven` as `Maven`); the verifier's hosts are taken out first (above).
 STACK = {
-  'spring-boot' => [/\.\/mvnw\b/i, /\bmvnw\b/i, /\bmvn\b/i, /\bmaven\b/i, /\bflyway\b/i, /\bspring\b/i, /\bjacoco\b/i,
+  # Matched inside a word too (`-Dmaven.test.skip`, `MAVEN_OPTS`, `springframework`; the independent review of 4c.2), the
+  # whole word reported.
+  'spring-boot' => [/\.\/mvnw\b/i, /\bmvnw\b/i, /\bmvn\b/i, /\w*maven\w*/i, /\bflyway\b/i, /\w*spring\w*/i, /\bjacoco\b/i,
                     /\bsurefire\b/i, /\bpom\.xml\b/i, /\bpoms?\b/i, /\btestcontainers\b/i, /\bjava\b/i, /\.java\b/i,
-                    /\bgradle\b/i, /\bdependency:tree\b/i, /\bddl-auto\b/i, /\bhibernate\b/i, /\bjpa\b/i, /@Entity\b/,
-                    /\bjunit\b/i, /\bmockito\b/i, /\btomcat\b/i, /(?<![\w-])-pl\s/]
+                    /\bgradlew?\b/i, /\bdependency:tree\b/i, /\bddl-auto\b/i, /\bhibernate\b/i, /\bjpa\b/i,
+                    /@(?:Entity|Version|Table|Column)\b/, /\bjunit\b/i, /\bmockito\b/i, /\btomcat\b/i, /\barchunit\b/i,
+                    /(?<![\w-])-pl\s/, /(?<![\w-])-D[A-Za-z](?:[\w.]*\w)?/, /\bdb\/migration\b/,
+                    /\bV\d+__\w*/, /\bapplication(?:-\w+)?\.ya?ml\b/]
 }.freeze
 # This product's domain: what its code and rules are about, which another product's agents must not be told. Not
 # `alert`: an English word the plugin may use for its own sense ("alert the owner").
-DOMAIN = [/\btenants?\b/i, /\bTenantContext\b/, /\bkafka\b/i, /\bincidents?\b/i, /\bshedlock\b/i, /\bgemini\b/i,
-          /\bescalations?\b/i, /\bpostmortems?\b/i, /\bon-?call\b/i, /\bslack\b/i, /\bincident-platform\b/i].freeze
+DOMAIN = [/\w*tenan(?:t|cy)\w*/i, /[\w-]*incident[\w-]*/i, /\bkafka\b/i, /\bshedlock\b/i, /\bgemini\b/i,
+          /\bescalations?\b/i, /\bpostmortems?\b/i, /\bon-?call\b/i, /\bslack\b/i,
+          /\balerts\.(?:raw|resolved|dead-letter)\b/i, /\baudit\.events\b/i].freeze
 
 $errors = 0
 def fail!(file, line, msg)
@@ -140,7 +146,7 @@ files.each do |path|
 end
 
 if $errors.zero?
-  puts "the plugin's agents, skills and workflows name no module, stack or domain of this product (#{files.size} files)"
+  puts "the plugin's agents, skills, workflows and core rules name no module, stack or domain of this product (#{files.size} files)"
 else
   exit 1
 end

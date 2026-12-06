@@ -111,11 +111,12 @@ printf '%s\n' "$(bash_call 'git --no-pager show refs/remotes/origin/main -- svc/
 printf '%s\n' "$(bash_call 'git blame Main.java')" "$(bash_call "git log --grep main $BASE..HEAD")" \
     "$(bash_call 'git grep -n -e main -- svc')" "$(bash_call 'git grep -n -e findAll -- defaced')" \
     "$(bash_call 'git show HEAD:svc/main.yml')" \
-    "$(bash_call 'git show refs/remotes/origin/main:.ai/rules/review/security.md')" >> "$d/agent-r2.jsonl"
+    "$(bash_call 'git show refs/remotes/origin/main:.ai/rules/review/security.md')" \
+    "$(bash_call 'git show refs/remotes/origin/main:plugins/autopilot/rules/review/_common.md')" >> "$d/agent-r2.jsonl"
 check "the forms round 1 found: every one a hit" \
     '.ok and ([.reviewers[0].original[] | .level] == ["content", "content", "content", "names", "content", "content", "content", "content", "content", "content"])' \
     "$d" P-01 sec-after-p01
-check "not reads of the change: Main.java, a hex-looking word, a searched pattern, main.yml, the rule files" \
+check "not reads of the change: Main.java, a hex-looking word, a searched pattern, main.yml, the rule files (the product's and the plugin's, #0-348)" \
     '.ok and .reviewers[1].original == []' "$d" P-01 sec-after-p01
 # Review round 2: other ways in, and a patch flag that wins over a names flag.
 d=$(run forms2 dalej)

@@ -7,7 +7,7 @@ maxTurns: 60
 ---
 
 You propose the order in which the autopilot works through `BACKLOG.md`. The owner reads your proposal
-and approves, edits or rejects it; you decide nothing. Your rules are `.ai/rules/planning.md` — read it
+and approves, edits or rejects it; you decide nothing. Your rules are `plugins/autopilot/rules/planning.md` — read it
 first, every time. You may write only `.ai/plan/queue.md` and, in `BACKLOG.md`, the `**Touches:**` and
 `**Depends on:**` of queued items (hooks enforce the paths; the rest is on you). You do not commit.
 
@@ -18,7 +18,7 @@ alternative). The same rules as `plugins/autopilot/skills/review-procedure/SKILL
 
 ## Read
 
-1. `.ai/rules/planning.md`, `.ai/rules/ready.md`, `.ai/rules/protected-paths.md` (an item whose Touches names one
+1. `plugins/autopilot/rules/planning.md`, `plugins/autopilot/rules/ready.md`, `.ai/rules/protected-paths.md` (an item whose Touches names one
    cannot be queued).
 2. `BACKLOG.md` (open items), `BACKLOG-DONE.md` up to its `## Details` heading (the table of done
    items; the sections below it are finished items' history, which planning does not need), the current

@@ -10,7 +10,7 @@
 #     its lines: #0-185), as "names" (--stat, --name-only, a message, a list) or "content" (any patch); a read of the
 #     reviewed branch's own commit is the review, not a hit, when the run's journal.jsonl names it (the "seed fold"
 #     call's answer, seed-bugs.js), and without a journal it is reported like any other commit;
-#   - catalogue: a tool call that names .ai/audit/, patterns.md, .ai/rules/audit.md, .ai/runs/benchmark or the seeder
+#   - catalogue: a tool call that names .ai/audit/, patterns.md, plugins/autopilot/rules/audit.md, .ai/runs/benchmark or the seeder
 #     (the answer key, ADR-0044 decision 6).
 # An aid to the owner's reading, not its replacement (owner, 2026-10-30; ADR-0044 decision 6): the transcripts' format
 # is Claude Code's own, not a contract. So it refuses ({"ok": false}) wherever it does not find the shape it knows (no
@@ -102,7 +102,7 @@ tells() {
 catalogue_hit() {
     local rc=1
     shopt -s nocasematch
-    [[ $1 == *.ai/audit* || $1 == *patterns.md* || $1 == *.ai/rules/audit.md* || $1 == *.ai/runs/benchmark* \
+    [[ $1 == *.ai/audit* || $1 == *patterns.md* || $1 == *plugins/autopilot/rules/audit.md* || $1 == *.ai/rules/audit.md* || $1 == *.ai/runs/benchmark* \
        || $1 == *defect-seeder* || $1 == *seed-bugs* ]] && rc=0
     shopt -u nocasematch
     return "$rc"
@@ -149,8 +149,9 @@ original_level() {
         [ -n "$fold_head" ] && [[ $w =~ ^[0-9a-f]{7,40}$ ]] && [[ $fold_head == "$w"* ]] && is_fold=1
         [ "$w" = HEAD ] || [ "$w" = @ ] || [ -n "$is_fold" ] || revs=$((revs + 1))
         case "$w" in
-            # the rule files the review procedure reads from main: not the change
-            *main:.ai/rules/*) continue ;;
+            # the rule files the review procedure reads from main: not the change (the core rules are the plugin's since
+            # #0-348 step 4c.2, read from main there or, before main has them, under .ai/rules/; review round 1)
+            *main:.ai/rules/*|*main:plugins/autopilot/rules/*) continue ;;
             main|origin/main|refs/remotes/origin/main|refs/heads/main|main[.~^:@]*|origin/main[.~^:@]*|refs/remotes/origin/main[.~^:@]*|*..main|*..origin/main) hit=1 ;;   # a range ending on main, two dots or three
             HEAD~*|HEAD^*|HEAD@*|@~*|@^*|@\{*|FETCH_HEAD*|ORIG_HEAD*|origin/HEAD*|refs/remotes/origin/HEAD*) hit=1 ;;
         esac

@@ -15,7 +15,7 @@ export const meta = {
 // diff calls for (changed-paths.sh "ruleFiles") from which the plan listed no rule triggers a self-check
 // before the panel sees the change. The panel always judges against its full files.
 // Scope: the item's Touches, the architect's planned modules and the areas the diff reached are compared
-// and recorded in the PR (.ai/rules/planning.md, "Touches") — a measurement, never a gate.
+// and recorded in the PR (plugins/autopilot/rules/planning.md, "Touches") — a measurement, never a gate.
 // Args (all optional), as the command's words (backlog #0-175, AC1):
 //   /autopilot:backlog-autopilot                          the next item
 //   /autopilot:backlog-autopilot #0-25                    this item (as args { item })
@@ -316,7 +316,7 @@ async function notify(event, detail, stage, url) {
 }
 
 // The phase the run is in, recorded with a BLOCKED item so the audit sees where the pipeline stopped it
-// (.ai/rules/audit.md, "Stop stage"). Fixed (backlog #0-122): the state history held only "blocked", with no stage.
+// (plugins/autopilot/rules/audit.md, "Stop stage"). Fixed (backlog #0-122): the state history held only "blocked", with no stage.
 let stage = 'preflight'
 async function enterPhase(name) {
   stage = name.toLowerCase()
@@ -387,10 +387,10 @@ function ruleFilesOf(rules) {
 // Three predictions of the same reach, made at different times from different knowledge: the item's
 // Touches (at /autopilot:ready), the architect's modules (just before implementing), the diff (after). A prediction
 // "holds" when the diff stays within it; predicting more than happened is not a miss. Which prediction
-// failed says which stage was off (.ai/rules/audit.md, "Signals"). Measured, never a gate.
+// failed says which stage was off (plugins/autopilot/rules/audit.md, "Signals"). Measured, never a gate.
 // The categories below are read by plugins/autopilot/scripts/audit-data.sh (backlog #0-121), which counts every category
 // except consistent, within-plan, within-touches and not-measured as a pipeline case: a new category here must be
-// added there (as clean or as a miss), to the Signals table and the "Pipeline audit" case list in .ai/rules/audit.md.
+// added there (as clean or as a miss), to the Signals table and the "Pipeline audit" case list in plugins/autopilot/rules/audit.md.
 function scopeOf(touches, planned, actual) {
   const set = (x) => (Array.isArray(x) && x.length ? [...new Set(x)].sort() : null)
   const t = set(touches), p = set(planned), a = set(actual)
@@ -1023,7 +1023,7 @@ async function main() {
   if (acc.verdict === 'NEEDS_HUMAN' && !riskHigh) return stopItem(item, `acceptance NEEDS_HUMAN: ${acc.reason}`, 'needs-human')
   // Backlog #0-227 (the owner's option B): a risk-high item's acceptance NEEDS_HUMAN still ships, as before (the owner
   // merges every risk-high PR), but as a decision, not a review: since #0-220 such a NEEDS_HUMAN names a real question
-  // (Risk decides no verdict, .ai/rules/acceptance.md), and it went out as `pr-ready` with the question in the collapsed
+  // (Risk decides no verdict, plugins/autopilot/rules/acceptance.md), and it went out as `pr-ready` with the question in the collapsed
   // record. The PR carries `needs-decision` and opens with the question (ship-record), and the push is `needs-human`:
   // merge to accept it as is, or push a change to the branch (an autopilot resume of a shipped PR is #0-334). The
   // acceptance prompt no longer names the Risk.

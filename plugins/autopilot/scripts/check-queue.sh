@@ -2,7 +2,7 @@
 # ============================================================
 # Validates the execution queue (.ai/plan/queue.md) against BACKLOG.md and BACKLOG-DONE.md. The planner
 # proposes the queue, the owner approves it by merging it; this script is what makes "approved" mean
-# "consistent": an agent proposes, code rejects an inconsistent proposal (.ai/rules/planning.md).
+# "consistent": an agent proposes, code rejects an inconsistent proposal (plugins/autopilot/rules/planning.md).
 # The autopilot works strictly one item at a time, in row order.
 #
 #   check-queue.sh               the working tree (/autopilot:plan-backlog, before the owner sees the proposal)
@@ -84,7 +84,7 @@ result=$(jq -n --argjson items "$backlog" --argjson 'done' "$done_ids" --argjson
       ($open[] | select(.it.autopilot != "ready" and .it.autopilot != "human-only")
          | "#\(.item) is \(if .it.autopilot == "" then "without an Autopilot line" else .it.autopilot end): the queue stops at it until the owner marks it ready (/autopilot:ready)"),
       ($open[] | select(.it.modules | length == 0)
-         | "#\(.item) has no **Touches:** line: its scope will not be measured (.ai/rules/planning.md, \"Touches\")")
+         | "#\(.item) has no **Touches:** line: its scope will not be measured (plugins/autopilot/rules/planning.md, \"Touches\")")
     ] as $warnings
   | {valid: ($errors | length == 0), present: true, errors: $errors, warnings: $warnings,
      rows: ($rows | length), openRows: ($open | length)}')

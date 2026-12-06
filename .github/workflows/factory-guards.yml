@@ -268,7 +268,7 @@ jobs:
           set -euo pipefail
           ruby .github/scripts/check-agent-commands.rb
 
-      # The plugin's agents, skills and workflows name none of this product's modules (.factory/autopilot.json), stack
+      # The plugin's agents, skills, workflows and core rules (4c.2) name none of this product's modules (.factory/autopilot.json), stack
       # or domain: what they said lives in CLAUDE.md "Commands" and the configuration (backlog #0-348, step 4c.1); the
       # stack's forms stay allowed in an agent's command list, which the step above checks.
       - name: The plugin names no product

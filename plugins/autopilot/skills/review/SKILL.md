@@ -75,7 +75,7 @@ $ARGUMENTS, the steps below change as follows; everything else in them holds.
   `previousRewritten: true` a force-push rewrote what the last round reviewed, and delta.diff does not show a commit
   it dropped: judge the round on factory.diff, as a round 1, your earlier findings included); your guard
   refuses `git -C` on purpose; write the readable report and end with the verdict JSON". To `review-security` and
-  `review-architecture` add, every time: "this is factory code: also read `.ai/rules/review/factory.md` and judge
+  `review-architecture` add, every time: "this is factory code: also read `plugins/autopilot/rules/review/factory.md` and judge
   the whole change by its `FAC-S`/`FAC-A` rules".
 - **Step 5.** The commit is the pull request's head, and the gate's artifact is `<dir>/gate-r1.json`.
 - **Step 6.** As below. After a clean review the pull request leaves draft (`gh pr ready`, from `factory`'s
@@ -118,7 +118,7 @@ that command, the full ref name, since a local branch or tag called `origin/main
 directory and what is under it)? Read it from `origin/main`, not the working tree: the change under review must
 not shorten the list it is checked against. If it cannot be read, or holds no entry between the markers, the
 factory's rules apply (fail closed: a wrong "does not apply" is the error that costs). Step 4 tells
-`review-security` and `review-architecture` the answer, so whether they read `.ai/rules/review/factory.md` is
+`review-security` and `review-architecture` the answer, so whether they read `plugins/autopilot/rules/review/factory.md` is
 decided here, like the gates above, not by each of them (backlog #0-161).
 
 Only the exact commands of `allowed-tools` are pre-approved, no wildcard: `git show` and `git diff` take
@@ -153,7 +153,7 @@ Invoke every reviewer in the final set in the same turn, so they run in parallel
 review of the uncommitted changes (`git diff HEAD`); round 1; the test gate passed on this working tree, its
 artifact: <path> (read it); write the readable report and end with the verdict JSON." To `review-security` and
 `review-architecture` add either "the diff touches Owner-only paths (<the matching paths>): also read
-`.ai/rules/review/factory.md` and judge them by its `FAC-S`/`FAC-A` rules" or "no Owner-only path: `factory.md`
+`plugins/autopilot/rules/review/factory.md` and judge them by its `FAC-S`/`FAC-A` rules" or "no Owner-only path: `factory.md`
 does not apply". Don't summarize the diff for them — they read it themselves.
 
 ## Step 5: Verify what the panel could not
@@ -181,7 +181,7 @@ Present each reviewer's findings under its own heading (`## General review`, `##
 claim, source or why). Say in one line which gated reviewers were added or skipped. Don't merge or re-rank
 findings across reviewers.
 
-Then one line: whether any reviewer raised a **blocking** finding per `.ai/rules/review/_common.md` (data
+Then one line: whether any reviewer raised a **blocking** finding per `plugins/autopilot/rules/review/_common.md` (data
 isolation, auth, shared security, startup-breaking migration/build, data loss — and any finding citing a
 rule with a concrete impact), a `NEEDS_HUMAN`, a refuted claim or an unverifiable one. That decides whether it's
 safe to move on to `/myship`. And one line on whether `factory.md` applied (Step 2) and for which paths, so the

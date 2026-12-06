@@ -13,10 +13,10 @@ work (`ready.md` point 3): it is `human-only`, or split so the owner does that p
   rule 6 (a PR changing the build configuration needs the owner; from the merge base).
 - **Agents** read this file: `ready-checker` and `/autopilot:ready` (the item is not autopilot work), the planner
   (not queued), the architect (stop before the implementer), the implementer (out of scope, stop), every
-  reviewer (`NEEDS_HUMAN`, `.ai/rules/review/_common.md`).
+  reviewer (`NEEDS_HUMAN`, `plugins/autopilot/rules/review/_common.md`).
 - **`/autopilot:review`** reads the Owner-only list as it is on `main` (its Step 2, `git show
   origin/main:.ai/rules/protected-paths.md`): a diff that touches one of its paths has `review-security` and
-  `review-architecture` also read `.ai/rules/review/factory.md` (backlog #0-161, ADR-0038); when the list
+  `review-architecture` also read `plugins/autopilot/rules/review/factory.md` (backlog #0-161, ADR-0038); when the list
   cannot be read, those rules apply.
 - **Three copies stay**, because the last line of defence must not depend on parsing this file: the
   Edit/Write deny rules of `.claude/settings.autopilot.json`, the shell-write check of
@@ -32,8 +32,9 @@ drifted apart (the hook did not cover `.ai/audit/decisions.md`; a copy treated a
 protected), and `/autopilot:ready` marked an item `ready` whose criteria needed `.github/`, which only the
 implementer then refused.
 
-Format: one entry per line between the markers, `` - `<path>` — <why> ``. A path ending in `/` is a
-directory and everything under it; any other path is one file.
+Format: the plugin's, `plugins/autopilot/rules/protected-paths-format.md` (its one description since #0-348 step
+4c.2: the three lists between their markers, one `` - `<path>` — <why> `` entry per line, a path ending in `/` a
+directory); the list below stays the product's.
 
 ## Owner-only
 

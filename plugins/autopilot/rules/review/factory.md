@@ -66,7 +66,7 @@ a new channel, a new combination of powers).
   A mode of a guard hook
   that lets a command through by its first words allows its options and arguments too, so it names the forms it
   allows, and an argument that reads outside the repository's tracked files (a directory whose own files a tool
-  loads, `kubectl kustomize .`) is one of them only when the hook checks where it leads (#0-182). Backed by:
+  loads, a renderer pointed at a directory) is one of them only when the hook checks where it leads (#0-182). Backed by:
   `check-web-access.sh` (every agent declares `tools:`, the verifier's exact read scope in the plugin's `hooks.json`),
   `check-hook-entries.rb` (each agent's guard keyed on it in `hooks.json`, backlog #0-346) and
   `check-agent-commands.rb` rule 4 (every Bash allow rule starts with a safe prefix or is a reasoned exemption, and
@@ -77,7 +77,7 @@ a new channel, a new combination of powers).
   load, `jq`/`python3` is missing, the input does not parse or is empty, an argument is unknown, an unset variable
   under `set -u`, a tool it runs fails. Claude Code treats any other exit code as a non-blocking error and runs the
   call (#0-162, ADR-0037). The two exceptions are those of the guards of the owner's own calls in
-  every session, the profile's (`profile-hook.sh`, and the spring-boot profile's `guard-migrations.sh` it runs; backlog
+  every session, the profile's (`profile-hook.sh`, and a profile's migration guard, `guard-migrations.sh`, which it runs; backlog
   #0-346 AC5, ADR-0070's amendment): without `jq`, and with a configuration on the base that cannot be read (a base
   ref that does not exist, a file missing, malformed or refused by the validator), they warn and let the call through
   in the owner's session, so that a session on a machine or clone without them, or on a branch that changes the
@@ -121,7 +121,7 @@ a new channel, a new combination of powers).
   `agent()`). Check: every new or changed branch of a workflow that reads an agent's answer, and where it goes when
   the answer is missing, malformed or the call throws.
 - **FAC-A03 Every stage leaves a record.** A stage or agent output that decides anything reaches the PR
-  (`ship-record`) and the audit's stage table (`.ai/rules/audit.md`): what the PR does not show, the owner cannot
+  (`ship-record`) and the audit's stage table (`plugins/autopilot/rules/audit.md`): what the PR does not show, the owner cannot
   check and the audit cannot count (#0-160: the reviewers' `unverified` lived only in a schema). Check: a new stage,
   agent or decision field, and the line of `ship-record` and of the stage table that carries it.
 - **FAC-A04 A guard the autopilot relies on is session-level.** A hook that limits an agent is an entry of the

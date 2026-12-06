@@ -378,15 +378,15 @@ in the reason of a run that starts nothing.
 An item whose `**Touches:**` names a path of `.ai/rules/protected-paths.md` (the one list of what no
 agent writes) never starts, whatever its Risk, and `check-queue.sh` refuses to queue it: it could only end
 BLOCKED at the implementer, as #0-42 did (backlog #0-122). Make it `human-only` or split it
-(`.ai/rules/ready.md` point 3). A bare `ci` in Touches counts as protected: name the path in the
+(`plugins/autopilot/rules/ready.md` point 3). A bare `ci` in Touches counts as protected: name the path in the
 parentheses. The autopilot's deny rules, its shell-write hook and CODEOWNERS keep literal copies of that
 list; the "Factory guards" check fails when one stops covering it.
 
 `/autopilot:backlog-autopilot #0-25` (or `{"item": "#0-25"}`) overrides the choice (the item still has to be ready, unblocked and unlocked). When
 nothing can start, the run ends with `NOTHING_TO_DO` and names the row and why.
 
-**Which rules the implementer reads.** The panel judges every change against the full files of
-`.ai/rules/review/` (but `factory.md`, the rules for the factory itself: security and architecture read it only
+**Which rules the implementer reads.** The panel judges every change against `plugins/autopilot/rules/review/_common.md`
+and the full files of the product's `.ai/rules/review/` (but `plugins/autopilot/rules/review/factory.md`, the rules for the factory itself: security and architecture read it only
 when a diff touches an Owner-only path of `protected-paths.md`, which no autopilot item does — in practice the
 owner's `/autopilot:review`, backlog #0-161). The implementer reads `general.md`, `architecture.md` and `security.md` in full for
 every item; from `performance.md`, `migration.md`, `k8s.md` and `docs.md` it reads the rules the architect
@@ -396,7 +396,7 @@ or a `.md` → `docs.md`, a manifest or POM → `k8s.md`); a file from which the
 the implementer back to read it in full and check its change (`self-check`) before the panel sees it.
 This runs once, after implementing; later fix rounds are judged by the panel. A
 missed rule then costs a self-check, not a review round; the PR records which rules were planned and
-which self-check ran, and the audit counts selection misses (`.ai/rules/audit.md`).
+which self-check ran, and the audit counts selection misses (`plugins/autopilot/rules/audit.md`).
 
 **Which implementer.** `Complexity: low` items go to `implementer-light` (the same definition, on
 Sonnet), the rest to `implementer` (Opus) — the implementer is the most expensive agent of a run. A
@@ -443,7 +443,7 @@ subscription. Three apps on the phone, each with one job:
 ## Planning the order
 
 **Items you can check.** `/autopilot:ready` writes each item for you as well as for the implementer (backlog #0-327,
-`.ai/rules/ready.md` points 9–11): an `**Owner's check.**` paragraph (what you try by hand once it is merged; the
+`plugins/autopilot/rules/ready.md` points 9–11): an `**Owner's check.**` paragraph (what you try by hand once it is merged; the
 autopilot's PR has it under `## Owner's check`, after `## Decision needed` if any and before `## Summary`), for a bug
 (or a security defect) a `**Reproduction.**` paragraph (steps, expected, evidence with no tenant data, and for a
 security defect no exploit steps: the repository is public) and a regression test as `AC1.`, and the impact (backend,
@@ -457,7 +457,7 @@ inconsistent proposal (a dependency queued after its dependant, a human-only or 
 module); the skill shows you the table, applies your
 changes, and commits it on a `plan/<date>` branch. **Your merge is the approval**; the queue is
 human-owned like `.ai/rules/` (CODEOWNERS, denied to the autopilot), and CI re-checks it on every PR.
-Rules: `.ai/rules/planning.md`.
+Rules: `plugins/autopilot/rules/planning.md`.
 
 **Scope that grows.** An implementer that finds more work than the item planned finishes the item and
 describes the rest under "Follow-up needed" in its handoff; the shipper adds each as a backlog item with
@@ -468,9 +468,9 @@ stops the item (BLOCKED) instead.
 **Scope, measured three times.** Each PR shows "Scope": the item's Touches (predicted at `/autopilot:ready`), the
 architect's modules (predicted just before implementing) and the areas the diff reached, with a
 category — `consistent`, `backlog-estimate-off`, `plan-off`, `implementation-drift`, `unclear-item`
-(`.ai/rules/audit.md` explains each). A prediction holds when the diff stays within it; which one failed
+(`plugins/autopilot/rules/audit.md` explains each). A prediction holds when the diff stays within it; which one failed
 says which stage was off. Nothing is blocked on it. Touches is an experiment with
-an exit criterion (`.ai/rules/planning.md`): if it never teaches anything, it goes.
+an exit criterion (`plugins/autopilot/rules/planning.md`): if it never teaches anything, it goes.
 
 **Stopping it**: create `.ai/STOP` (local), or open an issue labelled `autopilot-stop` (works from a
 phone). The preflight also refuses to start when: main's CI is red (the latest run of a push to main; a
@@ -554,7 +554,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
   Nothing the panel reads names the run (#0-177): the branch is `review/<8 hex>` (derived from the pattern and the run
   id), the base says `Revert "<subject>"`, and the change and the defect are one commit, with the run's reflog entries
   dropped (the branch's, and HEAD's above the switch onto it; the rest of your HEAD reflog stays). The catalogue
-  (`patterns.md`, `.ai/rules/audit.md`) stays readable to the reviewers, on purpose: ADR-0044 records why and how to check
+  (`patterns.md`, `plugins/autopilot/rules/audit.md`) stays readable to the reviewers, on purpose: ADR-0044 records why and how to check
   a run's transcripts for a read of it. The original change is in reach as well (#0-185, ADR-0044 decision 6):
   `main` holds it, so `git diff origin/main HEAD` shows the defect alone, and the revert's patch holds its lines.
   Before a series' rows land, check whether its reviewers read the original: `seed-scan.sh` (below) lists the reads it
@@ -592,7 +592,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
   dimension's file (`FAC-S` is security's, `FAC-A` architecture's). It reads backticked names only: a label's
   plain words, and a synonym of the measure, are still the reviewer's and the owner's to see.
 - **The plugin names no product** (backlog #0-348): Factory guards' "The plugin names no product"
-  (`.github/scripts/check-plugin-neutral.rb`) fails a line of the plugin's agents, skills or workflows that names a
+  (`.github/scripts/check-plugin-neutral.rb`) fails a line of the plugin's agents, skills, workflows or core rules that names a
   module of `.factory/autopilot.json`, the configured profile's stack outside an agent's command list, or this
   product's domain; the product's own words go to CLAUDE.md "Commands" (`.ai/context/infrastructure.md` has the
   details).

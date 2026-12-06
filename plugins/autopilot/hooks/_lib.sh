@@ -367,7 +367,7 @@ git_grep_unsafe() {
 }
 
 # gh_label_unsafe <command> — prints why a `gh pr|issue create|new|edit` command is refused, or nothing when it
-# may run. The audits count a `human:*` label on a PR as the owner's word (.ai/rules/audit.md), so an autopilot
+# may run. The audits count a `human:*` label on a PR as the owner's word (plugins/autopilot/rules/audit.md), so an autopilot
 # session may add or remove only the shipper's own labels (backlog #0-126). An allow-list of label values, not a
 # refusal of `human:`: the same reasoning as git_grep_unsafe — gh accepts --label, --label=, -l, -l attached, -l in a
 # short-flag cluster and comma lists, and bash joins quoted pieces (`"hu"man:x`). The command is split as bash

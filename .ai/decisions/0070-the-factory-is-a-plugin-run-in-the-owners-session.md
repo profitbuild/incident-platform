@@ -2,7 +2,8 @@
 
 - **Status:** Accepted (the owner, 2026-12-04, on #0-346's pull request, review round 2); amended by #0-346 step 4a.2b
   (2026-12-04): the profile's guards run through `profile-hook.sh`, and its two exceptions (below); amended by #0-348
-  step 4c.1 (2026-12-05): how the plugin's text names no product (below)
+  step 4c.1 (2026-12-05): how the plugin's text names no product (below); amended by #0-348 step 4c.2 (2026-12-05): the
+  core rules in the plugin, read from two places until step 8 (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -251,3 +252,24 @@ names allowed only there, so `check-agent-commands.rb` still holds them against 
 `check-plugin-neutral.rb` (Factory guards) holds the rest. Not yet: the hooks and the scripts, whose code still names
 the stack and the labels (#0-372), and the stack's word list, which lives in the product's check until step 8 or the
 `react` profile (#0-333) shows where it belongs.
+
+## Amendment (backlog #0-348 step 4c.2, 2026-12-05): the core rules are the plugin's
+
+Decision 4's core rules moved to `plugins/autopilot/rules/` (`implementation`, `ready`, `planning`, `acceptance`,
+`audit`, `review/_common.md`, `review/factory.md`); the review dimensions stay the product's in `.ai/rules/review/`,
+and so does the protected-path list (`.ai/rules/protected-paths.md`, named by `protectedPaths.file`), whose format is
+the plugin's (`rules/protected-paths-format.md`). The owner's decisions Q1–Q4 of #0-348's analysis:
+- Reviewers still read their rules from main, never from the branch (#0-165). Until step 8 a reviewer reads the core
+  ones under `plugins/autopilot/rules/review/` and, when main does not have them there yet, under `.ai/rules/review/`:
+  both are main's, so the branch still sets nothing; the fallback goes when the plugin leaves this repository.
+- `check-rule-claims.rb` reads both directories and refuses a rule file of one name in both, so an old copy cannot
+  shadow the plugin's.
+- `rules/` is a directory of the plugin's root that Claude Code does not load (a plugin's layout has no `rules/`):
+  agents read it by path, relative to the product's tree until step 8 settles how a plugin's files are addressed
+  once the plugin is not in it (#0-372 AC6).
+- The moved rules name no product (`check-plugin-neutral.rb` reads `rules/`), their meaning kept; where a rule named
+  this product's controls (`ready.md` point 3), it names the same ones in general words, nothing dropped, and the
+  product's `CLAUDE.md` says what each general word is here. Two things are new text: "a change to the control itself,
+  not to code that applies it unchanged" writes down the practice (#0-25, a tenant-scoped update that applied the control unchanged, was `Risk: low`), with a change to
+  how one place applies a control counted as a change to it; and "any new state or transition" of a customer's status
+  widens it slightly.
