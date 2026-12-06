@@ -5,7 +5,7 @@
 # that skips the hooks (`--no-verify`, `git commit -n`). The build's ways (Maven's -DskipTests, exec:, a settings.xml)
 # are the profile's (plugins/autopilot/profiles/spring-boot/hooks/guard-maven.sh, run by profile-hook.sh; backlog
 # #0-346 AC5, step 4a.2b moved them from here). An unattended agent under a failing test is tempted to make it pass by not
-# running it; this hook removes the option (rule GEN-08, .ai/rules/implementation.md).
+# running it; this hook removes the option (rule GEN-08, plugins/autopilot/rules/implementation.md).
 #
 # It returns in the owner's session, where the owner decides what to skip.
 # Fails closed: without jq or python3 every Bash call is refused.

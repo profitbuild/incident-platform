@@ -22,9 +22,9 @@ part the scripts read is the table between the markers; everything else is for t
 <!-- queue:start -->
 | # | Item | Why here |
 |---|---|---|
-| 1 | #0-108 | ArchUnit first: guards every later item |
+| 1 | #0-108 | the architecture test first: guards every later item |
 | 2 | #0-25 | unblocks #0-28 |
-| 3 | #0-28 | needs the @Version of #0-25 |
+| 3 | #0-28 | needs the version column of #0-25 |
 <!-- queue:end -->
 
 ## Items
@@ -66,7 +66,7 @@ backlog #0-329): narrow on purpose, a bug and High, nothing else. So a High bug 
 changes nothing.)
 
 1. **Unblockers and guards first**: an item others depend on, or one that makes later items safer — a
-   test, a CI check, an ArchUnit rule (#0-108), mutation testing (#0-112) — goes before the items it
+   test, a CI check, an architecture-test rule (#0-108), mutation testing (#0-112) — goes before the items it
    protects. A deterministic check pays off on every item after it.
 2. **Priority**: `High`, then `Medium`, then `Low`.
 3. **Same module together**: consecutive items in one module share context, and each builds on code
@@ -84,14 +84,12 @@ If you find a dependency the backlog does not record (item B cannot work before 
 `**Touches:**` is the predicted reach of an item, on its own line under the `**Autopilot:**` line:
 
 ```
-**Touches:** notification-service (notification.queue, notification.scheduler), shared (tenant)
+**Touches:** orders-service (orders.queue, orders.scheduler), common (customer)
 ```
 
-- Modules: the Maven modules (`shared`, `service-parent`, `auth-service`, `ingestion-service`,
-  `incident-service`, `notification-service`, `escalation-service`, `postmortem-service`,
-  `oncall-service`) and the areas `root` (root files: `pom.xml`, `README.md`, `CLAUDE.md`, `Makefile`,
-  `.ai/context/`, `architecture-tests/`), `docs`, `k8s`, `docker`, `ci` (`.github/`, `scripts/`, `plugins/`: the factory's plugin since backlog #0-346).
-  Anything else is refused by `check-queue.sh`. Packages in parentheses are for the reader; the scripts
+- Modules: the `modules` of the product's `.factory/autopilot.json`, and its `areas` (which files an area covers is
+  `plugins/autopilot/scripts/_backlog.sh`'s: the root files and `.ai/context/` for `root`, the factory's plugin under
+  `ci` since backlog #0-346). Anything else is refused by `check-queue.sh`. Packages in parentheses are for the reader; the scripts
   compare modules only.
 - Determine it from the code, not from the title: the classes, endpoints, topics, migrations and tests
   the item names, found with Grep.
@@ -100,7 +98,7 @@ If you find a dependency the backlog does not record (item B cannot work before 
 moments and from different knowledge — the item's Touches (at `/autopilot:ready`, from the item and a search of the
 code), the architect's planned modules (just before implementing, after reading the code closely), and
 the areas the diff actually reached (`changed-paths.sh`). The autopilot writes all three and a category
-into the PR ("Scope"); which pair disagrees says which stage was off (`.ai/rules/audit.md`, "Scope").
+into the PR ("Scope"); which pair disagrees says which stage was off (`plugins/autopilot/rules/audit.md`, "Scope").
 Nothing is blocked on a mismatch.
 
 **It is an experiment with an exit.** If after three audits the category `backlog-estimate-off` (the

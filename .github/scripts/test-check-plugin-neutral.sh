@@ -35,6 +35,7 @@ add() {
 AGENT=plugins/autopilot/agents/implementer.md
 SKILL=plugins/autopilot/skills/review/SKILL.md
 FLOW=plugins/autopilot/workflows/run.js
+RULE=plugins/autopilot/rules/review/_common.md
 
 # The case's layout: a product with a hyphenated module and a one-word one, and a neutral plugin.
 layout() {
@@ -50,6 +51,7 @@ layout() {
         '<!-- commands:end -->'
     put "$SKILL" 'Review the uncommitted changes: data isolation between customers, message throughput.'
     put "$FLOW" "const prompt = 'The test gate passed (the profile build of the affected modules).'"
+    put "$RULE" '# Common rules' 'A blocking finding names which customer, which request, which data.'
 }
 
 # [MSG=<regex>] case_ <expect: pass|fail> <name> <setup command...>
@@ -98,6 +100,22 @@ list_in_a_skill() { add "$SKILL" '<!-- commands:start -->' 'The gate is ./mvnw v
 second_list() { add "$AGENT" '<!-- commands:start -->' '- `ls orders-service`' '<!-- commands:end -->'; }
 unclosed_list() { put "$AGENT" '---' 'name: implementer' '---' '<!-- commands:start -->' '- `./mvnw -q verify -pl orders-service -am`'; }
 text_beside_a_marker() { put "$AGENT" '<!-- commands:start --> run ./mvnw' '<!-- commands:end --> then Flyway'; }
+module_in_a_rule() { add "$RULE" 'A change to billing-service needs the owner.'; }
+domain_in_a_rule() { add "$RULE" 'Data isolation between tenants is owned by security.'; }
+stack_in_a_rule() { add "$RULE" 'The reviewers have no Maven.'; }
+camel_case_domain() { add "$RULE" 'For example `IncidentSoftDeleteTest` asserts it.'; }
+jvm_flag() { add "$RULE" 'Never run a build with -DskipTests.'; }
+maven_inside_a_word() { add "$RULE" 'Set MAVEN_OPTS for the gate.'; }
+spring_package() { add "$RULE" 'A bean of org.springframework.boot runs it.'; }
+entity_annotation() { add "$RULE" 'The entity keeps its @Version field.'; }
+archunit_word() { add "$RULE" 'A frozen ArchUnit store needs the owner.'; }
+snake_case_domain() { add "$RULE" 'The evidence holds no tenant_id.'; }
+tenancy_word() { add "$RULE" 'Keep the multi-tenancy rules.'; }
+camel_case_lower() { add "$RULE" 'Read the incidentId from the event.'; }
+topic_name() { add "$RULE" 'A consumer of alerts.raw resolves the owner per record.'; }
+migration_path() { add "$RULE" 'A file under db/migration needs the owner.'; }
+migration_name() { add "$RULE" 'Never edit V12__add_index.sql once merged.'; }
+config_file() { add "$RULE" 'A key in application-local.yml stays out of git.'; }
 other_profile() { put .factory/autopilot.json '{"profile": "react", "modules": ["web"]}'; }
 no_modules() { put .factory/autopilot.json '{"profile": "spring-boot", "modules": []}'; }
 no_config() { rm "$dir/.factory/autopilot.json"; }
@@ -124,6 +142,25 @@ MSG='holds a command list: only an agent' case_ fail "a command list in a skill 
 MSG='holds a second command list' case_ fail "a second command list in an agent" second_list
 MSG='never closes' case_ fail "a command list that is never closed" unclosed_list
 MSG='stack \("Flyway"\)' case_ fail "the text beside a closing marker is read" text_beside_a_marker
+# Backlog #0-348 step 4c.2: the core rules moved into the plugin are read too (review round 1, gen-4c2a).
+MSG='module "billing-service"' case_ fail "a module named in a core rule" module_in_a_rule
+MSG='domain \("tenants"\)' case_ fail "a domain word in a core rule" domain_in_a_rule
+MSG='stack \("Maven"\)' case_ fail "a stack word in a core rule" stack_in_a_rule
+MSG='domain \("IncidentSoftDeleteTest"\)' case_ fail "a domain name inside a CamelCase class name" camel_case_domain
+# The independent review of 4c.2 got past these: each is refused now.
+MSG='stack \("-DskipTests"\)' case_ fail "a JVM flag" jvm_flag
+MSG='stack \("MAVEN_OPTS"\)' case_ fail "a stack name inside a word" maven_inside_a_word
+MSG='stack \("springframework"\)' case_ fail "a stack package" spring_package
+MSG='stack \("@Version"\)' case_ fail "an entity annotation" entity_annotation
+MSG='stack \("ArchUnit"\)' case_ fail "the architecture-test library" archunit_word
+MSG='domain \("tenant_id"\)' case_ fail "a domain word in snake_case" snake_case_domain
+MSG='domain \("tenancy"\)' case_ fail "a domain word's other form" tenancy_word
+MSG='domain \("incidentId"\)' case_ fail "a domain word in lower camelCase" camel_case_lower
+MSG='domain \("alerts.raw"\)' case_ fail "a topic of the product" topic_name
+# The second independent review of 4c.2: the stack's migration and configuration paths.
+MSG='stack \("db/migration"\)' case_ fail "the stack's migration directory" migration_path
+MSG='stack \("V12__add_index"\)' case_ fail "a migration's file name" migration_name
+MSG='stack \("application-local.yml"\)' case_ fail "the stack's configuration file" config_file
 MSG='no stack for "react"' case_ fail "a profile the check has no stack for" other_profile
 MSG='names no modules' case_ fail "a configuration without modules" no_modules
 MSG='cannot read' case_ fail "no configuration" no_config

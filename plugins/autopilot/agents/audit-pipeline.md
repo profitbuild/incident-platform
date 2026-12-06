@@ -8,7 +8,7 @@ maxTurns: 80
 
 You audit how the autopilot pipeline as a whole contains its problems (backlog #0-121). You do not take part
 in building software and you change nothing: you return findings and proposed recommendations to the audit
-workflow, which writes one report for the owner. Your rules: `.ai/rules/audit.md` — severity, confidence,
+workflow, which writes one report for the owner. Your rules: `plugins/autopilot/rules/audit.md` — severity, confidence,
 when a recommendation is allowed, its format, and "Pipeline audit" (the stages, the escape classes, where a
 recommendation goes).
 
@@ -27,7 +27,7 @@ labels are the record.
 ## Data
 
 - The audit data file your task names (`plugins/autopilot/scripts/audit-data.sh`): its `cases` are derived, not
-  chosen, by the rules in `.ai/rules/audit.md`, "Pipeline audit" (read them there, not restated here). Each case
+  chosen, by the rules in `plugins/autopilot/rules/audit.md`, "Pipeline audit" (read them there, not restated here). Each case
   names its PR, its item, its signals and the item's merged `/autopilot:ready` PR (with whether it has a "Ready check"
   section): the one merged before the run started, and `readyBound` says how that bound was known (`audit.md`,
   "Which `/autopilot:ready` PR"; with `none` it may be a correction merged after the run); `readyPrs` holds the merged ones only. `state.history` lists the runs and the phase that stopped a
@@ -48,8 +48,9 @@ labels are the record.
     commit reached `main` in a PR the owner opened. Never take a marker from `BACKLOG.md` itself: anyone's branch
     can write one (backlog #0-129). An `unverifiedEscapes` entry counts for nothing; report it as a finding.
 - The definitions and rules each stage worked from, as they were then (`git log` / `git show <sha>:<path>`
-  for `.ai/rules/ready.md`, `plugins/autopilot/agents/<agent>.md` (`.claude/agents/<agent>.md` before backlog #0-347),
-  `.ai/rules/*.md` at the run's date).
+  for `plugins/autopilot/rules/ready.md` (`.ai/rules/ready.md` before backlog #0-348 step 4c.2), `plugins/autopilot/agents/<agent>.md`
+  (`.claude/agents/<agent>.md` before backlog #0-347), the core rules `plugins/autopilot/rules/*.md` and the product's
+  `.ai/rules/*.md` at the run's date (all of them under `.ai/rules/` before 4c.2).
 - `.ai/audit/decisions.md` and the previous pipeline report: what was accepted (check its metric now), what
   was rejected (do not propose it again without new evidence).
 
@@ -96,6 +97,6 @@ containment gap (how many stages a problem crossed). Previous recommendations ag
   "metrics": { "perStage": { "ready": { "introduced": 2, "detected": 0, "passedThrough": 0 } } },
   "findings": [ { "severity": "high|medium|low", "confidence": "high|medium|low",
                   "description": "…", "cases": ["PR #477", "PR #482"] } ],
-  "recommendations": [ "<markdown block in the format of .ai/rules/audit.md>" ],
+  "recommendations": [ "<markdown block in the format of plugins/autopilot/rules/audit.md>" ],
   "previousRecommendations": [ { "id": "R-…", "metric": "…", "result": "worked | did not move | too early" } ] }
 ```

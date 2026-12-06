@@ -14,7 +14,7 @@
 #
 # Order of choice:
 #   1. follow-up: a ready item with `**Follow-up of:** #P` whose parent P is done — work that a finished
-#      item showed was needed runs right after it (.ai/rules/planning.md, "Follow-ups");
+#      item showed was needed runs right after it (plugins/autopilot/rules/planning.md, "Follow-ups");
 #   2. High bug: a ready item of Type `bug` and Priority `High`, the first in table order that can start — a bug the
 #      owner found while testing goes before the approved queue, or before priority without a queue file (ADR-0066
 #      point 3, backlog #0-329: it waited for the end of a week's queue). Narrow on purpose, as an expedite lane is:

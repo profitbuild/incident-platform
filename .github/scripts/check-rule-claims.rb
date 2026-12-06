@@ -1,6 +1,7 @@
 # ============================================================
-# What the review rule files claim is true (backlog #0-184). The files of .ai/rules/review/ make three claims that
-# nobody checked, and each had been wrong before:
+# What the review rule files claim is true (backlog #0-184). The review rule files (the product's in .ai/rules/review/,
+# the plugin's core in plugins/autopilot/rules/review/ since #0-348 step 4c.2) make three claims that nobody checked,
+# and each had been wrong before:
 #   1. A rule's label names a check (`_common.md`). Every backticked script (`*.sh`, `*.rb`, `*.mjs`, `*.js`) or Java
 #      test or guard (`ApiKeyDenyByDefaultTest`, `StructuredLoggingGuard`) a label names outside its parentheses
 #      exists. An "Enforced by", which tells the reviewer not to review the rule, also names at least one script or
@@ -37,7 +38,9 @@ require 'json'
 require_relative 'run-blocks'
 
 ROOT = File.expand_path(ARGV[0] || '.')
-RULES_DIR = '.ai/rules/review'
+# The review rules live in two places since #0-348 step 4c.2: the plugin's core (`_common.md`, `factory.md`) and the
+# product's dimensions; one rule file name is unique across both.
+RULES_DIRS = ['plugins/autopilot/rules/review', '.ai/rules/review'].freeze
 PATTERNS = '.ai/audit/benchmark/patterns.md'
 RULESET = '.github/repository-settings/rulesets/main.json'
 OWNER_STEP_SCRIPT = 'check-factory-guards.sh'
@@ -297,16 +300,27 @@ def check_patterns(rules_by_file)
     end
     rule = rules_by_file.fetch(file, []).find { |r| r.id == id }
     if rule.nil?
-      fail_at("#{pattern} cites #{id}, which #{RULES_DIR}/#{file} does not define", file: PATTERNS, line: n)
+      fail_at("#{pattern} cites #{id}, which #{$rule_path.fetch(file) { File.join(RULES_DIRS.last, file) }} does not define", file: PATTERNS, line: n)
     elsif rule.retired
-      fail_at("#{pattern} cites #{id}, which #{RULES_DIR}/#{file} retired", file: PATTERNS, line: n)
+      fail_at("#{pattern} cites #{id}, which #{$rule_path.fetch(file) { File.join(RULES_DIRS.last, file) }} retired", file: PATTERNS, line: n)
     end
   end
   fail_at("#{PATTERNS} holds no pattern row") if rows.zero?
 end
 
-rule_files = Dir.glob(File.join(ROOT, RULES_DIR, '*.md')).sort.map { |p| p.sub("#{ROOT}/", '') }
-fail_at("no rule file in #{RULES_DIR}") if rule_files.empty?
+rule_files = RULES_DIRS.flat_map { |d| Dir.glob(File.join(ROOT, d, '*.md')).sort }.map { |p| p.sub("#{ROOT}/", '') }
+fail_at("no rule file in #{RULES_DIRS.join(' or ')}") if rule_files.empty?
+# A file name in both directories would make one of them unread by its id (rules_by_file is keyed by name).
+rule_files.group_by { |f| File.basename(f) }.each do |name, paths|
+  fail_at("#{name} is in more than one of #{RULES_DIRS.join(', ')}: #{paths.join(', ')}") if paths.size > 1
+end
+$rule_path = rule_files.to_h { |f| [File.basename(f), f] }
+# The core rules moved into the plugin at #0-348 step 4c.2; an old copy back under .ai/rules/ would be read by whoever
+# still looks there (the independent review of 4c.2), so none may exist: any core rule of the plugin, derived, so a
+# core rule added later is covered too (review round 4).
+Dir.glob(File.join(ROOT, 'plugins/autopilot/rules/*.md')).map { |f| File.basename(f) }.each do |name|
+  fail_at(".ai/rules/#{name} is back: the core rule is plugins/autopilot/rules/#{name} since #0-348 step 4c.2") if File.exist?(File.join(ROOT, '.ai/rules', name))
+end
 required = required_checks || []
 jobs = jobs_of_workflows
 rules_by_file = {}

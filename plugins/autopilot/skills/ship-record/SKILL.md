@@ -52,7 +52,7 @@ instruction:
 ```
 
 **The owner's check next** (backlog #0-327): when the item's section has an `**Owner's check.**` paragraph
-(`.ai/rules/ready.md` point 9), the body has this section after `## Decision needed` (if any) and before `## Summary`,
+(`plugins/autopilot/rules/ready.md` point 9), the body has this section after `## Decision needed` (if any) and before `## Summary`,
 the paragraph copied as it is, so the owner reads what to try by hand before anything else. An item readied before
 #0-327 has none: then the section is left out, never written from the diff.
 

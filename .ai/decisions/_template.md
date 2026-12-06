@@ -4,7 +4,7 @@
 - **Backlog:** #0-N
 - **Date:** YYYY-MM-DD
 - **Author:** <human | architect agent (autopilot run <id>)>
-- **Reversible:** yes | no — if no, the autopilot must not take this decision on its own (`.ai/rules/ready.md`)
+- **Reversible:** yes | no — if no, the autopilot must not take this decision on its own (`plugins/autopilot/rules/ready.md`)
 
 ## Context
 

@@ -443,12 +443,12 @@ exact commands of the list run unasked, every other asks the owner).
 - **4c.2:** the core rules move to `plugins/autopilot/rules/`; the product's review dimensions stay in `.ai/rules/`.
 - **Rejected:** a profile text file for the agents (an ADR-0070 amendment), a baseline or ratchet of occurrences, three
   pull requests: configuration before step 6 shows a second product needs it.
-- **Not done yet:** 4c.2 (the core rules).
+- **Not done yet:** 4c.2 (the core rules); done since, see its record below.
 
 **4c.1, the text (2026-12-05; the owner: Q1–Q4 of the analysis):**
 - **Done:** the agents, skills and workflows name none of this product's modules, stack or domain. What the implementer
   was told about a test run (`-am`, `-q`, the report file, `shared` under `-q`) is in `CLAUDE.md` "Commands", which it
-  now reads for it; what a session may never do stays in `.ai/rules/implementation.md`, which no agent edits (review
+  now reads for it; what a session may never do stays in `.ai/rules/implementation.md` (`plugins/autopilot/rules/` since 4c.2), which no agent edits (review
   round 1: in the `agent-editable` block an implementer could have weakened it unseen); the
   examples are made up (`orders-service`, `OrderTest`, D4), the review dimensions' descriptions general (their criteria
   are the product's rules), and `/autopilot:review`'s gates 4 and 5 read the profile's `paths.sh` patterns instead of
@@ -486,3 +486,39 @@ exact commands of the list run unasked, every other asks the owner).
   repository's history, which `guard-protected-bash.sh` refuses; the definition says to Read the report, as before
   4c.1). The owner's check on `main`: both classes 36/36 and 13/13 lines, the merge's diff only under
   `incident-service/src/test` and the backlog. 4c.1 holds.
+
+**4c.2, the core rules (2026-12-05; the owner: Q1–Q4 of the analysis):**
+- **Done:** `git mv` of the seven core rules (ADR-0070 decision 4) to `plugins/autopilot/rules/`: `implementation`,
+  `ready`, `planning`, `acceptance`, `audit`, and `review/_common.md`, `review/factory.md`; the review dimensions stay
+  the product's in `.ai/rules/review/`. Every live reference names the new path (the plugin's agents, skills,
+  workflows, scripts and hooks, `CLAUDE.md`, `.ai/README.md`, `docs/`, `README.md`, the templates); history keeps its
+  day's names, as after 4a and 4b. Q1: `protected-paths.md` stays the product's (its list, named by
+  `protectedPaths.file`); its format is the plugin's, `rules/protected-paths-format.md`. Q2: the moved rules say what
+  they said in general terms (data isolation between customers, message contracts, database migrations, the build's
+  repository or plugin, the profile's `paths.sh` for the migration and k8s dimensions), meaning unchanged.
+  `ready.md` point 3 took three tries: a first wording leaned on `security.md` alone and was narrower (its only status
+  rule is about suspension, so offboarding, #0-101, fell out; review round 1, arc-3c1e); the next added authorization
+  and "any other control `security.md` guards", which made nearly every backend item `Risk: high` (SEC-06's scoping,
+  SEC-10's callers, SEC-21's validation are such controls; the second independent review). It now names the old list
+  in general words (authentication, the shared security chains and their forks, the shared mechanism that keeps
+  customers' data apart, the operator's API, a customer's status and its lifecycle), a change to the control itself,
+  not to code that applies it. `check-plugin-neutral.rb` reads `rules/` too. Q4: a reviewer reads `_common.md` and `factory.md` from main under
+  `plugins/autopilot/rules/review/`, and under `.ai/rules/review/` when main does not have them there yet (both
+  main's; the fallback goes at step 8). `check-rule-claims.rb` reads both directories and refuses a rule file in both;
+  `check-hook-entries.rb` allows `rules/` at the plugin's root (no component Claude Code loads: a plugin's layout has
+  no `rules/`).
+- **Why:** ADR-0070 decision 4; step 6 (#0-350) needs the core rules in the plugin, not copied.
+- **Not done, and where:** Q3, how an agent finds the plugin's files once the plugin is no longer in the product's
+  tree (step 8; relative paths until then, as the scripts'), and `_protected.sh`'s own path of the list instead of
+  `protectedPaths.file`: #0-372 AC6.
+- **Reviewed:** `/autopilot:review 1267` in two rounds (round 1: two stale plan paths in `m2.md`/`m6.md`, no test of
+  the check on `rules/`, and `ready.md` point 3 narrower than before; the old-path readers `_common.md` and
+  `seed-scan.sh` and the agents' pointers to `_common.md`), then an independent review by a second session, which found
+  more: `ready.md` points 3, 4 and 10 still off their old meaning (the operator's API, one shared module, alert text,
+  a customer named as the product names it: `CLAUDE.md` now says what the plugin's general words mean here); the check
+  passing `-Dmaven.test.skip`, `MAVEN_OPTS`, `springframework`, `@Version`, `tenant_id`, `multi-tenancy`, `incidentId`
+  and `alerts.raw` (it matches inside words now, with a case each); an old core rule back under `.ai/rules/` not
+  refused (`check-rule-claims.rb` refuses it now); history rewritten to the new path (`audit.md`); and
+  `local-review.sh` reading its rules from the branch's tree, against #0-165 (from the base commit now). The fallback
+  of Q4 was used by some reviewers and not by one (docs, round 2), which applied no `_common.md` rather than the old
+  path's: harmless here, and gone once main has the new path.

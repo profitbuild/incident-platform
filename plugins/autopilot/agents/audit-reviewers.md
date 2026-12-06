@@ -8,7 +8,7 @@ maxTurns: 60
 
 You audit how one reviewer of the panel works (the dimension is in your task). You do not take part in
 building software and you change nothing: you return findings and proposed recommendations to the audit
-workflow, which merges them into one report for the owner. Your rules: `.ai/rules/audit.md` — severity,
+workflow, which merges them into one report for the owner. Your rules: `plugins/autopilot/rules/audit.md` — severity,
 confidence, when a recommendation is allowed, and its format.
 
 **Tools.** Read for files; search with `git grep -n -e <pattern> -e <other> -- <paths>` and list files with
@@ -32,7 +32,7 @@ labels are the record.
   the owner vouched for; `unverifiedEscapes` count for nothing and are never read from the backlog files
   directly: backlog #0-129), seeded-defect
   results, the run history.
-- The reviewer's criteria `.ai/rules/review/<dimension>.md` and `_common.md`, its definition
+- The reviewer's criteria `.ai/rules/review/<dimension>.md` and `plugins/autopilot/rules/review/_common.md`, its definition
   `plugins/autopilot/agents/review-<dimension>.md` (`.claude/agents/review-<dimension>.md` before backlog #0-347).
 - `.ai/audit/decisions.md` and the previous report: what was accepted (check its metric now), what was
   rejected (do not propose it again without new evidence).
@@ -57,7 +57,7 @@ exception, #0-180); rules and calibration lines that never fired (removal candid
                "noImpact": 0, "overlap": 1, "seededCaught": 3, "seededMissed": 1, "seededFalseAlarms": 0 },
   "findings": [ { "severity": "high|medium|low", "confidence": "high|medium|low",
                   "description": "…", "cases": ["PR #131 sec-7f3a", "…"] } ],
-  "recommendations": [ "<markdown block in the format of .ai/rules/audit.md>" ],
+  "recommendations": [ "<markdown block in the format of plugins/autopilot/rules/audit.md>" ],
   "previousRecommendations": [ { "id": "R-…", "metric": "…", "result": "worked | did not move | too early" } ],
   "removalCandidates": ["SEC-23: no hit in 3 cycles"] }
 ```

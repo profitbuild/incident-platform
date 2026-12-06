@@ -10,7 +10,7 @@ clarify in round 3 should have been clarified before the picker ever saw it.
 ## An item is ready when
 
 1. **Numbered acceptance criteria** (`AC1.`, `AC2.`, …), each checkable by a test or a CI check script
-   (`.ai/rules/acceptance.md`) — not by a command someone runs by hand. "Works correctly", "is robust",
+   (`plugins/autopilot/rules/acceptance.md`) — not by a command someone runs by hand. "Works correctly", "is robust",
    "is clean" are not criteria. A *new* CI check script or workflow step lives in `.github/`, which the
    autopilot cannot write (point 3): such a criterion makes the item human-only, or the owner adds the
    check first and the criterion then refers to it (a criterion may name an existing check).
@@ -21,10 +21,14 @@ clarify in round 3 should have been clarified before the picker ever saw it.
    or not ready at all:
    - a destructive or contract-breaking migration (drop, rename, narrowing, a `NOT NULL` without
      default on an existing table);
-   - a change to an API or Kafka event contract another service or the frontend consumes;
-   - a change to authentication, the security filter chains, tenant isolation, the platform operator API
-     or tenant status;
-   - a new dependency, Maven plugin or repository, external service, or GitHub workflow;
+   - a change to an API or a message contract another service or the frontend consumes;
+   - a change to authentication, the shared security chains (and any fork of them), the shared mechanism that keeps
+     customers' data apart, the operator's API, or a customer's status and its lifecycle (suspension, offboarding, any
+     new state or transition): a change to the control itself, its shared code or configuration, not to code that
+     applies it unchanged (a new scoped query, a consumer that resolves its customer as the others do); a change to how
+     one place applies it, or one that removes it there, is a change to the control (the list this point named before #0-348 step 4c.2, in general words; the product's `CLAUDE.md` says
+     what each is here);
+   - a new dependency, build plugin or repository, external service, or GitHub workflow;
    - anything in a path of `.ai/rules/protected-paths.md`.
 
    `Risk: high` only says who merges; it does not let the autopilot write anything. An item that must
@@ -34,7 +38,8 @@ clarify in round 3 should have been clarified before the picker ever saw it.
    `next-item.sh` and `check-queue.sh` then refuse the item before any agent runs. Fixed (backlog #0-122; #0-42's run, draft PR
    #477): an item marked ready with `Risk: high` and a new `.github/scripts` check in its criteria could only
    end BLOCKED at the implementer.
-4. **Small enough for one PR**: one service plus `shared` at most, no more than about 400 changed
+4. **Small enough for one PR**: one module that is not one of `sharedModules`, plus one shared module holding code
+   (one of `sharedModules`, never a build-only parent) at most, no more than about 400 changed
    production lines expected, at most 3 review rounds plausible. Bigger items are split first.
 5. **Dependencies named** (`**Depends on:**`) and all of them `Done`.
 6. **No conflict with an ADR**, or the ADR that changes it exists.
@@ -42,7 +47,7 @@ clarify in round 3 should have been clarified before the picker ever saw it.
    `Complexity: low` = a local edit in one class or file with an obvious test; only such items may go to
    the optional local-model implementer.
 8. **Touches set**: a `**Touches:**` line with the modules (and packages) the change is expected to
-   reach, determined from the code (`.ai/rules/planning.md`, "Touches"). It is a measurement, not a
+   reach, determined from the code (`plugins/autopilot/rules/planning.md`, "Touches"). It is a measurement, not a
    limit: the autopilot compares it with the architect's plan and with the diff, and records the result
    in the PR. An experiment with an exit criterion (`planning.md`).
    It includes the files a convention makes the change write, not only the code: an item that adds, removes
@@ -60,13 +65,15 @@ clarify in round 3 should have been clarified before the picker ever saw it.
    `**Reproduction.**` paragraph with the steps, an `Expected:` line and an `Evidence:` line (a log line, a status
    code, a screenshot described in words), and `AC1.` is a regression test that fails without the fix (GEN-06). This
    repository is public and `BACKLOG.md` stays in its history, so:
-   - the evidence carries **no tenant data**: no tenant id, e-mail address, alert text, payload or token; replace each
-     by a placeholder (`<tenant>`, `<email>`);
+   - the evidence carries **no customer's data**: no identifier of a customer, whatever the product calls it (an
+     account, an organisation, a workspace: its id, whether a UUID or a readable name), no e-mail address, message or alert text, payload or
+     token (the product's `CLAUDE.md` says what its customers and their content are called);
+     replace each by a placeholder (`<customer>`, `<email>`);
    - a `security` defect's reproduction names the class of the problem and the behaviour expected, never the steps of
      an exploit (the details stay with the owner), and its `AC1.` names the refused behaviour, not a recipe.
 11. **The impact named**, in `**Touches:**` or the criteria: the backend modules and, when the change reaches a
-   screen, the frontend (React: the screens or components, the endpoints they call); the API (an endpoint or an
-   event, or none) and the migration (`V<n>` of which service, or none). An API or migration change is weighed by
+   screen, the frontend (the screens or components, the endpoints they call); the API (an endpoint or an
+   event, or none) and the migration (the new migration, of which module, or none). An API or migration change is weighed by
    point 3. A frontend change cannot run in the autopilot yet — no frontend module, test gate or review rules
    (backlog #0-333) — so such an item is `not-ready` with `**Depends on:** #0-333` until that is done.
 

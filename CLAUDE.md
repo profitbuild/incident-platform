@@ -59,7 +59,7 @@ ruby .github/scripts/check-shell.rb "$(command -v shellcheck)"; ruby .github/scr
 # The autopilot workflow's logic (backlog #0-163): its helpers and whole runs against a fake agent(), on the Node of
 # .node-version (ADR-0043; Node's built-in modules only, no npm)
 node .github/scripts/test-autopilot-workflow.mjs
-# The plugin's agents, skills and workflows name none of this product's modules, stack or domain (backlog #0-348), on the
+# The plugin's agents, skills, workflows and core rules name none of this product's modules, stack or domain (#0-348), on the
 # Ruby of .ruby-version (or through ci-local.sh --job factory-guards --step "The plugin names no product")
 .github/scripts/test-check-plugin-neutral.sh; ruby .github/scripts/check-plugin-neutral.rb
 # Secrets in the commits a branch adds, the way CI's secret-scan job does (backlog #0-109, ADR-0036): betterleaks at the
@@ -88,7 +88,7 @@ it Maven takes `shared` from `~/.m2`, where the devcontainer has none and the ow
 the branch (backlog #0-222). Under `-q` a passing run prints nothing; a misspelt class in a service fails, but in
 `shared` (`-pl shared`) it runs no test and also prints nothing, so there check that its report file exists. What
 a session may never do (skip the tests, add a build repository, plugin or dependency, edit an applied migration) is in
-`.ai/rules/implementation.md`, which no agent edits.
+`plugins/autopilot/rules/implementation.md`, which no agent edits.
 <!-- agent-editable:end commands -->
 
 ### Local run prerequisite
@@ -177,11 +177,33 @@ source. This part says where things are, not what they say. The task names the i
   plugin agent does not load it as a skill).
 - **The rules your role reads:** `.ai/README.md` "Step 4", the row of your role (architect, implementer); for
   planning also `.ai/context/project.md` and the ADRs of the areas touched.
-- **What stops an item, and what no agent writes:** `.ai/rules/ready.md` (point 3), `.ai/rules/implementation.md`
+- **What stops an item, and what no agent writes:** `plugins/autopilot/rules/ready.md` (point 3), `plugins/autopilot/rules/implementation.md`
   and `.ai/rules/protected-paths.md`.
 - **Commands:** the "Commands" block of this file. **The gate:** the `gate` of `.factory/adapter.json`.
 - **Commits:** on the dispatcher's path the dispatcher commits, from your answer's `commitMessage` (M2.4); you do not
   commit, whatever a rule file written for the old path says.
+
+### The factory's general words, in this product (`autopilot:*` and `factory:*`)
+
+The plugin's agents and rules name no product (backlog #0-348), so they speak in general words; this is what each is
+here, for every agent of either plugin and for whoever readies an item:
+- a **customer** is a tenant; a customer's data and content are its tenant id (a slug, `TenantIds`, often the
+  customer's own name: never a UUID to look for), its users, and its alerts' and incidents' text; **data isolation
+  between customers** is tenant isolation, and **the shared mechanism that keeps customers' data apart** is everything
+  `.ai/context/security.md` "Multi-tenancy invariants" lists, among them `TenantContext`, `TenantIds` and
+  `ReservedTenants`, `TenantRecords.forTenant`, `TenantKafkaRecordResolver` and the Kafka tenant interceptors,
+  `TenantAwareTaskDecorator`, the service token's tenant claim, the tenant-scoped queries, and the tenant-only
+  destinations of its content (notifications: no platform-wide or fallback destination, team scoping);
+- the **operator** is the platform operator (`PlatformAccess`); **the operator's API** is its endpoints;
+- **the shared security chains** are `shared`'s `SecurityFilterChain`, and a fork is a service's own chain (ARC-10,
+  SEC-12);
+- a **customer's status and its lifecycle** is `TenantStatus` (suspension, offboarding, #0-101);
+- a **message**, its **contract** and its **consumer** are a Kafka event, its payload and a `@KafkaListener`;
+- **a frozen architecture-test store** is ArchUnit's frozen store, in `architecture-tests/` once #0-108 adds it (none
+  yet);
+- **a shared module holding code** is `shared`; **a build-only parent** is `service-parent`;
+- **the build's skip flags** are the ones `plugins/autopilot/profiles/spring-boot/hooks/guard-maven.sh` refuses
+  (`-DskipTests`, `-Dmaven.test.skip`, `-DskipITs` and the rest of its list).
 
 ## Conventions
 

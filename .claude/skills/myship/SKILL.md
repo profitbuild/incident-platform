@@ -51,7 +51,7 @@ unfinished or untested, stop and say so instead of finishing it here.
    `plan/<date>`), takes the commit message and the PR body that skill's last steps name, and its PR moves no backlog
    item (step 7). The PR body's `## Ready check` is the item's `**Ready check.**` paragraph, copied; a queue's table
    comes from `.ai/plan/queue.md`. An item readied without that paragraph: stop and ask the owner; never open the PR
-   without it, nor write it from memory (the pipeline audit reads it, `.ai/rules/audit.md`).
+   without it, nor write it from memory (the pipeline audit reads it, `plugins/autopilot/rules/audit.md`).
 
 4. **Commit.** Stage only the changes relevant to this piece of work (check
    `git status`/`git diff` — don't blindly `git add -A`). Commit using

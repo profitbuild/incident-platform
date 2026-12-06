@@ -1224,7 +1224,7 @@ test('risk: anything but low, in the backlog or the pick, is high; only low risk
   assert.match(highAccepted.calls.find((c) => c.key === 'shipper').prompt, /needs-decision: false\./)
   assert.doesNotMatch(highAccepted.calls.find((c) => c.key === 'shipper').prompt, /"decision"/)
   assert.deepEqual(notified(highAccepted.calls), [`'pr-ready' '7' '-' '${DRAFT}'`])
-  // Risk decides no acceptance verdict (.ai/rules/acceptance.md): the prompt does not name it.
+  // Risk decides no acceptance verdict (plugins/autopilot/rules/acceptance.md): the prompt does not name it.
   for (const c of highAccepted.calls.filter((c) => c.key === 'acceptance-reviewer')) assert.doesNotMatch(c.prompt, /Risk:/)
 })
 

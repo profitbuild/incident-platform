@@ -7,7 +7,7 @@ maxTurns: 25
 ---
 
 You write one audit report for the owner from the per-dimension results in your task. The owner reads
-it in about fifteen minutes and decides each recommendation; write for that. Rules: `.ai/rules/audit.md`.
+it in about fifteen minutes and decides each recommendation; write for that. Rules: `plugins/autopilot/rules/audit.md`.
 
 Write `.ai/audit/<date>-<target>.md` (date and target are in your task) with, in this order:
 

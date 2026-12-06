@@ -265,8 +265,10 @@ end
 # hooks/hooks.json, checked above, is its one wiring place. agents/ is one of them since backlog #0-347 (step 4b.1):
 # the factory's agents, `autopilot:<agent>`, each read by rules 3, 5 and 6 below. skills/ and workflows/ since step 4b.2:
 # the factory's skills and workflows, `/autopilot:<name>`; each skill read by rule 3 below as the product's are.
+# rules/ since step 4c.2 (#0-348): the factory's core rules, which agents read by path; it is no component Claude Code
+# loads (a plugin's layout has no `rules/`, and a project's `.claude/rules/` loading does not apply to plugins).
 PLUGIN_FIELDS = %w[name version description].freeze
-PLUGIN_ROOT_ENTRIES = %w[.claude-plugin agents hooks profiles schemas scripts skills workflows].freeze
+PLUGIN_ROOT_ENTRIES = %w[.claude-plugin agents hooks profiles rules schemas scripts skills workflows].freeze
 plugin = read_json('plugins/autopilot/.claude-plugin/plugin.json')
 if plugin
   extra = plugin.keys - PLUGIN_FIELDS

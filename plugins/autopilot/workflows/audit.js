@@ -117,7 +117,7 @@ async function run() {
     const results = await runAll(dimensions.map((dim) => () => as('audit-reviewers', [
       `Audit the review dimension \`${dim}\` (agent review-${dim}) from ${params.since} to ${params.date}.`,
       `Audit data file: ${data.file}. Transcripts directory (may be unreadable from this session): ${data.transcriptsDir}.`,
-      `Answer with the JSON your definition specifies, recommendations in the format of .ai/rules/audit.md, ids R-${params.date}-<dimension>-NN.`,
+      `Answer with the JSON your definition specifies, recommendations in the format of plugins/autopilot/rules/audit.md, ids R-${params.date}-<dimension>-NN.`,
     ].join('\n'), { schema: { type: 'object', required: ['dimension', 'findings', 'recommendations'] }, label: `audit ${dim}` })))
 
     const ok = results.filter(Boolean)
@@ -142,7 +142,7 @@ async function run() {
       const traced = await as('audit-pipeline', [
         `Audit the whole pipeline from ${params.since} to ${params.date} (backlog #0-121).`,
         `Audit data file: ${data.file} (its "cases" are the items to trace). Transcripts directory (may be unreadable from this session): ${data.transcriptsDir}.`,
-        `Answer with the JSON your definition specifies, recommendations in the format of .ai/rules/audit.md, ids R-${params.date}-pipeline-NN.`,
+        `Answer with the JSON your definition specifies, recommendations in the format of plugins/autopilot/rules/audit.md, ids R-${params.date}-pipeline-NN.`,
       ].join('\n'), { schema: { type: 'object', required: ['cases', 'findings', 'recommendations'] }, label: 'audit pipeline' })
       if (!traced) {
         failures.push({ target: 'pipeline', reason: 'the pipeline analyst gave no answer' })

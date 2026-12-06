@@ -75,7 +75,7 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
    status (`Done, PR #pending (<date>)`), to the end of `BACKLOG-DONE.md` (its "Details" part). `BACKLOG-DONE.md`:
    add a row `| <n> | <one-line summary of what was delivered>; details in [the section](#<anchor>) | PR #pending |`
    to its table (the anchor of the moved `### <n>. <title>` heading, as `/myship` writes it).
-   **Follow-ups** (`.ai/rules/planning.md`, "Follow-ups"): for each entry under "Follow-up needed" in
+   **Follow-ups** (`plugins/autopilot/rules/planning.md`, "Follow-ups"): for each entry under "Follow-up needed" in
    `.ai/work/<item>/handoff.md` (at most 3; more → stop with an error, the item was mis-scoped), add a
    backlog item:
    - number: one more than the highest `0-N` found in `BACKLOG.md` and `BACKLOG-DONE.md` on this branch,

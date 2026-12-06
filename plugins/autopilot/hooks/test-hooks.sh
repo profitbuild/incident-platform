@@ -366,7 +366,7 @@ expect_hint() {   # expect_hint <name> <command> [mode] [extra text] — refused
        && ! grep -q "Grep or Glob" <<<"$err" && { [ -z "$extra" ] || grep -qF -- "$extra" <<<"$err"; }; then echo "  ok: $name"
     else echo "::error::$name: expected a refusal with the Read / git grep hint${extra:+ and '$extra'}, got exit $rc: $err"; failures=$((failures+1)); fi
 }
-expect_hint "cat a rule file: hint"            'cat .ai/rules/review/_common.md'
+expect_hint "cat a rule file: hint"            'cat plugins/autopilot/rules/review/_common.md'
 expect_hint "git diff chained with cat: hint"  'git diff HEAD; cat k8s/overlays/dev/mailpit.yml'
 expect_hint "git -C: hint"                     'git -C /repo diff HEAD'
 expect_hint "alternation with a pipe: hint"    'git grep -n -E "mailpit|MAIL_HOST" -- docker'

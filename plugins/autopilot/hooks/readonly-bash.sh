@@ -18,7 +18,7 @@
 # Every refusal an agent can hit while reading says what to use instead (backlog #0-123): an agent that is
 # only told "no" spends a turn guessing, and one gave up on `git diff HEAD` and reviewed half a change. Files
 # are read with the Read tool and searched with `git grep -e … -- <paths>` (tracked files only, so never a
-# secret; the Grep and Glob tools do not exist in every Claude Code version, .ai/rules/review/_common.md), so
+# secret; the Grep and Glob tools do not exist in every Claude Code version, plugins/autopilot/rules/review/_common.md), so
 # `cat` and plain `grep` stay off the list on purpose; see plugins/autopilot/skills/review-procedure/SKILL.md, "Tools".
 # Frontmatter hooks are documented for agents of the Agent tool in a trusted workspace, never in `claude -p` nor
 # for the agents a Workflow spawns; so both settings files run this hook again with `--agent` (backlog #0-164,
