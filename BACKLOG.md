@@ -211,7 +211,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
-| [0-348](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | The plugin's agents and core rules still name this product | ci | High | Open |
 | [0-349](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | A product cannot install the plugin and get its settings | ci | High | Open |
 | [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
 | [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
@@ -4993,53 +4992,6 @@ test waits for it), pays the sum instead of the longest.
 AC1. `verify` of all modules takes under 3.5 minutes on the runner, measured over at least three runs with no new
      flaky failure.
 AC2. JaCoCo's per-module check and the changed-lines gate read the same reports as before.
-
----
-
-### 0-348. The plugin's agents and core rules still name this product
-
-**Type:** ci · **Priority:** High · **Status:** In progress: 4c.1 done (PR #769, live-tested with #0-246, PR #772); 4c.2 done (PR #775, live-tested with #0-378, PRs #776, #777). Step 4c of `.ai/context/migration/plugin.md` (ADR-0070), in two
-pull requests (4c.1, 4c.2), decided with the owner on 2026-12-05 (`/research` of #0-348).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-347 (done) · **Follow-up of:** #0-332
-**Touches:** factory (`plugins/autopilot/agents/`, `plugins/autopilot/skills/`, `plugins/autopilot/workflows/`, `plugins/autopilot/rules/`, `.ai/rules/`, `.factory/autopilot.json`, `CLAUDE.md` "Commands", a neutrality test and its CI step: owner-only)
-
-**Problem.** The implementer's `./mvnw` commands, `incident-service` examples, tenants and Flyway in the core text.
-
-**Decided with the owner (2026-12-05, `/research` of #0-348):**
-- **D1, two pull requests.** 4c.1 makes the text of the plugin's agents, skills and workflows product-neutral, with a
-  neutrality test; 4c.2 moves the core rules to `plugins/autopilot/rules/` with every reference to them.
-- **D2, no new configuration.** What the text names of this product goes where it already has a home: the domain and
-  the stack (module names, `./mvnw`, tenants, Flyway) to the product's `CLAUDE.md` "Commands", read by the agents as
-  `factory`'s plugin does (way (a), as #0-299); the base branch and the labels to `.factory/autopilot.json`.
-  Rejected: a profile text file for the agents (with an ADR-0070 amendment), a baseline or ratchet of occurrences,
-  three pull requests (too much configuration before step 6 shows a second product needs it).
-- **D3, what the test refuses.** This product's module, stack and domain names in the plugin's text. History stays
-  allowed until step 8: `backlog #` and `ADR-` references and `.ai/` paths are not refused.
-- **D4, the implementer's command list stays in its definition.** The list between `<!-- commands:start/end -->`
-  (`implementer.md`) is what `check-agent-commands.rb` holds against the hooks, the allow rules and the forms Claude
-  Code refuses in `dontAsk` (#0-207, ADR-0050); an agent told only "run the tests as `CLAUDE.md` says" would copy that
-  section's commands, written for a person (`;`, pipes, `$(…)`), and lose the turns #0-207 saved. So the list stays,
-  its examples made up (`orders-service`, `OrderTest` for `incident-service`, `IncidentFsmTest`), and the check is
-  unchanged. Rejected: the list in a profile file the check reads (the configuration D2 puts off; decided again at
-  step 7, when a second stack needs another list), and narrowing the check (#0-207's problem back).
-
-**Acceptance criteria (draft).**
-AC1. (4c.1) The plugin's agents, skills and workflows name none of this product's modules, stack or domain (D3); what
-     they named is in `CLAUDE.md` "Commands" or `.factory/autopilot.json` (D2), and the agents read it from there.
-AC2. (4c.1) A neutrality test, run in CI, refuses those names in `plugins/autopilot/`'s agents, skills and workflows
-     (the hooks and the scripts are code, #0-372; a profile is its stack's on purpose) (D3's exceptions allowed, and
-     the stack's names inside an agent's command list, D4), with a case for each kind of name it refuses and for each
-     exception, a stack name outside a command list included.
-AC3. (4c.1) The implementer's command list names no module of this product, and `check-agent-commands.rb`, its rules
-     unchanged (only its fixture's branch follows the examples), still checks every command an agent is told it may run
-     (D4).
-AC4. (4c.2) The core rules are `plugins/autopilot/rules/`; the product's review dimensions stay in `.ai/rules/`; every
-     agent, skill, check and document that named a moved rule names its new path; `protected-paths.md` covers both.
-AC5. Behaviour unchanged: Factory guards, the workflow's tests, and one live item after each pull request.
-
-**Owner's check.** After 4c.1: the neutrality test fails when `incident-service` is put back into an agent's text,
-and a live item runs to its PR. After 4c.2: `/autopilot:review` on a small change reads the moved rules (the reviewers
-cite the same rule ids).
 
 ---
 
