@@ -2535,7 +2535,7 @@ ADR-0048 why. Whether the positive controls should agree on `isNotEqualTo(401)` 
 since #0-346, ADR-0070, not stage 6c's dispatcher; was Blocked — superseded by migration stage 6c, ADR-0055,
 2026-11-13). Seen 2026-11-06 (#0-207's third case): every `claude --settings .claude/settings.autopilot.json` session
 prints these warnings at start.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
 **Touches:** factory (plugins/autopilot/settings/core.json and plugins/autopilot/bin/autopilot-settings since #0-349 step 5a, .claude/settings.autopilot.json as their output, .github/scripts/check-protected-paths.sh and
 test-protected-paths.sh, .ai/rules/protected-paths.md's "three copies" text: owner-only), root (BACKLOG.md, README.md
 "Infrastructure Hardening")
@@ -5572,7 +5572,7 @@ AC3. Each rule names how it is held ("Enforced by" a check, or "Backed by" revie
 **Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): two rounds of
 `/autopilot:review 1267` (four reviewers each) passed it; an independent review by a second session then found what
 they had not.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Follow-up of:** #0-348
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-377 (judged again after its first uses) · **Follow-up of:** #0-348 · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
 **Touches:** factory (`.ai/rules/review/general.md`, `.ai/rules/review/factory.md`, `plugins/autopilot/skills/review-procedure/SKILL.md`, their tests: owner-only)
 
 **Problem.** The panel judges a change against its rules, and reads code it cannot run (no Ruby, no shell). Two kinds
@@ -5651,7 +5651,7 @@ AC4. A step that needs a token or the network is skipped and named as skipped, n
 passed it; a second session, told to find what the panel missed and able to run the check, then found a check that was
 not tight and a ban made conditional (#0-374). Reframed 2026-12-07 by the owner: the autopilot works only on the product
 (the factory's paths are protected, so its items never reach it), so the challenger reviews product changes.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Related:** #0-377 (the same task, interactive), #0-374 (the rules), #0-259 (a model of another family: another axis, measured by the same benchmark), #0-333 (a frontend's gate: its evidence for a frontend change)
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Related:** #0-377 (the same task, interactive), #0-374 (the rules), #0-259 (a model of another family: another axis, measured by the same benchmark), #0-333 (a frontend's gate: its evidence for a frontend change) · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
 **Touches:** factory (`plugins/autopilot/agents/` a new `review-challenger.md`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/hooks/hooks.json` and its read-only guard, `plugins/autopilot/skills/review/SKILL.md`, the workflow's tests, an ADR: owner-only)
 
 **Problem.** Every reviewer of the panel checks one dimension against its rule list. None reads the whole change to
@@ -5666,7 +5666,8 @@ a fresh context, the whole diff, the item's acceptance criteria and the gate's a
 brief to find what the panel missed; read-only; its model chosen in its definition (Opus by default, Fable to measure);
 it answers the panel's verdict JSON, and its blocking findings go through the same fix loop. What it cannot run, it
 states as a test case (the test class, the input, the expected result) the fix round's implementer adds, so the gate's
-next run settles it. In `/autopilot:review` a digit of its own (8).
+next run settles it. Its brief is #0-377's, read from the same file, not a second text to keep in step (the owner,
+2026-12-07). In `/autopilot:review` a digit of its own (8).
 
 **Acceptance criteria (draft).**
 AC1. The workflow runs it once per item after the panel approves; its blocking findings reach the fix round like a
@@ -5687,7 +5688,7 @@ AC5. A finding may carry a test case (class, input, expected result); a blocking
 session review the change by hand: the diff written to a patch file, the brief written by hand, the findings pasted back.
 Raised 2026-12-07 by the owner: the factory is built only in interactive sessions, so this is the only independent
 review a factory change gets; later also for an interactive change of a product.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-376 (the same task, unattended)
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-376 (the same task, unattended) · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
 **Touches:** factory (`plugins/autopilot/skills/` a new `challenge` skill, `docs/ai-factory.md`: owner-only)
 
 **Problem.** An independent review by a second interactive session caught what the panel did not, but took four hand

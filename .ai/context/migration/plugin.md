@@ -55,6 +55,19 @@ The product keeps:
 | 7 | #0-333 | the `react` profile, as architecture: implemented, tested thoroughly once the backend works |
 | 8 | #0-351 | `git mv` to `profitbuild/factory/plugins/autopilot/`, its `marketplace.json`, its CI, its own pin |
 
+**Between the steps (the owner's order, 2026-12-07).** The factory is built only in interactive sessions and the
+autopilot works only on the product (PR #780), so the items about a second, independent reviewer take these places:
+1. **#0-377** (`/autopilot:challenge`) after 5a, before 5b ("Step 5" below): every step after it is a change of the
+   factory, and that command is the only independent review one gets (5a's was again a second session briefed by
+   hand).
+2. **#0-210** (the deny rules that match nothing, #0-380 folded in) after step 5: one rule of the core and the
+   generator's output, once 5b has settled the settings.
+3. **#0-376** (`review-challenger`, for product changes) after step 6, before step 7: step 6 shows the workflow running
+   in a second repository first, and the challenger then moves with the plugin at step 8.
+4. **#0-374** (the panel's rules for a new check and a moved rule) judged again after #0-377's first uses, by step 6:
+   #0-377's brief asks the second session for the same and lets it run the check, so it is narrowed (a moved rule or
+   file, AC2 and the third case) or closed as covered.
+
 After: #0-322 (a Claude Code bump in one command) and #0-312 (Anthropic's key watched), in the plugin.
 
 ## The profile's contract
