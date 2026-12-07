@@ -237,7 +237,10 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-375](#0-375-the-gate-runs-no-test-of-the-factory-so-a-factory-change-reaches-the-panel-and-the-verifier-unproven) | The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven | ci | Low | Open |
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
 | [0-377](#0-377-the-owner-has-no-command-to-hand-a-change-to-a-second-session-for-an-independent-review) | The owner has no command to hand a change to a second session for an independent review | ci | High | Open |
-| [0-379](#0-379-the-rest-of-0-378-incident-services-websocket-controller-notification-services-slackmessagetskey-and-a-stale-comment) | The rest of #0-378: incident-service's WebSocket controller, notification-service's `SlackMessageTs.Key` and a stale comment | tech-debt | Low | Open |
+| [0-379](#0-379-the-rest-of-0-378-slackmessagetskey-tests) | The rest of #0-378: `SlackMessageTs.Key` tests | tech-debt | Low | Open |
+| [0-381](#0-381-the-rest-of-0-379-incident-services-incidentwebsocketcontroller-tests) | The rest of #0-379: incident-service's `IncidentWebSocketController` tests | tech-debt | Low | Open |
+| [0-382](#0-382-auth-services-slackworkspace-javadoc-names-the-wrong-reason-for-its-version) | auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version` | docs | Low | Open |
+| [0-383](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | Items of some size reach the autopilot without an architectural direction the owner saw | ci | Medium | Open |
 
 ---
 
@@ -5722,18 +5725,109 @@ AC4. `docs/ai-factory.md` says when to use it: every change of the factory (no o
 
 ---
 
-### 0-379. The rest of #0-378: incident-service's WebSocket controller, notification-service's `SlackMessageTs.Key` and a stale comment
+### 0-379. The rest of #0-378: `SlackMessageTs.Key` tests
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. Split out of #0-378 by its `/ready` (2026-12-06).
+**Type:** tech-debt · **Priority:** Low · **Status:** Open. Split out of #0-378 by its `/ready` (2026-12-06); narrowed to
+notification-service's `SlackMessageTs.Key` by its own `/ready` (2026-12-07), the rest moved to #0-381 and #0-382.
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** notification-service (com.incidentplatform.notification.domain: tests only, src/test/java/com/incidentplatform/notification/domain/)
 **Follow-up of:** #0-378
 
-**Problem.** What #0-378 held beyond `GeminiClientImpl` (figures of 2026-12-05, #0-246): incident-service
-`IncidentWebSocketController` 5/30 lines (17%, 0/8 branches); notification-service `SlackMessageTs.Key` 6/12 lines (50%,
-0/8 branches, likely its `equals`/`hashCode`); and auth-service's stale `SlackWorkspace` Javadoc
-(`domain/SlackWorkspace.java:36-38`), which says #0-25 exists because `NotificationQueueEntry` skipped `@Version`, while
-#0-25 decided state-guarded conditional UPDATEs: when `SlackWorkspace` is next changed, the comment should say it carries
-`@Version` as a row several places change over time, pointing to `.ai/context/architecture.md` (#0-25 AC5); the same words
-in `V17__create_slack_workspaces.sql` stay (a migration on `main` is never edited).
+**Problem.** notification-service's `SlackMessageTs.Key` (the composite key of a Slack message's timestamp, an incident
+and a channel): 6/12 lines (50%), 0/8 branches, 3/6 methods in `notification-service/target/site/jacoco/jacoco.csv`, read
+2026-12-07; its `equals` (all 8 branches) and `hashCode` are not run by any test, nor its JPA-only `protected Key()`. The
+incident-service WebSocket controller and the stale `SlackWorkspace` comment this item held are #0-381 and #0-382.
 
-**Approach.** As #0-246: measure again first, one PR per service. The controller needs a look at its STOMP session and
-tenant checks first (likely Complexity medium, and closer to a security control: weigh `ready.md` point 3).
+**Approach.** As #0-246 and #0-378: unit tests only, a new `SlackMessageTsKeyTest` in the module's `domain` package (the
+directory does not exist yet); `Key` is `public static final` with a public constructor, so the test builds it directly.
+The JPA-only constructor stays uncovered: reaching it needs reflection for no behaviour.
+
+**Acceptance criteria.**
+AC1. Two `Key`s built from the same `incidentId` and `channel` are equal, each is equal to itself, and they have the same
+`hashCode`.
+AC2. Two `Key`s that differ in `incidentId` only, or in `channel` only, are not equal.
+AC3. A `Key` is not equal to `null`, nor to an object of another type (the same `UUID`, a `String`).
+AC4. A `Key` with a null `channel`, or a null `incidentId`, equals a `Key` with the same null and not one with a value
+(`Objects.equals` is null-safe; the test fixes it).
+AC5. `Key`s of two different channels are two entries of a `HashSet`, and a `Key` rebuilt from the same values is found
+in a `HashMap`.
+AC6. `./mvnw verify -pl notification-service -am` passes, and no file under `notification-service/src/main` changes.
+
+**Owner's check.** After the merge, run `./mvnw verify -pl notification-service -am` on `main`: in
+`notification-service/target/site/jacoco/jacoco.csv` the `SlackMessageTs.Key` row shows its 8 branches covered and about
+11 of 12 lines, up from 6 (the JPA constructor stays uncovered), and `git diff --stat` of the merge lists only files
+under `notification-service/src/test`.
+
+**Ready check.** `/autopilot:ready #0-379` (2026-12-07), narrowed by the owner to notification-service's
+`SlackMessageTs.Key`; the first row of the 2026-12-07 queue and the live test of #0-349 step 5a (the session's settings
+written by the generator). The checker: points 2-6 hold (no open decision; tests only, `Key` a plain value type, so point
+3 gives `Risk: low`; one module, about 40 test lines; no dependency; no ADR names the class); 1, 7, 8, 9 and 11 were
+missing and are drafted above; 10 does not apply (tech-debt). Impact: notification-service tests only; no frontend, API or
+migration. No coverage criterion: JaCoCo measures in `verify`, the owner's check reads it (as #0-246, #0-378). AC4 and
+AC5 (proposed by the checker) are kept. Its questions, answered by the owner: (a) `getCreatedAt()` of `SlackMessageTs`
+in the same test: no, the item stays as narrowed, and the line has no behaviour worth a test; (b) the `SlackWorkspace`
+comment as its own item: yes, #0-382, not-ready (a comment alone has no test, so it waits for the next change of that
+class). The WebSocket controller is #0-381. #0-380 is not reused: it was a duplicate removed in #781, and the history
+names it.
+
+---
+
+### 0-381. The rest of #0-379: incident-service's `IncidentWebSocketController` tests
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Open. Split out of #0-379 by its `/ready` (2026-12-07).
+**Follow-up of:** #0-379
+
+**Problem.** incident-service's `IncidentWebSocketController`: 5/30 lines (17%), 0/8 branches (figures of 2026-12-05,
+#0-246).
+
+**Approach.** As #0-246: measure again first. Its STOMP session and tenant checks are read first (likely Complexity
+medium, and close to the tenant-isolation control: weigh `ready.md` point 3; it may be `Risk: high`, or not autopilot
+work).
+
+---
+
+### 0-382. auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version`
+
+**Type:** docs · **Priority:** Low · **Status:** Open. Split out of #0-379 by its `/ready` (2026-12-07); found in the
+`/review` of `/ready #0-25` (2026-11-14).
+**Autopilot:** not-ready · **Depends on:** —
+**Follow-up of:** #0-379
+
+**Problem.** `SlackWorkspace`'s Javadoc (`auth-service/.../domain/SlackWorkspace.java:36-38`) says "backlog #0-25 exists
+only because `NotificationQueueEntry` skipped [`@Version`] on a mutable entity". #0-25 decided state-guarded conditional
+UPDATEs instead, not `@Version`. The comment should say the class carries `@Version` as a row several places change over
+time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). The same words in
+`V17__create_slack_workspaces.sql` stay: a migration on `main` is never edited.
+
+**Approach.** Not an item of its own for the autopilot: a comment alone has no test (`ready.md` point 1). Fixed with the
+next change of `SlackWorkspace`, whichever item makes it, which names #0-382 in its Touches; or by the owner by hand.
+
+---
+
+### 0-383. Items of some size reach the autopilot without an architectural direction the owner saw
+
+**Type:** ci · **Priority:** Medium · **Status:** Open. The owner's question during `/ready #0-379` (2026-12-07).
+**Autopilot:** human-only · **Depends on:** —
+**Touches:** factory (`plugins/autopilot/agents/ready-checker.md`, `plugins/autopilot/rules/ready.md`, `plugins/autopilot/agents/architect.md`, the plugin's README: owner-only)
+
+**Problem.** The design of an item is decided by `autopilot:architect`, inside the unattended run: it reads the item,
+`.ai/context/architecture.md`, the ADRs and README "Design Decisions", works through CLAUDE.md "Working style" steps
+1-5 and plans; the owner sees the direction it chose only in the PR, after the implementation. For an item of
+`Complexity: medium` or `high`, a direction that misses the owner's intent costs a whole run. And the plugin knows where
+this product keeps its architectural principles only from this product's text: a second product (step 6, #0-350), a
+monolith say, needs one named place for its own style, or the architect may plan the microservice way.
+
+**Approach (the owner's question, answered 2026-12-07; to decide at its `/ready` or its analysis).** No new agent or
+stage (CLAUDE.md "Simple systems": the architect and `review-architecture` already judge this). Two changes:
+- at `/autopilot:ready`, for `Complexity: medium` or `high`, the ready-checker drafts a short **Approach** (which existing
+  mechanism, which service, what to avoid, against the product's architecture file, the ADRs and "Simple systems"); the
+  owner confirms it in the item, and the architect follows it rather than choosing anew (stopping BLOCKED where the code
+  says it cannot hold);
+- the plugin's README (#0-349 step 5b) names where a product writes its architectural style and principles
+  (`.ai/context/architecture.md`, or what its `CLAUDE.md` names), which the ready-checker and the architect read.
+
+**Acceptance criteria (draft).**
+AC1. `ready.md` and the ready-checker's definition ask for an Approach for `Complexity: medium` or `high`, and an item
+without one is not ready.
+AC2. The architect's definition says a confirmed Approach is followed, and a departure from it stops the item.
+AC3. The plugin's README names the place of a product's architectural principles.
