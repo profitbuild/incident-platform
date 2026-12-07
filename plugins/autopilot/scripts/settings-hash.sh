@@ -15,10 +15,10 @@
 #   settings-hash.sh [autopilot settings] [project settings]
 #       default .claude/settings.autopilot.json and .claude/settings.json, relative to the repository root
 #
-# Used by preflight.sh (the session's env value against main's files, after its fast-forward), by Factory guards'
-# check-settings-hash.sh (the field against the files), and by the owner after changing either file: put the value
-# it prints into `env.FACTORY_SETTINGS_SHA256` of settings.autopilot.json by hand (Factory guards names it when the
-# two differ). Exit 1, printing nothing, when a file is missing or is not JSON.
+# Used by preflight.sh (the session's env value against main's files, after its fast-forward) and by
+# plugins/autopilot/bin/autopilot-settings, which writes the value into `env.FACTORY_SETTINGS_SHA256` of
+# settings.autopilot.json (backlog #0-349 step 5a; before it the owner put it in by hand, and check-settings-hash.sh
+# compared). Exit 1, printing nothing, when a file is missing or is not JSON.
 # ============================================================
 set -uo pipefail
 
