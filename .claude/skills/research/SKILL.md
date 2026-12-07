@@ -81,7 +81,10 @@ than re-deriving it from scratch as if it were new. Then decide out loud:
 List every reasonable option for fixing or building this in *this*
 codebase specifically, not abstract textbook options. For each: what it
 costs, what it risks, what it doesn't solve. Don't present a strawman next
-to the option already preferred.
+to the option already preferred. Always include the simplest option that
+meets the requirement (CLAUDE.md "Working style", "Simple systems"), and for
+every richer one name each part it adds and what that part buys: every added
+part is more surface to fail and to review.
 
 ### 5. Recommendation
 
@@ -89,7 +92,11 @@ State the one option to actually do, and why — referencing back to steps
 1-4 (the impact that matters most, the precedent that should or shouldn't
 be followed, the option whose tradeoffs best fit this system). If a proper
 fix is meaningfully more work than a shortcut, say so explicitly and let
-the user decide; never default to the shortcut silently.
+the user decide; never default to the shortcut silently. Recommend the
+simplest option that is still production-correct; a part beyond it is
+recommended only with what it buys that the simpler one lacks, and a layer
+a rule or ADR asks for (defence in depth) is kept, not cut as duplication
+("Simple systems"; the owner, 2026-12-07).
 
 ## Output
 

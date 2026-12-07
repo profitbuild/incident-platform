@@ -228,11 +228,20 @@ here, for every agent of either plugin and for whoever readies an item:
        decide whether to align with that existing solution for consistency, or whether
        fixing this one thing should also touch the related parts for consistency.
     4. Present each reasonable option with pros/cons — don't silently pick one.
-    5. State your recommended approach and why.
+    5. State your recommended approach and why: the simplest one that meets the requirement ("Simple systems",
+       below), with what each added part buys.
 - **No shortcuts.** Production-correct over convenient. Don't suggest
   `validate-on-migrate: false`, disabling a check, or a quick workaround to make
   something pass — fix the actual cause. If a proper fix is significantly more work
   than a shortcut, say so explicitly and let me decide, don't default to the easy path.
+- **Simple systems.** Safe and fast systems are simple ones: every added part (a layer, a mechanism, a
+  configuration field, an option, a second copy of a safeguard) is more surface to fail, to review and to keep
+  in step. Before adding one, show the simplest design that meets the requirement and say what it lacks; prefer
+  reusing or deleting to adding; a safeguard that already holds (a preflight, a check, a hook) is relied on, not
+  doubled, unless a rule or an ADR asks for the layer (defence in depth: the copies of the protected-path list,
+  deny rules beside the hooks, fail-closed exits), which is kept. Simple is not a shortcut: it is the fewest parts that are still production-correct. The owner,
+  2026-12-07 (the analysis of #0-349 proposed new configuration fields, a schema change, an image seed and a
+  spike where one script and one file were enough).
 - **Branch first.** A change starts on its own branch, created from a `main` that is clean and up to date with
   `origin/main` (`git switch -c <prefix>/<name>`, the prefixes of "Conventions"), before the first edit; `main` stays
   equal to `origin/main`. `/myship` ships the branch it finds; `/autopilot:ready` and `/autopilot:plan-backlog` create theirs (2026-12-03).

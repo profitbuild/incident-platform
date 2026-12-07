@@ -38,6 +38,11 @@ the code, not after the review.
 
 - Stay inside the item. A defect you notice elsewhere goes into `handoff.md` under "Noticed, not
   touched" — not into the diff.
+- The simplest change that meets the criteria: no layer, mechanism, configuration field or option the item does
+  not need, and no second copy of a safeguard that already holds unless a rule or an ADR asks for that layer
+  (defence in depth); reuse or delete, within the item, before you add. Every added part
+  is more surface to fail and to review (the product's `CLAUDE.md` "Working style", "Simple systems"; the owner,
+  2026-12-07).
 - **When the scope turns out bigger than planned** (`plugins/autopilot/rules/planning.md`, "Follow-ups"):
   - the item cannot meet its own criteria without the extra work → stop, `blocked: true`, with the
     split you propose;
