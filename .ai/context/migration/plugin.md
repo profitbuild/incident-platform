@@ -443,7 +443,7 @@ exact commands of the list run unasked, every other asks the owner).
 - **4c.2:** the core rules move to `plugins/autopilot/rules/`; the product's review dimensions stay in `.ai/rules/`.
 - **Rejected:** a profile text file for the agents (an ADR-0070 amendment), a baseline or ratchet of occurrences, three
   pull requests: configuration before step 6 shows a second product needs it.
-- **Not done yet:** 4c.2 (the core rules); done since, see its record below.
+- **Not done:** nothing; 4c.2 is recorded below.
 
 **4c.1, the text (2026-12-05; the owner: Q1–Q4 of the analysis):**
 - **Done:** the agents, skills and workflows name none of this product's modules, stack or domain. What the implementer
@@ -511,7 +511,7 @@ exact commands of the list run unasked, every other asks the owner).
 - **Not done, and where:** Q3, how an agent finds the plugin's files once the plugin is no longer in the product's
   tree (step 8; relative paths until then, as the scripts'), and `_protected.sh`'s own path of the list instead of
   `protectedPaths.file`: #0-372 AC6.
-- **Reviewed:** `/autopilot:review 1267` in two rounds (round 1: two stale plan paths in `m2.md`/`m6.md`, no test of
+- **Reviewed:** `/autopilot:review` in five rounds (1267 three times, then 267 and 27; round 1: two stale plan paths in `m2.md`/`m6.md`, no test of
   the check on `rules/`, and `ready.md` point 3 narrower than before; the old-path readers `_common.md` and
   `seed-scan.sh` and the agents' pointers to `_common.md`), then an independent review by a second session, which found
   more: `ready.md` points 3, 4 and 10 still off their old meaning (the operator's API, one shared module, alert text,
@@ -521,4 +521,27 @@ exact commands of the list run unasked, every other asks the owner).
   refused (`check-rule-claims.rb` refuses it now); history rewritten to the new path (`audit.md`); and
   `local-review.sh` reading its rules from the branch's tree, against #0-165 (from the base commit now). The fallback
   of Q4 was used by some reviewers and not by one (docs, round 2), which applied no `_common.md` rather than the old
-  path's: harmless here, and gone once main has the new path.
+  path's: harmless here, and gone once main has the new path. Rounds 3-5 and a second independent review found the
+  rest: two live files under `.ai/decisions/` (the ADR template) still naming `ready.md`'s old path; `ready.md` point 3
+  made wider than main by its fix ("any other control `security.md` guards" made nearly every backend item `Risk: high`),
+  then restored to main's list with the qualifier "the control itself, not code that applies it unchanged"; the
+  glossary calling a tenant id a UUID (it is a slug, `TenantIds`: blocking, sec-4e21, since point 10 leans on it to keep
+  a customer's name out of the public backlog) and naming too little of tenant isolation (now everything `security.md`
+  "Multi-tenancy invariants" lists); point 4 letting a build-only parent count as the one module; `local-review.sh`
+  taking an unchecked base into `git show`. PR #775, merged as `06b0b19f` (2026-12-06).
+- **Live test (2026-12-06, #0-378, run `20261206-184052`, after PR #775 merged as `06b0b19f`; the item readied in PR
+  #776, merged as `e4d9edc7`; PR #777, merged as `cbcb8610`), in two parts:** first `/autopilot:ready #0-378` in the
+  owner's session, narrowed to postmortem-service's `GeminiClientImpl` (the rest to #0-379): the checker read
+  `plugins/autopilot/rules/ready.md`, and its point 3 gave the tests-only item `Risk: low`, the reading rounds 4-5 meant;
+  `/autopilot:review 16` on that diff, both reviewers naming `refs/remotes/origin/main:plugins/autopilot/rules/review/
+  _common.md` as what they read, the new path, no fallback. Then a new devcontainer session (`claude --settings
+  .claude/settings.autopilot.json`), `/autopilot:backlog-autopilot #0-378`: the plan, `implementer-light` (ten tests,
+  AC5's empty-body half kept, this Jackson throws), the gate (postmortem-service 146 tests and `shared` 575, 0
+  failures, the module's lines 98.5%), five dimensions approving in round 1, nothing for the verifier, acceptance
+  (AC1-AC7, ACCEPT) and the shipper, the backlog moved; CI green, the Docker Compose smoke test included. One
+  non-blocking finding (SEC-31, existing code: a `GeminiException` message quotes up to 500 characters of the provider's
+  body). On the way: `plugin-live.sh` run as `! …` in the session gives `live: false` by design (a `!` command is the
+  owner's shell, no tool call, so no hook sees it); the workflow's preflight runs the probe itself. And Claude Code's
+  start warns that two deny rules of `settings.autopilot.json` (`Bash(gh pr edit *human:*)`, `Bash(gh pr create
+  *human:*)`) read their `*` literally, so they match nothing; the guard `guard-protected-bash.sh` is what refuses a
+  `human:` label (#0-380). 4c.2 holds, and with it step 4c: #0-348 is done.
