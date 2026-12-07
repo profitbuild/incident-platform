@@ -57,7 +57,7 @@ from it.
 | 1 | Use the panel by hand: `/autopilot:review` (same agents and rules as the autopilot; it runs the same test gate on the working tree first) | you trust its findings on your own changes |
 | 1b | Plan the order: `/autopilot:plan-backlog` proposes `.ai/plan/queue.md` (order, Touches, why); you edit and merge it | a queue you agree with is on `main` |
 | 2 | **Shadow mode** (default): `/autopilot:backlog-autopilot` opens PRs, never merges; you merge, and label the bot's PRs from your own account (#0-126) (`human:agree`, `human:fp-<dim>`, `human:missed-<dim>`; optionally `human:introduced-<stage>`) | ~10 PRs, and you agreed with the merge decision in ≥ 9 |
-| 3 | Auto-merge, after #0-116 (code an agent runs must not be able to drop the devcontainer's firewall) and the decision on which paths need the owner's review (#0-153: `.dockerignore`, `.ai/context/`, `.ai/decisions/`); #0-113's bot account and rulesets are in place: set `allow_auto_merge` to `true` in `.github/repository-settings/repository.json`, set `required_approving_review_count` to 0 in `rulesets/main.json`, and remove the shadow-mode `*` line of `.github/CODEOWNERS` (#0-153 decides which paths stay owned; a PR touching none then merges on green checks), and `apply` them (Setup step 3), after checking that the bot's token still has no `workflow` scope (`gh auth status` as the bot: with it, the bot could push a workflow whose token reports a required check, ADR-0034), in `.claude/settings.autopilot.json` remove `Bash(gh pr merge *)` from `deny` (keep the `--admin` deny) and add `Bash(gh pr merge * --squash --auto)` to `allow`; run with `{"shadow": false}` | — |
+| 3 | Auto-merge, after #0-116 (code an agent runs must not be able to drop the devcontainer's firewall) and the decision on which paths need the owner's review (#0-153: `.dockerignore`, `.ai/context/`, `.ai/decisions/`); #0-113's bot account and rulesets are in place: set `allow_auto_merge` to `true` in `.github/repository-settings/repository.json`, set `required_approving_review_count` to 0 in `rulesets/main.json`, and remove the shadow-mode `*` line of `.github/CODEOWNERS` (#0-153 decides which paths stay owned; a PR touching none then merges on green checks), and `apply` them (Setup step 3), after checking that the bot's token still has no `workflow` scope (`gh auth status` as the bot: with it, the bot could push a workflow whose token reports a required check, ADR-0034), in the plugin's `plugins/autopilot/settings/core.json` remove `Bash(gh pr merge *)` from `deny` (keep the `--admin` deny) and add `Bash(gh pr merge * --squash --auto)` to `allow`, then run `plugins/autopilot/bin/autopilot-settings`; run with `{"shadow": false}` | — |
 | 4 | Audits every 10 items (the preflight stops with "audit due"): `/autopilot:audit` runs both targets — `reviewers` (one analyst per dimension) and `pipeline` (backlog #0-121: every case traced from the stage that introduced it to the one that detected it, with why each stage between let it through) — one report each | acceptance of recommendations stays in 40–80% |
 | 5 | Later: cloud runs; a stage of the pipeline audit gets its own analyst only when the data shows it produces most of the cases. Never: two items at once (#0-114, decided against) | — |
 
@@ -228,7 +228,7 @@ which compares the VM's provisioning marker with this checkout: recreate it.
    clone's `main`, which must be there first, #0-278) and deletes the download once
    that passed. The VM also holds the dispatcher's own bare clone of the product, `/home/dispatcher/repo`
    (`FACTORY_REPO_DIR`), made by `provision.sh` as `dispatcher`. The three limits are a snapshot taken at this run:
-   after you change them in `.claude/settings.autopilot.json`, run the script again for the dispatcher to follow. On a rotation delete the old key in the app's settings
+   after you change them (in `.factory/settings.extra.json`'s `env`, or the plugin's core, then `plugins/autopilot/bin/autopilot-settings`), run the script again for the dispatcher to follow. On a rotation delete the old key in the app's settings
    afterwards; after `delete.sh`, delete the old VM's key there.
 7. **The local model** ("Local model" below) is not reached from the VM: the VM's filter rejects the Mac (ADR-0057).
 
@@ -344,8 +344,12 @@ what it missed:
   do not say whether it bounds the default. Both apply to every agent of the autopilot: a command that hangs holds
   its agent up to 30 minutes.
 
-After changing `settings.autopilot.json` or `settings.json`, put the value `plugins/autopilot/scripts/settings-hash.sh` prints
-into `settings.autopilot.json`'s `env.FACTORY_SETTINGS_SHA256`; Factory guards ("Autopilot settings carry their hash") fails the PR until you do.
+`settings.autopilot.json` is generated (backlog #0-349 step 5a): never edit it by hand. Change its inputs, the plugin's
+`plugins/autopilot/settings/core.json`, the profile's `settings.json`, `.ai/rules/protected-paths.md`, `.factory/autopilot.json`
+(`baseBranch`, `verifierDomains`) or this product's `.factory/settings.extra.json`, then run
+`plugins/autopilot/bin/autopilot-settings`, which writes the file and its `env.FACTORY_SETTINGS_SHA256` (the hash of it and
+`settings.json`); run it after changing `settings.json` too. Factory guards ("Autopilot settings are generated") fails the PR,
+with the diff, until you do.
 After changing the devcontainer's `containerEnv`, rebuild the container.
 
 A BLOCKED item is resumed with `branch` (and `acceptUnverifiable` for the claims you read), as a new run from a

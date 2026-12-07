@@ -7,7 +7,9 @@
 # guards of #0-130/#0-132) were never checked. This runs the pinned shellcheck of the lint-workflows job on
 # both, and fails on any finding:
 #
-#   1. every file `git ls-files '*.sh'` lists (mvnw is not one: it is Apache's, checked by its SHA-256,
+#   1. every file `git ls-files '*.sh' 'plugins/autopilot/bin/*'` lists: the plugin's bin/ holds executables named
+#      without the extension, as a command is (backlog #0-349 step 5a); every file there is read as a shell script,
+#      so one in another language must go elsewhere or be named here. (mvnw is not one: it is Apache's, checked by its SHA-256,
 #      ADR-0031), with --external-sources and --source-path=SCRIPTDIR, so a library a script sources is
 #      read with it rather than reported as not followed (SC1091);
 #   2. every `run:` step of a composite action under .github/actions/ whose shell is bash or sh, its
@@ -20,7 +22,7 @@
 # .shellcheckrc anywhere in the repository (no protected path, and shellcheck looks for one upwards from
 # every script) cannot turn a check off.
 #
-# What it does not see, left to review: a shell script without the .sh extension, a step in a shell other
+# What it does not see, left to review: a shell script without the .sh extension outside the plugin's bin/, a step in a shell other
 # than bash or sh (skipped, and counted in the summary), what a workflow's `run:` block calls besides
 # itself (actionlint lints the block; the script it calls is linted here only if it is a tracked .sh file),
 # and a composite action anywhere but .github/actions/<name>/action.y(a)ml (one level: deeper, or elsewhere,
@@ -77,7 +79,7 @@ end
 
 stop!('usage: check-shell.rb <shellcheck> [<repository root>]') if SHELLCHECK.empty?
 
-files, err, status = Open3.capture3('git', '-C', ROOT, 'ls-files', '-z', '--', '*.sh')
+files, err, status = Open3.capture3('git', '-C', ROOT, 'ls-files', '-z', '--', '*.sh', 'plugins/autopilot/bin/*')
 stop!("git ls-files failed in #{ROOT}: #{err.lines.first.to_s.strip}") unless status.success?
 files = files.split("\0")
 stop!("no tracked .sh file under #{ROOT}: run from the repository root") if files.empty?

@@ -3,7 +3,8 @@
 - **Status:** Accepted (the owner, 2026-12-04, on #0-346's pull request, review round 2); amended by #0-346 step 4a.2b
   (2026-12-04): the profile's guards run through `profile-hook.sh`, and its two exceptions (below); amended by #0-348
   step 4c.1 (2026-12-05): how the plugin's text names no product (below); amended by #0-348 step 4c.2 (2026-12-05): the
-  core rules in the plugin, read from two places until step 8 (below)
+  core rules in the plugin, read from two places until step 8 (below); amended by #0-349 step 5a (2026-12-07): the
+  session's settings written by the plugin's generator (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -273,3 +274,33 @@ the plugin's (`rules/protected-paths-format.md`). The owner's decisions Q1–Q4 
   not to code that applies it unchanged" writes down the practice (#0-25, a tenant-scoped update that applied the control unchanged, was `Risk: low`), with a change to
   how one place applies a control counted as a change to it; and "any new state or transition" of a customer's status
   widens it slightly.
+
+## Amendment (backlog #0-349 step 5a, 2026-12-07): the session's settings are written by the plugin's generator
+
+Decision 4 left `.claude/settings.autopilot.json` with the product, "written and checked by `bin/autopilot-settings`".
+How, chosen under CLAUDE.md "Simple systems":
+- **Plain JSON parts, no new schema field.** The plugin's `settings/core.json`, the profile's `settings.json` beside its
+  `profile.json`, and the product's `.factory/settings.extra.json` (an Owner-only path already). Neither
+  `autopilot.json`'s schema nor `profile.json`'s changes, nor `_config.sh`'s validator.
+- **Derived, not copied:** an Edit and a Write deny for every entry of the product's protected-path lists, a WebFetch
+  allow for every host of `verifierDomains`, the base branch in the core's push rules, and the hash the preflight
+  compares (ADR-0052).
+- **The check is "write it again and compare"** (`--check`, Factory guards), so no rule of the assembly is coded twice;
+  it replaced `check-settings-hash.sh`, which it covers. The checks that read the file (protected paths, web access,
+  agent commands, hook entries) still read it: they also check what the generator does not write (the hook's
+  regex, CODEOWNERS, the agents' tools).
+- **Each input may hold only its own keys** (review round 1): a key not on its list fails the run, so nothing is
+  dropped unseen and the product's part cannot add `hooks` or turn them off; a new key (5b's `enabledPlugins`) is
+  added to the list on purpose. The core must hold its denies, `dontAsk` and its `env`, every rule and env value a
+  string, or the run fails (the independent review: a core missing `deny` wrote a session with no deny). The product's
+  `env` may set only the three limits (`FACTORY_AUDIT_EVERY`, `FACTORY_MAX_BLOCKED`, `FACTORY_MAX_MERGES_PER_DAY`): any
+  other variable, a `GIT_CONFIG_*` turning a denied `git config` back on, is refused.
+- **By design, the product's part may widen:** its `allow` may hold any rule (a deny of the core still wins, Claude
+  Code's order), and its marketplace may point anywhere (5b points it at the plugin's repository): it is the owner's
+  file (`.factory/` is Owner-only), and the generated file's diff shows every such change in review. A key given twice
+  in one input is read as JSON parsers do, the last one; not detected (it would need a parser beside jq).
+- **`--check` compares the JSON, not its bytes** (`jq -cS`), so two versions of jq that print a value differently
+  agree.
+- **Not chosen:** managed settings in the image (ADR-0064's form for the dispatcher), which would also bind the owner's
+  interactive sessions in that container; revisited with the dispatcher.
+

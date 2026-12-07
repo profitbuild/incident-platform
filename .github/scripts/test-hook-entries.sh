@@ -153,6 +153,11 @@ done
 # rules/ holds the core rules since backlog #0-348 step 4c.2: a directory Claude Code does not load (review round 1).
 fresh; mkdir -p "$root/plugins/autopilot/rules/review" && echo '# Common' > "$root/plugins/autopilot/rules/review/_common.md"
 expect 0 "the core rules' rules/ at the plugin's root passes (#0-348 step 4c.2)"
+# bin/ (the settings generator) and settings/ (the settings' core) since #0-349 step 5a; a settings.json at the root
+# stays refused above.
+fresh; mkdir -p "$root/plugins/autopilot/bin" "$root/plugins/autopilot/settings"
+touch "$root/plugins/autopilot/bin/autopilot-settings" && echo '{}' > "$root/plugins/autopilot/settings/core.json"
+expect 0 "bin/ and settings/ at the plugin's root pass (#0-349 step 5a)"
 fresh; touch "$root/plugins/autopilot/.DS_Store" "$root/plugins/autopilot/.claude-plugin/.DS_Store"
 expect 0 "Finder's .DS_Store in the plugin's root and manifest directory passes (review round 2)"
 fresh; echo '{}' > "$root/plugins/autopilot/.claude-plugin/hooks.json"

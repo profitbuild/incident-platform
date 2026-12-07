@@ -1,0 +1,21 @@
+{
+  "$comment": "This product's part of the autopilot session's settings, which plugins/autopilot/bin/autopilot-settings adds to the plugin's core, the profile's part and the rules it derives (the protected-path lists, verifierDomains): the secret files only this product has, the owner's admin scripts, and where the plugin is loaded from (this repository's own plugins/, where the plugin is made). Edit this file, then run the generator; never edit .claude/settings.autopilot.json by hand.",
+  "permissions": {
+    "deny": [
+      "Read(**/application-local.yml)",
+      "Read(**/application-local.yaml)",
+      "Read(./docker/.env)",
+      "Read(./docker/secrets/**)",
+      "Bash(scripts/factory-admin/*)",
+      "Bash(./scripts/factory-admin/*)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "incident-platform": {
+      "source": {
+        "source": "directory",
+        "path": "./plugins"
+      }
+    }
+  }
+}

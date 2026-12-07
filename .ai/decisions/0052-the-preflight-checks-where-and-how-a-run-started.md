@@ -50,7 +50,10 @@ The preflight refuses, naming the missing signal, when:
    task, then loses the test gate's answer.
 
 Factory guards' "Autopilot settings carry their hash" (`check-settings-hash.sh`) fails a change to either file that
-leaves the field stale, and prints the value to put in.
+leaves the field stale, and prints the value to put in. (Since backlog #0-349 step 5a the field is written by
+`plugins/autopilot/bin/autopilot-settings`, and Factory guards' "Autopilot settings are generated" (`--check`) fails a
+file that is not what it writes, the field included; it replaced `check-settings-hash.sh`, a subset of it. The
+preflight's comparison is unchanged.)
 
 ## Alternatives considered
 
@@ -79,7 +82,7 @@ leaves the field stale, and prints the value to put in.
 ## Consequences
 
 - Every change to `settings.autopilot.json` or `settings.json` updates `env.FACTORY_SETTINGS_SHA256`. Factory guards
-  names the value.
+  names the value (since #0-349 step 5a: run `plugins/autopilot/bin/autopilot-settings`, which writes it).
 - The hash covers the two settings files of the repository, not the container user's `~/.claude/settings.json` or
   managed settings (round 2 of the review). An allow rule added there would not show. This gap is older than this
   ADR: deny rules still take precedence over it, and closing it is a decision of its own.

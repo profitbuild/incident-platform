@@ -310,22 +310,8 @@ else ok "settings-hash: a file that is not JSON fails"; fi
 if out=$(h "$WORK/s1.json" "$WORK/no-such.json" 2>/dev/null); then fail "settings-hash: a missing project file printed '$out'"
 else ok "settings-hash: a missing project settings file fails"; fi
 
-# check-settings-hash.sh (Factory guards): the file's field must be its hash. It runs from the real repository root,
-# so it is given absolute paths here.
-check="$SRC/.github/scripts/check-settings-hash.sh"
-jq --arg h "$(h "$WORK/s2.json")" '.env.FACTORY_SETTINGS_SHA256 = $h' "$WORK/s2.json" > "$WORK/good.json"
-if "$check" "$WORK/good.json" "$WORK/p.json" >/dev/null 2>&1; then ok "check-settings-hash: a file that carries its hash passes"
-else fail "check-settings-hash: a file that carries its hash failed"; fi
-jq '.env.A = "changed"' "$WORK/good.json" > "$WORK/stale.json"
-if out=$("$check" "$WORK/stale.json" "$WORK/p.json" 2>&1); then fail "check-settings-hash: a change that left the field passed"
-elif printf '%s' "$out" | grep -q "set the field to that value"; then ok "check-settings-hash: a change that left the field fails, naming the value"
-else fail "check-settings-hash: unexpected message: $out"; fi
-if "$check" "$WORK/good.json" "$WORK/p2.json" >/dev/null 2>&1; then fail "check-settings-hash: a change to settings.json that left the field passed"
-else ok "check-settings-hash: a change to settings.json that left the field fails"; fi
-if "$check" "$WORK/s2.json" "$WORK/p.json" >/dev/null 2>&1; then fail "check-settings-hash: a file without the field passed"
-else ok "check-settings-hash: a file without the field fails"; fi
-if "$check" >/dev/null 2>&1; then ok "check-settings-hash: this repository's settings.autopilot.json carries its hash"
-else fail "check-settings-hash: this repository's settings.autopilot.json does not carry its hash: $("$check" 2>&1)"; fi
+# The field is written and checked by plugins/autopilot/bin/autopilot-settings since #0-349 step 5a, which replaced
+# check-settings-hash.sh: its cases are test-autopilot-settings.sh's.
 
 echo "preflight.sh: the product's configuration (backlog #0-344)"
 # with_config <jq program on .factory/autopilot.json, or "rm"> <expect's arguments...> — one case with the

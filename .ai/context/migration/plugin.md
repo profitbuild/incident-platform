@@ -544,4 +544,43 @@ exact commands of the list run unasked, every other asks the owner).
   owner's shell, no tool call, so no hook sees it); the workflow's preflight runs the probe itself. And Claude Code's
   start warns that two deny rules of `settings.autopilot.json` (`Bash(gh pr edit *human:*)`, `Bash(gh pr create
   *human:*)`) read their `*` literally, so they match nothing; the guard `guard-protected-bash.sh` is what refuses a
-  `human:` label (#0-380). 4c.2 holds, and with it step 4c: #0-348 is done.
+  `human:` label (#0-210, where the duplicate #0-380 was folded). 4c.2 holds, and with it step 4c: #0-348 is done.
+
+## Step 5: the settings and the install (#0-349)
+
+Decided with the owner on 2026-12-07 (`/research` of #0-349, twice; the second under CLAUDE.md "Simple systems",
+written down that day for this): **5a** the generator, a pure equivalence; **5b** a product installs the plugin (a
+marketplace with a commit `ref` in its own settings part), and the plugin's README. Considered and left: fields in
+`autopilot.json` and `profile.json` (two schemas and their validator changed for a convenience), a checker of a
+copied template (every rule of the assembly coded twice), managed settings in the image (ADR-0064's form: it would
+bind the owner's own sessions in that container too), a plugin seeded into the image (for 5b, only if the live run of
+step 6 shows the session starting before the plugin is loaded; the preflight refuses then, as it does today).
+
+**5a, the settings generator (2026-12-07):**
+- **Done:** `plugins/autopilot/bin/autopilot-settings` (bash and jq) writes `.claude/settings.autopilot.json` from the
+  plugin's `settings/core.json` (`{baseBranch}` in the push rules), the profile's `settings.json`, an Edit and a Write
+  deny for every entry of the three protected-path lists (`_protected.sh`), a WebFetch allow per `verifierDomains`
+  host, the product's `.factory/settings.extra.json` (its own secrets, the owner's admin scripts, the marketplace) and
+  the hash `settings-hash.sh` gives; a rule given twice is written once; a missing input, a key an input may not
+  hold (each input has a short list: the product's part may add rules, the three limits of `env` and its marketplace,
+  never `hooks` nor another variable), or a core without its denies, `dontAsk` or `env`, or a rule that is not a string,
+  fails, writing nothing. `--check` compares the JSON (`jq -cS`), not the bytes.
+  `--check` (write again, compare) is Factory guards' "Autopilot settings are generated", which replaced
+  `check-settings-hash.sh` (a subset of it; the preflight's comparison, ADR-0052, is unchanged). The file's 51 allow and
+  89 deny rules are the same sets as the hand-written file's (checked sorted, once); only their order and so the hash
+  changed. `check-hook-entries.rb` allows `bin/` and `settings/` at the plugin's root. `test-autopilot-settings.sh`
+  (38 cases) is in Factory guards' parallel step.
+- **Why:** ADR-0070 decision 4: a plugin cannot ship settings, so the product keeps the file; written by hand, a new
+  product would copy 140 rules and keep them in step with its lists by hand (the drift #0-168 and #0-211 record).
+- **Not done, and where:** the plugin installed from outside this repository, `enabledPlugins` in the generated file
+  and the README (5b); #0-210 (the dead `Write(…)` denies and the label rules: now one line of the generator and one
+  of the core) and #0-211 (one list of secret paths for the rules and the hook) stay their own items; the core still
+  names `plugins/autopilot/scripts/*` by the path it has in this repository (#0-372 AC6, with 5b).
+
+- **Reviewed:** `/autopilot:review 1267`, one round, no blocking finding: the core's `$comment` described the output, not
+  the core; inputs' unknown keys were dropped or copied unseen (now refused, by a list per input); no case for a file
+  without its hash. Then an independent review by a second session, with hostile inputs on a copy, which found what the
+  panel had not: a core missing `permissions.deny` (or `defaultMode`, or `env`) still wrote a file, exit 0, a session
+  with none of the core's denies; values that are not strings passed; the product's `env` could add any variable
+  (`GIT_CONFIG_*` would turn a denied `git config` back on); `--check` compared bytes, so another jq's printing would
+  fail it. All fixed in the generator, the written file unchanged.

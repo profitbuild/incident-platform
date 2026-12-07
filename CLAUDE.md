@@ -69,6 +69,10 @@ node .github/scripts/test-autopilot-workflow.mjs
 # (backlog #0-156, ADR-0075): two wrappers in .git/hooks, never `core.hooksPath .githooks` (it would run any hook a
 # checked-out tree holds)
 .github/scripts/install-git-hooks.sh
+# The autopilot session's settings are generated (backlog #0-349): after changing an input (the plugin's
+# settings/core.json, the profile's settings.json, .ai/rules/protected-paths.md, .factory/autopilot.json,
+# .factory/settings.extra.json) or .claude/settings.json, write .claude/settings.autopilot.json; Factory guards runs --check
+plugins/autopilot/bin/autopilot-settings
 # Every CI tool pin (`# renovate:` + *_VERSION + *_SHA256) against its publisher (ADR-0033); needs gh and jq, and gpg for Snyk's
 .github/scripts/check-pinned-tools.sh
 # GitHub's ruleset of main, environments, repository settings, admins and secrets against .github/repository-settings/,

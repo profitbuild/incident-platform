@@ -267,8 +267,11 @@ end
 # the factory's skills and workflows, `/autopilot:<name>`; each skill read by rule 3 below as the product's are.
 # rules/ since step 4c.2 (#0-348): the factory's core rules, which agents read by path; it is no component Claude Code
 # loads (a plugin's layout has no `rules/`, and a project's `.claude/rules/` loading does not apply to plugins).
+# bin/ and settings/ since step 5a (#0-349): settings/ is the core of the session's settings, read by the generator only;
+# bin/ holds that generator, and Claude Code puts a plugin's bin/ on the Bash tool's PATH (after the user's own
+# entries, so it shadows no command), where a session's permission rules still apply to it.
 PLUGIN_FIELDS = %w[name version description].freeze
-PLUGIN_ROOT_ENTRIES = %w[.claude-plugin agents hooks profiles rules schemas scripts skills workflows].freeze
+PLUGIN_ROOT_ENTRIES = %w[.claude-plugin agents bin hooks profiles rules schemas scripts settings skills workflows].freeze
 plugin = read_json('plugins/autopilot/.claude-plugin/plugin.json')
 if plugin
   extra = plugin.keys - PLUGIN_FIELDS

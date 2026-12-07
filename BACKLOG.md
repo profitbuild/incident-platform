@@ -238,7 +238,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
 | [0-377](#0-377-the-owner-has-no-command-to-hand-a-change-to-a-second-session-for-an-independent-review) | The owner has no command to hand a change to a second session for an independent review | ci | High | Open |
 | [0-379](#0-379-the-rest-of-0-378-incident-services-websocket-controller-notification-services-slackmessagetskey-and-a-stale-comment) | The rest of #0-378: incident-service's WebSocket controller, notification-service's `SlackMessageTs.Key` and a stale comment | tech-debt | Low | Open |
-| [0-380](#0-380-two-deny-rules-of-the-autopilots-settings-match-nothing) | Two deny rules of the autopilot's settings match nothing | security | Low | Open |
 
 ---
 
@@ -2537,7 +2536,7 @@ since #0-346, ADR-0070, not stage 6c's dispatcher; was Blocked — superseded by
 2026-11-13). Seen 2026-11-06 (#0-207's third case): every `claude --settings .claude/settings.autopilot.json` session
 prints these warnings at start.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/settings.autopilot.json, .github/scripts/check-protected-paths.sh and
+**Touches:** factory (plugins/autopilot/settings/core.json and plugins/autopilot/bin/autopilot-settings since #0-349 step 5a, .claude/settings.autopilot.json as their output, .github/scripts/check-protected-paths.sh and
 test-protected-paths.sh, .ai/rules/protected-paths.md's "three copies" text: owner-only), root (BACKLOG.md, README.md
 "Infrastructure Hardening")
 
@@ -2561,6 +2560,12 @@ hole; `.claude/settings.json` has no `Write(…)` deny. The title said six until
 The two label rules and **23** `Write(…)` deny rules: the 19 above with `scripts/factory/**` gone (moved, #0-346 step
 4a.1), and `.factory/**`, `plugins/**`, `.ai/runs/ops-calls/**`, `.ai/runs/isolation/**` and
 `.ai/runs/plugin-hooks-live` added since. Each again has its `Edit(…)` twin. The title said 21 until then; it is 25.
+**Seen again (2026-12-06, the live test of #0-348 step 4c.2, Claude Code 2.1.328):** the two label rules, at the
+start of the autopilot's session (it was filed as #0-380, a duplicate of this item, removed in #0-349 step 5a's PR).
+**Since #0-349 step 5a the file is generated** (`plugins/autopilot/bin/autopilot-settings`): the label rules are in
+the plugin's `plugins/autopilot/settings/core.json`, and the `Write(…)` denies are written by the generator for every
+entry of the protected-path lists, so AC1 is an edit of the core and AC2 one line of the generator, each followed by
+running it; Touches gains those two files.
 **AC2 needs the check first:** `check-protected-paths.sh` requires both an `Edit` and a `Write` deny for every entry of
 `protected-paths.md` (and fails a `Write(./…)` deny the list lacks), so today CI keeps the dead lines; it must require
 `Edit` alone, or `Edit` with no `Write`, in the same change.
@@ -4997,9 +5002,9 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ### 0-349. A product cannot install the plugin and get its settings
 
-**Type:** ci · **Priority:** High · **Status:** Open. Step 5 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Type:** ci · **Priority:** High · **Status:** In progress: 5a (the settings generator) in the pull request that records it; 5b (a product installs the plugin, its README) next. Step 5 of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 · **Follow-up of:** #0-332
-**Touches:** factory (`plugins/autopilot/bin/`, `plugins/autopilot/README.md`, `.devcontainer/`, `.claude/settings.autopilot.json`, `docs/ai-factory.md`, CLAUDE.md: owner-only)
+**Touches:** factory (`plugins/autopilot/bin/`, `plugins/autopilot/settings/`, `plugins/autopilot/profiles/*/settings.json`, `.factory/settings.extra.json`, `.github/` (Factory guards), `plugins/autopilot/README.md`, `.devcontainer/`, `.claude/settings.autopilot.json`, `docs/ai-factory.md`, CLAUDE.md: owner-only)
 
 **Problem.** A plugin cannot ship settings, and a project's devcontainer must install the plugin itself.
 
@@ -5731,29 +5736,3 @@ in `V17__create_slack_workspaces.sql` stay (a migration on `main` is never edite
 
 **Approach.** As #0-246: measure again first, one PR per service. The controller needs a look at its STOMP session and
 tenant checks first (likely Complexity medium, and closer to a security control: weigh `ready.md` point 3).
-
----
-
-### 0-380. Two deny rules of the autopilot's settings match nothing
-
-**Type:** security · **Priority:** Low · **Status:** Open. Seen at the start of the live test of #0-348 step 4c.2
-(2026-12-06).
-**Autopilot:** human-only · **Touches:** ci (.claude/settings.autopilot.json, plugins/autopilot/scripts/settings-hash.sh's hash in it)
-
-**Problem.** Claude Code, at the start of the autopilot's session (`claude --settings .claude/settings.autopilot.json`),
-warns: "Deny rule Bash(gh pr edit *human:*) reads its * literally · use Bash(gh pr edit *human*)", and the same for
-`Bash(gh pr create *human:*)`. A rule ending in `:*` is read in the old prefix form, so the `*` before `human` is a
-literal star and neither rule matches a real command. What refuses an agent's `human:*` label today is the hook
-`guard-protected-bash.sh` (`gh_label_unsafe`, every form), which the file's own `$comment` calls the check, the deny
-rules being "a plain-text second line": that second line is not there. No harm seen (the hook refused nothing of the
-kind in any run), but a control the settings claim does not exist.
-
-**Approach.** Write both as Claude Code suggests (`Bash(gh pr edit *human*)`, `Bash(gh pr create *human*)`), or drop
-them and let the `$comment` say the hook alone guards it; either way update `env.FACTORY_SETTINGS_SHA256` with
-`plugins/autopilot/scripts/settings-hash.sh` (Factory guards: "Autopilot settings carry their hash"), and look for any
-other rule of the same shape in `.claude/settings.json` and `settings.autopilot.json`. `human-only`: `.claude/` is the
-owner's.
-
-**Acceptance criteria.**
-AC1. Claude Code starts `claude --settings .claude/settings.autopilot.json` without a "reads its * literally" warning.
-AC2. Factory guards pass, the settings' hash included.

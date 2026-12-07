@@ -667,7 +667,7 @@ security boundary, so every rule that matters is also enforced outside the model
   session that did not load `main`'s `settings.autopilot.json` and `settings.json`: the first carries a hash of both
   without that field (`plugins/autopilot/scripts/settings-hash.sh`), the session's env holds the value of the files it loaded,
   and the two are compared after the preflight's fast-forward; Factory guards keeps the field equal to the files
-  (backlog #0-194, ADR-0052). Every signal can be set
+  (backlog #0-194, ADR-0052; the file and its field are written by `plugins/autopilot/bin/autopilot-settings` since #0-349). Every signal can be set
   by hand: it stops a mistake, not an adversary.
 - **Merge**: shadow mode does not rely on the agents — `gh pr merge` is denied to autopilot sessions and the only push
   a hook allows is `git push -u origin <type>/<branch>` of the run's own branch, which the workflow records in
