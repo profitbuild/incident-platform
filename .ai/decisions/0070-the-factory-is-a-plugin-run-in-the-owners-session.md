@@ -4,7 +4,8 @@
   (2026-12-04): the profile's guards run through `profile-hook.sh`, and its two exceptions (below); amended by #0-348
   step 4c.1 (2026-12-05): how the plugin's text names no product (below); amended by #0-348 step 4c.2 (2026-12-05): the
   core rules in the plugin, read from two places until step 8 (below); amended by #0-349 step 5a (2026-12-07): the
-  session's settings written by the plugin's generator (below)
+  session's settings written by the plugin's generator (below); amended by #0-349 step 5b (2026-12-07): a product runs a
+  pinned copy of the plugin in its own tree (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -303,4 +304,24 @@ How, chosen under CLAUDE.md "Simple systems":
   agree.
 - **Not chosen:** managed settings in the image (ADR-0064's form for the dispatcher), which would also bind the owner's
   interactive sessions in that container; revisited with the dispatcher.
+
+## Amendment (backlog #0-349 step 5b, 2026-12-07): a product runs a pinned copy of the plugin in its own tree
+
+The plan said a product installs the plugin in its devcontainer from the marketplace. It cannot yet: every hook refuses
+a plugin that is not the project's own `plugins/autopilot` (`_lib.sh`'s `plugin_root_checked`, #0-346: a session never
+runs under another tree's hooks), and the agents, skills, workflows and rules name the plugin's files by their path in
+the product (114 places), while Claude Code gives `${CLAUDE_PLUGIN_ROOT}` to no Bash command. So, under CLAUDE.md
+"Simple systems":
+- **A product keeps a copy of `plugins/autopilot/`**, pinned in its `.factory/plugin.pin` (the source repository and a
+  full commit id), written by `plugins/autopilot/bin/autopilot-vendor` and checked by its `--check` in the product's
+  CI: the committed tree must be the pinned commit's, to the git tree id. The product's CI runs the check from its
+  base branch's copy of the script, not from the copy a pull request brings (which could check itself); a pin's
+  pull request names the commit on the source's main branch, as its id alone does not show where it was made. The code its sessions run is then what its
+  pull requests showed; the guard and the paths stay as they are. The precedent is ADR-0061's copies, checked the
+  other way.
+- **The marketplace stays the product's**, under its own name (two clones of one name would run each other's hooks),
+  with `directory ./plugins` as here; `enabledPlugins` stays in its `settings.json`.
+- **The plugin's README** says how a new product starts, its architectural principles' place among it (#0-383).
+- **Not chosen now:** the marketplace's `github` source pinned to a commit (re-addressing the plugin's files and
+  replacing the same-tree guard: #0-372 AC6 and step 8), and waiting for step 8 (step 6 would wait too).
 

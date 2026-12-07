@@ -106,6 +106,7 @@ jobs:
           .github/scripts/test-run-tests.sh
           .github/scripts/test-protected-paths.sh
           .github/scripts/test-autopilot-settings.sh
+          .github/scripts/test-autopilot-vendor.sh
           .github/scripts/run-agent-command-tests.sh
           .github/scripts/test-web-access.sh
           .github/scripts/test-audit-data.sh
