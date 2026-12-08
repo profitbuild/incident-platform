@@ -211,7 +211,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
-| [0-349](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | A product cannot install the plugin and get its settings | ci | High | Open |
 | [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
 | [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
@@ -5005,21 +5004,6 @@ test waits for it), pays the sum instead of the longest.
 AC1. `verify` of all modules takes under 3.5 minutes on the runner, measured over at least three runs with no new
      flaky failure.
 AC2. JaCoCo's per-module check and the changed-lines gate read the same reports as before.
-
----
-
-### 0-349. A product cannot install the plugin and get its settings
-
-**Type:** ci · **Priority:** High · **Status:** In progress: 5a (the settings generator) done, PR #781, live-tested with #0-379 (PR #788); 5b (a product runs a pinned copy of the plugin, its README) done, PR #785, its live test is step 6's (#0-350). Step 5 of `.ai/context/migration/plugin.md` (ADR-0070).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 · **Follow-up of:** #0-332
-**Touches:** factory (`plugins/autopilot/bin/`, `plugins/autopilot/settings/`, `plugins/autopilot/profiles/*/settings.json`, `.factory/settings.extra.json`, `.github/` (Factory guards), `plugins/autopilot/README.md`, `.devcontainer/`, `.claude/settings.autopilot.json`, `docs/ai-factory.md`, CLAUDE.md: owner-only)
-
-**Problem.** A plugin cannot ship settings, and a project's devcontainer must install the plugin itself.
-
-**Acceptance criteria (draft).**
-AC1. `bin/autopilot-settings` writes and checks `settings.autopilot.json` from the configuration.
-AC2. The devcontainer loads the plugin; the plugin's README says how a new product starts. (5b: a product runs a pinned
-     copy, `bin/autopilot-vendor --check` in its CI, ADR-0070 amended; the marketplace install waits for step 8.)
 
 ---
 

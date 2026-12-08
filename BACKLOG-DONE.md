@@ -214,6 +214,7 @@ resolvable.
 | 0-378 | Ten unit tests for postmortem-service's `GeminiClientImpl` (`GeminiClientImplTest`, built directly on a `RestClient` bound to `MockRestServiceServer`): request URL, key header and body, returned text, 5xx and 4xx, missing and null text, the 500-character cut, a non-JSON and an empty body, the fallback; no production code, retry and circuit breaker left out; details in [the section](#0-378-the-rest-of-0-246-postmortem-services-geminiclientimpl-tests) | PR #777 |
 | 0-348 | The plugin's agents, skills, workflows and core rules name no product (ADR-0070, step 4c): the text neutral with Factory guards' "The plugin names no product" (4c.1), the core rules moved to `plugins/autopilot/rules/` with the product's dimensions left in `.ai/rules/review/`, read from main in both places until step 8, and `CLAUDE.md`'s "The factory's general words, in this product" (4c.2); details in [the section](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | PR #778 |
 | 0-379 | Five unit tests for notification-service's `SlackMessageTs.Key` (`SlackMessageTsKeyTest`): equal values and same `hashCode`, inequality on one differing field, null and other types, null-safe fields, use as `HashSet` element and `HashMap` key; no production code, the JPA-only constructor left uncovered; details in [the section](#0-379-the-rest-of-0-378-slackmessagetskey-tests) | PR #788 |
+| 0-349 | A product gets the plugin and its settings: `plugins/autopilot/bin/autopilot-settings` writes and checks the session's `.claude/settings.autopilot.json` from the plugin's core, the profile's part, the product's lists and `.factory/settings.extra.json` (5a), and a product runs a pinned copy of `plugins/autopilot/` with `bin/autopilot-vendor --check`, the plugin's README saying how a new product starts (5b); details in [the section](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | PR #789 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6773,3 +6774,18 @@ in the same test: no, the item stays as narrowed, and the line has no behaviour 
 comment as its own item: yes, #0-382, not-ready (a comment alone has no test, so it waits for the next change of that
 class). The WebSocket controller is #0-381. #0-380 is not reused: it was a duplicate removed in #781, and the history
 names it.
+
+---
+
+### 0-349. A product cannot install the plugin and get its settings
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #789 (2026-12-08): 5a (the settings generator) PR #781, live-tested with #0-379 (PR #788); 5b (a product runs a pinned copy of the plugin, its README) PR #785, its live test is step 6's (#0-350). Step 5 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 · **Follow-up of:** #0-332
+**Touches:** factory (`plugins/autopilot/bin/`, `plugins/autopilot/settings/`, `plugins/autopilot/profiles/*/settings.json`, `.factory/settings.extra.json`, `.github/` (Factory guards), `plugins/autopilot/README.md`, `.devcontainer/`, `.claude/settings.autopilot.json`, `docs/ai-factory.md`, CLAUDE.md: owner-only)
+
+**Problem.** A plugin cannot ship settings, and a project's devcontainer must install the plugin itself.
+
+**Acceptance criteria (draft).**
+AC1. `bin/autopilot-settings` writes and checks `settings.autopilot.json` from the configuration.
+AC2. The devcontainer loads the plugin; the plugin's README says how a new product starts. (5b: a product runs a pinned
+     copy, `bin/autopilot-vendor --check` in its CI, ADR-0070 amended; the marketplace install waits for step 8.)
