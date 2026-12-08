@@ -563,7 +563,8 @@ exact commands of the list run unasked, every other asks the owner).
 
 Decided with the owner on 2026-12-07 (`/research` of #0-349, twice; the second under CLAUDE.md "Simple systems",
 written down that day for this): **5a** the generator, a pure equivalence; **5b** a product installs the plugin (a
-marketplace with a commit `ref` in its own settings part), and the plugin's README. Considered and left: fields in
+marketplace with a commit `ref` in its own settings part; replaced: a pinned copy, 5b below and ADR-0070's amendment),
+and the plugin's README. Considered and left: fields in
 `autopilot.json` and `profile.json` (two schemas and their validator changed for a convenience), a checker of a
 copied template (every rule of the assembly coded twice), managed settings in the image (ADR-0064's form: it would
 bind the owner's own sessions in that container too), a plugin seeded into the image (for 5b, only if the live run of
@@ -597,3 +598,23 @@ step 6 shows the session starting before the plugin is loaded; the preflight ref
   with none of the core's denies; values that are not strings passed; the product's `env` could add any variable
   (`GIT_CONFIG_*` would turn a denied `git config` back on); `--check` compared bytes, so another jq's printing would
   fail it. All fixed in the generator, the written file unchanged.
+
+**5b, a product runs a pinned copy of the plugin (2026-12-07; the owner: option V of the `/research`):**
+- **Done:** `plugins/autopilot/bin/autopilot-vendor` (bash and git): with the product's `.factory/plugin.pin`
+  (`PLUGIN_SOURCE`, an https URL; `PLUGIN_COMMIT`, a full commit id) it fetches that commit into a throwaway bare
+  repository and writes its `plugins/autopilot/` into the product (`git archive`: file modes kept, files the source
+  dropped gone, the product's marketplace untouched); `--check` compares the committed tree with the pinned one by git
+  tree id. A missing or malformed pin, a commit the source lacks or one without the plugin fail, writing nothing; the
+  copy is written aside and hashed first, so an archive that is not the pinned tree (a source's `export-ignore`) fails
+  and the old copy stays. A product's CI runs the check from its base branch's copy of the script (review round 1:
+  the copy a pull request brings could check itself); the hooks' messages name no marketplace of this product.
+  `test-autopilot-vendor.sh` (19 cases, local repositories only) is in Factory guards' parallel step; a fetch by commit
+  from GitHub gave this repository's tree id (checked once, 2026-12-07). The plugin's `README.md` says how a new product
+  starts, its architectural principles' place included (#0-383's second half); `check-hook-entries.rb` allows it at the
+  plugin's root.
+- **Why:** the marketplace install the plan named would have every hook refuse the plugin (`plugin_root_checked`) and
+  every agent miss the plugin's files (114 paths in the product's tree): a pinned copy keeps both, and the code a
+  session runs is what the product's pull requests showed (ADR-0070's amendment).
+- **Not done, and where:** the marketplace install (step 8, #0-372 AC6); this repository has no pin, being the source;
+  the first product with a pin is step 6's (#0-350), whose run is 5b's live test.
+

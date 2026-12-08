@@ -51,7 +51,7 @@ plugin_root_checked() {
     want=$(cd -P "${CLAUDE_PROJECT_DIR:-.}/plugins/autopilot" 2>/dev/null && pwd) \
         || block "this session's project has no plugins/autopilot, so the plugin's hooks (${CLAUDE_PLUGIN_ROOT}) are not its own"
     got=$(cd -P "$CLAUDE_PLUGIN_ROOT" 2>/dev/null && pwd) || block "cannot resolve the plugin's directory ${CLAUDE_PLUGIN_ROOT}"
-    [ "$got" = "$want" ] || block "the loaded plugin ($got) is not this repository's ($want): another clone registered the marketplace; run /plugin marketplace update incident-platform in this clone, or remove the other registration"
+    [ "$got" = "$want" ] || block "the loaded plugin ($got) is not this repository's ($want): another clone registered the marketplace; run /plugin marketplace update <the marketplace this project's plugins/.claude-plugin/marketplace.json names> in this clone, or remove the other registration"
 }
 
 # autopilot_only <json> — returns (exit 0 from the hook) unless this is an autopilot session: settings.autopilot.json's
