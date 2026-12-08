@@ -213,7 +213,7 @@ resolvable.
 | 0-246 | Unit tests for incident-service's `IncidentWebSocketPublisher` (topic, event type, same dto, metadata, a failed send swallowed and logged) and `IncidentEventOutboxPersistenceService` (`markPublished`, `markFailed`, unknown id); no production code; the rest of the list is #0-378; details in [the section](#0-246-service-classes-below-60-coverage-found-with-0-57) | PR #772 |
 | 0-378 | Ten unit tests for postmortem-service's `GeminiClientImpl` (`GeminiClientImplTest`, built directly on a `RestClient` bound to `MockRestServiceServer`): request URL, key header and body, returned text, 5xx and 4xx, missing and null text, the 500-character cut, a non-JSON and an empty body, the fallback; no production code, retry and circuit breaker left out; details in [the section](#0-378-the-rest-of-0-246-postmortem-services-geminiclientimpl-tests) | PR #777 |
 | 0-348 | The plugin's agents, skills, workflows and core rules name no product (ADR-0070, step 4c): the text neutral with Factory guards' "The plugin names no product" (4c.1), the core rules moved to `plugins/autopilot/rules/` with the product's dimensions left in `.ai/rules/review/`, read from main in both places until step 8, and `CLAUDE.md`'s "The factory's general words, in this product" (4c.2); details in [the section](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | PR #778 |
-| 0-379 | Five unit tests for notification-service's `SlackMessageTs.Key` (`SlackMessageTsKeyTest`): equal values and same `hashCode`, inequality on one differing field, null and other types, null-safe fields, use as `HashSet` element and `HashMap` key; no production code, the JPA-only constructor left uncovered; details in [the section](#0-379-the-rest-of-0-378-slackmessagetskey-tests) | PR #pending |
+| 0-379 | Five unit tests for notification-service's `SlackMessageTs.Key` (`SlackMessageTsKeyTest`): equal values and same `hashCode`, inequality on one differing field, null and other types, null-safe fields, use as `HashSet` element and `HashMap` key; no production code, the JPA-only constructor left uncovered; details in [the section](#0-379-the-rest-of-0-378-slackmessagetskey-tests) | PR #788 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6731,7 +6731,7 @@ cite the same rule ids).
 
 ### 0-379. The rest of #0-378: `SlackMessageTs.Key` tests
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-08). Split out of #0-378 by its `/ready` (2026-12-06); narrowed to
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #788 (2026-12-08). Split out of #0-378 by its `/ready` (2026-12-06); narrowed to
 notification-service's `SlackMessageTs.Key` by its own `/ready` (2026-12-07), the rest moved to #0-381 and #0-382.
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** notification-service (com.incidentplatform.notification.domain: tests only, src/test/java/com/incidentplatform/notification/domain/)
