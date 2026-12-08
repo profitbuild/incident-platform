@@ -173,4 +173,8 @@ differently from a skipped one.
 
 ## Calibration
 
-Added only by `/autopilot:apply-audit` from accepted audit recommendations. Empty until the first audit.
+Added only by `/autopilot:apply-audit` from accepted audit recommendations.
+- Every finding, non-blocking too, cites the rule whose Check line it falls under (R-2026-12-08-05): an
+  unbounded or unchecked value reaching a log line, query or outbound call is SEC-21; a key's scopes against its
+  owner's roles is SEC-14; a role compared in the wrong form is SEC-11. `ruleId: null` only when no rule's sentence
+  describes it, and then the same finding is one line in `ruleGap`. (R-2026-12-08-05)

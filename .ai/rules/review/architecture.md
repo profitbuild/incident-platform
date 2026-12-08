@@ -144,4 +144,9 @@ is needed).
 
 ## Calibration
 
-Added only by `/autopilot:apply-audit` from accepted audit recommendations. Empty until the first audit.
+Added only by `/autopilot:apply-audit` from accepted audit recommendations.
+- A non-blocking finding cites the ARC rule whose sentence it is about (R-2026-12-08-04): one fixture or
+  constant copied across classes or modules is ARC-02; Javadoc that contradicts an ADR is ARC-05 (`NEEDS_HUMAN` unless a
+  new ADR comes with it), and a decision missing from an ADR, an extension included, is docs' DOC-01, one `outOfScope`
+  line. Use `ruleId: null` only when no ARC rule fits, and then add a `ruleGap` entry. A note that finds nothing
+  wrong (a pattern correctly reused, a placement that fits) is not a finding: leave it out. (R-2026-12-08-04, modified)
