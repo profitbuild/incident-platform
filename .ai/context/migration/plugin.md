@@ -617,4 +617,15 @@ step 6 shows the session starting before the plugin is loaded; the preflight ref
   session runs is what the product's pull requests showed (ADR-0070's amendment).
 - **Not done, and where:** the marketplace install (step 8, #0-372 AC6); this repository has no pin, being the source;
   the first product with a pin is step 6's (#0-350), whose run is 5b's live test.
+- **Live test of 5a (2026-12-08, #0-379, run `20261208-183436`, after PRs #781 and #785; the item readied in PR #784
+  and queued in #783; PR #788, merged as `8f29599e`):** a new devcontainer session (`claude --settings
+  .claude/settings.autopilot.json`, the settings the generator wrote): the preflight took their hash, and the run went
+  from pick to PR on them: the plan, `implementer-light`, the gate (notification-service 442 tests, 0 failures, the
+  module's lines 96.1%), five dimensions approving in round 1, nothing for the verifier, acceptance (AC1-AC6) and the
+  shipper; CI green, the Docker Compose smoke test included. On the way: the first start stopped at "audit due" (10
+  items since 2026-11-11), the preflight's only reason, so the settings' hash had already passed; the audit of
+  2026-12-08 ran and was applied (PRs #786, #787) before the run. And a session of the owner's clone ran under the
+  autopilot clone's plugin once (the clone had been started on the host, re-registering the marketplace): the guard
+  refused every call until `/plugin marketplace update` and a reload, as it should. 5a holds; 5b's live test is step
+  6's.
 

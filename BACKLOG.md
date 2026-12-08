@@ -5010,7 +5010,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ### 0-349. A product cannot install the plugin and get its settings
 
-**Type:** ci · **Priority:** High · **Status:** In progress: 5a (the settings generator) done, PR #781, its live test due (#0-379); 5b (a product runs a pinned copy of the plugin, its README) in the pull request that records it. Step 5 of `.ai/context/migration/plugin.md` (ADR-0070).
+**Type:** ci · **Priority:** High · **Status:** In progress: 5a (the settings generator) done, PR #781, live-tested with #0-379 (PR #788); 5b (a product runs a pinned copy of the plugin, its README) done, PR #785, its live test is step 6's (#0-350). Step 5 of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 · **Follow-up of:** #0-332
 **Touches:** factory (`plugins/autopilot/bin/`, `plugins/autopilot/settings/`, `plugins/autopilot/profiles/*/settings.json`, `.factory/settings.extra.json`, `.github/` (Factory guards), `plugins/autopilot/README.md`, `.devcontainer/`, `.claude/settings.autopilot.json`, `docs/ai-factory.md`, CLAUDE.md: owner-only)
 
