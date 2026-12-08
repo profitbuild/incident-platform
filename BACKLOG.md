@@ -237,7 +237,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-375](#0-375-the-gate-runs-no-test-of-the-factory-so-a-factory-change-reaches-the-panel-and-the-verifier-unproven) | The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven | ci | Low | Open |
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
 | [0-377](#0-377-the-owner-has-no-command-to-hand-a-change-to-a-second-session-for-an-independent-review) | The owner has no command to hand a change to a second session for an independent review | ci | High | Open |
-| [0-379](#0-379-the-rest-of-0-378-slackmessagetskey-tests) | The rest of #0-378: `SlackMessageTs.Key` tests | tech-debt | Low | Open |
 | [0-381](#0-381-the-rest-of-0-379-incident-services-incidentwebsocketcontroller-tests) | The rest of #0-379: incident-service's `IncidentWebSocketController` tests | tech-debt | Low | Open |
 | [0-382](#0-382-auth-services-slackworkspace-javadoc-names-the-wrong-reason-for-its-version) | auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version` | docs | Low | Open |
 | [0-383](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | Items of some size reach the autopilot without an architectural direction the owner saw | ci | Medium | Open |
@@ -5732,53 +5731,6 @@ AC2. With a session's name the brief reaches it through `SendMessage`; without o
 AC3. The answer is shown as findings, nothing edited until the owner says so.
 AC4. `docs/ai-factory.md` says when to use it: every change of the factory (no other independent review reaches one),
      and a new check or a moved rule anywhere.
-
----
-
-### 0-379. The rest of #0-378: `SlackMessageTs.Key` tests
-
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. Split out of #0-378 by its `/ready` (2026-12-06); narrowed to
-notification-service's `SlackMessageTs.Key` by its own `/ready` (2026-12-07), the rest moved to #0-381 and #0-382.
-**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** notification-service (com.incidentplatform.notification.domain: tests only, src/test/java/com/incidentplatform/notification/domain/)
-**Follow-up of:** #0-378
-
-**Problem.** notification-service's `SlackMessageTs.Key` (the composite key of a Slack message's timestamp, an incident
-and a channel): 6/12 lines (50%), 0/8 branches, 3/6 methods in `notification-service/target/site/jacoco/jacoco.csv`, read
-2026-12-07; its `equals` (all 8 branches) and `hashCode` are not run by any test, nor its JPA-only `protected Key()`. The
-incident-service WebSocket controller and the stale `SlackWorkspace` comment this item held are #0-381 and #0-382.
-
-**Approach.** As #0-246 and #0-378: unit tests only, a new `SlackMessageTsKeyTest` in the module's `domain` package (the
-directory does not exist yet); `Key` is `public static final` with a public constructor, so the test builds it directly.
-The JPA-only constructor stays uncovered: reaching it needs reflection for no behaviour.
-
-**Acceptance criteria.**
-AC1. Two `Key`s built from the same `incidentId` and `channel` are equal, each is equal to itself, and they have the same
-`hashCode`.
-AC2. Two `Key`s that differ in `incidentId` only, or in `channel` only, are not equal.
-AC3. A `Key` is not equal to `null`, nor to an object of another type (the same `UUID`, a `String`).
-AC4. A `Key` with a null `channel`, or a null `incidentId`, equals a `Key` with the same null and not one with a value
-(`Objects.equals` is null-safe; the test fixes it).
-AC5. `Key`s of two different channels are two entries of a `HashSet`, and a `Key` rebuilt from the same values is found
-in a `HashMap`.
-AC6. `./mvnw verify -pl notification-service -am` passes, and no file under `notification-service/src/main` changes.
-
-**Owner's check.** After the merge, run `./mvnw verify -pl notification-service -am` on `main`: in
-`notification-service/target/site/jacoco/jacoco.csv` the `SlackMessageTs.Key` row shows its 8 branches covered and about
-11 of 12 lines, up from 6 (the JPA constructor stays uncovered), and `git diff --stat` of the merge lists only files
-under `notification-service/src/test`.
-
-**Ready check.** `/autopilot:ready #0-379` (2026-12-07), narrowed by the owner to notification-service's
-`SlackMessageTs.Key`; the first row of the 2026-12-07 queue and the live test of #0-349 step 5a (the session's settings
-written by the generator). The checker: points 2-6 hold (no open decision; tests only, `Key` a plain value type, so point
-3 gives `Risk: low`; one module, about 40 test lines; no dependency; no ADR names the class); 1, 7, 8, 9 and 11 were
-missing and are drafted above; 10 does not apply (tech-debt). Impact: notification-service tests only; no frontend, API or
-migration. No coverage criterion: JaCoCo measures in `verify`, the owner's check reads it (as #0-246, #0-378). AC4 and
-AC5 (proposed by the checker) are kept. Its questions, answered by the owner: (a) `getCreatedAt()` of `SlackMessageTs`
-in the same test: no, the item stays as narrowed, and the line has no behaviour worth a test; (b) the `SlackWorkspace`
-comment as its own item: yes, #0-382, not-ready (a comment alone has no test, so it waits for the next change of that
-class). The WebSocket controller is #0-381. #0-380 is not reused: it was a duplicate removed in #781, and the history
-names it.
 
 ---
 
