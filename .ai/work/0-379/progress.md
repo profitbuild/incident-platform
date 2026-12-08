@@ -15,3 +15,12 @@ NEXT: <stage>
 NEXT: architect
 - [architect] plan: one new unit test class `SlackMessageTsKeyTest` (notification-service, package `domain`, JUnit 5 + AssertJ as `NotificationExceptionTest`), one test per AC1-AC5 building `SlackMessageTs.Key` directly, no production change; ADR: none; modules: notification-service; rules: GEN-01, GEN-03, GEN-07, GEN-22, GEN-24, GEN-20, DOC-40
 NEXT: implementer
+- [implementer r0] added SlackMessageTsKeyTest (5 tests, AC1-AC5); verify of notification-service passed
+- [implementer rules] GEN-01: SlackMessageTsKeyTest#differentIncidentIdOrChannelIsNotEqual, #nullFieldsCompareNullSafely
+- [implementer rules] GEN-03: equals called directly, hashCode/size/get values asserted (SlackMessageTsKeyTest)
+- [implementer rules] GEN-07: each test builds its own keys and collections
+- [implementer rules] GEN-22: notification-service/src/test/java/com/incidentplatform/notification/domain/SlackMessageTsKeyTest.java
+- [implementer rules] GEN-24: only a test file added, nothing in src/main
+- [implementer rules] GEN-20: class Javadoc cites backlog #0-379 and the SlackMessageStore lookup
+- [implementer rules] DOC-40: Javadoc states the why only
+NEXT: tests

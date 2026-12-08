@@ -1,33 +1,20 @@
-# Handoff: <item id>
+# Handoff: #0-379
 
-Facts only. No reasoning about why the change is good: reviewers judge it themselves. Updated by the
-implementer after every round.
+Facts only.
 
 ## Changed
-- <file / endpoint / topic / migration / config key>: <what changed>
+- notification-service/src/test/java/com/incidentplatform/notification/domain/SlackMessageTsKeyTest.java: new unit test class (5 tests) for `SlackMessageTs.Key` equals/hashCode. Nothing under src/main changed.
 
 ## How to verify
-- `./mvnw test -pl <module> -Dtest=<Class>` — <what it shows>
-
-## Tests changed and why
-- (only if an existing test changed) <test>: <the acceptance criterion or requirement that changed it>
+- `./mvnw -q test -pl notification-service -am -Dtest=SlackMessageTsKeyTest` — the five tests of AC1-AC5
+- `./mvnw -q verify -pl notification-service -am` — the module's tests and JaCoCo
 
 ## Deliberately out of scope
-- <thing>: <backlog item or reason>
+- The JPA-only protected `Key()` constructor stays uncovered; `getCreatedAt` (#0-378 rest), the SlackWorkspace comment (#0-382), IncidentWebSocketController (#0-381).
 
 ## Noticed, not touched
-- <defect elsewhere>: <file:line> — proposed backlog item: <one line>
+- none
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (plugins/autopilot/rules/planning.md, "Follow-ups"); at most 3.
-     The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
-     and leave the section empty when there is none. -->
-### <title, as a backlog item title>
-- Why: <what is missing and what fails or stays incomplete without it, 1–2 lines>
-- Touches: <module (packages), …>
-- Risk: <low|high> · Complexity: <low|medium|high>
-- Draft criteria:
-  - AC1. <observable, checkable by a test>
 
 ## Disputed
-- <finding id>: <reason, citing code or a rule>
