@@ -116,7 +116,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-188](#0-188-a-logged-exceptions-message-reaches-the-log-as-the-library-wrote-it) | A logged exception's message reaches the log as the library wrote it | security | Medium | Open |
 | [0-190](#0-190-a-failed-seed-bugs-run-leaves-the-tree-on-its-branch-once-the-seeder-has-edited) | A failed `/seed-bugs` run leaves the tree on its branch once the seeder has edited | ci | Low | Open |
 | [0-193](#0-193-four-forked-security-chains-do-not-add-apikeyauthfilter-as-sec-12-says-they-do) | Four forked security chains do not add `ApiKeyAuthFilter`, as SEC-12 says they do | security | Medium | Open |
-| [0-201](#0-201-a-ready-items-touches-line-is-validated-only-once-it-is-queued) | A `ready` item's Touches line is validated only once it is queued | ci | Low | Blocked (superseded, ADR-0055) |
+| [0-201](#0-201-a-ready-items-touches-line-is-validated-only-once-it-is-queued) | A `ready` item's Touches line is validated only once it is queued | ci | Medium | Open |
 | [0-202](#0-202-the-owner-and-the-bot-share-one-working-tree) | The owner and the bot share one working tree | design | Low | Open |
 | [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open (migration stage 4) |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
@@ -130,8 +130,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-221](#0-221-two-audit-reports-of-one-day-can-give-the-same-recommendation-id) | Two audit reports of one day can give the same recommendation id | ci | Low | Open |
 | [0-224](#0-224-no-reviewer-is-told-to-read-the-log-pipelines-rules-when-a-change-touches-docker) | No reviewer is told to read the log pipeline's rules when a change touches `docker/` | ci | Low | Open |
 | [0-225](#0-225-the-autopilot-allows-the-grep-and-glob-tools-and-no-secret-rule-or-hook-names-them) | The autopilot allows the Grep and Glob tools, and no secret rule or hook names them | security | Low | Blocked (superseded, ADR-0055) |
-| [0-226](#0-226-a-resumed-run-records-no-scope) | A resumed run records no scope | ci | Low | Blocked (superseded, ADR-0055) |
-| [0-228](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not` | ci | Low | Blocked (superseded, ADR-0055) |
+| [0-226](#0-226-a-resumed-run-records-no-scope) | A resumed run records no scope | ci | Low | Open |
+| [0-228](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not` | ci | Low | Open |
 | [0-230](#0-230-renovate-rebases-every-open-pr-on-every-merge-58-of-the-actions-minutes) | Renovate rebases every open PR on every merge: 58% of the Actions minutes | ci | Medium | Open |
 | [0-231](#0-231-a-new-push-to-a-pull-request-does-not-cancel-its-running-ci) | A new push to a pull request does not cancel its running CI | ci | Low | Open |
 | [0-232](#0-232-no-check-keeps-the-concurrency-block-of-the-pull-request-workflows) | No check keeps the concurrency block of the pull request workflows | ci | Low | Open |
@@ -2394,10 +2394,10 @@ already does (only a service that accepts keys adds it). #0-191's tests show the
 
 ### 0-201. A `ready` item's Touches line is validated only once it is queued
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 7 (ADR-0055, 2026-11-13); was Open. Found by `/plan-backlog` on 2026-11-02 (owner: record it in the
+**Type:** ci · **Priority:** Medium · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 7, ADR-0055, 2026-11-13. Found by `/plan-backlog` on 2026-11-02 (owner: record it in the
 queue PR).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** ci (plugins/autopilot/scripts/_backlog.sh, plugins/autopilot/scripts/check-queue.sh, .github/scripts/test-queue.sh, .github/workflows/factory-guards.yml), root (BACKLOG.md)
+**Touches:** ci (plugins/autopilot/scripts/_backlog.sh, plugins/autopilot/scripts/check-queue.sh, plugins/autopilot/scripts/next-item.sh, plugins/autopilot/rules/ready.md, .github/scripts/test-queue.sh, .github/workflows/factory-guards.yml), root (BACKLOG.md)
 
 **Problem.** PR #578 (`/ready #0-199`) gave #0-199 a Touches line with a parenthesis inside a module's parentheses
 (`root (…, .ai/decisions/0048-….md (Status line), …)`). Factory guards passed it: its "Execution queue is consistent"
@@ -2418,6 +2418,11 @@ AC1. Factory guards fails a PR whose `BACKLOG.md` has an item with an `**Autopil
      test) shows it.
 AC2. A Touches line with a parenthesis inside a module's parentheses is either read correctly or refused with an
      error naming the item; a test shows which.
+AC3. `next-item.sh` refuses an item whose Touches holds an unknown module on every path it picks by (manual, follow-up,
+     high bug), as `check-queue.sh` does for a queued row; `test-queue.sh` shows it with #0-360's Touches line as readied
+     in PR #766 (impact after `;`, outside the parentheses). (R-2026-12-08-pipeline-01)
+AC4. `ready.md` point 11 says the impact goes inside a module's parentheses or into the criteria, never as free text
+     after the modules, and the PR's scope line prints the modules the measurement used. (R-2026-12-08-pipeline-01)
 
 ### 0-202. The owner and the bot share one working tree
 
@@ -2816,10 +2821,9 @@ started (#0-194).
 
 ### 0-226. A resumed run records no scope
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. Split from #0-195's second case (owner, 2026-11-12).
+**Type:** ci · **Priority:** Low · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. Split from #0-195's second case (owner, 2026-11-12).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/workflows/backlog-autopilot.js, possibly plugins/autopilot/scripts/next-item.sh,
-.github/scripts/test-autopilot-workflow.mjs), root (BACKLOG.md)
+**Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, possibly plugins/autopilot/scripts/next-item.sh, .github/scripts/test-autopilot-workflow.mjs), root (BACKLOG.md)
 
 **Problem.** A run started with `branch` (resume) skips `next-item.sh` and the plan, so `record.scope =
 scopeOf(next?.modules, plannedModules, lastPaths?.areas)` (`backlog-autopilot.js`) gets no Touches and no plan: PR #576
@@ -2835,10 +2839,9 @@ was skipped, not that it predicted nothing.
 
 ### 0-228. A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not`
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. Found while implementing #0-220 (2026-11-12), on PR #581.
+**Type:** ci · **Priority:** Low · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. Found while implementing #0-220 (2026-11-12), on PR #581.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** ci (plugins/autopilot/scripts/audit-data.sh, .github/scripts/test-audit-data.sh), factory (.claude/agents/shipper.md,
-.claude/skills/ship-record/SKILL.md)
+**Touches:** ci (plugins/autopilot/scripts/audit-data.sh, .github/scripts/test-audit-data.sh), factory (plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md)
 
 **Problem.** The draft PR of an item BLOCKED before any scope was measured says `Scope: not measured.` in prose (#581),
 where `ship-record` writes the category, `not-measured`. `audit-data.sh` reads `Scope: ([a-z-]+)`, so it takes `not`,
@@ -5838,6 +5841,10 @@ AC1. `ready.md` and the ready-checker's definition ask for an Approach for `Comp
 without one is not ready.
 AC2. The architect's definition says a confirmed Approach is followed, and a departure from it stops the item.
 AC3. The plugin's README names the place of a product's architectural principles.
+
+**Seen in the pipeline audit of 2026-12-08** (`.ai/audit/2026-12-08-pipeline.md`): the ready stage again introduced most
+cases (3 of 4), which meets #0-121's trigger for a ready-stage analyst; this item is the owner's answer instead
+(R-2026-12-08-pipeline-01, owner note).
 
 ---
 
