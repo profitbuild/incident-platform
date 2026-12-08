@@ -165,4 +165,10 @@ In both review rounds of backlog #0-60, three of four reviewers reported runs of
 ## Calibration
 
 Project-specific adjustments that apply to every dimension. Added only by `/autopilot:apply-audit` from an
-accepted audit recommendation (id in parentheses). Empty until the first audit.
+accepted audit recommendation (id in parentheses).
+- A claim the repository or the gate settles is not `unverified` (R-2026-12-08-02). What a tracked manifest,
+  overlay or config file holds is read with `git grep` and cited as `file:line`: an overlay's patch is the
+  render's input, and CI renders it. A CI result on an "Enforced by" rule is neither a finding nor
+  `unverified`. Outside k8s, what the manifests render is one `outOfScope` line. A library's or framework's
+  runtime behaviour stays `unverified`, as "Your limits" says, even when a test of the change asserts it: the
+  verifier, or the owner, settles it, not the branch's own test. (R-2026-12-08-02, modified)

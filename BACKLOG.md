@@ -241,6 +241,9 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-381](#0-381-the-rest-of-0-379-incident-services-incidentwebsocketcontroller-tests) | The rest of #0-379: incident-service's `IncidentWebSocketController` tests | tech-debt | Low | Open |
 | [0-382](#0-382-auth-services-slackworkspace-javadoc-names-the-wrong-reason-for-its-version) | auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version` | docs | Low | Open |
 | [0-383](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | Items of some size reach the autopilot without an architectural direction the owner saw | ci | Medium | Open |
+| [0-384](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | The migration reviewer is not put on the panel for a relation, enum or removed-field entity change | bug | Medium | Open |
+| [0-385](#0-385-a-reviewers-verdict-may-omit-outofscope-rulegap-unverified-and-round) | A reviewer's verdict may omit `outOfScope`, `ruleGap`, `unverified` and `round` | ci | Low | Open |
+| [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 
 ---
 
@@ -5538,7 +5541,10 @@ AC6. The plugin's skills and agents read the base branch from the configuration 
      `.ai/rules/review/`, removed then), and `_protected.sh`, which reads `.ai/rules/protected-paths.md` by a path of
      its own instead of `.factory/autopilot.json`'s `protectedPaths.file`. And the product's review-dimension rules,
      which the core rules name as `.ai/rules/review/` by literal path: no configuration key holds that directory yet
-     (review round 3 of #0-348 step 4c.2).
+     (review round 3 of #0-348 step 4c.2). And a product's panel-wide calibration has no product-owned home: the
+     audit writes it into `_common.md`'s Calibration, which is the plugin's core and, since #0-349 step 5b, a pinned
+     copy in every product, so one product's line ships to all and another's would fail its `autopilot-vendor
+     --check` (the review of the 2026-12-08 audit's application, architecture's rule gap).
 
 ---
 
@@ -5832,3 +5838,68 @@ AC1. `ready.md` and the ready-checker's definition ask for an Approach for `Comp
 without one is not ready.
 AC2. The architect's definition says a confirmed Approach is followed, and a departure from it stops the item.
 AC3. The plugin's README names the place of a product's architectural principles.
+
+---
+
+### 0-384. The migration reviewer is not put on the panel for a relation, enum or removed-field entity change
+
+**Type:** bug · **Priority:** Medium · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-01).
+
+**Problem.** `plugins/autopilot/profiles/spring-boot/paths.sh:65` puts `migration` on the panel only for an added line
+with `@Entity|@Table|@Column|@Version`. MIG-03 covers relations too, and a removed mapped field (its `-` line) is never
+matched, although a removed `NOT NULL` field without a DEFAULT fails every INSERT at runtime while `validate` passes.
+
+**Approach (to decide at /ready).** Match added *and* removed lines (`^[+-]`, excluding `+++`/`---`) of `*.java` for the
+JPA mapping annotations: `Entity`, `Table`, `Column`, `Version`, `Id`, `JoinColumn`, `JoinTable`, `ManyToOne`,
+`OneToMany`, `OneToOne`, `ManyToMany`, `Enumerated`, `Lob`, `Embedded`, `Embeddable`, `ElementCollection`, `Convert`.
+Triggers are deliberately broad (`paths.sh:97-98`: a false trigger costs one review).
+
+**Acceptance criteria (draft).**
+AC1. `test-changed-paths.sh` has a case per new annotation and one for a removed `@Column` line, each expecting
+`migration` in `dimensions`.
+AC2. A diff with no mapping annotation on a `+`/`-` line still gives no `migration`.
+AC3. `.ai/rules/review/migration.md` unchanged (MIG-03 already covers it).
+
+---
+
+### 0-385. A reviewer's verdict may omit `outOfScope`, `ruleGap`, `unverified` and `round`
+
+**Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-07).
+
+**Problem.** `plugins/autopilot/workflows/backlog-autopilot.js`'s VERDICT schema (and `seed-bugs.js`'s) makes these keys
+optional, so an omitted key passes and the audit cannot tell "checked, none" from "step skipped" (performance 6 of 15
+verdicts, docs 3, this cycle).
+
+**Approach.** List `round`, `outOfScope`, `ruleGap` and `unverified` in the schema's `required`, matching
+`plugins/autopilot/rules/review/_common.md`'s verdict JSON, so an omitted key is a schema error the agent retries, not a
+silent gap.
+
+**Acceptance criteria (draft).**
+AC1. A verdict without one of the four keys fails validation in `.github/scripts/test-autopilot-workflow.mjs`.
+AC2. An empty array still passes.
+
+---
+
+### 0-386. No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships
+
+**Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-08); the owner
+accepted it as an item only: the patterns are added and run later, not in this cycle.
+
+**Problem.** The autopilot ships changes on rules no seeded or clean pattern measures, and no seeded or clean run
+happened in the period (2026-11-11's Observation 10, still open): architecture approved #749 (ARC-23/26), #645
+(ARC-29) and #732 (ARC-24) with no pattern for ARC-24, 26 or 29; migration has a valid seeded row for MIG-04 only;
+k8s's live panels hit K8S-03/04/05, which no pattern covers; docs has no pattern for DOC-01's "pattern → ADR and
+architecture.md" branch nor a clean one for DOC-10's exception.
+
+**Approach.** The owner adds to `.ai/audit/benchmark/patterns.md` (ids after #0-218's P-25/P-26 and P-27; renumber if
+#0-219 takes a C- id first; check each host still reverts on `main` without touching the evaluator or a file the panel
+reads) the defect patterns P-28 (ARC-26, host #749), P-29 (ARC-29, host #645), P-30 (ARC-24, host #732), P-31 (K8S-04,
+host #755), P-32 (DOC-01, hosts #753, #767, #645), P-33 (MIG-03), P-34 (MIG-07), P-35 (MIG-06), a host for P-19
+(MIG-05), and the clean patterns C-04 (K8S-08, host #755), C-05 (DOC-10), C-06 (MIG-05), with PR #645 as C-02's host.
+The full rows are in `.ai/audit/2026-12-08-reviewers.md`, R-2026-12-08-08.
+
+**Acceptance criteria (draft).**
+AC1. One blind `/autopilot:seed-bugs` row each for P-28 to P-31, P-33, P-34 and two for P-32 in `results.md`, each
+scanned clean.
+AC2. One clean row each for C-02, C-04, C-05, C-06 in `clean.md`, alternating with the defect runs.
+

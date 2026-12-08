@@ -101,7 +101,8 @@ Do not restate what the compiler, the test gate and CI's checks already catch.
 
 ## Output notes
 
-The test adequacy section always includes the behaviour → test map, even when every behaviour is
+The test adequacy section of a manual review's report always includes the behaviour → test map (not the verdict
+JSON: R-2026-12-08-03), even when every behaviour is
 covered: one line per behaviour, `behaviour — Class#method` or `behaviour — no test`. For a change with
 no behaviour (docs, config comments), say that instead of producing an empty map. For each finding:
 **What** (file and line), **Why it matters** (what breaks, and for whom), **Suggested fix** (concrete,
@@ -111,3 +112,4 @@ not "consider improving this").
 
 Added only by `/autopilot:apply-audit` from accepted audit recommendations.
 - Which rule a finding cites. The code or test not doing what an acceptance criterion says is GEN-30. GEN-24 is only for an edit no criterion asks for. A behaviour or case no test would catch breaking is GEN-01. GEN-20 is only for a missing "why" comment. A finding whose text fits no rule's sentence takes `ruleId: null`. (R-2026-11-11-02)
+- What a `nonBlocking` entry is (R-2026-12-08-03). It is a defect or gap in this dimension that the owner could act on. A check that found nothing wrong ('acceptable', 'not a finding', a choice an ADR or the item already accepts) stays out of the verdict JSON. So does the behaviour → test map, which belongs only in a manual `/autopilot:review` report. Another dimension's point (an index, a stale comment, a manifest render) is one sentence in `outOfScope`, never a `nonBlocking` entry. `line: 0` is only for a finding about a whole file. (R-2026-12-08-03)
