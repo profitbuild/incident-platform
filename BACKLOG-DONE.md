@@ -213,6 +213,7 @@ resolvable.
 | 0-246 | Unit tests for incident-service's `IncidentWebSocketPublisher` (topic, event type, same dto, metadata, a failed send swallowed and logged) and `IncidentEventOutboxPersistenceService` (`markPublished`, `markFailed`, unknown id); no production code; the rest of the list is #0-378; details in [the section](#0-246-service-classes-below-60-coverage-found-with-0-57) | PR #772 |
 | 0-378 | Ten unit tests for postmortem-service's `GeminiClientImpl` (`GeminiClientImplTest`, built directly on a `RestClient` bound to `MockRestServiceServer`): request URL, key header and body, returned text, 5xx and 4xx, missing and null text, the 500-character cut, a non-JSON and an empty body, the fallback; no production code, retry and circuit breaker left out; details in [the section](#0-378-the-rest-of-0-246-postmortem-services-geminiclientimpl-tests) | PR #777 |
 | 0-348 | The plugin's agents, skills, workflows and core rules name no product (ADR-0070, step 4c): the text neutral with Factory guards' "The plugin names no product" (4c.1), the core rules moved to `plugins/autopilot/rules/` with the product's dimensions left in `.ai/rules/review/`, read from main in both places until step 8, and `CLAUDE.md`'s "The factory's general words, in this product" (4c.2); details in [the section](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | PR #778 |
+| 0-379 | Five unit tests for notification-service's `SlackMessageTs.Key` (`SlackMessageTsKeyTest`): equal values and same `hashCode`, inequality on one differing field, null and other types, null-safe fields, use as `HashSet` element and `HashMap` key; no production code, the JPA-only constructor left uncovered; details in [the section](#0-379-the-rest-of-0-378-slackmessagetskey-tests) | PR #pending |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6725,3 +6726,50 @@ AC5. Behaviour unchanged: Factory guards, the workflow's tests, and one live ite
 **Owner's check.** After 4c.1: the neutrality test fails when `incident-service` is put back into an agent's text,
 and a live item runs to its PR. After 4c.2: `/autopilot:review` on a small change reads the moved rules (the reviewers
 cite the same rule ids).
+
+---
+
+### 0-379. The rest of #0-378: `SlackMessageTs.Key` tests
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-08). Split out of #0-378 by its `/ready` (2026-12-06); narrowed to
+notification-service's `SlackMessageTs.Key` by its own `/ready` (2026-12-07), the rest moved to #0-381 and #0-382.
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** notification-service (com.incidentplatform.notification.domain: tests only, src/test/java/com/incidentplatform/notification/domain/)
+**Follow-up of:** #0-378
+
+**Problem.** notification-service's `SlackMessageTs.Key` (the composite key of a Slack message's timestamp, an incident
+and a channel): 6/12 lines (50%), 0/8 branches, 3/6 methods in `notification-service/target/site/jacoco/jacoco.csv`, read
+2026-12-07; its `equals` (all 8 branches) and `hashCode` are not run by any test, nor its JPA-only `protected Key()`. The
+incident-service WebSocket controller and the stale `SlackWorkspace` comment this item held are #0-381 and #0-382.
+
+**Approach.** As #0-246 and #0-378: unit tests only, a new `SlackMessageTsKeyTest` in the module's `domain` package (the
+directory does not exist yet); `Key` is `public static final` with a public constructor, so the test builds it directly.
+The JPA-only constructor stays uncovered: reaching it needs reflection for no behaviour.
+
+**Acceptance criteria.**
+AC1. Two `Key`s built from the same `incidentId` and `channel` are equal, each is equal to itself, and they have the same
+`hashCode`.
+AC2. Two `Key`s that differ in `incidentId` only, or in `channel` only, are not equal.
+AC3. A `Key` is not equal to `null`, nor to an object of another type (the same `UUID`, a `String`).
+AC4. A `Key` with a null `channel`, or a null `incidentId`, equals a `Key` with the same null and not one with a value
+(`Objects.equals` is null-safe; the test fixes it).
+AC5. `Key`s of two different channels are two entries of a `HashSet`, and a `Key` rebuilt from the same values is found
+in a `HashMap`.
+AC6. `./mvnw verify -pl notification-service -am` passes, and no file under `notification-service/src/main` changes.
+
+**Owner's check.** After the merge, run `./mvnw verify -pl notification-service -am` on `main`: in
+`notification-service/target/site/jacoco/jacoco.csv` the `SlackMessageTs.Key` row shows its 8 branches covered and about
+11 of 12 lines, up from 6 (the JPA constructor stays uncovered), and `git diff --stat` of the merge lists only files
+under `notification-service/src/test`.
+
+**Ready check.** `/autopilot:ready #0-379` (2026-12-07), narrowed by the owner to notification-service's
+`SlackMessageTs.Key`; the first row of the 2026-12-07 queue and the live test of #0-349 step 5a (the session's settings
+written by the generator). The checker: points 2-6 hold (no open decision; tests only, `Key` a plain value type, so point
+3 gives `Risk: low`; one module, about 40 test lines; no dependency; no ADR names the class); 1, 7, 8, 9 and 11 were
+missing and are drafted above; 10 does not apply (tech-debt). Impact: notification-service tests only; no frontend, API or
+migration. No coverage criterion: JaCoCo measures in `verify`, the owner's check reads it (as #0-246, #0-378). AC4 and
+AC5 (proposed by the checker) are kept. Its questions, answered by the owner: (a) `getCreatedAt()` of `SlackMessageTs`
+in the same test: no, the item stays as narrowed, and the line has no behaviour worth a test; (b) the `SlackWorkspace`
+comment as its own item: yes, #0-382, not-ready (a comment alone has no test, so it waits for the next change of that
+class). The WebSocket controller is #0-381. #0-380 is not reused: it was a duplicate removed in #781, and the history
+names it.
