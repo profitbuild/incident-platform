@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `refactor/0-379-slack-message-ts-key-tests`; base `95519420c8a30dda36f39ea05bd0295a2f8c9826`
 NEXT: architect
+- [architect] plan: one new unit test class `SlackMessageTsKeyTest` (notification-service, package `domain`, JUnit 5 + AssertJ as `NotificationExceptionTest`), one test per AC1-AC5 building `SlackMessageTs.Key` directly, no production change; ADR: none; modules: notification-service; rules: GEN-01, GEN-03, GEN-07, GEN-22, GEN-24, GEN-20, DOC-40
+NEXT: implementer
