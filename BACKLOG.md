@@ -5737,7 +5737,7 @@ AC4. `docs/ai-factory.md` says when to use it: every change of the factory (no o
 
 ### 0-379. The rest of #0-378: `SlackMessageTs.Key` tests
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open. Split out of #0-378 by its `/ready` (2026-12-06); narrowed to
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261208-183436. Split out of #0-378 by its `/ready` (2026-12-06); narrowed to
 notification-service's `SlackMessageTs.Key` by its own `/ready` (2026-12-07), the rest moved to #0-381 and #0-382.
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** notification-service (com.incidentplatform.notification.domain: tests only, src/test/java/com/incidentplatform/notification/domain/)
