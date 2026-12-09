@@ -35,7 +35,8 @@ product's tree (step 8 of the migration, #0-372 AC6).
    `extraKnownMarketplaces` (`{"source": "directory", "path": "./plugins"}`).
 3. **The configuration, `.factory/autopilot.json`** (`schemas/autopilot.schema.json`): the profile (`spring-boot` today),
    the base branch, the modules and the shared ones, the areas, the branch prefixes, the labels, the CI workflow, the
-   queue, the protected-path file, the gate, the verifier's hosts and the secret scan.
+   queue, the protected-path file, the gate, the verifier's hosts and the secret scan. Its fields only: an unknown key,
+   a `$comment` included, is refused.
 4. **The protected paths, `.ai/rules/protected-paths.md`** (format: `rules/protected-paths-format.md`): what no agent
    writes. `plugins/` must be on its Owner-only list, as must `.factory/`, `.claude/`, `.github/` and the rules.
 5. **The review dimensions' rules, `.ai/rules/review/<dimension>.md`**: `general`, `security`, `performance`,
@@ -54,3 +55,19 @@ product's tree (step 8 of the migration, #0-372 AC6).
 9. **The devcontainer**: the pinned Claude Code, the firewall, the repository's clone for the autopilot apart from the
    owner's working one. Start a session there with `claude --settings .claude/settings.autopilot.json`, ready an item
    with `/autopilot:ready`, approve a queue with `/autopilot:plan-backlog`, then `/autopilot:backlog-autopilot`.
+   A copy of the source repository's `.devcontainer/` works (its build context is that directory alone); give it its
+   own Claude volume (`~/.claude` holds the marketplace registration, and every product's plugin is at
+   `/workspace/plugins`).
+10. **What the plugin also reads from the product** (found by the first product, backlog #0-350):
+    - `.devcontainer/claude-code.pin`: the Claude Code the preflight requires;
+    - `.github/repository-settings/repository.json`: `admins` (the owner, whose labels and approvals count) and
+      `writers` (the bot), read by `scripts/owner-login.sh`;
+    - the secret scan the configuration's `secretScan.command` names, and what it calls (in the source repository
+      `.github/scripts/secret-scan-local.sh` and `secret-scan.sh`, with the scanner's version in the CI workflow), run by
+      the push guard; and `.githooks/pre-commit` and `pre-push`, which the devcontainer's git hooks run;
+    - the labels of the configuration's `labels`, which the shipper sets: create them in the repository;
+    - a bot account with write access, logged in to `gh` in the devcontainer, whose token reaches the repository (a
+      fine-grained token reaches only its owner's repositories).
+11. **The skills' last step.** `/autopilot:ready` and `/autopilot:plan-backlog` end by handing the diff to the owner's
+    own ship step (`/myship` in the source repository, which a product does not have, #0-372 AC7): commit on the
+    skill's branch, push and open the pull request by hand, the `## Ready check` section in its body for `/ready`.
