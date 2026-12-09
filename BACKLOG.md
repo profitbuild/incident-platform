@@ -211,7 +211,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
-| [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
 | [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 | [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
@@ -5005,20 +5004,6 @@ test waits for it), pays the sum instead of the longest.
 AC1. `verify` of all modules takes under 3.5 minutes on the runner, measured over at least three runs with no new
      flaky failure.
 AC2. JaCoCo's per-module check and the changed-lines gate read the same reports as before.
-
----
-
-### 0-350. No second repository has run an item through the plugin
-
-**Type:** ci · **Priority:** High · **Status:** Open. Step 6 of `.ai/context/migration/plugin.md` (ADR-0070). Decided with the owner on 2026-12-08 (`/research` of #0-350): a new minimal fixture repository, the owner's public `lukaszplawiak/<name>`, Maven multi-module Spring Boot 3 on Java 21 with JaCoCo and no database, rather than one of the owner's repositories (the recent ones build with Gradle, #0-387; the Maven ones are single-module or Spring Boot 2 on Java 11); in three parts: 6a the repository and its product files, 6b its devcontainer and the bot's access, 6c one item live. Done: the fixture `lukaszplawiak/autopilot-fixture-spring` ran #0-1 from pick to PR (run `20261209-172937`, its PR #2), recorded in `plugin.md` step 6.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-349 · **Follow-up of:** #0-332
-**Touches:** factory (a fixture repository, `.ai/context/migration/plugin.md`, `plugins/autopilot/README.md`, `.github/scripts/secret-scan.sh`)
-
-**Problem.** Only incident-platform has run the autopilot; the plugin's neutrality is unproven.
-
-**Acceptance criteria (draft).**
-AC1. A minimal Spring Boot repository with its own `autopilot.json` runs one item through the plugin, recorded
-     (#0-332 AC3).
 
 ---
 

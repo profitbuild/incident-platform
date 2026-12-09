@@ -215,6 +215,7 @@ resolvable.
 | 0-348 | The plugin's agents, skills, workflows and core rules name no product (ADR-0070, step 4c): the text neutral with Factory guards' "The plugin names no product" (4c.1), the core rules moved to `plugins/autopilot/rules/` with the product's dimensions left in `.ai/rules/review/`, read from main in both places until step 8, and `CLAUDE.md`'s "The factory's general words, in this product" (4c.2); details in [the section](#0-348-the-plugins-agents-and-core-rules-still-name-this-product) | PR #778 |
 | 0-379 | Five unit tests for notification-service's `SlackMessageTs.Key` (`SlackMessageTsKeyTest`): equal values and same `hashCode`, inequality on one differing field, null and other types, null-safe fields, use as `HashSet` element and `HashMap` key; no production code, the JPA-only constructor left uncovered; details in [the section](#0-379-the-rest-of-0-378-slackmessagetskey-tests) | PR #788 |
 | 0-349 | A product gets the plugin and its settings: `plugins/autopilot/bin/autopilot-settings` writes and checks the session's `.claude/settings.autopilot.json` from the plugin's core, the profile's part, the product's lists and `.factory/settings.extra.json` (5a), and a product runs a pinned copy of `plugins/autopilot/` with `bin/autopilot-vendor --check`, the plugin's README saying how a new product starts (5b); details in [the section](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | PR #789 |
+| 0-350 | A second repository runs an item through the plugin: the fixture `lukaszplawiak/autopilot-fixture-spring` (Maven, Spring Boot 3, Java 21) ran its #0-1 from pick to PR with the plugin as a pinned copy (run `20261209-172937`, its PR #2); the README says what a product also needs; findings in #0-372 AC7 and #0-387; details in [the section](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | PR #790 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6789,3 +6790,17 @@ names it.
 AC1. `bin/autopilot-settings` writes and checks `settings.autopilot.json` from the configuration.
 AC2. The devcontainer loads the plugin; the plugin's README says how a new product starts. (5b: a product runs a pinned
      copy, `bin/autopilot-vendor --check` in its CI, ADR-0070 amended; the marketplace install waits for step 8.)
+
+---
+
+### 0-350. No second repository has run an item through the plugin
+
+**Type:** ci · **Priority:** High · **Status:** Done, PR #790 (2026-12-09). Step 6 of `.ai/context/migration/plugin.md` (ADR-0070). Decided with the owner on 2026-12-08 (`/research` of #0-350): a new minimal fixture repository, the owner's public `lukaszplawiak/<name>`, Maven multi-module Spring Boot 3 on Java 21 with JaCoCo and no database, rather than one of the owner's repositories (the recent ones build with Gradle, #0-387; the Maven ones are single-module or Spring Boot 2 on Java 11); in three parts: 6a the repository and its product files, 6b its devcontainer and the bot's access, 6c one item live. Done: the fixture `lukaszplawiak/autopilot-fixture-spring` ran #0-1 from pick to PR (run `20261209-172937`, its PR #2), recorded in `plugin.md` step 6.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-349 · **Follow-up of:** #0-332
+**Touches:** factory (a fixture repository, `.ai/context/migration/plugin.md`, `plugins/autopilot/README.md`)
+
+**Problem.** Only incident-platform has run the autopilot; the plugin's neutrality is unproven.
+
+**Acceptance criteria (draft).**
+AC1. A minimal Spring Boot repository with its own `autopilot.json` runs one item through the plugin, recorded
+     (#0-332 AC3).
