@@ -629,3 +629,35 @@ step 6 shows the session starting before the plugin is loaded; the preflight ref
   refused every call until `/plugin marketplace update` and a reload, as it should. 5a holds; 5b's live test is step
   6's.
 
+## Step 6: a second repository runs an item through the plugin (#0-350)
+
+Decided with the owner on 2026-12-08 (`/research` of #0-350): a new minimal fixture rather than one of the owner's
+repositories (the recent ones build with Gradle, #0-387; the Maven ones are single-module, or Spring Boot 2 on Java 11,
+and the profile needs modules in subdirectories and a JaCoCo report per module), public on the owner's account.
+
+**6a-6c, the fixture and its first run (2026-12-08 to 2026-12-09):**
+- **Done:** `lukaszplawiak/autopilot-fixture-spring`: Maven, `core` (the shared module, plain Java) and `api` (Spring
+  Boot 3.5.16, `POST /quotes`), Java 21, JaCoCo's report and check per module; the product files of the plugin's
+  README; the plugin as a pinned copy of this repository at `c599f13b` (`autopilot-vendor`), its own marketplace,
+  the settings generated; CI building, checking the copy with the base branch's script and the settings (6a, `ef035f1`).
+  The devcontainer copied without `task.json`, its own Claude volume; `repository-settings/repository.json`; the
+  secret scan and the git hooks; the autopilot's labels; the bot as a collaborator (6b, `3d6d50c`, `ac17558`). Then,
+  in the fixture's own sessions: `/autopilot:ready #0-1` (its PR #1, by the bot), and the run `20261209-172937` on
+  #0-1, a discount outside 0 to 100 percent: pick to PR, `implementer-light`, the gate (core 10 tests, api 5),
+  five dimensions approving in round 1, acceptance (AC1-AC6), CI green; its PR #2, merged as `45f4943a`. It shipped
+  as needs-decision on one claim, Spring's handler catching the domain's exception, which the reviewers' calibration
+  of 2026-12-08 (R-2026-12-08-02, modified) keeps unverified as a framework behaviour: the owner read the tests that
+  assert it and merged. So 5b is live-tested too: a product runs the plugin from a pinned copy.
+- **What the first product found** (each recorded where it is fixed):
+  - `.factory/autopilot.json` refuses a `$comment` (the plugin's README says so now);
+  - the plugin reads product files its README did not name: `.devcontainer/claude-code.pin`,
+    `.github/repository-settings/repository.json`, the secret scan and what it calls, `.githooks/*`, the labels, and a
+    bot whose token reaches the repository (the README's step 10 now);
+  - `secret-scan.sh`, added to a repository whole, failed its own rule on one of its messages (an allow marker
+    written without its colon, older than the rule here, so harmless in this repository's history): fixed in the
+    fixture; here with its copy in `profitbuild/factory` (#0-268), #0-372 AC8;
+  - the skills `ready` and `plan-backlog` end with `/myship`, this product's own skill, and the factory's commits are
+    scoped `factory`, this product's word (#0-372 AC7; the README's step 11 says how a product ships meanwhile).
+- **Why:** ADR-0070 step 6, the plugin's neutrality proven outside the repository it is made in, before step 8 moves it.
+- **Not done, and where:** a Gradle product (#0-387); the plugin installed from a marketplace (step 8, #0-372 AC6).
+

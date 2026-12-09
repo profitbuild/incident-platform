@@ -211,7 +211,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
-| [0-350](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | No second repository has run an item through the plugin | ci | High | Open |
 | [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 | [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
@@ -242,6 +241,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-384](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | The migration reviewer is not put on the panel for a relation, enum or removed-field entity change | bug | Medium | Open |
 | [0-385](#0-385-a-reviewers-verdict-may-omit-outofscope-rulegap-unverified-and-round) | A reviewer's verdict may omit `outOfScope`, `ruleGap`, `unverified` and `round` | ci | Low | Open |
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
+| [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 
 ---
 
@@ -5007,20 +5007,6 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ---
 
-### 0-350. No second repository has run an item through the plugin
-
-**Type:** ci · **Priority:** High · **Status:** Open. Step 6 of `.ai/context/migration/plugin.md` (ADR-0070).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-349 · **Follow-up of:** #0-332
-**Touches:** factory (a fixture repository, `.ai/context/migration/plugin.md`)
-
-**Problem.** Only incident-platform has run the autopilot; the plugin's neutrality is unproven.
-
-**Acceptance criteria (draft).**
-AC1. A minimal Spring Boot repository with its own `autopilot.json` runs one item through the plugin, recorded
-     (#0-332 AC3).
-
----
-
 ### 0-351. The plugin is not in profitbuild/factory
 
 **Type:** ci · **Priority:** High · **Status:** Open. Step 8 of `.ai/context/migration/plugin.md` (ADR-0070).
@@ -5532,6 +5518,16 @@ AC6. The plugin's skills and agents read the base branch from the configuration 
      copy in every product, so one product's line ships to all and another's would fail its `autopilot-vendor
      --check` (the review of the 2026-12-08 audit's application, architecture's rule gap).
 
+AC7. What the first product found (#0-350, the fixture `lukaszplawiak/autopilot-fixture-spring`, 2026-12-09): the skills
+     `ready` and `plan-backlog` end by naming this product's own `/myship` (ADR-0070: the owner's skills are no part of
+     the plugin), which a product does not have; and the factory's own commits are scoped `factory`
+     (`start-item.sh`'s `chore(factory): start backlog`, the planner's `docs(factory): plan`, the shipper's
+     `chore(factory): close`/`record PR`/`block`), this product's word, while a product's convention may scope by module.
+     Both come from the configuration or a neutral word (`chore: start backlog #0-N`), with tests.
+AC8. `.github/scripts/secret-scan.sh` passes its own allow-marker rule when a product adds it whole (one warning message
+     names the marker without its colon; found in the fixture, fixed there): the message changes here and in its copy
+     in `profitbuild/factory` together (#0-268), and a test scans the script itself.
+
 ---
 
 ### 0-373. `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value
@@ -5845,4 +5841,28 @@ The full rows are in `.ai/audit/2026-12-08-reviewers.md`, R-2026-12-08-08.
 AC1. One blind `/autopilot:seed-bugs` row each for P-28 to P-31, P-33, P-34 and two for P-32 in `results.md`, each
 scanned clean.
 AC2. One clean row each for C-02, C-04, C-05, C-06 in `clean.md`, alternating with the defect runs.
+
+---
+
+### 0-387. The plugin has no Gradle profile
+
+**Type:** ci · **Priority:** Low · **Status:** Open. From the `/research` of #0-350 (2026-12-08): the owner's recent Java
+repositories (`github-proxy`, `country-api`) build with Gradle (Kotlin DSL), and the plugin's only stack profile is
+`spring-boot`, which is Maven's.
+**Autopilot:** human-only · **Depends on:** #0-350
+
+**Problem.** A product built with Gradle cannot run the autopilot: the profile's gate is `./mvnw verify -pl <modules>
+-am` with a JaCoCo report per module (`plugins/autopilot/profiles/spring-boot/build.sh`), its guard refuses Maven's
+skip flags (`guard-maven.sh`), and its triggers read `pom.xml` and Maven's layout (`paths.sh`).
+
+**Approach (to decide at its analysis).** A second profile, `profiles/spring-boot-gradle/` (or a build tool chosen inside
+the one profile), with the same contract (`profile.json`: `build`, `paths`, `compile`, `preflight`, its `settings.json`
+and hooks): `./gradlew check`/`test` of the subprojects a change reaches, JaCoCo's per-project report, a guard against
+Gradle's ways to skip tests (`-x test`, `--exclude-task`), and the triggers for `build.gradle(.kts)` and
+`settings.gradle(.kts)`. Not a sign that Gradle is better than Maven for the factory: it is the build the owner's newer
+products use; the priority rises only if a Gradle product is to run the autopilot.
+
+**Acceptance criteria (draft).**
+AC1. A Gradle multi-project fixture runs one item through the plugin with the Gradle profile, recorded.
+AC2. The profile's guard refuses each of Gradle's ways to skip the tests, with a case each in `test-hooks.sh`.
 
