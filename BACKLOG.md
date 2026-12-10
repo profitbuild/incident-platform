@@ -22,6 +22,11 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 - **Type:** `bug` · `security` · `design` (a decision is needed before implementation) · `tech-debt` ·
   `performance` · `ci` · `docs`. The type gives an autopilot item's branch prefix; the table is `BRANCH_PREFIX_OF` in
   `.factory/autopilot.json` (`branchPrefixes`, read by `plugins/autopilot/scripts/_backlog.sh`'s callers), and an item of a type it does not list is never chosen (backlog #0-195).
+- **Track** (optional, the owner's grouping of factory work, 2026-12-09): a line `**Track:** <track>` right under the
+  item's heading. `Factory – migracja kompromisowa`: the open steps and follow-ups of the plugin plan (ADR-0070,
+  `.ai/context/migration/plugin.md`). `Factory – ulepszenia`: improvements to the factory outside that plan (the first
+  ones from the analysis of 100x-engineer-skill, 2026-12-09). No script reads it; `grep -n '^\*\*Track:\*\*' BACKLOG.md`
+  lists them.
 - **Autopilot fields** (optional; an item without them is never picked by the autopilot). A second
   line under the Type/Priority/Status line, and a third with the predicted reach:
   `**Autopilot:** ready | proposed | not-ready | human-only · **Risk:** low | high · **Complexity:** low | medium | high · **Depends on:** #0-N, …`
@@ -149,7 +154,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-260](#0-260-a-dispute-needs-no-evidence-and-the-pr-shows-no-ledger-of-findings) | A dispute needs no evidence, and the PR shows no ledger of findings | ci | Low | Open |
 | [0-261](#0-261-the-dispatcher-has-no-written-requirements-for-locks-state-retries-and-rate-limits) | The dispatcher has no written requirements for locks, state, retries and rate limits | ci | Medium | Open |
 | [0-262](#0-262-review-apps-comments-have-no-format) | review-app's comments have no format | ci | Low | Open |
-| [0-263](#0-263-nothing-runs-a-bug-fixs-test-on-the-code-before-the-fix) | Nothing runs a bug fix's test on the code before the fix | ci | Medium | Open |
+| [0-263](#0-263-nothing-runs-a-changes-tests-on-the-code-before-the-change) | Nothing runs a change's tests on the code before the change | ci | Medium | Open |
 | [0-264](#0-264-a-green-pr-is-merged-on-a-base-that-moved-under-it) | A green PR is merged on a base that moved under it | ci | Medium | Open |
 | [0-265](#0-265-a-task-back-after-a-pause-is-resumed-without-asking-whether-it-still-makes-sense) | A task back after a pause is resumed without asking whether it still makes sense | ci | Low | Open |
 | [0-274](#0-274-dispatcher-passes-the-egress-list-of-factory-wider-than-it-needs) | `dispatcher` passes the egress list of `factory`, wider than it needs | ci | Low | Open |
@@ -242,6 +247,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-385](#0-385-a-reviewers-verdict-may-omit-outofscope-rulegap-unverified-and-round) | A reviewer's verdict may omit `outOfScope`, `ruleGap`, `unverified` and `round` | ci | Low | Open |
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
+| [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 
 ---
 
@@ -1703,6 +1709,7 @@ AC2. The check's result names the endpoint and the breaking change.
 
 ### 0-112. Mutation testing on the classes a PR changes
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Low · **Status:** Open
 **Autopilot:** not-ready · **Risk:** low · **Complexity:** medium · **Depends on:** —
 
@@ -1720,6 +1727,13 @@ AC2. Once required, a score under the threshold fails the check.
 #0-263, which proves a bug fix's test on the old code; this generalises it to every type. The factory ships many
 items that only add tests (#0-58, PR #639: 100% of both classes' lines), where line coverage says nothing of what the
 assertions check; mutation score does. Scoped to the classes of the diff, as above, or it is slow and noisy.
+
+**Also (the analysis of 100x-engineer-skill, github.com/DeadInternetStudios/100x-engineer-skill v0.1.7,
+2026-12-09).** Its `100x verify mutate` shows the report worth copying: killed, survived, invalid and timed-out counts
+with the seed and the sample size, the score without the timeouts, and *every survivor read* (a survivor is a defect
+the tests missed or an edit no one could see; only a reader tells which), never a word like "strong". An outside test
+of it planted 92 defects and 7 survived (its issue #26), which is the case for reading survivors, not for trusting a
+score. PIT is a new build plugin, so adding it stays the owner's decision (`plugins/autopilot/rules/implementation.md`).
 
 ---
 
@@ -2540,6 +2554,7 @@ ADR-0048 why. Whether the positive controls should agree on `isNotEqualTo(401)` 
 
 ### 0-210. Twenty-five deny rules of the autopilot settings never match
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Low · **Status:** Open (unblocked by the owner, 2026-12-04: the guards are the plugin's
 since #0-346, ADR-0070, not stage 6c's dispatcher; was Blocked — superseded by migration stage 6c, ADR-0055,
 2026-11-13). Seen 2026-11-06 (#0-207's third case): every `claude --settings .claude/settings.autopilot.json` session
@@ -3299,6 +3314,7 @@ AC3. `docs/ai-factory.md` says when to run it.
 
 ### 0-259. Every reviewer of the panel is the same model as the implementer
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 1, and the benchmark's correlation (proposal C).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** ADR-0055 stage 3 (#0-204,
 #0-205: the baseline it is measured against); adoption in stage 5 (the review VM)
@@ -3328,9 +3344,16 @@ AC2. A benchmark series with and without it, on seeds that include real escapes 
 the number of defects only it caught and its false alarms on clean runs.
 AC3. The owner's decision (blocking, advisory, removed) and its thresholds are recorded in an ADR.
 
+**Also (the analysis of 100x-engineer-skill, 2026-12-09).** Its judge is always a model of another vendor, and two of
+its rules fit here. (a) A receipt of the model that ran: the review records the model the tool reports it ran, not the
+one asked for or named in a note, and a mismatch means the round does not count as that model's review
+(`skills/100x-judge/SKILL.md` step 5). (b) Start with one dimension, not the panel: `general`, or the challenger of
+#0-376, which #0-376 already ties to this item's benchmark.
+
 
 ### 0-260. A dispute needs no evidence, and the PR shows no ledger of findings
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Low · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 4.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** ADR-0055 stage 3 (#0-204,
 #0-205), so that the panel's behaviour does not change before its baseline
@@ -3350,6 +3373,14 @@ table above the JSON (id, dimension, severity, outcome: fixed, disputed then res
 
 AC1. A dispute without evidence is treated as a finding not fixed; a test of the workflow shows it.
 AC2. A shipped PR has the ledger table; a stopped one's notification holds both sides of an upheld dispute.
+
+**Also (the analysis of 100x-engineer-skill, 2026-12-09).** Its triage is this item's rule, checked by code: every
+finding gets one line, `accept`, `reject` or `defer`, and a reason that points at something checkable (a commit, a
+file path, a command in backticks, a number); `100x triage` refuses a reason such as "ok". A blocker cannot be
+deferred, and "if you reject more than half, read them again: two models share priors, and the common mistake is
+defending your own work" (`skills/100x-judge/SKILL.md`, "Judging findings"). The same shape fits the reviewers'
+`unverified` claims, which blocked #0-86 and #0-73 although the repository settled them (audit R-2026-12-08-02): a
+claim put there names what the reviewer looked for.
 
 
 ### 0-261. The dispatcher has no written requirements for locks, state, retries and rate limits
@@ -3401,8 +3432,9 @@ AC1. review-app's comments follow the template; a test of the dispatcher shows e
 AC2. The first five comments pass the owner's reading with no change of format.
 
 
-### 0-263. Nothing runs a bug fix's test on the code before the fix
+### 0-263. Nothing runs a change's tests on the code before the change
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 2.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** ADR-0055 stage 6b
 (deterministic gates, one at a time)
@@ -3411,18 +3443,35 @@ profile's adapter, .github/repository-settings/rulesets/main.json, .ai/rules/rev
 
 **Problem.** GEN-06 ("a fix comes with a test that fails without it") is judged by `review-general` only: it names a
 test that would fail on the old code, and nothing runs it there. A test that always passes looks in a diff like one
-that catches the bug.
+that catches the bug. The same holds for a feature that changes the behaviour of existing code (AC4, 2026-12-09): its
+test that passes on the old code checks nothing the change did. Until then the title was "Nothing runs a bug fix's
+test on the code before the fix".
 
 **Approach.** A check `factory/proof`, for items of type `bug` (later the task's field): check out the base commit,
 put the PR's added or changed test files on it, run those classes (the adapter's command, `./mvnw -pl <modules> -am
 test -Dtest=…` for Spring); at least one must fail there (a compile failure counted apart, as weaker evidence); the
-head's green is the existing build. Other types pass with "not applicable", so it can be required. GEN-06 gets
+head's green is the existing build. Other types pass with "not applicable" unless a test of theirs compiles on the
+base (AC4), so it can be required. GEN-06 gets
 "Backed by: factory/proof". In incident-platform few items are bugs (3 of 124 open); the new application gains more.
 
 AC1. On a bug fix the check fails when the PR's tests pass on the base, and passes when one fails there; a test shows
 both, and a compile failure is reported apart.
 AC2. Not required for five bug PRs with no false red, then required in the ruleset.
 AC3. `general.md`'s GEN-06 names the check.
+AC4. (2026-12-09, the owner, from the analysis of 100x-engineer-skill.) The check also runs for an item of another
+     type whose added or changed tests compile on the base (a change of behaviour in existing code): at least one of
+     them must fail there, as for a bug. Tests that do not compile on the base (they call code the change adds) are
+     reported apart and do not fail the check; their evidence is #0-112's mutation score. A test shows a feature whose
+     test passes on the base failing the check, and one whose test does not compile there passing it with the note.
+     Left out, because their tests are meant to pass on the base (the check reports them as such, and their evidence
+     is #0-112's mutation score): an item whose acceptance criteria state that behaviour does not change (a refactor,
+     usually `tech-debt`), and an item that only adds tests for behaviour that exists (such as #0-58, PR #639).
+
+**Also (the analysis of 100x-engineer-skill, 2026-12-09).** Its rule is the same, stated for every check: "a check
+that has never failed proves nothing"; the failing run is kept as a file next to the passing one, made by the tool
+(a hand-typed `FAIL` line is flagged), and its finish refuses a pass with no failing run
+(`skills/100x/references/must-not-break.md` step 3). For this item: keep the base's failing output in the check's
+artifact, so the verifier and the owner read the failure itself, not a claim that there was one.
 
 
 ### 0-264. A green PR is merged on a base that moved under it
@@ -4417,6 +4466,7 @@ AC3. The copies are compared from here, or the reason they are not is recorded.
 
 ### 0-312. Nothing watches Anthropic's Claude Code signing key
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Low · **Status:** Open (found by the review of #0-249, round 1, architecture, 2026-11-21).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-249
 **Touches:** ci (.github/scripts/watch-signing-keys.sh, .github/scripts/test-watch-signing-keys.sh,
@@ -4687,6 +4737,7 @@ AC1. A form changed on one side alone fails CI on the pull request that changes 
 
 ### 0-322. Nothing tells the owner a newer Claude Code is out, and a bump is hours of hand work
 
+**Track:** Factory – migracja kompromisowa
 **Type:** design · **Priority:** Medium · **Status:** Open (owner's question during review round 5 of factory#29, #0-313, 2026-11-24).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-313
 **Touches:** ci (.github/workflows/, owner-only), devcontainer (.devcontainer/claude-code.pin, install-claude-code.sh,
@@ -4825,6 +4876,7 @@ AC3. Whose labels count, and how the open items move from `BACKLOG.md` to Issues
 
 ### 0-332. The autopilot is written for this repository alone
 
+**Track:** Factory – migracja kompromisowa
 **Type:** design · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; decided 2026-12-04 by ADR-0070:
 `.ai/context/migration/plugin.md` step 1).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
@@ -4851,6 +4903,7 @@ AC3. A run on incident-platform takes its gate and path checks from its configur
 
 ### 0-333. The autopilot has no gate and no review rules for a frontend
 
+**Track:** Factory – migracja kompromisowa
 **Type:** design · **Priority:** Medium · **Status:** Open (ADR-0066, the owner's week: features and bugs on backend
 and frontend, 2026-11-30; phase 4 of `.ai/context/migration/interim.md`).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** high · **Depends on:** #0-345
@@ -4872,6 +4925,12 @@ AC2. The frontend gate (lint, type check, unit tests, an end-to-end smoke) runs 
 AC3. The review rules are split into the shared ones and a profile's; a frontend change gets the frontend rules.
 AC4. One frontend item of the new product goes through the whole run, recorded; `/seed-bugs` gains at least one
      frontend pattern.
+
+**Also (the analysis of 100x-engineer-skill, 2026-12-09).** A draft of the end-to-end smoke's evidence: its
+`100x shots` runs each important screen state at a matrix of viewports (phone to desktop, rotated) with Playwright and
+reports counts with their totals ("0 broken of 212 elements across 15 viewports"): overflow, clipped text, tap targets
+too small, console errors; and a contact sheet of the screenshots a reviewer looks at
+(`skills/100x/references/shots.md`, `references/must-not-break.md` kind `screen-sizes`).
 
 ---
 
@@ -5009,6 +5068,7 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ### 0-351. The plugin is not in profitbuild/factory
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** High · **Status:** Open. Step 8 of `.ai/context/migration/plugin.md` (ADR-0070).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-350 · **Follow-up of:** #0-332
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/`, `.claude-plugin/marketplace.json`, its CI; here: `plugins/autopilot/` removed, the devcontainer's install, the pin)
@@ -5044,6 +5104,7 @@ service.
 
 ### 0-353. The record that the plugin's hooks are live is not tied to one call
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Low · **Status:** Open. From review round 2 of #0-346 (2026-12-04, security and architecture, non-blocking).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-346 · **Follow-up of:** #0-346
 **Touches:** factory (`plugins/autopilot/hooks/` (plugin-probe.sh, factory-ops-bash.sh, test-hooks.sh), `plugins/autopilot/scripts/` (_common.sh, plugin-live.sh, preflight.sh), `.github/scripts/test-preflight.sh`: owner-only)
@@ -5065,6 +5126,7 @@ AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and 
 
 ### 0-354. `git rm` and `git mv` reach a protected directory named without its slash
 
+**Track:** Factory – migracja kompromisowa
 **Type:** security · **Priority:** Medium · **Status:** Open. From review round 3 of #0-346 (2026-12-04, security, non-blocking: the gap predates it).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346
 **Touches:** factory (`plugins/autopilot/hooks/` (_lib.sh `git_runtime_unsafe`, guard-protected-bash.sh, test-hooks.sh), `.ai/rules/review/factory.md` FAC-S03: owner-only), root (README.md "Infrastructure Hardening")
@@ -5090,6 +5152,7 @@ AC3. FAC-S03 says a protected directory named without its slash counts as that p
 
 ### 0-355. The verifier has no source for a claim about a dependency's own code
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the live test of #0-346 step 4a.2a (#0-86, 2026-12-04, the owner).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346 (step 4a.2b: the verifier's domains are `.factory/autopilot.json`'s, read from the base)
 **Touches:** factory (`.factory/autopilot.json` `verifierDomains`, `.claude/settings.autopilot.json` `WebFetch(domain:…)`, `.devcontainer/init-firewall.sh` `ALLOWED_DOMAINS`, `.claude/agents/verifier.md`, possibly `plugins/autopilot/profiles/spring-boot/` and `plugins/autopilot/scripts/run-tests.sh` for option B: owner-only), docs (ADR-0037 amended or a new ADR, `docs/ai-factory.md`), root (README.md "Infrastructure Hardening")
@@ -5184,6 +5247,7 @@ AC3. A branch that moved after the approval still goes through the panel, and a 
 
 ### 0-357. `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules
 
+**Track:** Factory – migracja kompromisowa
 **Type:** tech-debt · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (architecture, ARC-02; the owner, 2026-12-04: to the backlog).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (`plugins/autopilot/hooks/profile-hook.sh`, `plugins/autopilot/scripts/_config.sh` `profile_load`, `plugins/autopilot/schemas/profile.schema.json`, `.github/scripts/check-hook-entries.rb`, `plugins/autopilot/hooks/test-hooks.sh`, `.github/scripts/test-hook-entries.sh`)
@@ -5206,6 +5270,7 @@ AC2. One rule for a hook's name, the schema's (a `.sh` file name, no `..`, uniqu
 
 ### 0-358. No check refuses a `verifierDomains` entry that is a whole host
 
+**Track:** Factory – migracja kompromisowa
 **Type:** security · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (security, FAC-S02 and its rule gap; the owner, 2026-12-04: to the backlog).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
 **Touches:** factory (`plugins/autopilot/scripts/_config.sh` `CONFIG_CHECK_JQ`, `plugins/autopilot/schemas/autopilot.schema.json`, `.github/scripts/check-web-access.sh`, `.github/scripts/test-check-autopilot-config.sh`, `.github/scripts/test-web-access.sh`)
@@ -5225,6 +5290,7 @@ AC2. `check-web-access.sh` fails on such an entry too, with a case in `test-web-
 
 ### 0-359. The profile's hook list is read from the working tree at every call, with no integrity check
 
+**Track:** Factory – migracja kompromisowa
 **Type:** security · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (security, FAC-S03; the owner, 2026-12-04: to the backlog).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Related:** #0-116
 **Touches:** factory (`plugins/autopilot/hooks/profile-hook.sh`, `plugins/autopilot/hooks/_lib.sh` `factory_scripts_intact`, `plugins/autopilot/hooks/test-hooks.sh`)
@@ -5327,6 +5393,7 @@ AC2. The gate's artifact says whether the secret scan ran, on which range, and w
 
 ### 0-365. The owner's Claude Code on the host updates itself away from the pin
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From spike 4b.0 of #0-347 (2026-12-04, the owner's question).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-322
 **Touches:** docs (README "Step 2" or `docs/ai-factory.md` "Pinned versions", ADR-0065), possibly `plugins/autopilot/scripts/plugin-live.sh` and the skills' entry check, `.claude/settings.json` (owner-only)
@@ -5479,6 +5546,7 @@ AC2. The check passes on `main` as it is (any stale prefix it finds is removed i
 
 ### 0-372. The plugin's hooks and scripts still name this product's stack
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the analysis of #0-348 step 4c.1 (2026-12-05, the owner's Q1:
 the neutrality test covers the agents, skills and workflows; the code is this item).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 (4c.1) · **Follow-up of:** #0-348
@@ -5561,6 +5629,7 @@ AC3. Each rule names how it is held ("Enforced by" a check, or "Backed by" revie
 
 ### 0-374. The review panel does not try to get past a new check, nor compare a moved rule with its source
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): two rounds of
 `/autopilot:review 1267` (four reviewers each) passed it; an independent review by a second session then found what
 they had not.
@@ -5639,6 +5708,7 @@ AC4. A step that needs a token or the network is skipped and named as skipped, n
 
 ### 0-376. The panel has no reviewer whose task is to get past the change
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): three rounds of the panel
 passed it; a second session, told to find what the panel missed and able to run the check, then found a check that was
 not tight and a ban made conditional (#0-374). Reframed 2026-12-07 by the owner: the autopilot works only on the product
@@ -5676,6 +5746,7 @@ AC5. A finding may carry a test case (class, input, expected result); a blocking
 
 ### 0-377. The owner has no command to hand a change to a second session for an independent review
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** High · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): the owner had a second
 session review the change by hand: the diff written to a patch file, the brief written by hand, the findings pasted back.
 Raised 2026-12-07 by the owner: the factory is built only in interactive sessions, so this is the only independent
@@ -5846,6 +5917,7 @@ AC2. One clean row each for C-02, C-04, C-05, C-06 in `clean.md`, alternating wi
 
 ### 0-387. The plugin has no Gradle profile
 
+**Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Low · **Status:** Open. From the `/research` of #0-350 (2026-12-08): the owner's recent Java
 repositories (`github-proxy`, `country-api`) build with Gradle (Kotlin DSL), and the plugin's only stack profile is
 `spring-boot`, which is Maven's.
@@ -5865,4 +5937,34 @@ products use; the priority rises only if a Gradle product is to run the autopilo
 **Acceptance criteria (draft).**
 AC1. A Gradle multi-project fixture runs one item through the plugin with the Gradle profile, recorded.
 AC2. The profile's guard refuses each of Gradle's ways to skip the tests, with a case each in `test-hooks.sh`.
+
+---
+
+### 0-388. Nothing measures whether the autopilot ships better changes than a plain session
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. From the analysis of 100x-engineer-skill
+(github.com/DeadInternetStudios/100x-engineer-skill v0.1.7, 2026-12-09): its `100x-bakeoff` and `evals/PROTOCOL.md`.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-350 (the fixture repository) · **Related:** #0-259 (another model: measured on seeds, not on whole items), #0-386 (seeds per dimension)
+**Touches:** factory (the fixture repository `lukaszplawiak/autopilot-fixture-spring`, a protocol under `.ai/audit/benchmark/`: owner-only), docs (`docs/ai-factory.md`)
+
+**Problem.** The audits measure the panel against seeds and the owner's labels (escapes, false alarms, rounds), and the
+pipeline stage by stage. None asks whether the whole run beats the same model in a plain Claude Code session on the
+same item, for its cost in tokens and minutes. The audit of 2026-12-08 counts 16 PRs and no escape, which says little
+on a sample that small and with no comparison.
+
+**Approach (to decide at its analysis).** 100x's protocol, scaled down: N ready items of the fixture repository, each
+done twice from the same base (the autopilot; a plain session given the item's text and the same `CLAUDE.md`), one
+model for both arms, the branches renamed so nothing names its arm; a blind judge (the acceptance-reviewer's criteria,
+in a fresh session) reads each pair twice with the order swapped, and a pair counts only when both orders pick the same
+arm; the key of which arm is which written and hashed before any judge starts; the result is "ahead" only past a
+threshold fixed in advance (100x: at least 6 decisive pairs and an exact sign test under 0.05), otherwise "not shown",
+with each arm's tokens and minutes beside it. Expect "not shown" at first: the value is in asking honestly, and in the
+cost column.
+
+**Acceptance criteria (draft).**
+AC1. A protocol file fixes the question, the arms, the items, the blinding and the rule for the word before the first
+     arm starts; a change after that is an amendment with its date.
+AC2. A pilot of 3 items is recorded: each pair's verdicts in both orders, each arm's tokens and minutes, and the word.
+AC3. The owner decides from it whether a full run is worth its cost, recorded in `.ai/audit/decisions.md`.
 
