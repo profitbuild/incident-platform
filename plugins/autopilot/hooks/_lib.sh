@@ -373,10 +373,24 @@ git_grep_unsafe() {
 # short-flag cluster and comma lists, and bash joins quoted pieces (`"hu"man:x`). The command is split as bash
 # splits it (shell_words), which refuses any expansion: a label or a label flag from a variable cannot be checked.
 # `gh issue edit` sets labels on a PR too (a PR is an issue to GitHub) and is checked the same way.
-GH_LABELS_ALLOWED='autopilot shadow blocked risk-high needs-decision'   # the labels plugins/autopilot/agents/shipper.md sets (test-hooks.sh checks it)
-# Removing is narrower: the shipper only ever removes `blocked`. Removing `autopilot` would take a PR out of the audit's
-# data (it lists PRs by that label); removing a human:* label would erase the owner's word (review round 2).
-GH_LABELS_REMOVABLE='blocked'
+# The labels are the product's (backlog #0-372 AC4): the names `.factory/autopilot.json` gives the roles the shipper
+# sets (`autopilot`, `shadow`, `blocked`, `riskHigh`, `needsDecision`, the workflow's SHIPPER_ROLES in
+# plugins/autopilot/workflows/backlog-autopilot.js: change both together; never `stop`, the owner's), read from the base
+# (base_config) only when the command is a gh create or edit, one name per line (a name may hold a space). It was a
+# list of this repository's names, so a product that names its labels otherwise had every `gh pr create` refused.
+# Removing is narrower: the shipper only ever removes the `blocked` role's. Removing `autopilot` would take a PR out of
+# the audit's data (it lists PRs by that label); removing a human:* label would erase the owner's word (review round 2).
+# gh_labels_load — sets GH_LABELS_ALLOWED and GH_LABELS_REMOVABLE from the base's configuration; returns 2 on any
+# failure (no base, a configuration that does not validate, a role without a name), so the guard refuses, with the
+# reason in GH_LABELS_WHY (not on stdout: a $(...) would lose the lists it sets).
+gh_labels_load() {
+    base_config >/dev/null 2>&1 || { GH_LABELS_WHY="the base's configuration (.factory/autopilot.json) cannot be read or does not validate"; return 2; }
+    GH_LABELS_ALLOWED=$(jq -er '.labels | [.autopilot, .shadow, .blocked, .riskHigh, .needsDecision]
+        | if all(type == "string" and length > 0) then .[] else error("a role without a name") end' \
+        <<<"$AUTOPILOT_CONFIG" 2>/dev/null) || { GH_LABELS_WHY="a label role the shipper sets has no name in the base's configuration"; return 2; }
+    GH_LABELS_REMOVABLE=$(jq -er '.labels.blocked | select(type == "string" and length > 0)' <<<"$AUTOPILOT_CONFIG" 2>/dev/null) \
+        || { GH_LABELS_WHY="the blocked role has no name in the base's configuration"; return 2; }
+}
 gh_label_unsafe() {
     local cmd=$1 plain head words w first second third value="" skip=0 rest why rc nl=$'\n'
     plain=$(printf '%s' "$cmd" | tr -d "'\"\\\\\n") || return 2
@@ -419,11 +433,16 @@ gh_label_unsafe() {
     case "$second" in pr|issue) case "$third" in -*) echo "put the subcommand first (gh $second edit …): no flag before it"; return 0 ;; esac ;; esac
     # `new` is gh's alias of `create` (gh pr new, gh issue new).
     case "$second $third" in "pr create"|"pr new"|"pr edit"|"issue create"|"issue new"|"issue edit") ;; *) return 0 ;; esac
-    label_ok() {   # label_ok <allowed list> <comma-separated values>
+    GH_LABELS_WHY=""
+    gh_labels_load || { echo "$GH_LABELS_WHY"; return 2; }
+    label_ok() {   # label_ok <allowed list, one per line> <comma-separated values>
         local IFS=, x
+        # No glob expansion of a value (`--add-label "*"` named a file; the independent review of #0-372 part a).
+        local restore_f=; case $- in *f*) ;; *) restore_f=1; set -f ;; esac
         for x in $2; do
-            case " $1 " in *" $x "*) ;; *) echo "label '$x' is not one an agent may set or remove here (allowed: $1; human:* labels are the owner's)"; return 1 ;; esac
+            case "$nl$1$nl" in *"$nl$x$nl"*) ;; *) echo "label '$x' is not one an agent may set or remove here (allowed: ${1//$nl/, }; human:* labels are the owner's)"; [ -z "$restore_f" ] || set +f; return 1 ;; esac
         done
+        [ -z "$restore_f" ] || set +f
     }
     words=$(printf '%s\n' "$words" | sed 1,3d) || return 2
     while IFS= read -r w; do

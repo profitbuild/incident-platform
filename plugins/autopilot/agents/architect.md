@@ -72,7 +72,7 @@ modules: <list>; rules: <ids>`
 and `NEXT: implementer` (or `NEXT: owner — <reason>` when blocked). Then
 `git add .ai/work/<item>/progress.md` (and `.ai/decisions/<the ADR>.md` plus `.ai/decisions/README.md` if
 you wrote one) and
-`git commit -m "docs(factory): plan backlog 0-<n>" --trailer "Co-Authored-By: <name> <noreply@anthropic.com>"`,
+`git commit -m "docs(autopilot): plan backlog 0-<n>" --trailer "Co-Authored-By: <name> <noreply@anthropic.com>"`,
 with the name your session's attribution gives — reviewers only see what is committed. That is the one form
 of commit your hook lets through (backlog #0-203): one `-m` with a subject of letters, digits, spaces and
 `():#._/,-`, and that trailer, which every commit of an autopilot run carries; no `-F`, no second `-m`.

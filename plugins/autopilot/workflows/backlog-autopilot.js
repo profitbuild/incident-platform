@@ -661,6 +661,7 @@ async function main() {
   base.sha = pre.baseSha
   // Backlog #0-348: the shipper takes the branch and the labels from here, so a run without them ships nothing.
   // The roles the shipper sets (shipper.md), each a non-empty name; _config.sh checks the same on the configuration.
+  // The same five as gh_labels_load in plugins/autopilot/hooks/_lib.sh, the hook's allow-list: change both (#0-372).
   const SHIPPER_ROLES = ['autopilot', 'shadow', 'blocked', 'riskHigh', 'needsDecision']
   const labels = pre.labels && typeof pre.labels === 'object' ? pre.labels : {}
   if (typeof pre.baseBranch !== 'string' || !/^(?![-/])(?!.*\.\.)[A-Za-z0-9._\/-]+$/.test(pre.baseBranch)

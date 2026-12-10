@@ -184,6 +184,8 @@ source. This part says where things are, not what they say. The task names the i
 - **What stops an item, and what no agent writes:** `plugins/autopilot/rules/ready.md` (point 3), `plugins/autopilot/rules/implementation.md`
   and `.ai/rules/protected-paths.md`.
 - **Commands:** the "Commands" block of this file. **The gate:** the `gate` of `.factory/adapter.json`.
+- **The owner's ship step:** `/myship` (`.claude/skills/myship`), the command the plugin's skills name as the step after
+  a review (backlog #0-372 AC7).
 - **Commits:** on the dispatcher's path the dispatcher commits, from your answer's `commitMessage` (M2.4); you do not
   commit, whatever a rule file written for the old path says.
 

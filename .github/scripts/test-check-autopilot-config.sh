@@ -65,6 +65,8 @@ fresh dashbranch;    change .factory/autopilot.json '.baseBranch = "--prune"'
 expect fail "a base branch git would read as an option" "baseBranch is not a branch name"
 fresh dotbranch;     change .factory/autopilot.json '.baseBranch = "a..b"'
 expect fail "a base branch with .." "baseBranch is not a branch name"
+fresh otherlist;     change .factory/autopilot.json '.protectedPaths.file = "docs/protected.md"'
+expect fail "a protected-path file the plugin does not read (#0-372 AC6)" "protectedPaths is not {file: .ai/rules/protected-paths.md}"
 # secretScan (backlog #0-156): {command: <a path in the repository>}, nothing else; review round 1 found no negative case.
 fresh noscan;        change .factory/autopilot.json 'del(.secretScan)'
 expect fail "no secretScan" "missing field secretScan"

@@ -6,9 +6,10 @@ the file of its own dimension (the product's, in `.ai/rules/review/`), no other 
 of `.ai/rules/protected-paths.md`: its `FAC-S` rules are security's, its `FAC-A` rules architecture's
 (backlog #0-161). This file and `factory.md` are the plugin's core, `plugins/autopilot/rules/review/` (#0-348 step
 4c.2), and speak in general words (a customer, the operator, a message): the product's `CLAUDE.md` says what each is
-there. Every reviewer reads them as they are on main (`git show refs/remotes/origin/main:<path>`, the full name: a
-local branch or tag called `origin/main` would win over the short one; this file and `factory.md` under
-`.ai/rules/review/` when main does not have them in the plugin yet, until step 8; neither readable is no rules), not
+there. Every reviewer reads them as they are on the base branch (`git show refs/remotes/origin/HEAD:<path>`, the full
+name: a local branch or tag called `origin/HEAD` would win over the short one; backlog #0-372 AC6; this file and
+`factory.md` under `.ai/rules/review/` when the base branch does not have them in the plugin yet, until step 8;
+neither readable is no rules), not
 from the branch under review,
 which must not set the rules it is judged by; one it cannot read leaves it without rules, and its answer is then
 `NEEDS_HUMAN` (backlog #0-165).

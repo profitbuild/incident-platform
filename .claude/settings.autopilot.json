@@ -154,7 +154,9 @@
     "FACTORY_AUDIT_EVERY": "10",
     "FACTORY_MAX_BLOCKED": "2",
     "FACTORY_MAX_MERGES_PER_DAY": "5",
-    "FACTORY_SETTINGS_SHA256": "f3a0418d24f37e3be23970faed0dc737f5dd22c5f189ba83835b2f00320531ca"
+    "FACTORY_PROTECTED_RE": "((^|^/|[^</]|[^<]/)\\.ai/rules(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.ai/plan(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/audit/decisions\\.md|(^|^/|[^</]|[^<]/)\\.claude(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.github(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)architecture-tests(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|AGENTS\\.md|(^|^/|[^</]|[^<]/)scripts/factory-admin(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.devcontainer(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.factory(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)plugins(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.githooks(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.mvn(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|mvnw\\.cmd|\\.ruby-version|\\.node-version|(^|^/|[^</]|[^<]/)\\.git(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/runs/LOCK|\\.ai/runs/state\\.json|(^|^/|[^</]|[^<]/)\\.ai/runs/ops-calls(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.ai/runs/isolation(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/runs/plugin-hooks-live|\\.ai/STOP)",
+    "FACTORY_PROTECTED_RUN_RE": "(mvnw)",
+    "FACTORY_SETTINGS_SHA256": "4e32312a32d30e2f62e1377fcc41d660e6f6987a62ced50076dfb4534f3f3da0"
   },
   "extraKnownMarketplaces": {
     "incident-platform": {

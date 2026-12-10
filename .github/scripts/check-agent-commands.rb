@@ -196,9 +196,14 @@ def bash_hooks(entries)
                  .flat_map { |e| e['hooks'] || [] }.map { |h| h['command'] }.compact
 end
 
+# The session's env, as its settings give it to every hook it runs (the generated protected-path patterns among it,
+# backlog #0-372 AC1): settings.json's, then settings.autopilot.json's on top.
+SESSION_ENV = SETTINGS.select { |f| File.exist?(f) }
+                      .map { |f| JSON.parse(File.read(f))['env'] || {} }.reduce({}, :merge).freeze
+
 def run_hook(command, input, repo)
-  out, status = Open3.capture2e({ 'CLAUDE_PROJECT_DIR' => ROOT, 'CLAUDE_PLUGIN_ROOT' => PLUGIN_ROOT }, 'bash', '-c', command,
-                                stdin_data: input, chdir: repo)
+  out, status = Open3.capture2e(SESSION_ENV.merge('CLAUDE_PROJECT_DIR' => ROOT, 'CLAUDE_PLUGIN_ROOT' => PLUGIN_ROOT),
+                                'bash', '-c', command, stdin_data: input, chdir: repo)
   [status.exitstatus, out.strip]
 end
 

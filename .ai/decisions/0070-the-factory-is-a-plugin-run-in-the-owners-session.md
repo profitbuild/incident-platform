@@ -5,7 +5,8 @@
   step 4c.1 (2026-12-05): how the plugin's text names no product (below); amended by #0-348 step 4c.2 (2026-12-05): the
   core rules in the plugin, read from two places until step 8 (below); amended by #0-349 step 5a (2026-12-07): the
   session's settings written by the plugin's generator (below); amended by #0-349 step 5b (2026-12-07): a product runs a
-  pinned copy of the plugin in its own tree (below)
+  pinned copy of the plugin in its own tree (below); amended by #0-372 (2026-12-09): the plugin's behaviour reads the
+  product, not this repository (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -325,3 +326,28 @@ the product (114 places), while Claude Code gives `${CLAUDE_PLUGIN_ROOT}` to no 
 - **Not chosen now:** the marketplace's `github` source pinned to a commit (re-addressing the plugin's files and
   replacing the same-tree guard: #0-372 AC6 and step 8), and waiting for step 8 (step 6 would wait too).
 
+## Amendment (backlog #0-372, 2026-12-09): the plugin's behaviour reads the product, not this repository
+
+The first product (#0-350) ran on names and paths of this repository that the plugin's code held. What each now reads:
+
+- **The shell-write guard's paths (AC1).** `guard-protected-bash.sh` held this repository's protected list as a literal
+  regex, and a pattern of its own for `mvnw`: a product's own entries and its build wrapper went unguarded. The copy
+  stays, as `.ai/rules/protected-paths.md` asks (the last line does not parse that file), but the generator writes it:
+  `env.FACTORY_PROTECTED_RE` (every entry, a directory as itself or under it: its name followed by `/` or any
+  character that ends a shell word, not right after `<` or `</`, an XML tag) and `env.FACTORY_PROTECTED_RUN_RE` (the
+  entries the session's allow rules run, `Bash(./<entry> *)`, `Bash(./<entry>)` or `Bash(<entry> *)`, matched only as
+  the target of a write) in
+  `settings.autopilot.json`, held to the lists by `--check`. A session without the first refuses every shell command.
+  An entry counts as run only by those exact spellings of its allow rule; spelled otherwise, it stays in the first
+  pattern, which refuses more, never less.
+  That settings `env` reaches a command hook was tested on 2026-12-09 (`claude -p --settings`, a probe hook); the
+  docs do not say it.
+- **The labels (AC4).** The hook's allow-list is the configuration's names, read from the base (`base_config`).
+- **The base branch (AC6).** The skills and the reviewers read the base as `refs/remotes/origin/HEAD`, the ref the
+  hooks read and the preflight holds to `baseBranch`; `protectedPaths.file` is fixed to `.ai/rules/protected-paths.md`
+  by its schema and validator, the path every reader uses (a key no code read was a choice that changed nothing).
+- **The owner's ship step and the factory's commits (AC7).** The skills name the ship step the product's `CLAUDE.md`
+  names (this repository's: `/myship`); the factory's own commits are scoped `autopilot`, the plugin's name.
+- **Not here:** the text that still names a stack and the neutrality check over `hooks/` and `scripts/` (#0-372's
+  second part); the plugin's paths in the product, a product's own calibration and the secret scan's copy, which
+  step 8 decides (#0-351).

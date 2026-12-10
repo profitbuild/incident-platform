@@ -13,7 +13,7 @@
 #   2. .ai/work/<item>/ as a copy of the whole of .ai/work/_template/ (a file added to the template is copied too);
 #      progress.md gets the item's title line and the start's entry (`- [start] …`), `NEXT: architect`;
 #   3. the item's `**Status:** Open` becomes `**Status:** In progress — autopilot run <run id>` (that field only);
-#   4. one commit, `chore(factory): start backlog #<item>`, body `Autopilot run <run id>.`: code wrote it, so it has no
+#   4. one commit, `chore(autopilot): start backlog #<item>`, body `Autopilot run <run id>.`: code wrote it, so it has no
 #      Co-Authored-By trailer (which run and which agent wrote a factory commit is #0-212).
 # On any refusal after the branch exists, the tree goes back to main and the branch and the work directory are gone, so
 # a failed start leaves nothing that locks the item for the next run (next-item.sh skips an item whose branch exists);
@@ -128,6 +128,6 @@ changed=$(git diff --numstat -- BACKLOG.md) || undo "cannot read the change to B
 [ "$changed" = "$(printf '1\t1\tBACKLOG.md')" ] || undo "the status change touched more than one line of BACKLOG.md"
 
 git add BACKLOG.md ".ai/work/$item" || undo "cannot stage the start of #$item"
-git commit --quiet -m "chore(factory): start backlog #$item" -m "Autopilot run $run." || undo "cannot commit the start of #$item"
+git commit --quiet -m "chore(autopilot): start backlog #$item" -m "Autopilot run $run." || undo "cannot commit the start of #$item"
 head=$(git rev-parse HEAD) || undo "cannot read the start commit"
 jq -n --arg b "$branch" --arg w ".ai/work/$item" --arg h "$head" '{ok: true, branch: $b, workDir: $w, head: $h}'

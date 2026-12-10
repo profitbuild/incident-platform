@@ -14,6 +14,16 @@
 #   2. the profile's part, plugins/autopilot/profiles/<profile>/settings.json (the stack's build tool and secrets);
 #   3. derived from the product: an Edit and a Write deny for every entry of the three lists of its protected-path
 #      file (_protected.sh; a directory as `<dir>**`), and a WebFetch allow for every host of `verifierDomains`;
+#      and the same entries as the two patterns guard-protected-bash.sh refuses a shell write by (backlog #0-372 AC1,
+#      ADR-0070 amended): env.FACTORY_PROTECTED_RE, every entry but those the session runs, matched anywhere in the
+#      command (a directory as itself or what is under it: its name followed by `/`, a space, a separator, a quote, a
+#      glob or brace character, a parenthesis, a redirection, a backquote, `$`, a backslash or the end, every character that ends
+#      a shell word, so `.factory*`, `{.ai/runs/ops-calls,x}` and `.claude</dev/null` count too; and not right after
+#      `<` or `</`, so an XML tag of that name, a POM's `<plugins>` and `</plugins>`, is not the directory), and env.FACTORY_PROTECTED_RUN_RE, the entries the
+#      session's allow rules run (`Bash(./<entry> *)`, `Bash(./<entry>)` or `Bash(<entry> *)`, exactly: the build's
+#      wrapper; spelled otherwise it stays in the first pattern), matched only as the target of a write,
+#      since running one is the point. The hook held this product's own list as a literal copy; the copy is still a
+#      static value, written here and checked by --check, so the last line still does not parse the Markdown file;
 #   4. the product's own part, .factory/settings.extra.json: its other rules, and any other key (the marketplace the
 #      plugin is loaded from); its `env` entries override the core's;
 #   5. env.FACTORY_SETTINGS_SHA256, the hash settings-hash.sh gives this file and .claude/settings.json, which the
@@ -104,13 +114,21 @@ jq -n \
     ($paths | split("\n") | map(select(length > 0))) as $ps
     | [$ps[] | ("Edit(" + rule(.) + ")"), ("Write(" + rule(.) + ")")] as $protected
     | [$domains[] | split("/")[0] | "WebFetch(domain:" + . + ")"] as $web
+    | def esc: gsub("(?<c>[.^$*+?(){}|\\[\\]\\\\])"; "\\\(.c)");
+      ($core.permissions.allow + ($part.permissions.allow // []) + ($own.permissions.allow // [])) as $allows
+    | [$ps[] | select(endswith("/") | not) | . as $e
+       | select(any($allows[]; . == "Bash(./" + $e + " *)" or . == "Bash(./" + $e + ")" or . == "Bash(" + $e + " *)"))] as $run
+    | [$ps[] | . as $e | select(($run | index([$e])) | not)
+       | if endswith("/") then "(^|^/|[^</]|[^<]/)" + (rtrimstr("/") | esc) + "(/|[[:space:];&|\u0027\"*?{},()<>`$\\\\[]|$)" else esc end] as $alts
+    | ("(" + ($alts | join("|")) + ")") as $re
+    | (if ($run | length) > 0 then "(" + ($run | map(esc) | join("|")) + ")" else "" end) as $runre
     | ($core | walk(if type == "string" then gsub("\\{baseBranch\\}"; $base) else . end)) as $c
     | {"$comment": ("Written by plugins/autopilot/bin/autopilot-settings (backlog #0-349): never edit this file by hand; change its inputs (the plugin\u0027s settings/core.json, the profile\u0027s settings.json, the protected-path list, .factory/autopilot.json, .factory/settings.extra.json) and run it, Factory guards checks the result. " + $c["$output-comment"]),
        permissions: {
          defaultMode: $c.permissions.defaultMode,
          allow: ($c.permissions.allow + ($part.permissions.allow // []) + $web + ($own.permissions.allow // []) | firsts),
          deny: ($c.permissions.deny + $protected + ($part.permissions.deny // []) + ($own.permissions.deny // []) | firsts)},
-       env: ($c.env + ($own.env // {}))}
+       env: ($c.env + ($own.env // {}) + {FACTORY_PROTECTED_RE: $re, FACTORY_PROTECTED_RUN_RE: $runre})}
       + (if $own | has("extraKnownMarketplaces") then {extraKnownMarketplaces: $own.extraKnownMarketplaces} else {} end)' >"$tmp/settings.json"
 
 hash=$("$plugin/scripts/settings-hash.sh" "$tmp/settings.json" "$project") || { echo "autopilot-settings: cannot hash the settings" >&2; exit 1; }

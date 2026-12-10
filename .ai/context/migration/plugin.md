@@ -665,3 +665,15 @@ and the profile needs modules in subdirectories and a JaCoCo report per module),
 - **Why:** ADR-0070 step 6, the plugin's neutrality proven outside the repository it is made in, before step 8 moves it.
 - **Not done, and where:** a Gradle product (#0-387); the plugin installed from a marketplace (step 8, #0-372 AC6).
 
+**#0-372 part a, after step 6 (2026-12-09):**
+- **Done:** what broke another product's run, from the fixture's findings: the shell-write guard's paths written by
+  the generator from the product's lists (AC1, the owner's option 1: the copy stays static, `--check` holds it), the
+  labels from the configuration (AC4), the base branch as `refs/remotes/origin/HEAD` in the skills and reviewers and
+  `protectedPaths.file` fixed to its one path (AC6), the owner's ship step named by the product's `CLAUDE.md` and the
+  factory's commits scoped `autopilot` (AC7); ADR-0070 amended.
+- **Why first:** step 7 (#0-333, a second stack) and step 8 would hit each of them; the fixes follow precedents
+  already in the code (`base_config`, the generated denies, `origin/HEAD`).
+- **Not done, and where:** the text and the neutrality check over `hooks/` and `scripts/` (#0-372 part b); the
+  plugin's paths, a product's calibration and the secret scan's copy (#0-351 AC4–AC6). The fixture takes part a at its
+  next pin bump, with a line in its `CLAUDE.md` that it has no ship command.
+

@@ -68,6 +68,7 @@ product's tree (step 8 of the migration, #0-372 AC6).
     - the labels of the configuration's `labels`, which the shipper sets: create them in the repository;
     - a bot account with write access, logged in to `gh` in the devcontainer, whose token reaches the repository (a
       fine-grained token reaches only its owner's repositories).
-11. **The skills' last step.** `/autopilot:ready` and `/autopilot:plan-backlog` end by handing the diff to the owner's
-    own ship step (`/myship` in the source repository, which a product does not have, #0-372 AC7): commit on the
-    skill's branch, push and open the pull request by hand, the `## Ready check` section in its body for `/ready`.
+11. **The owner's ship step.** `/autopilot:ready`, `/autopilot:plan-backlog` and `/autopilot:review` end by naming the
+    owner's ship step: name its command in `CLAUDE.md` if the product has one; without one, the owner commits on the
+    skill's branch, pushes and opens the pull request, the `## Ready check` section in its body for `/ready`
+    (#0-372 AC7). The factory's own commits are scoped `autopilot` (`chore(autopilot): start backlog #0-N`).

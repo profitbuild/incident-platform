@@ -150,11 +150,10 @@
       "additionalProperties": false,
       "properties": {
         "file": {
-          "type": "string",
-          "minLength": 1
+          "const": ".ai/rules/protected-paths.md"
         }
       },
-      "description": "The file listing the paths no agent writes. Equal to .factory/adapter.json's where both exist."
+      "description": "The file listing the paths no agent writes: always .ai/rules/protected-paths.md, the path the plugin's hooks, scripts and skills read (backlog #0-372 AC6: a key no code read was a choice that changed nothing). Equal to .factory/adapter.json's where both exist."
     },
     "gate": {
       "type": "object",

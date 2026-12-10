@@ -215,6 +215,15 @@ if [ "$config_ok" = true ]; then
     [ "$got" = "$want" ] && [ "$main_branch" = "$want" ] \
         || add "the base branch is not one: the base commit's configuration names $want, the checkout's $main_branch, git's base ref $base (backlog #0-344)"
 fi
+# The reviewers and the owner's skills read the base as refs/remotes/origin/HEAD by that name (backlog #0-372 AC6), with no
+# fallback: base_ref above falls back to origin/main when it is missing, so a clone without it (git init, remote add,
+# fetch) would start a run whose every reviewer could read no rule and stop it as NEEDS_HUMAN (the independent review of
+# #0-372 part a). Held here instead, with the command that sets it.
+if [ "$config_ok" = true ]; then
+    head_ref=$(git symbolic-ref --quiet refs/remotes/origin/HEAD 2>/dev/null || echo "")
+    [ "$head_ref" = "refs/remotes/origin/$want" ] \
+        || add "refs/remotes/origin/HEAD is ${head_ref:-not set}, not refs/remotes/origin/$want, the ref the reviewers read the rules from: run git remote set-head origin $want (backlog #0-372)"
+fi
 
 # Fixed (backlog #0-194, ADR-0052): a session reads --settings once, at its start (spike of 2026-11-12 on 2.1.295: a
 # rule and an env value changed in the file mid-session did not apply, 15 s later), and this preflight's own

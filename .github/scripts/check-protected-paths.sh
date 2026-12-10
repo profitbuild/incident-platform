@@ -6,19 +6,19 @@
 # plugins/autopilot/scripts/_protected.sh. For every entry:
 #   - .claude/settings.autopilot.json denies both Edit and Write (a directory as "<dir>**");
 #   - plugins/autopilot/hooks/guard-protected-bash.sh blocks a shell write to it (`echo x > <path>`, under a
-#     directory a file in it) — tested by running the hook, not by reading its regex;
+#     directory a file in it) — tested by running the hook with the patterns the settings carry
+#     (env.FACTORY_PROTECTED_RE and FACTORY_PROTECTED_RUN_RE, backlog #0-372 AC1), not by reading them;
 #   - for the "protected" list: in .github/CODEOWNERS the rule GitHub applies — the LAST one that matches
 #     (`*`, "/<path>", or "/<dir>/" above it) — names at least one owner, so a PR changing it needs one. A
 #     later, narrower line without an owner would take the review away, and fails here. Patterns without a
 #     leading "/" (match at any depth) are not interpreted; the file uses none. (The build-config list is
 #     guarded on PRs by check-factory-guards.sh rule 6, which reads this list itself.)
-# And the other way (backlog #0-168): every Edit(./…)/Write(./…) deny of the settings, and every alternative of
-# the hook's `protected=` regex, is an entry of those lists. Before it, a copy could protect a path the list did
+# And the other way (backlog #0-168): every Edit(./…)/Write(./…) deny of the settings is an entry of those lists. Before it, a copy could protect a path the list did
 # not hold, and the code that reads the list (changed-paths.sh, next-item.sh, check-factory-guards.sh rule 6)
-# would not apply it: .node-version was in both copies, and in the documents, before it was on the list. The
-# hook's line is read as a flat alternation (one path per alternative, no group); anything else fails. The hook's
-# separate block for mvnw/mvnw.cmd is not read: it can protect nothing but those two, both entries of the list.
-# Those copies stay literal on purpose: the last line of defence must not depend on parsing a Markdown file.
+# would not apply it: .node-version was in both copies, and in the documents, before it was on the list. The hook's
+# patterns are not compared that way since #0-372: autopilot-settings writes them from these same lists, and its
+# --check holds them so, as it does the denies. Those copies stay static on purpose: the last line of defence must
+# not depend on parsing a Markdown file.
 # Fixed (backlog #0-122): the copies had drifted (the hook did not cover .ai/audit/decisions.md).
 # Run by .github/workflows/factory-guards.yml; tested by .github/scripts/test-protected-paths.sh.
 # ============================================================
@@ -34,6 +34,11 @@ cd "$ROOT" || exit 1
 entries=$(protected_paths protected && protected_paths build-config && protected_paths runtime) \
     || { echo "::error::cannot read the lists of $PROTECTED_PATHS_FILE"; exit 1; }
 deny=$(jq -r '.permissions.deny[]?' "$settings" 2>/dev/null) || { echo "::error::cannot read $settings"; exit 1; }
+FACTORY_PROTECTED_RE=$(jq -r '.env.FACTORY_PROTECTED_RE // empty' "$settings" 2>/dev/null)
+# Without it the hook refuses every probe below, so they would pass on nothing (the review of #0-372, architecture).
+[ -n "$FACTORY_PROTECTED_RE" ] || { echo "::error::$settings carries no env.FACTORY_PROTECTED_RE, the hook's protected-path pattern: run plugins/autopilot/bin/autopilot-settings"; exit 1; }
+FACTORY_PROTECTED_RUN_RE=$(jq -r '.env.FACTORY_PROTECTED_RUN_RE // empty' "$settings" 2>/dev/null)
+export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE
 [ -n "$deny" ] || { echo "::error::$settings has no deny rules"; exit 1; }
 owned=$(protected_paths protected) || { echo "::error::cannot read the protected list of $PROTECTED_PATHS_FILE"; exit 1; }
 owner_rules=$(grep -vE '^[[:space:]]*(#|$)' "$codeowners" 2>/dev/null) \
@@ -109,22 +114,5 @@ while IFS= read -r rule; do
     [ -n "$rule" ] || continue
     echo "::error::$settings denies $rule: write a path deny as Edit(./<path>) or Write(./<path>), the form this check compares with $PROTECTED_PATHS_FILE"; failures=$((failures+1))
 done < <(grep -E '^(Edit|Write)\(' <<<"$deny" | grep -vE '^(Edit|Write)\(\./.+\)$')
-line=$(grep -E "^protected='\(" "$hook" 2>/dev/null)
-if [ "$(grep -c . <<<"$line")" -ne 1 ]; then
-    echo "::error::$hook: expected exactly one line protected='(...)' (backlog #0-168)"; failures=$((failures+1))
-else
-    alts=${line#"protected='("}; alts=${alts%")'"}
-    if [ "$alts" = "$line" ] || [[ $alts == *[\(\)]* ]]; then
-        echo "::error::$hook: protected= must be one flat alternation in ( ), no group inside (backlog #0-168)"; failures=$((failures+1))
-    else
-        bare=$(sed -E 's:/$::' <<<"$entries")
-        while IFS= read -r alt; do
-            literal=$(sed -E 's/\\(.)/\1/g' <<<"$alt")
-            grep -qxF -- "${literal%/}" <<<"$bare" \
-                || { echo "::error::$hook protects $literal, but $PROTECTED_PATHS_FILE lists no ${literal%/} (file) or ${literal%/}/ (directory): add it to a list there, or drop it from the hook"; failures=$((failures+1)); }
-        done < <(tr '|' '\n' <<<"$alts")
-    fi
-fi
-
 if [ "$failures" -gt 0 ]; then echo "$failures protected-path copy problem(s)"; exit 1; fi
-echo "Protected paths: settings.autopilot.json and guard-protected-bash.sh cover all $(grep -c . <<<"$entries") entries and protect nothing else, CODEOWNERS the $(grep -c . <<<"$owned") owner-only ones."
+echo "Protected paths: settings.autopilot.json's denies and guard-protected-bash.sh (with the settings' patterns) cover all $(grep -c . <<<"$entries") entries, the denies protect nothing else, CODEOWNERS the $(grep -c . <<<"$owned") owner-only ones."
