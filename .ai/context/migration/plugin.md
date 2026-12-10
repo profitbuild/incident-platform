@@ -70,6 +70,10 @@ autopilot works only on the product (PR #780), so the items about a second, inde
 
 After: #0-322 (a Claude Code bump in one command) and #0-312 (Anthropic's key watched), in the plugin.
 
+**Track (the owner, 2026-12-09).** Every open step and follow-up of this plan carries `**Track:** Factory – migracja
+kompromisowa` under its heading in `BACKLOG.md` (its "Conventions", "Track"); an item this plan gains gets it in the PR
+that names it here. An improvement of the factory outside this plan is `Factory – ulepszenia`.
+
 ## The profile's contract
 
 A profile is a directory, `plugins/autopilot/profiles/<name>/`, named by the configuration's `profile` and described
