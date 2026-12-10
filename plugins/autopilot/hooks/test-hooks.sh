@@ -77,6 +77,8 @@ cfg_commit() {
 }
 cfg_commit cfg-trunk '.baseBranch = "trunk" | .verifierDomains += ["example.org/ok/"]'
 cfg_commit cfg-noprofile '.profile = "no-such-profile"'
+cfg_commit cfg-labels '.labels.autopilot = "bot pr" | .labels.blocked = "on-hold"'
+cfg_commit cfg-nolabel '.labels.shadow = ""'
 (cd "$WORK/repo" && git checkout -q -b cfg-broken main && echo '{' > .factory/autopilot.json \
     && git -c user.email=t@t -c user.name=t commit -q -am broken && git checkout -q feat/x) \
     || { echo "::error::cannot make the configuration commit cfg-broken"; exit 1; }
@@ -194,6 +196,34 @@ expect 2 "no profile.json"                                "$PL/hooks/profile-hoo
 
 P="$HOOKS/guard-protected-bash.sh"
 echo "guard-protected-bash"
+# The patterns the session's settings carry (backlog #0-372 AC1): this repository's generated ones, as its autopilot
+# session has them, so the cases below test what runs.
+SETTINGS_FILE="$HOOKS/../../../.claude/settings.autopilot.json"
+if ! FACTORY_PROTECTED_RE=$(jq -er '.env.FACTORY_PROTECTED_RE' "$SETTINGS_FILE") \
+    || ! FACTORY_PROTECTED_RUN_RE=$(jq -er '.env.FACTORY_PROTECTED_RUN_RE' "$SETTINGS_FILE"); then
+    echo "::error::$SETTINGS_FILE carries no protected-path patterns: run plugins/autopilot/bin/autopilot-settings"; exit 1
+fi
+export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE
+expect 2 "no protected-path pattern: every command refused" env -u FACTORY_PROTECTED_RE "$P" -- "$(bash_call 'cat README.md')"
+expect 2 "an empty one: the same"                           env FACTORY_PROTECTED_RE= "$P" -- "$(bash_call 'cat README.md')"
+expect 0 "no run pattern: a wrapper write is a plain path"  env FACTORY_PROTECTED_RUN_RE= "$P" -- "$(bash_call 'echo x > mvnw')"
+expect 2 "another product's wrapper"                        env FACTORY_PROTECTED_RUN_RE='(gradlew)' "$P" -- "$(bash_call 'echo x > gradlew')"
+expect 0 "... run"                                          env FACTORY_PROTECTED_RUN_RE='(gradlew)' "$P" -- "$(bash_call './gradlew test')"
+expect 2 "another product's own path"                       env FACTORY_PROTECTED_RE='(config/policy(/|[[:space:];&|'"'"'"]|$))' "$P" -- "$(bash_call 'rm -rf config/policy')"
+expect 0 "... and this repository's, which it does not list" env FACTORY_PROTECTED_RE='(config/policy(/|[[:space:];&|'"'"'"]|$))' "$P" -- "$(bash_call 'echo x > AGENTS.md')"
+expect 2 "a protected directory itself (rm -rf plugins)"    "$P" -- "$(bash_call 'rm -rf plugins')"
+expect 0 "a POM's <plugins> in a write"                     "$P" -- "$(bash_call "sed -i 's/<plugins>/<plugins><!-- x -->/' svc/pom.xml")"
+expect 2 "a protected directory by a glob (.factory*)"      "$P" -- "$(bash_call 'git rm -r .factory*')"
+expect 2 "... in a brace list"                              "$P" -- "$(bash_call 'mkdir -p .ai/runs/x {.ai/runs/ops-calls,y}/1')"
+expect 2 "... before a bracket glob"                        "$P" -- "$(bash_call 'rm -rf .devcontainer[ab]')"
+expect 0 "a longer name that only begins with one"          "$P" -- "$(bash_call 'echo x > .factoryx')"
+expect 2 "... before a redirection (.claude<)"              "$P" -- "$(bash_call 'git mv x.json .claude</dev/null')"
+expect 2 "... before an output redirection (plugins>)"      "$P" -- "$(bash_call 'git rm -r plugins>/dev/null')"
+expect 2 "... by an absolute path"                          "$P" -- "$(bash_call "rm -rf $WORK/repo/plugins/autopilot")"
+expect 2 "... with a backslash before its slash"            "$P" -- "$(bash_call 'git rm -q .githooks\/pre-push')"
+expect 2 "... the same in a move"                           "$P" -- "$(bash_call 'git mv -f x.md .ai/rules\/ready.md')"
+expect 2 "... and a run's marker directory"                 "$P" -- "$(bash_call 'mkdir -p .ai/runs/isolation\/r1')"
+expect 0 "a POM's closing </plugins> in a write"            "$P" -- "$(bash_call "sed -i 's#</plugins>#</plugins><!-- x -->#' svc/pom.xml")"
 expect 0 "read a rule"                   "$P" -- "$(bash_call 'cat .ai/rules/review/security.md')"
 expect 0 "diff a workflow"               "$P" -- "$(bash_call 'git diff main -- .github/workflows/ci.yml')"
 expect 2 "sed -i a rule"                 "$P" -- "$(bash_call 'sed -i s/a/b/ .ai/rules/review/security.md')"
@@ -271,21 +301,38 @@ expect 0 "a quoted glob character in a title"   "$P" -- "$(bash_call 'gh pr crea
 expect 2 "a globbed command name"               "$P" -- "$(bash_call 'g? pr edit 12 --add-label human:agree')"
 expect 2 "a bracket glob in the command name"   "$P" -- "$(bash_call '/opt/homebrew/bin/g[h] pr edit 12 --add-label human:agree')"
 expect 0 "a glob in an unrelated command"       "$P" -- "$(bash_call 'ls docs/*.md')"
-# The allow-lists are copies of the labels the shipper sets and removes: every label its definition names must be
-# allowed, and the preflight must check that each allowed one exists: it checks the labels the product's configuration
-# names (.factory/autopilot.json `labels`, backlog #0-344), so they are compared here. Read as one line, as a value can
-# wrap.
+# The allow-lists are the product's label names (backlog #0-372 AC4), read from the base's configuration: every label
+# shipper.md's examples set or remove (this repository's names) must be allowed under this repository's configuration.
+# Read as one line, as a value can wrap.
 . "$HOOKS/_lib.sh"
 shipper_text=$(tr '\n' ' ' < "$HOOKS/../agents/shipper.md")
 shipper_add=$(grep -oE -- '--(add-)?label +[a-z-]+' <<<"$shipper_text" | awk '{print $2}' | sort -u)
 shipper_remove=$(grep -oE -- '--remove-label +[a-z-]+' <<<"$shipper_text" | awk '{print $2}' | sort -u)
-preflight_labels=$(jq -r '.labels[]' "$HOOKS/../../../.factory/autopilot.json" 2>/dev/null | tr '\n' ' ')
-missing=""
-for l in $shipper_add; do case " $GH_LABELS_ALLOWED " in *" $l "*) ;; *) missing="$missing add:$l" ;; esac; done
-for l in $shipper_remove; do case " $GH_LABELS_REMOVABLE " in *" $l "*) ;; *) missing="$missing remove:$l" ;; esac; done
-for l in $GH_LABELS_ALLOWED; do case " $preflight_labels " in *" $l "*) ;; *) missing="$missing preflight:$l" ;; esac; done
-if [ -n "$shipper_add" ] && [ -n "$shipper_remove" ] && [ -z "$missing" ]; then echo "  ok: the hook's label lists match shipper.md and preflight.sh"
-else echo "::error::label lists out of step:${missing:- (no labels found in shipper.md)}"; failures=$((failures+1)); fi
+loaded=$(cd "$WORK/repo" && FACTORY_BASE_REF=refs/heads/main && export FACTORY_BASE_REF && gh_labels_load \
+    && printf '%s\n--\n%s\n' "$GH_LABELS_ALLOWED" "$GH_LABELS_REMOVABLE") || loaded=""
+allowed=${loaded%%$'\n'--$'\n'*}; removable=${loaded#*$'\n'--$'\n'}; removable=${removable%$'\n'}
+nl=$'\n'; missing=""
+for l in $shipper_add; do case "$nl$allowed$nl" in *"$nl$l$nl"*) ;; *) missing="$missing add:$l" ;; esac; done
+for l in $shipper_remove; do case "$nl$removable$nl" in *"$nl$l$nl"*) ;; *) missing="$missing remove:$l" ;; esac; done
+if [ -n "$loaded" ] && [ -n "$shipper_add" ] && [ -n "$shipper_remove" ] && [ -z "$missing" ]; then echo "  ok: the configuration's labels allow what shipper.md sets and removes"
+else echo "::error::label lists out of step:${missing:- (no labels loaded, or none found in shipper.md)}"; failures=$((failures+1)); fi
+# Another product's names (#0-372 AC4): its own are allowed, this repository's are not, and a role without a name, or
+# a base without a configuration, refuses every label command.
+LB=(env FACTORY_BASE_REF=refs/heads/cfg-labels)
+expect 0 "another product's label, with a space"        "${LB[@]}" "$P" -- "$(bash_call "gh pr create --base main --title t --body-file f --label 'bot pr'")"
+expect 2 "... and this repository's name for it"        "${LB[@]}" "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file f --label autopilot')"
+expect 0 "... its blocked role's name removed"          "${LB[@]}" "$P" -- "$(bash_call 'gh pr edit 12 --remove-label on-hold')"
+expect 2 "... another role's name removed"              "${LB[@]}" "$P" -- "$(bash_call "gh pr edit 12 --remove-label 'bot pr'")"
+expect 2 "... a human label"                            "${LB[@]}" "$P" -- "$(bash_call 'gh pr edit 12 --add-label human:agree')"
+expect 2 "a role without a name: refused"               env FACTORY_BASE_REF=refs/heads/cfg-nolabel "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file f --label autopilot')"
+expect 2 "no configuration on the base: refused"        env FACTORY_BASE_REF=refs/heads/no-such-base "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file f --label autopilot')"
+expect 0 "... and a gh command that sets no label"      env FACTORY_BASE_REF=refs/heads/no-such-base "$P" -- "$(bash_call 'gh pr view 12')"
+why=$(cd "$WORK/repo" && bash_call 'gh pr create --base main --title t --body-file f --label autopilot' | FACTORY_BASE_REF=refs/heads/no-such-base "$P" 2>&1 >/dev/null)
+case "$why" in *"configuration (.factory/autopilot.json) cannot be read"*) echo "  ok: ... and the refusal names why" ;; *) echo "::error::the label refusal names no reason: $why"; failures=$((failures+1)) ;; esac
+(cd "$WORK/repo" && touch AGENTS.md)
+expect 2 "a label value that is a glob is not expanded"  "$P" -- "$(bash_call 'gh pr edit 12 --add-label "*"')"
+why=$(cd "$WORK/repo" && bash_call 'gh pr edit 12 --add-label "*"' | "$P" 2>&1 >/dev/null)
+case "$why" in *"label '*'"*) echo "  ok: ... and it is named as written" ;; *) echo "::error::the glob label was named as: $why"; failures=$((failures+1)) ;; esac
 
 R="$HOOKS/readonly-bash.sh"
 echo "readonly-bash"
@@ -681,16 +728,16 @@ expect 2 "write a factory script"         "$P" -- "$(bash_call 'sed -i s/x/y/ pl
 expect 2 "reviewer --no-index"            "$R" -- "$(bash_call 'git diff --no-index a b')"
 expect 0 "architect stages an ADR"        "$R" --architect -- "$(bash_call 'git add .ai/decisions/0023-x.md .ai/work/0-25/progress.md')"
 expect 2 "architect stages code"          "$R" --architect -- "$(bash_call 'git add svc/src/main/java/A.java')"
-expect 0 "architect commits"              "$R" --architect -- "$(bash_call 'git commit -m "docs(factory): plan backlog 0-25"')"
+expect 0 "architect commits"              "$R" --architect -- "$(bash_call 'git commit -m "docs(autopilot): plan backlog 0-25"')"
 expect 2 "architect amends"               "$R" --architect -- "$(bash_call 'git commit --amend -m x')"
 # backlog #0-203: the architect's commit carries the attribution trailer in one exact form, nothing else passes.
 TRAILER='--trailer "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"'
-expect 0 "architect commits with the trailer"      "$R" --architect -- "$(bash_call "git commit -m \"docs(factory): plan backlog 0-25\" $TRAILER")"
+expect 0 "architect commits with the trailer"      "$R" --architect -- "$(bash_call "git commit -m \"docs(autopilot): plan backlog 0-25\" $TRAILER")"
 expect 2 "architect commit -F (any file into a message)" "$R" --architect -- "$(bash_call 'git commit -F docker/.env')"
 expect 2 "architect commit --file"                 "$R" --architect -- "$(bash_call 'git commit --file=.ai/work/0-25/msg')"
 expect 2 "architect commit -F from .ai/work"       "$R" --architect -- "$(bash_call 'git commit -F .ai/work/0-25/progress.md')"
 expect 2 "architect commit -C (another message)"   "$R" --architect -- "$(bash_call 'git commit -C HEAD~3')"
-expect 2 "architect commit -a"                     "$R" --architect -- "$(bash_call 'git commit -a -m "docs(factory): plan backlog 0-25"')"
+expect 2 "architect commit -a"                     "$R" --architect -- "$(bash_call 'git commit -a -m "docs(autopilot): plan backlog 0-25"')"
 expect 2 "architect commit --no-verify"            "$R" --architect -- "$(bash_call 'git commit --no-verify -m "x"')"
 expect 2 "architect commit, then a redirect"       "$R" --architect -- "$(bash_call "git commit -m \"x\" $TRAILER > /tmp/out")"
 expect 2 "architect commit, then a chain"          "$R" --architect -- "$(bash_call "git commit -m \"x\" $TRAILER && git push")"

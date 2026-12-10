@@ -57,7 +57,7 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
 - `git rm -r .ai/work/0-25`
 - `git add BACKLOG.md BACKLOG-DONE.md`
 - `git add .ai/work/0-25/progress.md`
-- `git commit -m "chore(factory): close backlog #0-25" --trailer "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"`
+- `git commit -m "chore(autopilot): close backlog #0-25" --trailer "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"`
 - `git push -u origin fix/0-25-orders-queue-version`
 - `gh pr create --base main --head fix/0-25-orders-queue-version --title "fix(orders-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow`
 - `gh pr create --base main --head fix/0-25-orders-queue-version --title "fix(orders-service): the subject" --body-file .ai/runs/0-25/pr-body.md --label autopilot --label shadow --label risk-high --label needs-decision`
@@ -74,7 +74,8 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
 2. `BACKLOG.md`: remove the item's row in the open-items table, and move its section, unchanged apart from its
    status (`Done, PR #pending (<date>)`), to the end of `BACKLOG-DONE.md` (its "Details" part). `BACKLOG-DONE.md`:
    add a row `| <n> | <one-line summary of what was delivered>; details in [the section](#<anchor>) | PR #pending |`
-   to its table (the anchor of the moved `### <n>. <title>` heading, as `/myship` writes it).
+   to its table (the anchor of the moved `### <n>. <title>` heading: GitHub's slug of it, lower case, punctuation dropped,
+   spaces as `-`).
    **Follow-ups** (`plugins/autopilot/rules/planning.md`, "Follow-ups"): for each entry under "Follow-up needed" in
    `.ai/work/<item>/handoff.md` (at most 3; more → stop with an error, the item was mis-scoped), add a
    backlog item:
@@ -96,7 +97,7 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
      ```
    - never `ready`: only the owner sets it (a check in CI refuses it in your PR anyway).
 3. `git rm -r .ai/work/<item>` — the working files never reach `main`; their content goes into the PR.
-4. Commit: `chore(factory): close backlog #<item>`. Push: `git push -u origin <branch>`.
+4. Commit: `chore(autopilot): close backlog #<item>`. Push: `git push -u origin <branch>`.
 5. Write the PR body (preloaded `ship-record` skill) to `.ai/runs/<item>/pr-body.md` (gitignored). Its `## Owner's
    check` is the item's `**Owner's check.**` paragraph, read from the section step 2 moved to `BACKLOG-DONE.md`
    (backlog #0-327); none there, no such section. If no PR exists: `gh pr create --base main --head <branch> --title
@@ -109,7 +110,7 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
    may still say "(BLOCKED)" (#0-58's PR #639 went ready for review titled so, and the owner retitled it by hand).
    Never create labels; the preflight refuses to start while one is missing.
 6. Replace both `PR #pending` in `BACKLOG-DONE.md` (the row and the moved section's status) with the PR number,
-   commit `chore(factory): record PR for backlog #<item>`, `git push -u origin <branch>`.
+   commit `chore(autopilot): record PR for backlog #<item>`, `git push -u origin <branch>`.
 7. Merge: only when your task says `merge: true` (not shadow, not risk-high, no claim the verifier left unsettled,
    backlog #0-367):
    `gh pr merge <number> --squash --auto` — GitHub merges once every required check is green. In shadow
@@ -120,12 +121,12 @@ The one exception is step 7's `gh pr merge <number> --squash --auto`: denied in 
 ## Mode `blocked`
 
 1. If uncommitted changes are left by the failed step, commit them as they are
-   (`wip(factory): state at block, backlog #<item>`), so the owner sees exactly what the agents produced.
+   (`wip(autopilot): state at block, backlog #<item>`), so the owner sees exactly what the agents produced.
    This work passed no gate: the draft PR says so in its first line.
 2. Append to `.ai/work/<item>/progress.md`: `- [blocked] <reason>` and `NEXT: owner` (create the file from
    `.ai/work/_template/` if it no longer exists). In `BACKLOG.md` set the item's status to
    `Blocked — <reason, one line> (autopilot run <runId>)`, if the item is still there. Commit
-   `chore(factory): block backlog #<item>`, `git push -u origin <branch>`.
+   `chore(autopilot): block backlog #<item>`, `git push -u origin <branch>`.
 3. No PR yet: `gh pr create --draft --base main --head <branch> --title "<conventional subject>" --body-file
    .ai/runs/<item>/pr-body.md --label autopilot --label blocked`, the body (written there with the Write tool) with
    the reason, the review record so far and the decision the owner has to take. The title is the item's conventional

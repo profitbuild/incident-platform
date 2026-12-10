@@ -19,12 +19,14 @@ work (`ready.md` point 3): it is `human-only`, or split so the owner does that p
   `review-architecture` also read `plugins/autopilot/rules/review/factory.md` (backlog #0-161, ADR-0038); when the list
   cannot be read, those rules apply.
 - **Three copies stay**, because the last line of defence must not depend on parsing this file: the
-  Edit/Write deny rules of `.claude/settings.autopilot.json`, the shell-write check of
-  `plugins/autopilot/hooks/guard-protected-bash.sh`, and `.github/CODEOWNERS` (the owner's review on a PR, for the
+  Edit/Write deny rules of `.claude/settings.autopilot.json`, the shell-write patterns of
+  `plugins/autopilot/hooks/guard-protected-bash.sh` (`env.FACTORY_PROTECTED_RE` and `FACTORY_PROTECTED_RUN_RE` of the
+  same settings, which `plugins/autopilot/bin/autopilot-settings` writes from these lists and checks with `--check`;
+  a literal regex in the hook until backlog #0-372 AC1), and `.github/CODEOWNERS` (the owner's review on a PR, for the
   owner-only list; the build-config list is guarded on PRs by rule 6 above, which reads this file).
   `.github/scripts/check-protected-paths.sh` fails CI when one of them misses an entry here — for
   CODEOWNERS, when the line GitHub applies (the last match) names no owner — and, the other way, when the deny
-  rules or the hook protect a path none of these lists holds (backlog #0-168): a copy must not claim a
+  rules protect a path none of these lists holds (backlog #0-168; the hook's patterns are the generator's, #0-372): a copy must not claim a
   protection the code that reads this file does not apply.
 
 Fixed (backlog #0-122, found by #0-42's run, draft PR #477): the list existed in about ten places that had

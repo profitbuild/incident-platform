@@ -5,16 +5,21 @@
 # (`sed -i`, `cp`, a redirect) goes around them. This is a heuristic second line: the real gates are
 # CODEOWNERS on the PR and the autopilot's changed-paths check before review.
 #
-# Protected: the paths of .ai/rules/protected-paths.md (their one list), its runtime-state list among them (.git/,
-#            .ai/runs/LOCK and state.json, .ai/runs/ops-calls/, .ai/runs/isolation/, .ai/runs/plugin-hooks-live, .ai/STOP). This copy stays a literal regex, so the last line does not
-#            depend on parsing that file; .github/scripts/check-protected-paths.sh fails CI when it misses an
-#            entry, and when it holds one the list lacks (backlog #0-168): it reads `protected=` below as a flat
-#            alternation, one path per alternative, so keep it on one line with no group inside.
+# Protected: the paths of the product's .ai/rules/protected-paths.md (their one list), its runtime-state list among
+#            them, as two patterns the session's settings carry: env.FACTORY_PROTECTED_RE and
+#            env.FACTORY_PROTECTED_RUN_RE, which plugins/autopilot/bin/autopilot-settings writes from the three lists
+#            (backlog #0-372 AC1, ADR-0070 amended). They are still a static copy, so the last line does not depend on
+#            parsing that file; the generator's --check (Factory guards) holds them equal to the lists, and
+#            .github/scripts/check-protected-paths.sh runs this hook on every entry. Until #0-372 the copy was a literal
+#            regex here, this repository's own paths, so another product's (its build wrapper, its own entries) went
+#            unguarded and this one's were guarded where they did not exist. A session without the first pattern
+#            refuses every shell command (fail closed: it was not started with the generated settings).
 #            Fixed (backlog #0-122): .ai/audit/decisions.md was denied to Edit/Write but not covered here.
 #            Fixed (backlog #0-233): .ai/runs/ops-calls/, the marks that give a factory-ops run its one call
 #            (#0-169, ADR-0053), was not protected, so another agent's Bash could delete a mark and give a running
-#            factory-ops a second call. Matched without its trailing `/`, so `rm -rf .ai/runs/ops-calls` counts
-#            too. The marks themselves are made by factory-ops-bash.sh, a hook, which this guard does not see.
+#            factory-ops a second call. A directory is matched as itself too (#0-372: its name followed by any
+#            character that ends a shell word, or the end), so `rm -rf .ai/runs/ops-calls`, `.ai/runs/ops-calls*`,
+#            `{.ai/runs/ops-calls,x}` and `.ai/runs/ops-calls>x` count. The marks themselves are made by factory-ops-bash.sh, a hook, which this guard does not see.
 #            Backlog #0-252: .ai/runs/isolation/, the record of which agent type sent a run's isolation probe
 #            (isolation-probe.sh, a hook, makes it), the same way: an agent's Bash must not make or replace one.
 #            Review round 1 of #0-346 (sec-5e1a): .ai/runs/plugin-hooks-live, the record the preflight and
@@ -61,15 +66,21 @@ why=$(gh_label_unsafe "$cmd") || block "the gh label check failed, so the comman
 # `git rm -r -f .ai/runs`; `git mv .ai x`). The pattern check below only sees a command that names a protected path.
 why=$(git_runtime_unsafe "$cmd") || block "the git runtime-state check failed, so the command is refused${why:+: $why}"
 [ -z "$why" ] || block "$why"
-if finds "$cmd" '(>|[[:space:]]tee[[:space:]]|sed[[:space:]]+(-[a-zA-Z]*i|--in-place)|(^|[[:space:];&|])(cp|mv|rm|chmod|ln)[[:space:]])[^;&|]*[[:space:]](\./)?mvnw(\.cmd)?([[:space:]]|$)'; then
-    block "the command may write to the Maven wrapper (mvnw), which every verification runs"
+protected=${FACTORY_PROTECTED_RE:-}
+[ -n "$protected" ] || block "the session's settings carry no protected-path pattern (env.FACTORY_PROTECTED_RE): start the autopilot with claude --settings .claude/settings.autopilot.json, written by plugins/autopilot/bin/autopilot-settings"
+# The entries the session runs (the build's wrapper): refused only as the target of a write, since running them is the
+# verification itself. Empty when the session runs none.
+run=${FACTORY_PROTECTED_RUN_RE:-}
+if [ -n "$run" ] && finds "$cmd" "(>|[[:space:]]tee[[:space:]]|sed[[:space:]]+(-[a-zA-Z]*i|--in-place)|(^|[[:space:];&|])(cp|mv|rm|chmod|ln)[[:space:]])[^;&|]*[[:space:]](\./)?$run([[:space:]]|\$)"; then
+    block "the command may write to the build's wrapper, which every verification runs ($run, .ai/rules/protected-paths.md)"
 fi
 
-# `plugins/` with its slash (review round 1 of #0-346): the bare word refused every shell write that named a POM's
-# <plugins>. Like `.claude/` and `.github/` it is matched anywhere in the command, so a product's `src/plugins/` is
-# still refused (the copies stay literal text, no anchor: check-protected-paths.sh reads one flat alternation), and a
-# write to the directory itself (`rm -rf plugins`) is left to changed-paths.sh and CODEOWNERS (review round 2).
-protected='(\.ai/rules|\.ai/plan/|\.ai/audit/decisions\.md|\.claude/|\.github/|architecture-tests|AGENTS\.md|scripts/factory-admin|\.devcontainer|\.factory|plugins/|\.githooks|\.mvn/|\.ruby-version|\.node-version|\.git/|\.ai/runs/LOCK|\.ai/runs/state\.json|\.ai/runs/ops-calls|\.ai/runs/isolation|\.ai/runs/plugin-hooks-live|\.ai/STOP)'
+# A directory entry is matched as itself or what is under it: its name followed by `/` or any character that ends a
+# shell word (a space, `;&|()<>`, a quote, a backquote, `$`, a backslash, a glob or brace character) or the end
+# (#0-372's review, security, rounds 1 and 2: `.factory*`, `.claude</dev/null`; the independent review: `.githooks\/x`), and not right after `<` or `</`: the bare word refused
+# every shell write that named a POM's <plugins> or </plugins> (review round 1 of #0-346), while `rm -rf plugins`
+# is refused too, which the old `plugins/` left to changed-paths.sh and CODEOWNERS. No anchor before it, so a product's
+# `src/plugins/` is still refused (review round 2). A file entry is matched anywhere, as before.
 # The paths are matched as text, after the spellings a path resolves through without changing (review round 3 of
 # #0-235): `//` is `/`, `/./` is `/`. Without it `git log --output=.ai/runs//LOCK`, an allowed read, overwrote the lock
 # with a branch and a base the agent chose, and `mkdir -p .ai/runs//ops-calls/<id>` blocked a factory-ops run. `..`

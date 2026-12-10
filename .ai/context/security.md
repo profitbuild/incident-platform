@@ -63,8 +63,10 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   backlog #0-182); the verifier has the network
   and therefore reads only the files the test gate wrote, never the diff (ADR-0037).
 - **Where each list lives.** The protected paths: `.ai/rules/protected-paths.md` (copies in the autopilot's
-  deny rules, `guard-protected-bash.sh` and CODEOWNERS, checked by `check-protected-paths.sh` both ways since
-  #0-168: a copy holding a path the list lacks fails too; the autopilot's runtime state is its third list). The WebFetch
+  deny rules, `guard-protected-bash.sh`'s patterns and CODEOWNERS; the denies checked by `check-protected-paths.sh`
+  both ways since #0-168, a copy holding a path the list lacks fails too; the hook's patterns are the settings'
+  `env.FACTORY_PROTECTED_RE`/`FACTORY_PROTECTED_RUN_RE`, written from the list by `autopilot-settings` and held by its
+  `--check`, and the hook is run on every entry, backlog #0-372; the autopilot's runtime state is its third list). The WebFetch
   allow-list: `.factory/autopilot.json`'s `verifierDomains`, which `webfetch-allowlist.sh` reads from the base (backlog
   #0-346 step 4a.2b; its copies — the autopilot's
   `WebFetch(domain:…)` rules, the firewall's `ALLOWED_DOMAINS`, the prefixes in `verifier.md` — checked by
@@ -93,8 +95,8 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   `git_runtime_unsafe` refuses only the plain forms of `add`/`rm`/`mv` until the state leaves it (#0-236, ADR-0055
   stage 4). `/review` and `/accept` pre-approve exact commands only (git's `--output`, `--ext-diff`, `--textconv`
   write or run; a hook for the skills that keep wildcards is #0-167, frozen until ADR-0055 stage 6a), and reviewers
-  read `.ai/rules/review/` from `refs/remotes/origin/main` (the full name: a local branch called `origin/main` would
-  win), never from the branch under review (#0-165). The devcontainer's firewall opens hosts by IP for every process
+  read `.ai/rules/review/` from `refs/remotes/origin/HEAD`, the base branch (the full name: a local branch called
+  `origin/HEAD` would win; `origin/main` until #0-372), never from the branch under review (#0-165). The devcontainer's firewall opens hosts by IP for every process
   in it, and binds the agents' commands, not the code they run through Docker (#0-116).
 - **Shadow mode is a set of denies.** A session cannot merge past the ruleset, approve a PR, or change the
   rulesets, environments, secrets or collaborators (ADR-0034, `.claude/settings.json`); the autopilot cannot

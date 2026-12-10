@@ -63,6 +63,19 @@ if has deny 'Edit(./new-dir/**)' && has deny 'Write(./new-dir/**)' && has deny '
     ok "a protected directory and file each get an Edit and a Write deny"
 else fail "a protected entry got no Edit and Write deny"; fi
 
+# The hook's patterns (backlog #0-372 AC1): every entry, a directory as itself or under it; an entry the session runs
+# (an allow rule `Bash(./<entry> *)`) only in the run pattern; an entry the session does not run never there.
+if [ "$(out .env.FACTORY_PROTECTED_RUN_RE)" = "(mvnw)" ] && ! out .env.FACTORY_PROTECTED_RE | grep -qE '(^|[(|])mvnw([|)]|$)' \
+    && out .env.FACTORY_PROTECTED_RE | grep -qF 'mvnw\.cmd' && out .env.FACTORY_PROTECTED_RE | grep -qF 'new-file\.txt' \
+    && out .env.FACTORY_PROTECTED_RE | grep -qF 'new-dir(/|'; then
+    ok "the hook's patterns: each entry, the run wrapper apart, a directory as itself or under it"
+else fail "the hook's patterns do not hold the list: $(out .env.FACTORY_PROTECTED_RE) / $(out .env.FACTORY_PROTECTED_RUN_RE)"; fi
+fresh; add_entry '<!-- build-config:end -->' "- \`gradlew\` — a test wrapper"; jqi .factory/settings.extra.json '.permissions.allow += ["Bash(./gradlew *)"]'; gen >/dev/null
+if [ "$(out .env.FACTORY_PROTECTED_RUN_RE)" = "(mvnw|gradlew)" ]; then ok "an entry the product's rules run joins the run pattern"
+else fail "an entry the product runs is not in the run pattern: $(out .env.FACTORY_PROTECTED_RUN_RE)"; fi
+fresh; jqi .factory/settings.extra.json '.env = {"FACTORY_PROTECTED_RE": "(x)"}'
+if gen >/dev/null 2>&1; then fail "the product's part set the hook's pattern"; else ok "the product's part cannot set the hook's pattern"; fi
+
 fresh; add_entry '<!-- runtime:end -->' "- \`.ai/runs/new-state\` — a test entry"; gen >/dev/null
 if has deny 'Edit(./.ai/runs/new-state)'; then ok "a runtime entry gets its deny too"; else fail "a runtime entry got no deny"; fi
 

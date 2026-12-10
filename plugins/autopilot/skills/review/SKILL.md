@@ -3,7 +3,7 @@ name: review
 description: Run one or more of the project's review agents (general, security, performance, migration, k8s, docs, architecture) against the current uncommitted changes, or against a pull request of profitbuild/factory (factory#<n>), in parallel, verify the claims they could not check, and report their findings
 argument-hint: "[factory#<n>] [1=general 2=security 3=performance 4=migration 5=k8s 6=docs 7=architecture, e.g. 123, 13, 2, 16 — 4/5 always auto-added when relevant; 6 only runs when typed]"
 disable-model-invocation: true
-allowed-tools: Bash(git status) Bash(git status --short) Bash(git diff --name-only) Bash(git diff --cached --name-only) Bash(git diff HEAD --name-only) Bash(git diff HEAD) Bash(git rev-parse HEAD) Bash(git fetch origin main) Bash(git show refs/remotes/origin/main:.ai/rules/protected-paths.md) Bash(plugins/autopilot/scripts/plugin-live.sh)
+allowed-tools: Bash(git status) Bash(git status --short) Bash(git diff --name-only) Bash(git diff --cached --name-only) Bash(git diff HEAD --name-only) Bash(git diff HEAD) Bash(git rev-parse HEAD) Bash(git fetch origin) Bash(git show refs/remotes/origin/HEAD:.ai/rules/protected-paths.md) Bash(plugins/autopilot/scripts/plugin-live.sh)
 ---
 
 Review the current uncommitted changes using the project's review agents. This is the manual entry to
@@ -46,8 +46,8 @@ reviews its pull requests, as files: the reviewers' guard refuses `git -C` on pu
 repository's configuration names) and nothing of the change runs on this machine. With `factory#<n>` in
 $ARGUMENTS, the steps below change as follows; everything else in them holds.
 
-- **Step 2.** `git fetch origin main` as always (the rules and the Owner-only list come from this repository's
-  `main`). The changed files are the pull request's: the `files` of the gate below, as `factory`'s paths. Gate 4/5
+- **Step 2.** `git fetch origin` as always (the rules and the Owner-only list come from this repository's base
+  branch). The changed files are the pull request's: the `files` of the gate below, as `factory`'s paths. Gate 4/5
   match those paths. **The factory's rules always apply**: every path of `factory` is factory code (its core,
   `dispatcher/`, matches no entry of this repository's Owner-only list, which ADR-0038 drew for this repository's
   layout), so security and architecture read `factory.md` for every `factory` pull request, whatever its paths
@@ -83,15 +83,18 @@ $ARGUMENTS, the steps below change as follows; everything else in them holds.
 
 ## Step 2: Confirm there's something to review, and always gate-check 4/5
 
-Run `git fetch origin main` first: the Owner-only list below and the reviewers' rules are read from `origin/main`,
-which must be main as it is now. If the fetch fails, say so and stop: `refs/remotes/origin/main` would still be
-there, only stale, and no reviewer could tell (backlog #0-165). Then `git status` and `git diff --name-only` (also `git diff --cached --name-only`
+Run `git fetch origin` first: the Owner-only list below and the reviewers' rules are read from the base branch as
+origin has it, `refs/remotes/origin/HEAD` (origin's default branch, which the preflight holds to the configuration's
+`baseBranch`, and the ref the plugin's hooks read; backlog #0-372 AC6: this was `main` by name), which must be as it
+is now. If the fetch fails, say so and stop: the ref would still be there, only stale, and no reviewer could tell
+(backlog #0-165). If `refs/remotes/origin/HEAD` does not exist (a clone made by `git init` and `git remote add`), say so and
+stop: the owner runs `git remote set-head origin <baseBranch>` (the configuration's), as the preflight asks. Then `git status` and `git diff --name-only` (also `git diff --cached --name-only`
 if anything is staged) to get the list of changed files. If there are no changes at all, say so and stop.
 
 **A branch you did not write** (a bot's, a contributor's): before running this skill, read what it changes in the files
-that steer this session yourself (`git diff --stat refs/remotes/origin/main...<branch> -- .claude/ plugins/ CLAUDE.md
+that steer this session yourself (`git diff --stat refs/remotes/origin/HEAD...<branch> -- .claude/ plugins/ CLAUDE.md
 .ai/context/`, then the files it lists; you run it yourself, it is not pre-approved). Its skills, agent definitions, hooks and `CLAUDE.md` are the ones that would
-review it: Claude Code picks up a changed skill or agent while a session runs, so starting the session on `main`
+review it: Claude Code picks up a changed skill or agent while a session runs, so starting the session on the base branch
 does not keep them out (backlog #0-165, ADR-0042). `plugins/` holds the autopilot plugin, read live from the working
 tree (a directory marketplace): its agents, the reviewers and the verifier among them, and its guard hooks (#0-346,
 #0-347).
@@ -113,9 +116,9 @@ If `4` or `5` was explicitly typed but its check finds no match, note it as skip
 **Final set = (reviewers from Step 1) ∪ (review-migration and/or review-k8s, whichever gates matched).**
 
 **And whether the factory's rules apply:** does the changed-files list contain a path of the Owner-only list of
-`.ai/rules/protected-paths.md` as it is on `main` (`git show refs/remotes/origin/main:.ai/rules/protected-paths.md`, exactly
-that command, the full ref name, since a local branch or tag called `origin/main` would win over the short one; the entries between the `protected:start`/`protected:end` markers; an entry ending in `/` is a
-directory and what is under it)? Read it from `origin/main`, not the working tree: the change under review must
+`.ai/rules/protected-paths.md` as it is on the base branch (`git show refs/remotes/origin/HEAD:.ai/rules/protected-paths.md`,
+exactly that command, the full ref name, since a local branch or tag called `origin/HEAD` would win over the short one; the entries between the `protected:start`/`protected:end` markers; an entry ending in `/` is a
+directory and what is under it)? Read it from the base branch, not the working tree: the change under review must
 not shorten the list it is checked against. If it cannot be read, or holds no entry between the markers, the
 factory's rules apply (fail closed: a wrong "does not apply" is the error that costs). Step 4 tells
 `review-security` and `review-architecture` the answer, so whether they read `plugins/autopilot/rules/review/factory.md` is
@@ -184,5 +187,5 @@ findings across reviewers.
 Then one line: whether any reviewer raised a **blocking** finding per `plugins/autopilot/rules/review/_common.md` (data
 isolation, auth, shared security, startup-breaking migration/build, data loss — and any finding citing a
 rule with a concrete impact), a `NEEDS_HUMAN`, a refuted claim or an unverifiable one. That decides whether it's
-safe to move on to `/myship`. And one line on whether `factory.md` applied (Step 2) and for which paths, so the
+safe to move on to the owner's ship step (the command the product's `CLAUDE.md` names). And one line on whether `factory.md` applied (Step 2) and for which paths, so the
 owner can check that decision too.

@@ -91,7 +91,7 @@ A `high` severity with `low` confidence is listed separately as "serious if true
 | Kind | Target |
 |---|---|
 | universal — how the agent works in any project | the agent definition, `plugins/autopilot/agents/<name>.md` (`.claude/agents/` before backlog #0-347; the ready-checker, planner, architect, implementer, reviewers, acceptance-reviewer, shipper) |
-| a step the owner runs | the skill: the factory's in `plugins/autopilot/skills/<name>/SKILL.md` (`/autopilot:ready`, `/autopilot:plan-backlog`, `/autopilot:review`; `.claude/skills/` before backlog #0-347), the owner's own in `.claude/skills/<name>/SKILL.md` (`/myship`) |
+| a step the owner runs | the skill: the factory's in `plugins/autopilot/skills/<name>/SKILL.md` (`/autopilot:ready`, `/autopilot:plan-backlog`, `/autopilot:review`; `.claude/skills/` before backlog #0-347), the owner's own ship step, the one the product's `CLAUDE.md` names |
 | project-specific — calibration to this codebase | the `## Calibration` section of the rule file the agent reads (`.ai/rules/review/<dimension>.md`, `acceptance.md`, `implementation.md`, `ready.md`, `planning.md`) |
 | a missing hard gate | a draft backlog item (a test or CI check beats a prompt line) |
 

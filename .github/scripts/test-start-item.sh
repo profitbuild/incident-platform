@@ -209,7 +209,7 @@ if [ -z "$(git status --porcelain --untracked-files=all)" ]; then
     ok "starts: a clean tree"
 else fail "starts: the tree is dirty: $(git status --porcelain)"; fi
 msg=$(git log -1 --format=%B)
-if [ "$msg" = "$(printf 'chore(factory): start backlog #0-25\n\nAutopilot run %s.' "$RUN")" ]; then
+if [ "$msg" = "$(printf 'chore(autopilot): start backlog #0-25\n\nAutopilot run %s.' "$RUN")" ]; then
     ok "starts: the commit message"
 else fail "starts: the commit message is: $msg"; fi
 files=$(git diff --name-only "$base" HEAD | sort | tr '\n' ' ')

@@ -73,6 +73,8 @@ chmod +x "$WORK/bin/gh" "$WORK/bin/docker" "$WORK/bin/claude" "$WORK/running" "$
 
 cd "$WORK/repo" || exit 1
 git init -q -b main
+# origin/HEAD names the configured base branch, as a clone sets it; the preflight holds it (backlog #0-372).
+git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
 printf '.ai/runs/\n.ai/STOP\n' > .gitignore
 mkdir -p .claude
 printf '{"permissions":{"defaultMode":"dontAsk"},"env":{"FACTORY_MAX_BLOCKED":"2"}}\n' > .claude/settings.autopilot.json
@@ -378,6 +380,10 @@ expect "origin's default branch other than the configured main stops" "$green" \
 git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
 expect "... and with origin/HEAD at main that reason is gone" "$green" \
     '[.reasons[] | select(contains("the base branch is not one"))] == []'
+git symbolic-ref --delete refs/remotes/origin/HEAD
+expect "a clone without origin/HEAD stops, naming the command that sets it (#0-372)" "$green" \
+    "$(has "git remote set-head origin main")"
+git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main
 
 if [ "$failures" -gt 0 ]; then echo "$failures preflight test(s) failed"; exit 1; fi
 echo "All preflight tests passed."

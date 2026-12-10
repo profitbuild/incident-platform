@@ -510,9 +510,11 @@ security boundary, so every rule that matters is also enforced outside the model
   passes). The same workflow
   validates the execution queue against the backlog (`plugins/autopilot/scripts/check-queue.sh`) and fails when the
   deny rules, the shell-write hook or CODEOWNERS stop covering an entry of the protected-path list
-  (`.github/scripts/check-protected-paths.sh`; it runs the hook against every entry rather than reading its
-  regex), and, the other way (#0-168), when the deny rules or the hook protect a path the list lacks: a copy
-  cannot claim a protection the code reading the list does not apply. The list also names the autopilot's
+  (`.github/scripts/check-protected-paths.sh`; it runs the hook against every entry, with the patterns the settings
+  carry), and, the other way (#0-168), when the deny rules protect a path the list lacks: a copy cannot claim a
+  protection the code reading the list does not apply. The hook's patterns are the settings' own
+  (`env.FACTORY_PROTECTED_RE` and `FACTORY_PROTECTED_RUN_RE`), which `plugins/autopilot/bin/autopilot-settings` writes
+  from the list and holds with `--check` (backlog #0-372); the hook held a literal regex before. The list also names the autopilot's
   runtime state (`.git/`, `.ai/runs/LOCK`, `.ai/runs/state.json`, `.ai/runs/ops-calls/`, `.ai/runs/isolation/`, `.ai/runs/plugin-hooks-live`, `.ai/STOP`), so
   dropping its deny or hook entry fails too.
 - **The next item is chosen by code** (`plugins/autopilot/scripts/next-item.sh`), from the files on the run's base
@@ -599,8 +601,9 @@ security boundary, so every rule that matters is also enforced outside the model
 - **The owner's review trusts nothing of the branch it reviews** (backlog #0-165): `/autopilot:review` and `/autopilot:accept`
   pre-approve exact commands only, since `git diff`/`git show` take `--output` (writes any file) and
   `--ext-diff`/`--textconv` (run a program) and text in a diff could steer the session into one; the reviewers read
-  `.ai/rules/review/` from main (`git show refs/remotes/origin/main:…`, the full name, which a local branch called
-  `origin/main` cannot shadow), never from the branch, which must not set the rules it is judged by; and before
+  `.ai/rules/review/` from the base branch (`git show refs/remotes/origin/HEAD:…`, origin's default branch, the
+  configuration's `baseBranch`, backlog #0-372; the full name, which a local branch called `origin/HEAD` cannot
+  shadow), never from the branch, which must not set the rules it is judged by; and before
   reviewing a branch someone else wrote, the owner reads its changes to `.claude/`, `CLAUDE.md` and `.ai/context/`
   (Claude Code picks up changed skills and agents during a session).
 - **The verifier**: what the reviewers could not check (their `unverified` claims) goes, after the panel

@@ -10,8 +10,8 @@ The owner approves the queue by merging it; until then nothing changes for the a
 
 **Before any agent: the plugin's guards are live.** Run `plugins/autopilot/scripts/plugin-live.sh` (exactly that command, from the repository's root). It prints `{"live": true}` only when the autopilot plugin's probe hook saw the call; every agent's guard (read-only Bash, write and read scopes, the verifier's WebFetch allow-list) is a hook of that plugin, and the session that installs it may run without them (backlog #0-346). On anything else, stop and tell the owner its `reason`: start a new session in this repository (and accept the repository's marketplace, the one `plugins/.claude-plugin/marketplace.json` names, if Claude Code asks), then run this again.
 
-1. Check the repository: on `main`, clean working tree, up to date with `origin/main` (`git status`,
-   `git fetch origin main`, `git log -1 origin/main`). If not, say what is off and stop — don't fix it
+1. Check the repository: on the base branch (`.factory/autopilot.json`'s `baseBranch`), clean working tree, up to
+   date with origin's (`git status`, `git fetch origin`, `git log -1 refs/remotes/origin/HEAD`; backlog #0-372 AC6). If not, say what is off and stop — don't fix it
    on the owner's behalf.
 2. Create the branch `plan/<YYYY-MM-DD>` (`git switch -c plan/$(date +%F)`; add `-2` if it exists).
 3. List the open PRs for the planner (`gh pr list --state open --json number,headRefName,isDraft,title`),
@@ -26,7 +26,7 @@ The owner approves the queue by merging it; until then nothing changes for the a
    asked for, run `check-queue.sh` again, show the table again. Repeat until the owner approves.
 8. Once the owner approves, stop with the next step named: `/autopilot:review <digits>` (the owner's review skill,
    `plugins/autopilot/skills/review`, on the uncommitted diff of the branch; propose the digits with one line why), then
-   `/myship`; never commit, push or open the PR yourself, nor offer to (the owner, 2026-12-03). `/myship` stays on
-   the `plan/<date>` branch of step 2, runs no tests (no module changed), stages `.ai/plan/queue.md BACKLOG.md`,
+   the owner's ship step (the command the product's `CLAUDE.md` names, or the owner's own commit, push and PR; backlog
+   #0-372 AC7); never commit, push or open the PR yourself, nor offer to (the owner, 2026-12-03). The ship step stays on the `plan/<date>` branch of step 2, runs no tests (no module changed), stages `.ai/plan/queue.md BACKLOG.md`,
    commits `docs(plan): execution queue <date>` and opens the PR of that title with the table as its body.
    The queue takes effect for the autopilot when the PR is merged.

@@ -25,7 +25,7 @@ Acceptance left a question it could not settle (`NEEDS_HUMAN`). Its words, quote
 - **Merge** it: accepted as it is; the item is done (it is in BACKLOG-DONE.md already).
 - **Change** it: push the change to this branch yourself; CI and your merge settle it. (An autopilot resume of a
   shipped PR does not exist yet: backlog #0-334.)
-- **Close** it: nothing reaches `main`, so the item stays open there (rewrite it with `/autopilot:ready`); its branch keeps
+- **Close** it: nothing reaches the base branch, so the item stays open there (rewrite it with `/autopilot:ready`); its branch keeps
   the queue away from it until deleted.
 ```
 
@@ -48,7 +48,7 @@ instruction:
 
 - **Merge** it: you checked the claims (or accept them unread, knowingly); the item is done.
 - **Change** it: push the change to this branch yourself; CI and your merge settle it.
-- **Close** it: a claim is false; nothing reaches `main`, so the item stays open there.
+- **Close** it: a claim is false; nothing reaches the base branch, so the item stays open there.
 ```
 
 **The owner's check next** (backlog #0-327): when the item's section has an `**Owner's check.**` paragraph

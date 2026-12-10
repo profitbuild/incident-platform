@@ -5082,6 +5082,21 @@ AC2. incident-platform installs it from that marketplace, pinned by `ref` or `sh
      dispatcher's pins and checks are unchanged.
 AC3. What `.factory/adapter.json` names once the scripts leave this repository is decided and recorded (thin scripts
      in the product, or left to the dispatcher's resumption), and its check still passes.
+AC4. The plugin reads its own files by its own place, not by the product's path (`plugins/autopilot/profiles/…`,
+     `plugins/autopilot/rules/…` in `review`'s gates 4 and 5 and in the core rules; `review-procedure`'s fallback to
+     `.ai/rules/review/` removed); the product's review-dimension rules stay at `.ai/rules/review/`, the plugin's
+     convention (its README step 5), or get a configuration key, decided here (#0-372 AC6).
+AC5. A product's panel-wide calibration has a home of its own: the audit writes into `_common.md`'s Calibration, the
+     plugin's core, so once this repository installs the plugin too, a product's line would ship to every product or
+     fail its pin's check (#0-372 AC6, the review of the 2026-12-08 audit's application).
+AC6. `.github/scripts/secret-scan.sh` passes its own allow-marker rule when a product adds it whole (one warning
+     names the marker without its colon; fixed in the fixture): the message changes here and in its copy in
+     `profitbuild/factory` together (#0-268), a test scans the script itself, and where the script lives for a
+     product (the plugin, or the product as now) is decided here (#0-372 AC8).
+AC7. The plugin's own tests read no file of the product they run in: `hooks/test-hooks.sh` copies its
+     `.factory/autopilot.json` and reads its generated `.claude/settings.autopilot.json` (the protected-path patterns,
+     #0-372); once the plugin is its own repository, they build what they need in their fixture (the review of #0-372
+     part a, architecture).
 
 ---
 
@@ -5548,9 +5563,14 @@ AC2. The check passes on `main` as it is (any stale prefix it finds is removed i
 
 **Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the analysis of #0-348 step 4c.1 (2026-12-05, the owner's Q1:
-the neutrality test covers the agents, skills and workflows; the code is this item).
+the neutrality test covers the agents, skills and workflows; the code is this item). Split by the `/research` of
+2026-12-09 (the owner: as recommended): **part a**, what breaks another product's run (AC1, AC4, the base branch and
+`protectedPaths.file` of AC6, AC7), done on `fix/0-372a-plugin-product-names` (ADR-0070 amended; AC1 as the owner's
+option 1: the generator writes the hook's patterns, the copy stays static); **part b**, the text and the check (AC2,
+AC3, AC5, and AC9–AC10 from part a's review: the shell write as an allow-list), open; the plugin's paths in the product, a product's calibration and the review-rules directory of AC6, and
+AC8, moved to #0-351 (AC4–AC6 there), as the move decides them.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 (4c.1) · **Follow-up of:** #0-348
-**Touches:** factory (`plugins/autopilot/hooks/`, `plugins/autopilot/scripts/`, `plugins/autopilot/profiles/spring-boot/`, `.github/scripts/check-plugin-neutral.rb`, their tests: owner-only)
+**Touches:** factory (`plugins/autopilot/hooks/`, `plugins/autopilot/scripts/`, `plugins/autopilot/profiles/spring-boot/`, `.github/scripts/check-plugin-neutral.rb`, their tests; part a also `plugins/autopilot/bin/autopilot-settings`, `skills/`, `agents/`, `rules/`, `schemas/`, `README.md` of the plugin, `.claude/settings.autopilot.json`, `.github/scripts/check-protected-paths.sh`, `.ai/rules/protected-paths.md`, ADR-0070, `CLAUDE.md`: owner-only)
 
 **Problem.** `check-plugin-neutral.rb` (#0-348) reads only the plugin's text. Its code still knows the stack:
 `guard-protected-bash.sh` refuses a write to `mvnw` by a pattern of its own instead of the build-configuration list of
@@ -5560,19 +5580,31 @@ outside `test-hooks.sh`'s fixtures). A second product of another stack (step 7, 
 does not have and messages about a build it does not run.
 
 **Acceptance criteria (draft).**
-AC1. What the hooks and scripts do for the stack comes from the profile or the product's configuration (the build files
+AC1. (part a) What the hooks and scripts do for the stack comes from the profile or the product's configuration (the build files
      to protect from `protected-paths.md`'s build-configuration list), with tests.
-AC2. Their messages and comments name no stack; history references stay (as #0-348's D3).
-AC3. `check-plugin-neutral.rb` covers `hooks/` and `scripts/` too, with `test-hooks.sh`'s fixtures as a named exception.
-AC4. The hooks allow the labels `.factory/autopilot.json` names, not a list of their own: `_lib.sh`'s
+AC2. (part b) Their messages and comments name no stack; history references stay (as #0-348's D3).
+AC3. (part b) `check-plugin-neutral.rb` covers `hooks/` and `scripts/` too, with `test-hooks.sh`'s fixtures as a named exception.
+AC4. (part a) The hooks allow the labels `.factory/autopilot.json` names, not a list of their own: `_lib.sh`'s
      `GH_LABELS_ALLOWED` holds this product's names, so since 4c.1 gives the shipper the configured ones, a product with
      other label names would have every `gh pr create` refused (review round 1 of #0-348, security).
-AC5. `check-plugin-neutral.rb`'s stack words and its command-list markers have one home each: the words with the
+AC9. (part b) In the autopilot's session a shell write is an allow-list, not a list of refusals (the owner, 2026-12-10,
+     after part a's review took three rounds of shell spellings: `.claude<`, `.factory*`, `{a,b}`, `>mvnw`, `"mvnw"`):
+     `guard-protected-bash.sh` refuses every output redirection to a file (`>`, `>>`, `tee`, git's `--output`; `2>&1`
+     is no file), and the path arguments of `git add`, `git rm`, `git mv` and `mkdir` (`mkdir -p .ai/runs/*` is an allow
+     rule: `.ai/runs/isolation\/<run>` reached a run's marker, the independent review of part a) must lie in the item's scope (the modules
+     its Touches names, `.ai/work/<item>/`, the backlog files), read with `shell_words`, so a path it cannot read (a
+     glob, a brace, a variable) is refused. The list of refusals of part a stays as the second line (the three copies,
+     `.ai/rules/protected-paths.md`), as do the denies and `changed-paths.sh`. `check-agent-commands.rb` shows any
+     agent command that would lose; replaces part a's review findings on globs and braces inside a name, the run
+     pattern's `--output=`, `>mvnw` and `"mvnw"`, and any file entry an allow rule makes "run".
+AC10. (part b) The label validator (`_config.sh`) refuses a configured name that starts with `human:` or holds a comma
+     (part a's review, security round 2; the input is the owner's).
+AC5. (part b) `check-plugin-neutral.rb`'s stack words and its command-list markers have one home each: the words with the
      profile (or a decision, at step 8 or #0-333, to keep them in the product), the markers shared with
      `check-agent-commands.rb` (review round 1 of #0-348, architecture); and the check takes a verifier host out of a
      line with the whole URL after it, so a module or a domain name written in such a URL is not read: it takes out
      only the host and the path the configuration names (review round 3 of #0-348, security).
-AC6. The plugin's skills and agents read the base branch from the configuration too: `review`'s `allowed-tools` and steps
+AC6. (part a: the base branch and `protectedPaths.file`; the rest to #0-351 AC4–AC5) The plugin's skills and agents read the base branch from the configuration too: `review`'s `allowed-tools` and steps
      (`git fetch origin main`, `refs/remotes/origin/main`), `ready`, `plan-backlog`, `review-procedure` and `picker.md`
      name `main`, so with `baseBranch: trunk` `/autopilot:review` would read the Owner-only list of the wrong branch;
      and `review`'s gates 4 and 5 read the profile's `paths.sh` by the product's path
@@ -5586,13 +5618,13 @@ AC6. The plugin's skills and agents read the base branch from the configuration 
      copy in every product, so one product's line ships to all and another's would fail its `autopilot-vendor
      --check` (the review of the 2026-12-08 audit's application, architecture's rule gap).
 
-AC7. What the first product found (#0-350, the fixture `lukaszplawiak/autopilot-fixture-spring`, 2026-12-09): the skills
+AC7. (part a) What the first product found (#0-350, the fixture `lukaszplawiak/autopilot-fixture-spring`, 2026-12-09): the skills
      `ready` and `plan-backlog` end by naming this product's own `/myship` (ADR-0070: the owner's skills are no part of
      the plugin), which a product does not have; and the factory's own commits are scoped `factory`
      (`start-item.sh`'s `chore(factory): start backlog`, the planner's `docs(factory): plan`, the shipper's
      `chore(factory): close`/`record PR`/`block`), this product's word, while a product's convention may scope by module.
      Both come from the configuration or a neutral word (`chore: start backlog #0-N`), with tests.
-AC8. `.github/scripts/secret-scan.sh` passes its own allow-marker rule when a product adds it whole (one warning message
+AC8. (to #0-351 AC6) `.github/scripts/secret-scan.sh` passes its own allow-marker rule when a product adds it whole (one warning message
      names the marker without its colon; found in the fixture, fixed there): the message changes here and in its copy
      in `profitbuild/factory` together (#0-268), and a test scans the script itself.
 

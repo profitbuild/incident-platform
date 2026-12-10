@@ -62,8 +62,8 @@ CONFIG_CHECK_JQ='
   + (if has("queue") and ((.queue | type == "object" and (keys | sort) == ["files","kind"] and .kind == "backlog-md"
         and (.files | strs(".") and length > 0)) | not)
      then ["queue is not {kind: backlog-md, files: [...]}"] else [] end)
-  + (if has("protectedPaths") and ((.protectedPaths | type == "object" and keys == ["file"] and (.file | str("."))) | not)
-     then ["protectedPaths is not {file: <path>}"] else [] end)
+  + (if has("protectedPaths") and ((.protectedPaths | type == "object" and keys == ["file"] and .file == ".ai/rules/protected-paths.md") | not)
+     then ["protectedPaths is not {file: .ai/rules/protected-paths.md}"] else [] end)
   + (if has("gate") and ((.gate | type == "object" and keys == ["contract"] and .contract == "gate.schema.json") | not)
      then ["gate is not {contract: gate.schema.json}"] else [] end)
   + (if has("verifierDomains") and ((.verifierDomains | strs("^[a-z0-9.-]+\\.[a-z]+/") and (unique | length) == length) | not)
