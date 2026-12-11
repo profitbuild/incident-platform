@@ -217,6 +217,7 @@ resolvable.
 | 0-349 | A product gets the plugin and its settings: `plugins/autopilot/bin/autopilot-settings` writes and checks the session's `.claude/settings.autopilot.json` from the plugin's core, the profile's part, the product's lists and `.factory/settings.extra.json` (5a), and a product runs a pinned copy of `plugins/autopilot/` with `bin/autopilot-vendor --check`, the plugin's README saying how a new product starts (5b); details in [the section](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | PR #789 |
 | 0-350 | A second repository runs an item through the plugin: the fixture `lukaszplawiak/autopilot-fixture-spring` (Maven, Spring Boot 3, Java 21) ran its #0-1 from pick to PR with the plugin as a pinned copy (run `20261209-172937`, its PR #2); the README says what a product also needs; findings in #0-372 AC7 and #0-387; details in [the section](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | PR #790 |
 | 0-377 | `/autopilot:challenge`: one subagent reviews the owner's frozen change from a fixed brief read from the base branch (no summary of the change), runs it in a throwaway worktree, and its whole report is shown, then the session's summary; ADR-0076 (the unguarded subagent, the owner's own changes only); details in [the section](#0-377-the-owner-has-no-command-to-hand-a-change-to-a-second-session-for-an-independent-review) | PR #793 |
+| 0-210 | The autopilot's settings hold no deny rule Claude Code never matches: the two `*human:*` label rules removed (the hook is the one line), `Edit(…)` denies only (an Edit deny refuses Write too, tested), and the generator refuses both dead forms; details in [the section](#0-210-twenty-five-deny-rules-of-the-autopilot-settings-never-match) | PR #794 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -6866,3 +6867,70 @@ AC2. With a session's name the brief reaches it through `SendMessage`; without o
 AC3. The answer is shown as findings, nothing edited until the owner says so.
 AC4. `docs/ai-factory.md` says when to use it: every change of the factory (no other independent review reaches one),
      and a new check or a moved rule anywhere.
+
+---
+
+### 0-210. Twenty-five deny rules of the autopilot settings never match
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #794 (2026-12-11); was Open (unblocked by the owner, 2026-12-04: the guards are the plugin's
+since #0-346, ADR-0070, not stage 6c's dispatcher; was Blocked — superseded by migration stage 6c, ADR-0055,
+2026-11-13). Seen 2026-11-06 (#0-207's third case): every `claude --settings .claude/settings.autopilot.json` session
+prints these warnings at start.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
+**Touches:** factory (plugins/autopilot/settings/core.json and plugins/autopilot/bin/autopilot-settings since #0-349 step 5a, .claude/settings.autopilot.json as their output, .github/scripts/check-protected-paths.sh and
+test-protected-paths.sh, test-autopilot-settings.sh, .ai/rules/protected-paths.md's "three copies" text, guard-protected-bash.sh's comment, ADR-0070: owner-only), root (BACKLOG.md, README.md
+"Infrastructure Hardening")
+
+**Problem.** Claude Code 2.1.295 warns that two deny rules can never match: `Bash(gh pr edit *human:*)` and
+`Bash(gh pr create *human:*)` mix `*` with the trailing `:*` prefix syntax, so they are matched as a literal prefix.
+The settings' `$comment` calls them "a plain-text second line" behind `guard-protected-bash.sh` (`gh_label_unsafe`,
+backlog #0-126): the hook still refuses every form (`test-hooks.sh` cases), but the second line does not exist. It
+also warns that `Write(./.ai/runs/LOCK)`, `Write(./.ai/runs/state.json)`, `Write(./.ai/STOP)` and
+`Write(./.ai/audit/decisions.md)` are not read by file permission checks (only `Edit(path)` rules are, and cover every
+file tool); their `Edit(…)` twins are there, so these four are dead lines, not a hole.
+
+**Seen again, wider (2026-11-12, #0-194's spike and AC3).** A `claude -p --settings .claude/settings.autopilot.json`
+session in the devcontainer (Claude Code 2.1.295) warned about the two label rules and about **19** `Write(…)` deny
+rules, not 4. The other fifteen are the protected paths and build files: `.ai/rules/**`, `.claude/**`, `.github/**`,
+`architecture-tests/**`, `AGENTS.md`, `scripts/factory/**`, `.ai/plan/**`, `scripts/factory-admin/**`,
+`.devcontainer/**`, `mvnw`, `mvnw.cmd`, `.mvn/**`, `.ruby-version`, `.node-version` and `.git/**`. Each of the 19 has
+its `Edit(…)` twin in the same `deny` list (checked with jq against the file), so all of them are dead lines, not a
+hole; `.claude/settings.json` has no `Write(…)` deny. The title said six until then; it is 21.
+
+**Seen again, wider (2026-12-04, the first autopilot session after #0-346, Claude Code 2.1.328, the pinned version).**
+The two label rules and **23** `Write(…)` deny rules: the 19 above with `scripts/factory/**` gone (moved, #0-346 step
+4a.1), and `.factory/**`, `plugins/**`, `.ai/runs/ops-calls/**`, `.ai/runs/isolation/**` and
+`.ai/runs/plugin-hooks-live` added since. Each again has its `Edit(…)` twin. The title said 21 until then; it is 25.
+**Seen again (2026-12-06, the live test of #0-348 step 4c.2, Claude Code 2.1.328):** the two label rules, at the
+start of the autopilot's session (it was filed as #0-380, a duplicate of this item, removed in #0-349 step 5a's PR).
+**Since #0-349 step 5a the file is generated** (`plugins/autopilot/bin/autopilot-settings`): the label rules are in
+the plugin's `plugins/autopilot/settings/core.json`, and the `Write(…)` denies are written by the generator for every
+entry of the protected-path lists, so AC1 is an edit of the core and AC2 one line of the generator, each followed by
+running it; Touches gains those two files.
+**AC2 needs the check first:** `check-protected-paths.sh` requires both an `Edit` and a `Write` deny for every entry of
+`protected-paths.md` (and fails a `Write(./…)` deny the list lacks), so today CI keeps the dead lines; it must require
+`Edit` alone, or `Edit` with no `Write`, in the same change.
+
+**Done (2026-12-11, the `/research` of #0-210, the owner: as recommended).** Claude Code 2.1.341 warned 26 times (the
+two label rules and 24 `Write(…)`). Tested first: a deny of `Edit(path)` alone refused the Write tool on a directory and
+on a file, with a control file written (on 2.1.341; for the pinned 2.1.328 the evidence is its own start-up warning,
+the same since 2.1.295, and #0-214 AC3 tests it after every update). So: the two label rules removed, the hook the one line (`*human*`, the form
+the warning offers, would refuse every command naming the word, a PR title included); the generator writes `Edit(…)`
+only and refuses both dead forms in any input (a rule ending in `:*` with another `*`, a `Write(path)` rule), which its
+`--check` in Factory guards keeps; `check-protected-paths.sh` requires the `Edit` deny (a `Write` one is the
+generator's to refuse, not coded twice). A
+session started with the settings then printed no rule warning (AC3, checked by hand: Claude Code shows them only in
+a session, which CI has no login for, #0-214).
+
+**Acceptance criteria (draft).**
+AC1. The two label rules have a form Claude Code matches (its warning names `Bash(gh pr edit *human*)`), checked by a
+     refused `gh pr edit 1 --add-label human:agree` in a `dontAsk` session with the hook off, or are removed with the
+     `$comment` saying the hook is the only line.
+AC2. The `Write(path)` deny rules (23 on 2026-12-04) are removed, each with its `Edit(path)` twin left in place (or the `$comment` says
+     why they stay); a Factory guard, or a case of an existing one, fails a `Write(…)` deny rule without its
+     `Edit(…)` twin, so that removing the dead line can never leave a hole; `check-protected-paths.sh` (and its tests)
+     requires the `Edit(path)` deny for every entry of the list and no longer a `Write(path)` one, and
+     `protected-paths.md` says which copy that is.
+AC3. A session started with the settings prints no permission-rule warning; a Factory guard keeps it so if one can
+     (whether Claude Code exposes the check outside a session is to find out).
