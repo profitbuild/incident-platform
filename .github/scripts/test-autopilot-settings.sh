@@ -59,9 +59,9 @@ fresh; add_entry '<!-- protected:end -->' "- \`new-dir/\` — a test entry"; add
 if gen --check >/dev/null; then fail "--check passed with a protected-path entry left unwritten"
 else ok "--check fails a protected-path entry left unwritten"; fi
 gen >/dev/null
-if has deny 'Edit(./new-dir/**)' && has deny 'Write(./new-dir/**)' && has deny 'Edit(./new-file.txt)' && has deny 'Write(./new-file.txt)'; then
-    ok "a protected directory and file each get an Edit and a Write deny"
-else fail "a protected entry got no Edit and Write deny"; fi
+if has deny 'Edit(./new-dir/**)' && has deny 'Edit(./new-file.txt)' && ! out '.permissions.deny[]' | grep -q '^Write('; then
+    ok "a protected directory and file each get an Edit deny, and no rule is a Write one (#0-210)"
+else fail "a protected entry got no Edit deny, or a Write deny was written"; fi
 
 # The hook's patterns (backlog #0-372 AC1): every entry, a directory as itself or under it; an entry the session runs
 # (an allow rule `Bash(./<entry> *)`) only in the run pattern; an entry the session does not run never there.
@@ -70,6 +70,25 @@ if [ "$(out .env.FACTORY_PROTECTED_RUN_RE)" = "(mvnw)" ] && ! out .env.FACTORY_P
     && out .env.FACTORY_PROTECTED_RE | grep -qF 'new-dir(/|'; then
     ok "the hook's patterns: each entry, the run wrapper apart, a directory as itself or under it"
 else fail "the hook's patterns do not hold the list: $(out .env.FACTORY_PROTECTED_RE) / $(out .env.FACTORY_PROTECTED_RUN_RE)"; fi
+# Two forms Claude Code never matches are refused, in any input (backlog #0-210).
+fresh; jqi .factory/settings.extra.json '.permissions.deny += ["Bash(gh pr edit *human:*)"]'
+said=$(gen)
+# shellcheck disable=SC2016 # the backquotes are the generator's message, matched literally, not an expansion
+if grep -q 'mixes `\*` with the trailing `:\*` prefix syntax' <<<"$said"; then ok "a rule mixing * with the trailing :* is refused"
+else fail "a rule mixing * with the trailing :* was written"; fi
+fresh; jqi .factory/settings.extra.json '.permissions.allow += ["Bash(git log:*)"]'
+if gen >/dev/null 2>&1; then ok "... the plain :* prefix form passes"; else fail "the plain :* prefix form was refused"; fi
+fresh; jqi .factory/settings.extra.json '.permissions.deny += ["Write(./secret.txt)"]'
+said=$(gen); if grep -q 'Write(./secret.txt) is never matched' <<<"$said"; then ok "a Write(path) rule is refused"
+else fail "a Write(path) rule was written"; fi
+fresh; jqi .claude/settings.json '.permissions.deny += ["Write(./x.txt)"]'
+said=$(gen)
+if grep -q 'Write(./x.txt) is never matched' <<<"$said"; then ok "... in the project's own settings too, which the session loads"
+else fail "a Write(path) rule in .claude/settings.json was not refused"; fi
+fresh; jqi .claude/settings.json '.permissions.ask += ["Write(./q.txt)"]'
+said=$(gen)
+if grep -q 'Write(./q.txt) is never matched' <<<"$said"; then ok "... and in an ask list"
+else fail "a Write(path) rule in an ask list was not refused"; fi
 fresh; add_entry '<!-- build-config:end -->' "- \`gradlew\` — a test wrapper"; jqi .factory/settings.extra.json '.permissions.allow += ["Bash(./gradlew *)"]'; gen >/dev/null
 if [ "$(out .env.FACTORY_PROTECTED_RUN_RE)" = "(mvnw|gradlew)" ]; then ok "an entry the product's rules run joins the run pattern"
 else fail "an entry the product runs is not in the run pattern: $(out .env.FACTORY_PROTECTED_RUN_RE)"; fi

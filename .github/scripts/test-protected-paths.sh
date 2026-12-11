@@ -35,9 +35,6 @@ SETTINGS=$SRC/.claude/settings.autopilot.json
 echo "check-protected-paths"
 expect 0 "the repository's own copies cover the list"
 
-jq '.permissions.deny |= map(select(. != "Write(./.github/**)"))' "$SRC/.claude/settings.autopilot.json" > "$WORK/no-write.json"
-expect 1 "a missing Write deny fails" "$WORK/no-write.json"
-
 jq '.permissions.deny |= map(select(. != "Edit(./mvnw)"))' "$SRC/.claude/settings.autopilot.json" > "$WORK/no-edit.json"
 expect 1 "a missing deny for a build-config file fails" "$WORK/no-edit.json"
 
@@ -66,7 +63,7 @@ expect 1 "a global * rule alone is no path's own rule" "$SRC/.claude/settings.au
 expect 1 "a last * line without an owner takes every review away" "$SRC/.claude/settings.autopilot.json" "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$WORK/CODEOWNERS-star-last"
 
 echo "check-protected-paths: the other way, nothing in a copy the list lacks (backlog #0-168)"
-jq '.permissions.deny += ["Edit(./.zshrc)", "Write(./.zshrc)"]' "$SETTINGS" > "$WORK/extra-deny.json"
+jq '.permissions.deny += ["Edit(./.zshrc)"]' "$SETTINGS" > "$WORK/extra-deny.json"
 expect_msg "a deny of a path the list lacks fails" 'denies Edit\(\./\.zshrc\), but .* lists no \.zshrc' "$WORK/extra-deny.json"
 jq '.permissions.deny += ["Edit(./.node-version/**)"]' "$SETTINGS" > "$WORK/dir-deny.json"
 expect_msg "a deny of a file entry as a directory fails" 'lists no \.node-version/' "$WORK/dir-deny.json"

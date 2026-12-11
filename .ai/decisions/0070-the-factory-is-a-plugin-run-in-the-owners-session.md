@@ -284,7 +284,10 @@ How, chosen under CLAUDE.md "Simple systems":
 - **Plain JSON parts, no new schema field.** The plugin's `settings/core.json`, the profile's `settings.json` beside its
   `profile.json`, and the product's `.factory/settings.extra.json` (an Owner-only path already). Neither
   `autopilot.json`'s schema nor `profile.json`'s changes, nor `_config.sh`'s validator.
-- **Derived, not copied:** an Edit and a Write deny for every entry of the product's protected-path lists, a WebFetch
+- **Derived, not copied:** an Edit deny for every entry of the product's protected-path lists (a Write twin until
+  #0-210: Claude Code checks file tools against Edit rules only; since then the generator refuses, in its inputs and
+  in the project's `.claude/settings.json`, a `Write(path)` rule and a rule mixing `*` with a trailing `:*`, the two
+  forms Claude Code never matches), a WebFetch
   allow for every host of `verifierDomains`, the base branch in the core's push rules, and the hash the preflight
   compares (ADR-0052).
 - **The check is "write it again and compare"** (`--check`, Factory guards), so no rule of the assembly is coded twice;

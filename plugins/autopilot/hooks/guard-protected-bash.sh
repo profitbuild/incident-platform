@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # PreToolUse (Bash), autopilot sessions only: refuse shell commands that could write to a human-owned
-# path. The Edit/Write deny rules in settings.autopilot.json cover the file tools; a shell command
+# path. The Edit deny rules in settings.autopilot.json cover the file tools (Write too, backlog #0-210); a shell command
 # (`sed -i`, `cp`, a redirect) goes around them. This is a heuristic second line: the real gates are
 # CODEOWNERS on the PR and the autopilot's changed-paths check before review.
 #

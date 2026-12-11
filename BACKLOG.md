@@ -2560,7 +2560,7 @@ since #0-346, ADR-0070, not stage 6c's dispatcher; was Blocked — superseded by
 prints these warnings at start.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
 **Touches:** factory (plugins/autopilot/settings/core.json and plugins/autopilot/bin/autopilot-settings since #0-349 step 5a, .claude/settings.autopilot.json as their output, .github/scripts/check-protected-paths.sh and
-test-protected-paths.sh, .ai/rules/protected-paths.md's "three copies" text: owner-only), root (BACKLOG.md, README.md
+test-protected-paths.sh, test-autopilot-settings.sh, .ai/rules/protected-paths.md's "three copies" text, guard-protected-bash.sh's comment, ADR-0070: owner-only), root (BACKLOG.md, README.md
 "Infrastructure Hardening")
 
 **Problem.** Claude Code 2.1.295 warns that two deny rules can never match: `Bash(gh pr edit *human:*)` and
@@ -2592,6 +2592,17 @@ running it; Touches gains those two files.
 **AC2 needs the check first:** `check-protected-paths.sh` requires both an `Edit` and a `Write` deny for every entry of
 `protected-paths.md` (and fails a `Write(./…)` deny the list lacks), so today CI keeps the dead lines; it must require
 `Edit` alone, or `Edit` with no `Write`, in the same change.
+
+**Done (2026-12-11, the `/research` of #0-210, the owner: as recommended).** Claude Code 2.1.341 warned 26 times (the
+two label rules and 24 `Write(…)`). Tested first: a deny of `Edit(path)` alone refused the Write tool on a directory and
+on a file, with a control file written (on 2.1.341; for the pinned 2.1.328 the evidence is its own start-up warning,
+the same since 2.1.295, and #0-214 AC3 tests it after every update). So: the two label rules removed, the hook the one line (`*human*`, the form
+the warning offers, would refuse every command naming the word, a PR title included); the generator writes `Edit(…)`
+only and refuses both dead forms in any input (a rule ending in `:*` with another `*`, a `Write(path)` rule), which its
+`--check` in Factory guards keeps; `check-protected-paths.sh` requires the `Edit` deny (a `Write` one is the
+generator's to refuse, not coded twice). A
+session started with the settings then printed no rule warning (AC3, checked by hand: Claude Code shows them only in
+a session, which CI has no login for, #0-214).
 
 **Acceptance criteria (draft).**
 AC1. The two label rules have a form Claude Code matches (its warning names `Bash(gh pr edit *human*)`), checked by a
@@ -2683,6 +2694,9 @@ update, not a CI step (CI holds no Claude credentials, and should not).
 AC1. A script in `scripts/factory-admin/` runs every command of the agents' marked lists in a `dontAsk` session with
      `settings.autopilot.json` on a throwaway clone and reports each one run or refused, with the refusal.
 AC2. `docs/ai-factory.md` names it as a step after updating Claude Code in the devcontainer.
+AC3. The same session also tries the Write tool on a protected path and reports it refused: since #0-210 the
+     protected paths hold an `Edit(path)` deny alone, which covers Write only by Claude Code's behaviour (tested by
+     hand on 2.1.341), so an update that changed it would be seen (the review of #0-210, security).
 
 ### 0-217. start-item.sh copies the work template without checking it for symlinks
 
