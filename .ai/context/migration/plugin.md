@@ -580,7 +580,7 @@ step 6 shows the session starting before the plugin is loaded; the preflight ref
 **5a, the settings generator (2026-12-07):**
 - **Done:** `plugins/autopilot/bin/autopilot-settings` (bash and jq) writes `.claude/settings.autopilot.json` from the
   plugin's `settings/core.json` (`{baseBranch}` in the push rules), the profile's `settings.json`, an Edit and a Write
-  deny for every entry of the three protected-path lists (`_protected.sh`), a WebFetch allow per `verifierDomains`
+  deny (an Edit deny alone since #0-210) for every entry of the three protected-path lists (`_protected.sh`), a WebFetch allow per `verifierDomains`
   host, the product's `.factory/settings.extra.json` (its own secrets, the owner's admin scripts, the marketplace) and
   the hash `settings-hash.sh` gives; a rule given twice is written once; a missing input, a key an input may not
   hold (each input has a short list: the product's part may add rules, the three limits of `env` and its marketplace,
@@ -595,7 +595,7 @@ step 6 shows the session starting before the plugin is loaded; the preflight ref
   product would copy 140 rules and keep them in step with its lists by hand (the drift #0-168 and #0-211 record).
 - **Not done, and where:** the plugin installed from outside this repository, `enabledPlugins` in the generated file
   and the README (5b); #0-210 (the dead `Write(…)` denies and the label rules: now one line of the generator and one
-  of the core) and #0-211 (one list of secret paths for the rules and the hook) stay their own items; the core still
+  of the core; done 2026-12-11), and #0-211 (one list of secret paths for the rules and the hook), its own item; the core still
   names `plugins/autopilot/scripts/*` by the path it has in this repository (#0-372 AC6, with 5b).
 
 - **Reviewed:** `/autopilot:review 1267`, one round, no blocking finding: the core's `$comment` described the output, not

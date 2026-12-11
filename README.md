@@ -711,9 +711,10 @@ security boundary, so every rule that matters is also enforced outside the model
   the owner's own login; the report names them), and agents take labels only from that data, never from
   `gh pr view`. That check is the control. As a second line, the shell guard refuses an autopilot session's
   `gh pr create`/`new`/`edit` and `gh issue create`/`new`/`edit` commands that set a label other than the shipper's
-  (`autopilot`, `shadow`, `blocked`, `risk-high`, `needs-decision` since #0-227) or remove one other than `blocked`, in the flag forms gh accepts, behind
+  (the product's configured names since #0-372) or remove one other than `blocked`, in the flag forms gh accepts, behind
   flags, by path, through another program, from a `--recover` file, or split by a newline inside a quoted word
-  (`guard-protected-bash.sh`, plus deny rules); like the other shell guards it is a heuristic, and code the session
+  (`guard-protected-bash.sh` alone: the two deny rules said to back it never matched and are gone, backlog #0-210);
+  like the other shell guards it is a heuristic, and code the session
   runs is not seen by it (the known gap below).
 - **Escape markers are verified** (backlog #0-129): the audits count a `**Fixes:** #0-N · **Escaped from:**
   <stage>` marker (a case, and a "hard fact" for confidence) only when the commit that first added the marker itself

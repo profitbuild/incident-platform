@@ -19,7 +19,8 @@ work (`ready.md` point 3): it is `human-only`, or split so the owner does that p
   `review-architecture` also read `plugins/autopilot/rules/review/factory.md` (backlog #0-161, ADR-0038); when the list
   cannot be read, those rules apply.
 - **Three copies stay**, because the last line of defence must not depend on parsing this file: the
-  Edit/Write deny rules of `.claude/settings.autopilot.json`, the shell-write patterns of
+  Edit deny rules of `.claude/settings.autopilot.json` (Claude Code checks every file tool, Write included, against
+  `Edit(path)` rules only; the `Write(path)` twins never matched and are gone, backlog #0-210), the shell-write patterns of
   `plugins/autopilot/hooks/guard-protected-bash.sh` (`env.FACTORY_PROTECTED_RE` and `FACTORY_PROTECTED_RUN_RE` of the
   same settings, which `plugins/autopilot/bin/autopilot-settings` writes from these lists and checks with `--check`;
   a literal regex in the hook until backlog #0-372 AC1), and `.github/CODEOWNERS` (the owner's review on a PR, for the

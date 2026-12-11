@@ -4,7 +4,9 @@
 #   check-protected-paths.sh [settings.json] [hook] [CODEOWNERS]
 # The list: .ai/rules/protected-paths.md (its "protected", "build-config" and "runtime" lists), read by
 # plugins/autopilot/scripts/_protected.sh. For every entry:
-#   - .claude/settings.autopilot.json denies both Edit and Write (a directory as "<dir>**");
+#   - .claude/settings.autopilot.json denies Edit (a directory as "<dir>**"): Claude Code checks every file tool, Write
+#     included, against Edit(path) rules only (backlog #0-210; the generator refuses a Write(path) rule, and its --check
+#     holds this file to what it writes);
 #   - plugins/autopilot/hooks/guard-protected-bash.sh blocks a shell write to it (`echo x > <path>`, under a
 #     directory a file in it) — tested by running the hook with the patterns the settings carry
 #     (env.FACTORY_PROTECTED_RE and FACTORY_PROTECTED_RUN_RE, backlog #0-372 AC1), not by reading them;
@@ -13,7 +15,7 @@
 #     later, narrower line without an owner would take the review away, and fails here. Patterns without a
 #     leading "/" (match at any depth) are not interpreted; the file uses none. (The build-config list is
 #     guarded on PRs by check-factory-guards.sh rule 6, which reads this list itself.)
-# And the other way (backlog #0-168): every Edit(./…)/Write(./…) deny of the settings is an entry of those lists. Before it, a copy could protect a path the list did
+# And the other way (backlog #0-168): every Edit(./…) deny of the settings is an entry of those lists. Before it, a copy could protect a path the list did
 # not hold, and the code that reads the list (changed-paths.sh, next-item.sh, check-factory-guards.sh rule 6)
 # would not apply it: .node-version was in both copies, and in the documents, before it was on the list. The hook's
 # patterns are not compared that way since #0-372: autopilot-settings writes them from these same lists, and its
@@ -48,9 +50,7 @@ failures=0
 while IFS= read -r p; do
     [ -n "$p" ] || continue
     case "$p" in */) rule="./$p**"; probe="${p}protected-paths-probe.txt" ;; *) rule="./$p"; probe=$p ;; esac
-    for tool in Edit Write; do
-        grep -qxF "$tool($rule)" <<<"$deny" || { echo "::error::$settings does not deny $tool($rule) ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }
-    done
+    grep -qxF "Edit($rule)" <<<"$deny" || { echo "::error::$settings does not deny Edit($rule) ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }
     call=$(jq -cn --arg c "echo x > $probe" '{tool_name: "Bash", tool_input: {command: $c}}')
     # As the autopilot's session runs it (backlog #0-346: the guard returns in the owner's session, autopilot_only).
     printf '%s' "$call" | FACTORY_SESSION=autopilot bash "$hook" >/dev/null 2>&1
@@ -107,12 +107,12 @@ while IFS= read -r rule; do
     case "$path" in *'/**') path=${path%'**'} ;; esac
     grep -qxF -- "$path" <<<"$entries" \
         || { echo "::error::$settings denies $rule, but $PROTECTED_PATHS_FILE lists no $path: add it to a list there, or drop the deny"; failures=$((failures+1)); }
-done < <(grep -E '^(Edit|Write)\(\./.+\)$' <<<"$deny")
+done < <(grep -E '^Edit\(\./.+\)$' <<<"$deny")
 # A path deny in any other spelling (`Edit(.x)`, `Edit(/x)`, `Edit(**/x)`) would escape the comparison above: refused,
-# so every Edit/Write deny of a path is written the one way this check reads (review round 1 of #0-168).
+# so every Edit deny of a path is written the one way this check reads (review round 1 of #0-168).
 while IFS= read -r rule; do
     [ -n "$rule" ] || continue
-    echo "::error::$settings denies $rule: write a path deny as Edit(./<path>) or Write(./<path>), the form this check compares with $PROTECTED_PATHS_FILE"; failures=$((failures+1))
-done < <(grep -E '^(Edit|Write)\(' <<<"$deny" | grep -vE '^(Edit|Write)\(\./.+\)$')
+    echo "::error::$settings denies $rule: write a path deny as Edit(./<path>), the form this check compares with $PROTECTED_PATHS_FILE"; failures=$((failures+1))
+done < <(grep -E '^Edit\(' <<<"$deny" | grep -vE '^Edit\(\./.+\)$')
 if [ "$failures" -gt 0 ]; then echo "$failures protected-path copy problem(s)"; exit 1; fi
 echo "Protected paths: settings.autopilot.json's denies and guard-protected-bash.sh (with the settings' patterns) cover all $(grep -c . <<<"$entries") entries, the denies protect nothing else, CODEOWNERS the $(grep -c . <<<"$owned") owner-only ones."
