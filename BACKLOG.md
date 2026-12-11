@@ -239,7 +239,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-374](#0-374-the-review-panel-does-not-try-to-get-past-a-new-check-nor-compare-a-moved-rule-with-its-source) | The review panel does not try to get past a new check, nor compare a moved rule with its source | ci | Medium | Open |
 | [0-375](#0-375-the-gate-runs-no-test-of-the-factory-so-a-factory-change-reaches-the-panel-and-the-verifier-unproven) | The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven | ci | Low | Open |
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
-| [0-377](#0-377-the-owner-has-no-command-to-hand-a-change-to-a-second-session-for-an-independent-review) | The owner has no command to hand a change to a second session for an independent review | ci | High | Open |
 | [0-381](#0-381-the-rest-of-0-379-incident-services-incidentwebsocketcontroller-tests) | The rest of #0-379: incident-service's `IncidentWebSocketController` tests | tech-debt | Low | Open |
 | [0-382](#0-382-auth-services-slackworkspace-javadoc-names-the-wrong-reason-for-its-version) | auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version` | docs | Low | Open |
 | [0-383](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | Items of some size reach the autopilot without an architectural direction the owner saw | ci | Medium | Open |
@@ -5779,67 +5778,6 @@ AC4. An ADR: why a challenger beside the dimensions, and how the audit counts it
 AC5. A finding may carry a test case (class, input, expected result); a blocking one reaches the implementer, who adds
      that test in the same fix round, and the gate's result settles it. Tests: a test case that fails (blocking, fixed)
      and one that passes (recorded as refuted).
-
----
-
-### 0-377. The owner has no command to hand a change to a second session for an independent review
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** High · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): the owner had a second
-session review the change by hand: the diff written to a patch file, the brief written by hand, the findings pasted back.
-Raised 2026-12-07 by the owner: the factory is built only in interactive sessions, so this is the only independent
-review a factory change gets; later also for an interactive change of a product.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-376 (the same task, unattended) · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
-**Touches:** factory (`plugins/autopilot/skills/` a new `challenge` skill, `plugins/autopilot/README.md`, `docs/ai-factory.md`, `.ai/context/migration/plugin.md`, #0-376's approach, README "Infrastructure Hardening", ADR-0076: owner-only)
-
-**Problem.** An independent review by a second interactive session caught what the panel did not, but took four hand
-steps (write the diff, write a brief that does not anchor the reader on the author's view, start the other session,
-paste the answer back), each a chance to leak the author's conclusions into the brief or to hand over a stale diff (the
-patch had to be written again once, after a later edit).
-
-**Approach (decided by the owner, 2026-12-05).** A skill the owner types, `/autopilot:challenge [<session>]`: it writes
-`git diff HEAD --binary` (new files included) and its base commit to `.ai/runs/manual/challenge-<head12>.patch`; it
-writes a fixed brief with no summary of the change, as #0-160 keeps the verifier's input (never edit the author's tree;
-apply the patch in a throwaway worktree of its base and run the change's own tests and checks there; find what the
-panel missed; try to get past every new check; compare the old and the new text of every moved rule; search the tree
-in more than one case; answer with file and patch line); it sends the brief through `SendMessage` to the named session
-(`/list-agents`), or prints it to paste; it shows the answer as findings for the owner to decide, never edited in on
-its own. Interactive only, the owner starting and watching both sessions: no standing pair of sessions and no
-session-to-session loop, which would double the Max plan's usage and go past the "ordinary, individual usage" its terms
-assume (the owner's choice over two always-on sessions, 2026-12-05). Amended 2026-12-07 by the owner: the brief said
-"read-only, do not apply"; the second session now runs the change's tests, in a throwaway worktree, as its edge in
-#0-348 was what it could run (#0-376 Problem).
-
-**As built (2026-12-10).** A subagent, not a second session (the owner, 2026-12-10, on the analysis: the second
-session's edge was its task and what it could run, which a `general-purpose` subagent with the same brief has; one
-step instead of opening a session and pasting both ways). It gets the brief as its whole prompt; its whole report is
-shown to the owner as it came, then the session's summary of each finding with a proposal; no `SendMessage` and no
-second session (AC2 as drafted is replaced). The brief also has the reviewer think as an attacker beyond the
-checks the change adds (the owner, 2026-12-10: a section of the one brief, not a second, security subagent, until the
-PR lines show the challenger missing security findings). The patch is one fixed file, `.ai/runs/manual/challenge.patch`, written over each time,
-and an answer is tied to it by its blob id (`git hash-object`), which the brief names and the skill compares when the
-answer comes: a fixed name lets `allowed-tools` hold exact commands only, as `/autopilot:review` (#0-165).
-A new file must be marked `git add -N` first, or the skill stops. The brief always carries the ADR-0042 warning and
-the one that running the change runs its code, rather than refusing a change of `.claude/` or `plugins/` (AC1):
-every factory change touches one. The skill ends with one line for the PR (`Independent review: challenge <id>, N
-findings, M taken`), the record #0-374 and #0-376 count from. Its first use, on its own pull request, gave six
-findings, all taken: the brief is read from the base branch (a change must not set the brief it is reviewed by); the
-skill runs only on a change the owner made (its subagent has no guard, runs the change's code, and has the owner's
-`gh` login in reach: README "Infrastructure Hardening"); `.ai/runs/` ignored in a product (the plugin's README); the
-commands run from the root; a wrong precedent; the documents' drift. Then the panel's security review: the brief forbids any command that
-reaches a remote, `gh` or the network (a worktree shares the remotes and credentials), and the unguarded subagent is
-an exception to the rule of two the owner accepted for the owner's own changes, ADR-0076.
-
-**Acceptance criteria (draft).**
-AC1. `/autopilot:challenge` writes the patch with its base commit and the brief; it refuses when the tree has no
-     change, and when the change touches `.claude/` or `plugins/` without the brief warning that the second session
-     loads them as its own instructions (ADR-0042); the brief also warns that running the change's tests and checks
-     runs the change's own code, so the owner reads it first (ADR-0042).
-AC2. With a session's name the brief reaches it through `SendMessage`; without one it is printed to paste. It never
-     holds the author's summary of the change.
-AC3. The answer is shown as findings, nothing edited until the owner says so.
-AC4. `docs/ai-factory.md` says when to use it: every change of the factory (no other independent review reaches one),
-     and a new check or a moved rule anywhere.
 
 ---
 
