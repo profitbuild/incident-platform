@@ -25,6 +25,8 @@ product's tree (step 8 of the migration, #0-372 AC6).
    `git show origin/<base>:plugins/autopilot/bin/autopilot-vendor | bash -s -- --check`. To update, move the pin, run it
    again, commit; the pull request names the commit and links it on the source's main branch (a commit id alone does
    not show where a commit was made: GitHub serves a fork's commit by its id through the source's URL too).
+   And ignore the runtime state the plugin writes: `.ai/runs/` and `.ai/STOP` in `.gitignore` (`/autopilot:challenge`
+   and the gate write under `.ai/runs/`; unignored, a new run would see the last one's files as part of the change).
 2. **The marketplace, under the product's own name.** `plugins/.claude-plugin/marketplace.json`:
    ```json
    { "name": "<your-product>", "owner": { "name": "<you>" },
@@ -72,3 +74,6 @@ product's tree (step 8 of the migration, #0-372 AC6).
     owner's ship step: name its command in `CLAUDE.md` if the product has one; without one, the owner commits on the
     skill's branch, pushes and opens the pull request, the `## Ready check` section in its body for `/ready`
     (#0-372 AC7). The factory's own commits are scoped `autopilot` (`chore(autopilot): start backlog #0-N`).
+    Before it, `/autopilot:challenge` has a subagent review the change independently: a frozen patch and a fixed brief,
+    `skills/challenge/brief.md`, with no summary of the change; its whole report is shown, then the session's summary
+    (#0-377).

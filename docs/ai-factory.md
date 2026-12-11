@@ -505,6 +505,7 @@ history (for a BLOCKED item also its draft PR and the phase that stopped it, whi
 | every 10 items | `/autopilot:audit <since> <date>`, tick decisions in the report, `/autopilot:apply-audit <report>`, merge its PR | 20–30 min |
 | every 10–15 items | `/autopilot:docs-audit <date>`; look at the architecture as a whole (what no single review sees) | ~1 h |
 | sometimes | do an item yourself, then `/autopilot:review` and `/myship` — the knowledge should end up in you, not only in the repository | — |
+| per change of the factory, and any change that adds a check or moves a rule | after a clean `/autopilot:review`, `/autopilot:challenge`: a subagent reviews the frozen patch from a fixed brief with no summary of the change (`plugins/autopilot/skills/challenge/brief.md`) and runs it in a throwaway worktree; you see its whole report, then the session's summary of it, and decide on each finding; its one line, `Independent review: challenge <id>, N findings, M taken`, goes into the PR's description (backlog #0-377) | 15–30 min |
 | per `factory` pull request | `/autopilot:review factory#<n> <digits>` (the pull request fetched as files by `scripts/factory-admin/fetch-factory-pr.sh`, its CI as the gate, backlog #0-270); after a clean review `gh pr ready` from `factory`'s container, then approve it yourself and merge it without `--admin` (`factory`'s CONTRIBUTING.md) | 10–20 min |
 
 Spot checks must be real (read the diff, run the tests), or the `human:*` labels measure nothing.
