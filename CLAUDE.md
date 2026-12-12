@@ -73,6 +73,12 @@ node .github/scripts/test-autopilot-workflow.mjs
 # settings/core.json, the profile's settings.json, .ai/rules/protected-paths.md, .factory/autopilot.json,
 # .factory/settings.extra.json) or .claude/settings.json, write .claude/settings.autopilot.json; Factory guards runs --check
 plugins/autopilot/bin/autopilot-settings
+# The autopilot plugin is a copy of profitbuild/factory's at the commit .factory/plugin.pin names (backlog #0-351):
+# run from main's copy of the scripts, as Factory guards does: the pin names factory's own URL and a state of its main
+# (a commit on its first-parent line), and the copy is that commit's; `plugins/autopilot/bin/autopilot-vendor` (no
+# option) rewrites the copy after a pin's move
+git show origin/main:.github/scripts/check-plugin-pin.sh | bash -s -- .factory/plugin.pin https://github.com/profitbuild/factory.git
+git show origin/main:plugins/autopilot/bin/autopilot-vendor | bash -s -- --check
 # Every CI tool pin (`# renovate:` + *_VERSION + *_SHA256) against its publisher (ADR-0033); needs gh and jq, and gpg for Snyk's
 .github/scripts/check-pinned-tools.sh
 # GitHub's ruleset of main, environments, repository settings, admins and secrets against .github/repository-settings/,

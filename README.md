@@ -488,6 +488,14 @@ Controls around the autopilot that implements `BACKLOG.md` items without a human
 ([docs/ai-factory.md](docs/ai-factory.md), backlog #0-113). The premise: an agent's instructions are not a
 security boundary, so every rule that matters is also enforced outside the model.
 
+- **The plugin is a pinned copy** (backlog #0-351, ADR-0070 amended): `plugins/autopilot/` is a copy of
+  `profitbuild/factory`'s at the commit `.factory/plugin.pin` names, and Factory guards fails a change unless the pin
+  names that repository once and a state of its `main`, a commit on its first-parent line (a pull request's own
+  commit, merged or not, or another source, is refused: `check-plugin-pin.sh`) and the copy is that commit's, byte for
+  byte (`autopilot-vendor --check`); both run from the base's copy of the script. A change of the plugin is reviewed in `profitbuild/factory` (its code owner, its CI), then here with the
+  pin's move. Not covered: the plugin's tests other than its hooks' run only here, at the pin's move (#0-393), and the
+  copy is in the working tree, which a session could change before CI sees it (#0-391, #0-392).
+
 - **Human-owned paths**, one list: `.ai/rules/protected-paths.md` (backlog #0-122) — `.ai/rules/`, `.ai/plan/`
   (the approved order of work), `.ai/audit/decisions.md`, `.claude/`, `.github/`, `architecture-tests/`,
   `AGENTS.md`, the gates' own files (`plugins/autopilot/scripts/`, `scripts/factory-admin/`, `.devcontainer/`, `.factory/`, and

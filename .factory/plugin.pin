@@ -1,0 +1,6 @@
+# The autopilot plugin this product runs: a copy of plugins/autopilot/ at this commit of its own repository
+# (backlog #0-351 step 8b, ADR-0070 amended). plugins/autopilot/bin/autopilot-vendor writes the copy from it, and
+# its --check, in Factory guards, fails a copy that is not exactly this commit's. A change of the plugin is a pull
+# request in profitbuild/factory, then a pull request here that moves this commit.
+PLUGIN_SOURCE=https://github.com/profitbuild/factory.git
+PLUGIN_COMMIT=af33d40b8e21f975301973fd6670af7de18cb292

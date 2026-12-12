@@ -716,3 +716,27 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
 - **Why:** 8a runs the plugin's tests in `profitbuild/factory`'s CI, which has no product.
 - **Not done, and where:** 8a (AC1, the move), 8b (AC2, AC3, AC5, AC6 and the plugin's checks moved); #0-392 (AC4, AC8).
 
+**8a (2026-12-12):**
+- **Done:** factory PR #32, `plugins/autopilot/` as this repository's at `61bcf4e0` (the same git tree, `a02f1483`), its
+  `.claude-plugin/marketplace.json` (the dispatcher's plugin at the root, the autopilot at `./plugins/autopilot`) and
+  the texts that said where the plugin lives, merged as `91f3ba72`; factory PR #33, the owner's, `test-hooks.sh` a
+  step of the required `Test` (41 s, 990 cases), merged as `cdbe1cdc` (AC1). Code by the app's session in the
+  container, from a patch made on the host; the workflow by the owner on the host's clone (factory's CONTRIBUTING).
+- **Why:** the plugin's source, marketplace and CI where it is made, before this product pins it.
+- **Not done, and where:** the plugin's other tests, still run here (#0-393).
+
+**8b (2026-12-12):**
+- **Done:** factory PR #34 (merged as `d41de7ec`) and #35 (`af33d40b`, its six backlog references made neutral: this
+  product's `check-plugin-neutral.rb` refused the product's name in them): a product's calibration for every review dimension is its own
+  `.ai/rules/review/_calibration.md`, read from the base, and `/autopilot:apply-audit` changes nothing in a product's
+  pinned copy (AC5); the secret scan's warning no longer names the marker bare (AC6). Here: `.factory/plugin.pin`
+  names `af33d40b`, `plugins/autopilot/` is its copy (`autopilot-vendor`, tree `2425bc59`) and Factory guards checks
+  both from the base's scripts (`check-plugin-pin.sh`: factory's URL once and a commit on the first-parent line of
+  its main, so not a pull request's commit before its review's fixes; `autopilot-vendor --check`: the copy); `_calibration.md` holds the line `_common.md` held; the same scan fix and its test; the
+  adapter unchanged (AC3); ADR-0070 amended; #0-351 closed.
+- **Why:** option C of the `/research` of 2026-12-12: a pinned copy keeps every path of the plugin, and the guard
+  that refuses a plugin outside the tree, as they are.
+- **Not done, and where:** the install from the marketplace (#0-392, with #0-391's gap); the plugin's other tests in
+  factory (#0-393, with what 8b left of the reviews of factory PRs #32 and #33: AC4); the core rules' calibration
+  (#0-394, with `review/factory.md`'s and the review agents' mention of `_calibration.md`); `apply-audit`'s intro still says it "changes agents and
+  rules" (factory, with #0-394).

@@ -215,7 +215,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
-| [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 | [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
 | [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Medium | Open |
@@ -247,6 +246,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
 | [0-391](#0-391-a-new-branch-from-an-old-commit-swaps-the-live-plugins-hooks) | A new branch from an old commit swaps the live plugin's hooks | security | Medium | Open |
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Medium | Open |
+| [0-393](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | The plugin's tests run here, not in profitbuild/factory | ci | Medium | Open |
+| [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 
 ---
 
@@ -5014,53 +5015,6 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 ---
 
-### 0-351. The plugin is not in profitbuild/factory
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** High · **Status:** Open. Step 8 of `.ai/context/migration/plugin.md` (ADR-0070).
-Decided by the `/research` of 2026-12-12 (the owner: as recommended, option C): the plugin's source, marketplace and CI
-move to `profitbuild/factory`, and this product runs a pinned copy of it (`autopilot-vendor`, `.factory/plugin.pin`),
-as the fixture of step 6 does, so its paths stay `plugins/autopilot/…`; installing it from a `github` marketplace is
-#0-392 (AC4, AC8 move there). In three pull requests: **8.0** here, AC7 (done in
-PR #800: `test-hooks.sh` builds its own product, a configuration and a list, and
-runs the plugin's generator in it; it passes from a copy of the plugin with no product around it); **8a** in
-`profitbuild/factory`, AC1; **8b** here, AC2 (pinned by the copy's commit, not by a marketplace `ref`, ADR-0070
-amended there), AC3, AC5, AC6, and the plugin's internal checks moved to `profitbuild/factory`'s CI. The copy stays in
-this tree, so #0-391 stays needed: before or right after 8b.
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-350 · **Follow-up of:** #0-332
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/`, `.claude-plugin/marketplace.json`, its CI; here: the pinned copy and its pin (`.factory/plugin.pin`, `autopilot-vendor --check` in CI), `plugins/autopilot/` kept)
-
-**Problem.** The plugin lives in a product's repository.
-
-**Acceptance criteria (draft).**
-AC1. It is `profitbuild/factory/plugins/autopilot/`, a second plugin beside the dispatcher's (never its root), with a
-     `marketplace.json` entry and CI for its tests.
-AC2. (reworded by the `/research` of 2026-12-12, option C) incident-platform runs a pinned copy of it: the commit in
-     `.factory/plugin.pin`, written by `autopilot-vendor` and held by its `--check` in CI, never by `factoryVersion`;
-     the dispatcher's pins and checks are unchanged. Installing it from that marketplace is #0-392.
-AC3. What `.factory/adapter.json` names once the scripts leave this repository is decided and recorded (thin scripts
-     in the product, or left to the dispatcher's resumption), and its check still passes.
-AC4. (moved to #0-392 AC2, the `/research` of 2026-12-12) The plugin reads its own files by its own place, not by the product's path (`plugins/autopilot/profiles/…`,
-     `plugins/autopilot/rules/…` in `review`'s gates 4 and 5 and in the core rules; `review-procedure`'s fallback to
-     `.ai/rules/review/` removed); the product's review-dimension rules stay at `.ai/rules/review/`, the plugin's
-     convention (its README step 5), or get a configuration key, decided here (#0-372 AC6).
-AC5. A product's panel-wide calibration has a home of its own: the audit writes into `_common.md`'s Calibration, the
-     plugin's core, so once this repository installs the plugin too, a product's line would ship to every product or
-     fail its pin's check (#0-372 AC6, the review of the 2026-12-08 audit's application).
-AC6. `.github/scripts/secret-scan.sh` passes its own allow-marker rule when a product adds it whole (one warning
-     names the marker without its colon; fixed in the fixture): the message changes here and in its copy in
-     `profitbuild/factory` together (#0-268), a test scans the script itself, and where the script lives for a
-     product (the plugin, or the product as now) is decided here (#0-372 AC8).
-AC7. (8.0, done) The plugin's own tests read no file of the product they run in: `hooks/test-hooks.sh` copies its
-     `.factory/autopilot.json` and reads its generated `.claude/settings.autopilot.json` (the protected-path patterns,
-     #0-372); once the plugin is its own repository, they build what they need in their fixture (the review of #0-372
-     part a, architecture).
-AC8. (moved to #0-392 AC4) The verifier's stack-specific hints have a home in the profile (for example how a registry lists a library's
-     versions): since #0-372 part b1 the core's `verifier.md` names no registry file, and the verifier reads none of
-     the product's `CLAUDE.md` (the review of #0-372 part b1, architecture).
-
----
-
 ### 0-352. An authenticated-only route admits every principal type
 
 **Type:** design · **Priority:** Low · **Status:** Open. Split from #0-14 by its `/ready` (2026-12-04, the owner).
@@ -5918,4 +5872,67 @@ AC3. What proves a plugin is the product's own, replacing `plugin_root_checked`'
      ADR (the pin's `sha`, the marketplace's name).
 AC4. The verifier's stack-specific hints have a home in the profile (#0-351 AC8, moved here).
 AC5. #0-391 is closed by it (no copy in the tree to swap), or kept with its reason.
+AC6. `autopilot-vendor`'s header no longer says the marketplace install "waits for step 8 and #0-372 AC6" (the
+     independent review of #0-351 8b): it names this item.
 
+---
+
+### 0-393. The plugin's tests run here, not in profitbuild/factory
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the `/research` of #0-351 step 8b (2026-12-12, the owner:
+as recommended, option D: the tests stay here in 8b).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** high · **Depends on:** #0-351 · **Follow-up of:** #0-351
+**Touches:** factory (`profitbuild/factory`: `.github/workflows/ci.yml` (the owner's), the plugin's test scripts,
+`plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/README.md`, its dev container; here:
+`.github/scripts/test-*.sh` and `check-*.rb` of the plugin, `.github/workflows/factory-guards.yml`: owner-only)
+
+**Problem.** Since step 8 the plugin is made in `profitbuild/factory`, but only `hooks/test-hooks.sh` runs in its CI
+(factory PR #33). About thirty scripts that test the plugin's code live in this repository's `.github/scripts/`
+(`test-hook-entries.sh`, `test-run-tests.sh`, `test-autopilot-settings.sh`, `test-autopilot-vendor.sh`,
+`test-preflight.sh`, `check-agent-commands.rb`, `check-plugin-neutral.rb`, …) and run here, on the pinned copy, at the
+pin's move: a change of the plugin is tested only once a product moves its pin to it, after its pull request in
+`profitbuild/factory` merged. Most of them read this product's files (`.factory/`, `.ai/rules/`, the settings), as
+`test-hooks.sh` did before #0-351 AC7.
+
+**Acceptance criteria (draft).**
+AC1. Each test of the plugin's own code runs in `profitbuild/factory`'s CI, building the product it needs in its
+     fixture (as `test-hooks.sh` since #0-351 AC7); what checks this product against the plugin stays here.
+AC2. The plugin's tests also run on git 2.43, the autopilot's (Ubuntu noble's), as `Test (git 2.43)` does for the
+     dispatcher (the review of factory PR #33, architecture).
+AC3. `check-plugin-neutral.rb` (or its successor in factory) also reads the plugin's `README.md` and
+     `.claude-plugin/plugin.json`, and their mentions of incident-platform become general (the review of #0-351 8b,
+     architecture: the core names the product it was made in, the check reads neither file).
+AC4. What 8b left of the reviews of factory PRs #32 and #33 (the independent review of #0-351 8b: recorded nowhere
+     else): factory's `ci.yml` header names the hook tests; `test-hooks.sh`'s header names factory's CI, not this
+     repository's `factory-guards.yml`; the plugin's README's `backlog #0-N` references say whose backlog; factory's
+     dev container has `python3`, so `test-hooks.sh` runs there.
+
+---
+
+### 0-394. A product has no place for the core rules' calibration
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Low · **Status:** Open. From the review of factory PR #34 (2026-12-12, architecture,
+non-blocking).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-351 · **Follow-up of:** #0-351
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/rules/` (acceptance, implementation, ready, planning,
+`review/factory.md`, audit), the agents that read them (`agents/review-*.md`), `skills/apply-audit/`,
+`skills/review-procedure/`)
+
+**Problem.** A calibration for one review dimension is the product's `.ai/rules/review/<dimension>.md`, and one for
+every dimension its `.ai/rules/review/_calibration.md` (#0-351 AC5). The acceptance-reviewer's, the implementer's, the
+ready-checker's and the planner's rules are the plugin's core (`rules/acceptance.md`, `implementation.md`, `ready.md`,
+`planning.md`), whose `## Calibration` sections a product's pinned copy may not change: until now an accepted
+project-specific recommendation for those agents becomes a draft backlog item (`rules/audit.md`, `apply-audit`). The
+sections are empty today. So is the core's `review/factory.md` `## Calibration` (the `FAC-*` rules, read for a change of
+an Owner-only path), which `rules/audit.md`'s row does not list among the core's (the independent review of #0-351 8b).
+
+**Acceptance criteria (draft).**
+AC1. A product has a file of its own for each core rule's calibration (or one file with a section per rule), read by
+     the agent from the base branch as the reviewers read `_calibration.md`, and written by `/autopilot:apply-audit`.
+AC2. `rules/audit.md`'s routing and `apply-audit` name it, and the core rules' `## Calibration` sections point to it.
+AC3. `review/factory.md`'s calibration has the same place, and `rules/audit.md`'s row names it among the core's.
+AC4. `review-procedure` says that a product without `.ai/rules/review/_calibration.md` has nothing to report (no
+     `unverified` entry for it, the noise R-2026-12-08-02 cut), and the review agents' definitions ("Common rules")
+     name the file beside `_common.md` (the independent review of #0-351 8b).

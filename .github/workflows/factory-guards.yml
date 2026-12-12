@@ -107,6 +107,7 @@ jobs:
           .github/scripts/test-protected-paths.sh
           .github/scripts/test-autopilot-settings.sh
           .github/scripts/test-autopilot-vendor.sh
+          .github/scripts/test-check-plugin-pin.sh
           .github/scripts/run-agent-command-tests.sh
           .github/scripts/test-web-access.sh
           .github/scripts/test-audit-data.sh
@@ -185,6 +186,43 @@ jobs:
       # change to any input left unwritten, fails here with the diff.
       - name: Autopilot settings are generated
         run: plugins/autopilot/bin/autopilot-settings --check
+
+      # The autopilot plugin is a copy of profitbuild/factory's plugins/autopilot/ at the commit .factory/plugin.pin
+      # names (backlog #0-351 step 8b, ADR-0070 amended): one byte, mode or file off it fails here. Two scripts, each
+      # failing the step (`shell: bash` is -eo pipefail; the review of 8b, security: the default `bash -e` with a pipe
+      # passed when `git show` failed, an empty script exiting 0):
+      #   - check-plugin-pin.sh: the pin names profitbuild/factory once, and a commit on the first-parent line of its
+      #     main, a state main was in, not a pull request's commit before its review's fixes, which a merge commit
+      #     also makes reachable from main (the independent review of 8b); its cases are test-check-plugin-pin.sh's;
+      #   - autopilot-vendor --check: the copy is that commit's.
+      # Both run from the base's copy, as `bash -c` (not on stdin, which a command of the script could read; round 4 of
+      # the review of 8b, security), not the one this change brings, so a change of the copy and of a check together
+      # cannot check itself (check-plugin-pin.sh from this change's own copy only while the base has none, the pull
+      # request that adds it). The base is the pull request's, from the event's payload, which a review event
+      # (pull_request_review, where github.base_ref is empty) carries too (round 2 of the review of 8b, security: the
+      # step fell back to the pull request's own copy there); only a push uses HEAD's, which a pull request reviewed,
+      # and any other event without a base fails.
+      # It needs the network and ci-local.sh runs this job with none, so ci-local.sh skips it (its env holds a ${{ }},
+      # on purpose; the review of 8b, architecture); CLAUDE.md "Commands" has both checks to run by hand.
+      - name: The autopilot plugin is the pinned commit's
+        shell: bash
+        env:
+          PIN_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PIN_EVENT: ${{ github.event_name }}
+        run: |
+          if [ -n "${PIN_BASE_REF:-}" ]; then base="origin/$PIN_BASE_REF"
+          elif [ "${PIN_EVENT:-}" = push ]; then base=HEAD
+          else echo "::error::no pull request's base for this ${PIN_EVENT:-unknown} event: the checks run only from a base's copy"; exit 1
+          fi
+          if git cat-file -e "$base:.github/scripts/check-plugin-pin.sh" 2>/dev/null; then
+            check=$(git show "$base:.github/scripts/check-plugin-pin.sh")
+          else
+            echo "::notice::$base has no check-plugin-pin.sh yet: this change's own copy runs"
+            check=$(cat .github/scripts/check-plugin-pin.sh)
+          fi
+          bash -c "$check" check-plugin-pin.sh .factory/plugin.pin https://github.com/profitbuild/factory.git
+          vendor=$(git show "$base:plugins/autopilot/bin/autopilot-vendor")
+          bash -c "$vendor" autopilot-vendor --check
 
       - name: Owner login tests
         run: .github/scripts/test-owner-login.sh

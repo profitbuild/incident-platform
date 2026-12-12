@@ -9,8 +9,9 @@ profiles live here; what is the product's stays in the product.
 A product keeps **a pinned copy of this directory** in its own tree, `plugins/autopilot/`, and checks it in CI
 (backlog #0-349 step 5b). The guards refuse a plugin that is not the project's own, and the agents read the plugin's
 files by their path in the product, so the copy is what the product's sessions run, and every change to it is in a
-pull request of the product. Installing it from a marketplace waits until the plugin is addressed independently of the
-product's tree (step 8 of the migration, #0-372 AC6).
+pull request of the product. The copy is pinned to a commit of profitbuild/factory, where the plugin's source lives
+(incident-platform backlog #0-351). Installing it from that repository's marketplace instead waits until the plugin is
+addressed independently of the product's tree (incident-platform backlog #0-392).
 
 ## Starting a new product
 
@@ -43,7 +44,9 @@ product's tree (step 8 of the migration, #0-372 AC6).
    writes. `plugins/` must be on its Owner-only list, as must `.factory/`, `.claude/`, `.github/` and the rules.
 5. **The review dimensions' rules, `.ai/rules/review/<dimension>.md`**: `general`, `security`, `performance`,
    `architecture`, `docs`, and the profile's (`migration`, `k8s` for spring-boot). The core rules (`rules/`, here) say
-   what is blocking; these say what is wrong in this product.
+   what is blocking; these say what is wrong in this product. Optional: `.ai/rules/review/_calibration.md`, the
+   product's adjustments for every dimension, which the reviewers, the audit and `scripts/local-review.sh` read when
+   the base branch has it, and `/autopilot:apply-audit` writes (incident-platform #0-351 AC5).
 6. **The product's architectural principles**, read by the ready-checker and the architect before any design:
    `.ai/context/architecture.md`, or the file the product's `CLAUDE.md` names. Write the style the product is built in
    (a modular monolith, services and a broker, …), the patterns it has decided and those it rejected, so a plan follows
