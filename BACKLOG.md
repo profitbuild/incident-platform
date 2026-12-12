@@ -5021,8 +5021,8 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 Decided by the `/research` of 2026-12-12 (the owner: as recommended, option C): the plugin's source, marketplace and CI
 move to `profitbuild/factory`, and this product runs a pinned copy of it (`autopilot-vendor`, `.factory/plugin.pin`),
 as the fixture of step 6 does, so its paths stay `plugins/autopilot/…`; installing it from a `github` marketplace is
-#0-392 (AC4, AC8 move there). In three pull requests: **8.0** here, AC7 (done on
-`test/0-351-plugin-tests-self-contained`: `test-hooks.sh` builds its own product, a configuration and a list, and
+#0-392 (AC4, AC8 move there). In three pull requests: **8.0** here, AC7 (done in
+PR #800: `test-hooks.sh` builds its own product, a configuration and a list, and
 runs the plugin's generator in it; it passes from a copy of the plugin with no product around it); **8a** in
 `profitbuild/factory`, AC1; **8b** here, AC2 (pinned by the copy's commit, not by a marketplace `ref`, ADR-0070
 amended there), AC3, AC5, AC6, and the plugin's internal checks moved to `profitbuild/factory`'s CI. The copy stays in

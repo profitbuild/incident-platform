@@ -709,7 +709,7 @@ The `/research` of 2026-12-12 (the owner: as recommended, option C): the plugin'
 `profitbuild/factory`, and this product runs a pinned copy (`autopilot-vendor`), as the fixture of step 6 does; the
 install from a `github` marketplace, which takes the copy out of the tree, is #0-392. In three pull requests:
 
-**8.0, AC7 (2026-12-12):**
+**8.0, AC7 (2026-12-12, PR #800):**
 - **Done:** `hooks/test-hooks.sh` builds its own product (`fixture_config`, `fixture_protected_list`) and runs the
   plugin's generator in it, so it reads no file outside the plugin; it passes from a copy of the plugin with no
   product around it.
