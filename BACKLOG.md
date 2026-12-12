@@ -246,7 +246,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
-| [0-389](#0-389-autopilotchallenge-asks-every-time-whether-the-change-is-the-owners) | `/autopilot:challenge` asks every time whether the change is the owner's | ci | Low | Open |
 | [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
 
 ---
@@ -5922,37 +5921,6 @@ AC1. A protocol file fixes the question, the arms, the items, the blinding and t
      arm starts; a change after that is an amendment with its date.
 AC2. A pilot of 3 items is recorded: each pair's verdicts in both orders, each arm's tokens and minutes, and the word.
 AC3. The owner decides from it whether a full run is worth its cost, recorded in `.ai/audit/decisions.md`.
-
----
-
-### 0-389. `/autopilot:challenge` asks every time whether the change is the owner's
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Low · **Status:** Open. The owner, 2026-12-12, after its third use: the owner runs it only in
-their own session, on their own change, so typing the command already says so; the question is a step for nothing.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`plugins/autopilot/skills/challenge/SKILL.md`, ADR-0076, README "Infrastructure Hardening": owner-only)
-
-**Problem.** ADR-0076 point 1 has the skill ask, before anything, whether the change was made in the owner's own
-session, and stop on any answer but a plain yes. The owner answers yes every time: the skill is the owner's, typed in
-the owner's session, on the change of that session.
-
-**Approach.** The skill asks nothing and runs: typing `/autopilot:challenge` is the owner's statement that the change is
-their own (the skill has `disable-model-invocation`). What that word cannot see, a branch checked out from someone
-else, is checked silently instead (the `/research` of 2026-12-12, option B): the author and the committer of each of
-the branch's commits since the base against the owner's address from `git var GIT_AUTHOR_IDENT`, GitHub's own
-committer of a web merge allowed; another one, or a check that cannot run, stops the skill. The skill still says, in its text, that it is never for a branch someone else wrote (a bot's, a
-contributor's), which goes to `/autopilot:review`. ADR-0076 is amended (point 1: the typed command is the statement),
-and README "Infrastructure Hardening" with it.
-
-**Acceptance criteria (draft).**
-AC1. `/autopilot:challenge` runs without the question; its text keeps the rule that it is for the owner's own change.
-AC2. ADR-0076 and README "Infrastructure Hardening" say the typed command is the owner's statement; the security
-     review judges the change (it removes one layer ADR-0076 names).
-AC3. The skill stops, naming them, on a commit since the base whose author or committer is not the owner (GitHub's
-     own committer aside), and when the check cannot run; the limits are recorded (an identity is self-declared, so a
-     forged one passes). Reviewed: `/autopilot:review 27` (security NEEDS_HUMAN for the owner-only path only, no
-     blocking finding) and `/autopilot:challenge`, which found the committer and the environment's identity.
 
 ---
 
