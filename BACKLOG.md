@@ -248,6 +248,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Medium | Open |
 | [0-393](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | The plugin's tests run here, not in profitbuild/factory | ci | Medium | Open |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
+| [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
+| [0-396](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | A commit does not say why, nor name its item in a form code can read | ci | Medium | Open |
 
 ---
 
@@ -5936,3 +5938,88 @@ AC3. `review/factory.md`'s calibration has the same place, and `rules/audit.md`'
 AC4. `review-procedure` says that a product without `.ai/rules/review/_calibration.md` has nothing to report (no
      `unverified` entry for it, the noise R-2026-12-08-02 cut), and the review agents' definitions ("Common rules")
      name the file beside `_common.md` (the independent review of #0-351 8b).
+
+---
+
+### 0-395. Starting a product copies by hand what is the same in every product
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: as many conventions and settings as
+possible ready for a new product, as little redundant configuration as possible.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-393
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (bin, a new templates/, schemas, scripts, profiles, README); the fixture; here the pin and the files that leave: owner-only)
+
+**Problem.** A product is connected by the eleven steps of the plugin's README ("Starting a new product"), done by
+hand. Compared on 2026-12-12, 17 of the fixture's factory files equal this repository's byte for byte (the devcontainer,
+the git hooks, the work templates, `secret-scan-local.sh`; the Maven wrapper, equal too, is not counted) and 2 differ by
+a few lines (`devcontainer.json`, `secret-scan.sh`); nothing keeps them equal afterwards. Its `.factory/autopilot.json` is 58 lines, most of them this
+repository's values again (the labels, the branch prefixes, the queue, the gate).
+
+**Not chosen.** A template repository: one more copy that ages, as the fixture did (its pin still names an old commit of
+this repository). The fixture stays, as the test of the command below.
+
+**Acceptance criteria (draft), AC1 to AC3 one pull request each.**
+AC1. Less to write: a field of `autopilot.json` with one usual value has a default in the plugin or its profile; a
+     product writes its profile, modules, shared modules and areas, and only what differs from the defaults.
+AC2. Less to copy: the work templates, the ADR template and the secret scan's scripts are read from the plugin, not
+     copied into the product; `.ai/decisions/` itself stays the product's.
+AC3. `bin/autopilot-init` writes the rest from `autopilot.json`: the devcontainer, the git hooks, the marketplace under
+     the product's name, the session's settings, `.gitignore`'s lines, the CI job, and the profile's starter
+     protected paths and review rules. It overwrites no existing file, and prints what is left to the owner: the
+     labels, the bot, the ruleset, and the texts only they can write (the architecture, `CLAUDE.md`, the backlog).
+AC4. Its `--check`, in the product's CI, fails when a file that must equal the plugin's differs. The starter files are
+     the product's from the first commit on, and are not compared.
+AC5. The CI job it writes, and the README's recipe, fail when the base branch has no `autopilot-vendor`
+     (`set -o pipefail`): `git show … | bash -s -- --check` without it passes having checked nothing.
+AC6. The fixture, made anew by the command and pinned to `profitbuild/factory`, runs one item from pick to pull
+     request; the files still written by hand are recorded.
+
+---
+
+### 0-396. A commit does not say why, nor name its item in a form code can read
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: a well-prepared commit template for the
+factory, better structured and saying more.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (rules, the committing agents, `start-item.sh`, the commit guards, `test-hooks.sh`); here CLAUDE.md "Conventions", GEN-23, `.claude/skills/myship/`, `.github/`: owner-only)
+
+**Problem.** Of the last 300 commits on `main` (2026-12-12, merges left out), 127 have a subject over 72 characters,
+often for its `(backlog #0-N)`. The item is in the subject or in the body, with or without its `#`, so no script can
+read it safely. An autopilot's code commit may say one line and no reason (#0-360's `ed45e8ee`), while an interactive
+one runs to 591 words. A run adds four technical commits (start, plan, close, record PR) to one or two of code.
+
+**Proposed format** (the owner settles it when the item starts). The content is an illustration, from #0-360:
+
+```
+refactor(shared): refuse to start with springdoc and no switches
+
+Why: springdoc publishes the API docs unless a service turns them off,
+so a service that forgets the switches exposes them.
+
+What:
+- ApiDocsGuard stops the start when either springdoc switch is missing.
+
+Backlog: #0-360
+ADR: ADR-0074
+Co-Authored-By: <name> <noreply@anthropic.com>
+```
+
+- `Not done:` is added only when something was left out on purpose, with where it goes.
+- The last block is git trailers, read with `git log --format='%(trailers:key=Backlog,valueonly)'`.
+- Test results, review verdicts and rounds stay out: the pull request records them, and in a commit they would be an
+  agent's claim with nothing behind it.
+- `Factory-Run` and `Factory-Agent` join the same block by #0-212, which holds them to the facts a hook can check.
+
+**Acceptance criteria (draft).**
+AC1. One file of the plugin holds the format; the committing agents, `/myship`, CLAUDE.md "Conventions" and GEN-23
+     point to it and do not repeat it.
+AC2. A code commit has `Why:` and `What:`; every commit of an item has the trailer `Backlog: #0-N`; a subject is at
+     most 72 characters and does not name the item. A technical commit is a subject and its trailers.
+AC3. One script checks it in CI, on a pull request's own commits only (the history, merges and Renovate's commits
+     excepted), with its tests. No commitlint: a Node dependency for what a short script decides.
+AC4. The committing agents' allowed command forms can write the format, shown by `test-hooks.sh`, the architect's
+     one-form commit included.
+AC5. A run writes fewer technical commits, or why each one stays is recorded.
+AC6. A merge commit's title on `main` is its pull request's (a repository setting), tried on the fixture first, so that
+     `git log --first-parent` reads as a list of changes; nothing that reads today's merge titles breaks.
