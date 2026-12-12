@@ -217,6 +217,7 @@ resolvable.
 | 0-349 | A product gets the plugin and its settings: `plugins/autopilot/bin/autopilot-settings` writes and checks the session's `.claude/settings.autopilot.json` from the plugin's core, the profile's part, the product's lists and `.factory/settings.extra.json` (5a), and a product runs a pinned copy of `plugins/autopilot/` with `bin/autopilot-vendor --check`, the plugin's README saying how a new product starts (5b); details in [the section](#0-349-a-product-cannot-install-the-plugin-and-get-its-settings) | PR #789 |
 | 0-350 | A second repository runs an item through the plugin: the fixture `lukaszplawiak/autopilot-fixture-spring` (Maven, Spring Boot 3, Java 21) ran its #0-1 from pick to PR with the plugin as a pinned copy (run `20261209-172937`, its PR #2); the README says what a product also needs; findings in #0-372 AC7 and #0-387; details in [the section](#0-350-no-second-repository-has-run-an-item-through-the-plugin) | PR #790 |
 | 0-377 | `/autopilot:challenge`: one subagent reviews the owner's frozen change from a fixed brief read from the base branch (no summary of the change), runs it in a throwaway worktree, and its whole report is shown, then the session's summary; ADR-0076 (the unguarded subagent, the owner's own changes only); details in [the section](#0-377-the-owner-has-no-command-to-hand-a-change-to-a-second-session-for-an-independent-review) | PR #793 |
+| 0-389 | `/autopilot:challenge` asks nothing: the typed command is the owner's statement, and a silent check of each commit's author and committer since the base stops it on someone else's branch; ADR-0076 amended; details in [the section](#0-389-autopilotchallenge-asks-every-time-whether-the-change-is-the-owners) | PR #797 |
 | 0-210 | The autopilot's settings hold no deny rule Claude Code never matches: the two `*human:*` label rules removed (the hook is the one line), `Edit(…)` denies only (an Edit deny refuses Write too, tested), and the generator refuses both dead forms; details in [the section](#0-210-twenty-five-deny-rules-of-the-autopilot-settings-never-match) | PR #794 |
 
 Items completed before `BACKLOG.md` existed are not listed.
@@ -6934,3 +6935,34 @@ AC2. The `Write(path)` deny rules (23 on 2026-12-04) are removed, each with its 
      `protected-paths.md` says which copy that is.
 AC3. A session started with the settings prints no permission-rule warning; a Factory guard keeps it so if one can
      (whether Claude Code exposes the check outside a session is to find out).
+
+---
+
+### 0-389. `/autopilot:challenge` asks every time whether the change is the owner's
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #797 (2026-12-12). The owner, 2026-12-12, after its third use: the owner runs it only in
+their own session, on their own change, so typing the command already says so; the question is a step for nothing.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`plugins/autopilot/skills/challenge/SKILL.md`, ADR-0076, README "Infrastructure Hardening": owner-only)
+
+**Problem.** ADR-0076 point 1 has the skill ask, before anything, whether the change was made in the owner's own
+session, and stop on any answer but a plain yes. The owner answers yes every time: the skill is the owner's, typed in
+the owner's session, on the change of that session.
+
+**Approach.** The skill asks nothing and runs: typing `/autopilot:challenge` is the owner's statement that the change is
+their own (the skill has `disable-model-invocation`). What that word cannot see, a branch checked out from someone
+else, is checked silently instead (the `/research` of 2026-12-12, option B): the author and the committer of each of
+the branch's commits since the base against the owner's address from `git var GIT_AUTHOR_IDENT`, GitHub's own
+committer of a web merge allowed; another one, or a check that cannot run, stops the skill. The skill still says, in its text, that it is never for a branch someone else wrote (a bot's, a
+contributor's), which goes to `/autopilot:review`. ADR-0076 is amended (point 1: the typed command is the statement),
+and README "Infrastructure Hardening" with it.
+
+**Acceptance criteria (draft).**
+AC1. `/autopilot:challenge` runs without the question; its text keeps the rule that it is for the owner's own change.
+AC2. ADR-0076 and README "Infrastructure Hardening" say the typed command is the owner's statement; the security
+     review judges the change (it removes one layer ADR-0076 names).
+AC3. The skill stops, naming them, on a commit since the base whose author or committer is not the owner (GitHub's
+     own committer aside), and when the check cannot run; the limits are recorded (an identity is self-declared, so a
+     forged one passes). Reviewed: `/autopilot:review 27` (security NEEDS_HUMAN for the owner-only path only, no
+     blocking finding) and `/autopilot:challenge`, which found the committer and the environment's identity.

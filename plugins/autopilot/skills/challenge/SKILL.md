@@ -2,7 +2,7 @@
 name: challenge
 description: An independent review of the current uncommitted change by a subagent - a frozen patch and a fixed brief with no summary of the change; its whole report shown, then the session's summary of it
 disable-model-invocation: true
-allowed-tools: Bash(git status --short) Bash(git ls-files --others --exclude-standard) Bash(git rev-parse HEAD) Bash(git rev-parse --show-toplevel) Bash(mkdir -p .ai/runs/manual) Bash(git diff HEAD --binary --output=.ai/runs/manual/challenge.patch) Bash(git hash-object .ai/runs/manual/challenge.patch) Bash(git diff HEAD --binary --output=.ai/runs/manual/challenge-now.patch) Bash(git hash-object .ai/runs/manual/challenge-now.patch) Bash(git show refs/remotes/origin/HEAD:plugins/autopilot/skills/challenge/brief.md) Read
+allowed-tools: Bash(git var GIT_AUTHOR_IDENT) Bash(git log refs/remotes/origin/HEAD..HEAD --format=%ae %ce) Bash(git status --short) Bash(git ls-files --others --exclude-standard) Bash(git rev-parse HEAD) Bash(git rev-parse --show-toplevel) Bash(mkdir -p .ai/runs/manual) Bash(git diff HEAD --binary --output=.ai/runs/manual/challenge.patch) Bash(git hash-object .ai/runs/manual/challenge.patch) Bash(git diff HEAD --binary --output=.ai/runs/manual/challenge-now.patch) Bash(git hash-object .ai/runs/manual/challenge-now.patch) Bash(git show refs/remotes/origin/HEAD:plugins/autopilot/skills/challenge/brief.md) Read
 ---
 
 An independent review of the current change by a subagent (backlog #0-377). The panel (`/autopilot:review`) reviews a
@@ -22,11 +22,20 @@ repository's root: the paths are relative to it, and the brief names the patch b
 **Only a change the owner made in their own session.** The subagent has every tool and no guard of the plugin keyed on its agent
 type (it is no plugin agent), it reads the diff, it runs the change's own code, and the owner's credentials (`gh`, the network)
 are in its reach: the three parts the rule of two keeps apart (FAC-S01). On a change the owner wrote, the code it runs
-is the owner's own; on a branch someone else wrote (a bot's, a contributor's) it would run theirs. So before Step 1
-ask the owner, in so many words, whether they made this change in their own session; on any answer but a plain yes,
-stop, and point to `/autopilot:review`'s "A branch you did not write" (read what the branch changes first) and to its
-panel, which runs nothing of the change but its gate (the independent review of #0-377, finding 2; README
-"Infrastructure Hardening"; ADR-0076).
+is the owner's own; on a branch someone else wrote (a bot's, a contributor's) it would run theirs. The owner typing
+this command is the statement that the change is theirs: no model starts this skill (`disable-model-invocation`), and
+the autopilot's session has no one to type it. Ask nothing (backlog #0-389: the owner, 2026-12-12; the question was
+answered by reflex). What the owner's word cannot see, a branch checked out from someone else, is checked instead:
+`git var GIT_AUTHOR_IDENT` (the owner's address, between its `<` and `>`: git's own identity, which an exported
+`GIT_AUTHOR_EMAIL` sets before `user.email`), then `git log refs/remotes/origin/HEAD..HEAD --format=%ae %ce` (the author
+and the committer of each of the branch's commits since the base: someone who amends or rebases the owner's commits
+keeps the owner as author and is the committer). When either command fails, or the identity holds no address, stop and
+say why: a check that cannot run is no pass. Compare the addresses without regard to case. When any author, or any
+committer but GitHub's own (`noreply@github.com`, a merge made on GitHub, whose author is checked), is not the owner,
+stop before Step 1: name them, and point to
+`/autopilot:review`'s "A branch you did not write" (read what the branch changes first) and to its panel, which runs
+nothing of the change but its gate. No commit yet, or only the owner's: go on (README "Infrastructure Hardening";
+ADR-0076 as amended by #0-389).
 
 ## Step 1: Freeze the change
 
