@@ -5950,9 +5950,9 @@ possible ready for a new product, as little redundant configuration as possible.
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (bin, a new templates/, schemas, scripts, profiles, README); the fixture; here the pin and the files that leave: owner-only)
 
 **Problem.** A product is connected by the eleven steps of the plugin's README ("Starting a new product"), done by
-hand. Compared on 2026-12-12, 17 of the fixture's product files equal this repository's byte for byte (the devcontainer,
-the git hooks, the work templates, `secret-scan-local.sh`) and 2 differ by a few lines (`devcontainer.json`,
-`secret-scan.sh`); nothing keeps them equal afterwards. Its `.factory/autopilot.json` is 58 lines, most of them this
+hand. Compared on 2026-12-12, 17 of the fixture's factory files equal this repository's byte for byte (the devcontainer,
+the git hooks, the work templates, `secret-scan-local.sh`; the Maven wrapper, equal too, is not counted) and 2 differ by
+a few lines (`devcontainer.json`, `secret-scan.sh`); nothing keeps them equal afterwards. Its `.factory/autopilot.json` is 58 lines, most of them this
 repository's values again (the labels, the branch prefixes, the queue, the gate).
 
 **Not chosen.** A template repository: one more copy that ages, as the fixture did (its pin still names an old commit of
