@@ -3,8 +3,8 @@
 # PreToolUse (Edit|Write|MultiEdit|NotebookEdit), autopilot sessions only: the file tools may write inside
 # this repository and nowhere else. settings.autopilot.json allows Edit and Write without a path (its deny
 # rules name repository paths only), so without this hook an agent could write ~/.claude/settings.json
-# (permissions of later sessions), ~/.m2/settings.xml or ~/.mavenrc (what the test gate's Maven runs);
-# ~/.claude and ~/.m2 are volumes, so such a change would outlive the run and a container rebuild.
+# (permissions of later sessions), the build tool's settings in the home directory (what the test gate's build runs);
+# ~/.claude and the build tool's home directory are volumes, so such a change would outlive the run and a container rebuild.
 # Code the agent runs (its tests) can still write anywhere the container lets it: this closes the file
 # tools, and the test gate no longer reads the home directory (plugins/autopilot/scripts/run-tests.sh). The PR's
 # CI is the check that nothing here can forge. Fails closed.

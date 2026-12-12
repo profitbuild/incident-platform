@@ -13,7 +13,7 @@
 # main session's exact `plugins/autopilot/scripts/wait-merge.sh <pr> [--last]`, the continuous session's wait, which no
 # agent runs (backlog #0-326, #0-347 step 4b.2; below).
 # Not a match on how a script is run (review round 2: quoting or grouping the command word would need its own
-# case each); what is not that one shape is refused. Code an agent runs through ./mvnw is not seen here (#0-116).
+# case each); what is not that one shape is refused. Code an agent runs through the build is not seen here (#0-116).
 # ============================================================
 set -uo pipefail
 # Fails closed (backlog #0-162): Claude Code runs the call after any exit status but 2, so a crash (an unset

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
 # PreToolUse, every session: runs the configured profile's hooks for one kind of call (backlog #0-346 AC5, step
-# 4a.2b). The stack's guards (Maven's skip flags, Flyway's applied migrations) are the profile's, not the core's, and
+# 4a.2b). The stack's guards (the build's skip flags, the applied database migrations) are the profile's, not the core's, and
 # hooks.json, the plugin's one wiring place, cannot name a profile: it runs this hook, which reads the profile.
 #
 #   profile-hook.sh Bash   on the Bash matcher

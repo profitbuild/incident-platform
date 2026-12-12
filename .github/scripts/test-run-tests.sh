@@ -213,7 +213,7 @@ rm -f pom.xml
 
 echo "run-tests.sh: nothing to build"
 branch README.md
-expect "no Maven module changed: pass with an artifact" '.status == "pass" and .artifact != null' ok 0-1 3-0
+expect "no module changed: pass with an artifact" '.status == "pass" and .artifact != null' ok 0-1 3-0
 artifact "the artifact says nothing was built" '.modules == "" and .built == [] and .totals.tests == 0 and (.note | test("nothing to build"))'
 
 echo "run-tests.sh: the secret scan of the branch's commits (backlog #0-156)"

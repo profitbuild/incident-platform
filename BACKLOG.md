@@ -246,6 +246,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
+| [0-389](#0-389-autopilotchallenge-asks-every-time-whether-the-change-is-the-owners) | `/autopilot:challenge` asks every time whether the change is the owner's | ci | Low | Open |
 
 ---
 
@@ -5044,6 +5045,9 @@ AC7. The plugin's own tests read no file of the product they run in: `hooks/test
      `.factory/autopilot.json` and reads its generated `.claude/settings.autopilot.json` (the protected-path patterns,
      #0-372); once the plugin is its own repository, they build what they need in their fixture (the review of #0-372
      part a, architecture).
+AC8. The verifier's stack-specific hints have a home in the profile (for example how a registry lists a library's
+     versions): since #0-372 part b1 the core's `verifier.md` names no registry file, and the verifier reads none of
+     the product's `CLAUDE.md` (the review of #0-372 part b1, architecture).
 
 ---
 
@@ -5089,7 +5093,9 @@ AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and 
 ### 0-354. `git rm` and `git mv` reach a protected directory named without its slash
 
 **Track:** Factory – migracja kompromisowa
-**Type:** security · **Priority:** Medium · **Status:** Open. From review round 3 of #0-346 (2026-12-04, security, non-blocking: the gap predates it).
+**Type:** security · **Priority:** Medium · **Status:** Open; taken in by #0-372 AC9 (part b2), closed with it (the
+`/research` of 2026-12-11: the same problem of git's path arguments; a directory named without its slash is matched
+since #0-372 part a, the ancestor and `checkout`/`restore` remain). From review round 3 of #0-346 (2026-12-04, security, non-blocking: the gap predates it).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346
 **Touches:** factory (`plugins/autopilot/hooks/` (_lib.sh `git_runtime_unsafe`, guard-protected-bash.sh, test-hooks.sh), `.ai/rules/review/factory.md` FAC-S03: owner-only), root (README.md "Infrastructure Hardening")
 
@@ -5514,7 +5520,9 @@ the neutrality test covers the agents, skills and workflows; the code is this it
 2026-12-09 (the owner: as recommended): **part a**, what breaks another product's run (AC1, AC4, the base branch and
 `protectedPaths.file` of AC6, AC7), done on `fix/0-372a-plugin-product-names` (ADR-0070 amended; AC1 as the owner's
 option 1: the generator writes the hook's patterns, the copy stays static); **part b**, the text and the check (AC2,
-AC3, AC5, and AC9–AC10 from part a's review: the shell write as an allow-list), open; the plugin's paths in the product, a product's calibration and the review-rules directory of AC6, and
+AC3, AC5, and AC9–AC10 from part a's review: the shell write as an allow-list), split by the `/research` of
+2026-12-11 (the owner: as recommended) into **b1** (AC2, AC3, AC5, AC10: text and checks, done on
+`refactor/0-372b1-plugin-text-neutral`) and **b2** (AC9 with #0-354, the security hook, open); the plugin's paths in the product, a product's calibration and the review-rules directory of AC6, and
 AC8, moved to #0-351 (AC4–AC6 there), as the move decides them.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 (4c.1) · **Follow-up of:** #0-348
 **Touches:** factory (`plugins/autopilot/hooks/`, `plugins/autopilot/scripts/`, `plugins/autopilot/profiles/spring-boot/`, `.github/scripts/check-plugin-neutral.rb`, their tests; part a also `plugins/autopilot/bin/autopilot-settings`, `skills/`, `agents/`, `rules/`, `schemas/`, `README.md` of the plugin, `.claude/settings.autopilot.json`, `.github/scripts/check-protected-paths.sh`, `.ai/rules/protected-paths.md`, ADR-0070, `CLAUDE.md`: owner-only)
@@ -5529,24 +5537,26 @@ does not have and messages about a build it does not run.
 **Acceptance criteria (draft).**
 AC1. (part a) What the hooks and scripts do for the stack comes from the profile or the product's configuration (the build files
      to protect from `protected-paths.md`'s build-configuration list), with tests.
-AC2. (part b) Their messages and comments name no stack; history references stay (as #0-348's D3).
-AC3. (part b) `check-plugin-neutral.rb` covers `hooks/` and `scripts/` too, with `test-hooks.sh`'s fixtures as a named exception.
+AC2. (part b1) Their messages and comments name no stack; history references stay (as #0-348's D3).
+AC3. (part b1) `check-plugin-neutral.rb` covers `hooks/` and `scripts/` too, with `test-hooks.sh`'s fixtures as a named exception.
 AC4. (part a) The hooks allow the labels `.factory/autopilot.json` names, not a list of their own: `_lib.sh`'s
      `GH_LABELS_ALLOWED` holds this product's names, so since 4c.1 gives the shipper the configured ones, a product with
      other label names would have every `gh pr create` refused (review round 1 of #0-348, security).
-AC9. (part b) In the autopilot's session a shell write is an allow-list, not a list of refusals (the owner, 2026-12-10,
-     after part a's review took three rounds of shell spellings: `.claude<`, `.factory*`, `{a,b}`, `>mvnw`, `"mvnw"`):
-     `guard-protected-bash.sh` refuses every output redirection to a file (`>`, `>>`, `tee`, git's `--output`; `2>&1`
-     is no file), and the path arguments of `git add`, `git rm`, `git mv` and `mkdir` (`mkdir -p .ai/runs/*` is an allow
-     rule: `.ai/runs/isolation\/<run>` reached a run's marker, the independent review of part a) must lie in the item's scope (the modules
-     its Touches names, `.ai/work/<item>/`, the backlog files), read with `shell_words`, so a path it cannot read (a
-     glob, a brace, a variable) is refused. The list of refusals of part a stays as the second line (the three copies,
-     `.ai/rules/protected-paths.md`), as do the denies and `changed-paths.sh`. `check-agent-commands.rb` shows any
-     agent command that would lose; replaces part a's review findings on globs and braces inside a name, the run
-     pattern's `--output=`, `>mvnw` and `"mvnw"`, and any file entry an allow rule makes "run".
-AC10. (part b) The label validator (`_config.sh`) refuses a configured name that starts with `human:` or holds a comma
+AC9. (part b2) In the autopilot's session a shell write is read as words, not matched as text (the owner, 2026-12-10,
+     after part a's review took three rounds of shell spellings; the form decided by the `/research` of 2026-12-11):
+     `guard-protected-bash.sh` refuses every output redirection to a file (`>`, `>>`, `tee`, git's `--output`; `2>&1` is
+     no file); for `git add`, `git rm`, `git mv`, `git checkout`/`restore` of a path and `mkdir`, it splits the command
+     with `shell_words` (which refuses a glob, a brace or a variable), resolves each path argument (`./`, `//`, `/./`,
+     the root) and refuses one that is a protected entry, under one, or an ancestor of one, against the list's entries
+     the generator writes beside the patterns. The item's scope (Touches) is not used: the Edit tool has none for the
+     implementer, so the shell would be held tighter than the file tools for nothing. The text patterns of part a stay
+     as the second line (the three copies), and the denies and `changed-paths.sh` after it. Takes in #0-354 (AC1, AC2
+     there), closed with it. `check-agent-commands.rb` shows any agent command that would lose. Its tests hold the cases
+     part a's reviews found: `mkdir -p .ai/runs/isolation\/<run>` reaching a run's marker, git's `--output=<entry>`,
+     `>mvnw`, `"mvnw"`, `mvnw;`, and a glob or brace inside a protected name (`.clau[d]e/`, `.ai/{runs,x}`).
+AC10. (part b1) The label validator (`_config.sh`) refuses a configured name that starts with `human:` or holds a comma
      (part a's review, security round 2; the input is the owner's).
-AC5. (part b) `check-plugin-neutral.rb`'s stack words and its command-list markers have one home each: the words with the
+AC5. (part b1) `check-plugin-neutral.rb`'s stack words and its command-list markers have one home each: the words with the
      profile (or a decision, at step 8 or #0-333, to keep them in the product), the markers shared with
      `check-agent-commands.rb` (review round 1 of #0-348, architecture); and the check takes a verifier host out of a
      line with the whole URL after it, so a module or a domain name written in such a URL is not read: it takes out
@@ -5912,3 +5922,26 @@ AC1. A protocol file fixes the question, the arms, the items, the blinding and t
 AC2. A pilot of 3 items is recorded: each pair's verdicts in both orders, each arm's tokens and minutes, and the word.
 AC3. The owner decides from it whether a full run is worth its cost, recorded in `.ai/audit/decisions.md`.
 
+---
+
+### 0-389. `/autopilot:challenge` asks every time whether the change is the owner's
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Low · **Status:** Open. The owner, 2026-12-12, after its third use: the owner runs it only in
+their own session, on their own change, so typing the command already says so; the question is a step for nothing.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`plugins/autopilot/skills/challenge/SKILL.md`, ADR-0076, README "Infrastructure Hardening": owner-only)
+
+**Problem.** ADR-0076 point 1 has the skill ask, before anything, whether the change was made in the owner's own
+session, and stop on any answer but a plain yes. The owner answers yes every time: the skill is the owner's, typed in
+the owner's session, on the change of that session.
+
+**Approach.** The skill asks nothing and runs: typing `/autopilot:challenge` is the owner's statement that the change is
+their own. The skill still says, in its text, that it is never for a branch someone else wrote (a bot's, a
+contributor's), which goes to `/autopilot:review`. ADR-0076 is amended (point 1: the typed command is the statement),
+and README "Infrastructure Hardening" with it.
+
+**Acceptance criteria (draft).**
+AC1. `/autopilot:challenge` runs without the question; its text keeps the rule that it is for the owner's own change.
+AC2. ADR-0076 and README "Infrastructure Hardening" say the typed command is the owner's statement; the security
+     review judges the change (it removes one layer ADR-0076 names).

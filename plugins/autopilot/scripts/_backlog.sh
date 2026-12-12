@@ -28,7 +28,7 @@
 # onto the same configuration's modules since backlog #0-345 (it held a list of its own before). The names below are
 # those both use
 # (plugins/autopilot/rules/planning.md, "Touches"):
-#   root   files at the repository root (pom.xml, README.md, CLAUDE.md, Makefile), .ai/context/,
+#   root   files at the repository root (the build file, README.md, CLAUDE.md, Makefile), .ai/context/,
 #          architecture-tests/
 #   docs   docs/          k8s   k8s/          docker   docker/          ci   .github/, scripts/, plugins/ (the factory's plugin, #0-346)
 # Read by the scripts that source this file (check-queue.sh), not here (backlog #0-149).

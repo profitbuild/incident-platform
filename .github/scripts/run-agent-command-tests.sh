@@ -39,6 +39,7 @@ root=$(cd "$here/../.." && pwd)
 INPUTS=(
     .claude/
     .github/scripts/check-agent-commands.rb
+    .github/scripts/command-list.rb
     .github/scripts/test-agent-commands.sh
     .github/scripts/run-agent-command-tests.sh
     .github/workflows/factory-guards.yml

@@ -272,8 +272,8 @@ git_grep_unsafe() {
     # git by its name or a path (`/usr/bin/git`), or a glob that bash may expand into it (`/usr/bin/gi[t]`).
     matches "$plain" '(^|[[:space:];&|(/])git[[:space:]]|[][*?]' || { [ $? -eq 1 ] && return 0; return 2; }
     # The word grep, or a glob made only of grep's letters that bash may expand into it (`gr?p`, `g[r]ep`, `*`) when a
-    # file of that name exists (review round 4 of #0-130). A glob with other letters (`src/*.java`) cannot become grep.
-    # Kept knowingly (backlog #0-132): `./mvnw test -Dtest='Foo*' | grep FAIL` is refused ("a command with grep and a
+    # file of that name exists (review round 4 of #0-130). A glob with other letters (`src/*.txt`) cannot become grep.
+    # Kept knowingly (backlog #0-132): `<the build's test command> | grep FAIL` is refused ("a command with grep and a
     # glob"); grep is not on the autopilot's allow-list, so it costs a prompt in the owner's session only.
     matches "$plain" '(^|[^[:alnum:]_-])grep([^[:alnum:]_-]|$)' || {
         [ $? -eq 1 ] || return 2
@@ -585,7 +585,7 @@ git_runtime_unsafe() {
             case "$w" in -*) continue ;; esac
         fi
         # A glob: for git mv any (it could expand into .ai), for add and rm one that can reach a dot directory (bash's
-        # glob reaches a name starting with a dot only through a segment that starts with one: `src/*.java` cannot
+        # glob reaches a name starting with a dot only through a segment that starts with one: `src/*.txt` cannot
         # become .ai/runs, `.a*` can).
         case "$w" in
             "$tab"*)
@@ -667,7 +667,7 @@ base_config() {
 # (`<runId> <sha> <branch>`, written by plugins/autopilot/scripts/state.sh branch, backlog #0-131). Nothing outside a run,
 # or before the workflow recorded it. Like the sha, it is written by a factory script, which only factory-ops runs
 # (guard-factory-scripts.sh), and the autopilot refuses an agent's writes to the lock itself (its denies, and
-# guard-protected-bash.sh, git's --output included), except code run through ./mvnw (#0-116) and a command shaped
+# guard-protected-bash.sh, git's --output included), except code run through the build (#0-116) and a command shaped
 # past the shell guard's text match (#0-167). Returns 2 when the lock exists but cannot be read.
 run_branch() {
     local root lock

@@ -67,6 +67,12 @@ fresh dotbranch;     change .factory/autopilot.json '.baseBranch = "a..b"'
 expect fail "a base branch with .." "baseBranch is not a branch name"
 fresh otherlist;     change .factory/autopilot.json '.protectedPaths.file = "docs/protected.md"'
 expect fail "a protected-path file the plugin does not read (#0-372 AC6)" "protectedPaths is not {file: .ai/rules/protected-paths.md}"
+fresh humanlabel;   change .factory/autopilot.json '.labels.shadow = "Human:agree"'
+expect fail "a label named as the owner's (#0-372 AC10)" "labels names one that starts with human: or holds a comma"
+fresh commalabel;   change .factory/autopilot.json '.labels.blocked = "blocked,x"'
+expect fail "a label name with a comma (#0-372 AC10)" "labels names one that starts with human: or holds a comma"
+fresh nowords;      change plugins/autopilot/profiles/spring-boot/profile.json '.stackWords = ["x", 3]'
+expect fail "a profile whose stack words are not all patterns (#0-372 AC5)" "stackWords is not a list of patterns"
 # secretScan (backlog #0-156): {command: <a path in the repository>}, nothing else; review round 1 found no negative case.
 fresh noscan;        change .factory/autopilot.json 'del(.secretScan)'
 expect fail "no secretScan" "missing field secretScan"

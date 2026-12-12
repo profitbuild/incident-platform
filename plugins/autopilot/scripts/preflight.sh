@@ -11,7 +11,7 @@
 # since the last one); the daily merge limit is reached (FACTORY_MAX_MERGES_PER_DAY); one of those three limits is
 # not set (they come from settings.autopilot.json's env, with no default); another run holds the lock (refreshed less
 # than FACTORY_LOCK_HOURS ago, default 3: the run touches it at every stage, backlog #0-251); the profile's preflight
-# script names a need of the machine (spring-boot: Docker, the tests need it; backlog #0-345); Claude Code is not the version
+# script names a need of the machine (for example Docker, when the tests need it; backlog #0-345); Claude Code is not the version
 # .devcontainer/claude-code.pin names, or does not say its version, or the pin is below 2.1.295 (the hooks' onFailure,
 # backlog #0-162, #0-249); the run is not in the devcontainer, is not the
 # bot's, or example.com is not refused (no firewall); the session was not started with main's
@@ -303,7 +303,7 @@ if [ -f "$lock" ]; then
     if [ "$age_h" -lt "$LOCK_HOURS" ]; then add "another run holds the lock: $(cat "$lock")"; fi
 fi
 
-# What the product's stack needs of the machine (Docker for spring-boot's Testcontainers): the configured profile's
+# What the product's stack needs of the machine (Docker, for a profile whose tests start containers): the configured profile's
 # preflight script, each line it prints a reason (backlog #0-345). Without a usable configuration its reasons are
 # already added, and no profile is named.
 if [ "$config_ok" = true ]; then
@@ -321,7 +321,7 @@ ok=true
 [ "${#reasons[@]}" -eq 0 ] || ok=false
 # Fixed (backlog #0-252, review round 1, sec-3c8e): the isolation check trusts the record .ai/runs/isolation/<run id>
 # that isolation-probe.sh makes, first one wins, and a run id is a time anyone can predict. A record made before this run
-# (by code of an earlier item's gate under ./mvnw, which no shell guard sees, #0-116) would win over the real probe. No
+# (by code of an earlier item's gate under the build, which no shell guard sees, #0-116) would win over the real probe. No
 # other run is alive once the lock is taken, so every record goes before it is: whatever is there then is this run's
 # probe. `rm -rf` removes a symlink planted at the directory's own name, not what it points to. isolation.sh also takes
 # only a record newer than the lock.

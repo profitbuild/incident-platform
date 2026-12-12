@@ -44,7 +44,7 @@ layout() {
     put "$AGENT" '---' 'name: implementer' '---' \
         'Run the tests as the product'"'"'s CLAUDE.md "Commands" says (backlog #0-222, ADR-0050, .ai/rules/x.md).' \
         'The shared chain of the product is its own; the verifier fetches repo1.maven.org/maven2/ and spring.io/security/.' \
-        'A version exists when `https://repo1.maven.org/maven2/<group-as-a-path>/<artifact>/maven-metadata.xml` lists it.' \
+        'A version exists when the registry lists it under `https://repo1.maven.org/maven2/`.' \
         '<!-- commands:start -->' \
         '- `./mvnw -q test -pl orders-service -am -Dtest=OrderTest`' \
         '- `ls orders-service/target/surefire-reports`' \
@@ -52,6 +52,9 @@ layout() {
     put "$SKILL" 'Review the uncommitted changes: data isolation between customers, message throughput.'
     put "$FLOW" "const prompt = 'The test gate passed (the profile build of the affected modules).'"
     put "$RULE" '# Common rules' 'A blocking finding names which customer, which request, which data.'
+    # The stack's words are the profile's own (backlog #0-372 AC5): the case's plugin holds the real profile.json.
+    mkdir -p "$dir/plugins/autopilot/profiles/spring-boot"
+    cp "$HERE/../../plugins/autopilot/profiles/spring-boot/profile.json" "$dir/plugins/autopilot/profiles/spring-boot/"
 }
 
 # [MSG=<regex>] case_ <expect: pass|fail> <name> <setup command...>
@@ -122,6 +125,17 @@ no_config() { rm "$dir/.factory/autopilot.json"; }
 no_plugin() { rm -r "$dir/plugins"; }
 
 echo "check-plugin-neutral.rb"
+stack_in_a_hook() { put plugins/autopilot/hooks/guard-x.sh '#!/usr/bin/env bash' '# Refuses Maven'"'"'s skip flags.'; }
+stack_in_a_script() { put plugins/autopilot/scripts/run-x.sh '#!/usr/bin/env bash' 'echo "run ./mvnw first"'; }
+stack_in_test_hooks() { put plugins/autopilot/hooks/test-hooks.sh '#!/usr/bin/env bash' "expect 0 \"verify\" \"\$G\" -- ./mvnw -B verify"; }
+stack_after_a_host() { add "$AGENT" 'See `https://repo1.maven.org/maven2/x/y/maven-metadata.xml`.'; }
+backlog_done_name() { put plugins/autopilot/scripts/x.sh '#!/usr/bin/env bash' "grep -E '^BACKLOG(-DONE)?\\.md\$' f"; }
+bad_stack_pattern() { jq '.stackWords += ["(unclosed"]' "$dir/plugins/autopilot/profiles/spring-boot/profile.json" > "$dir/p.json" && mv "$dir/p.json" "$dir/plugins/autopilot/profiles/spring-boot/profile.json"; }
+hidden_hook_file() { put plugins/autopilot/hooks/.lib/env.sh 'X="./mvnw"'; }
+capital_flag() { put plugins/autopilot/scripts/x.sh '#!/usr/bin/env bash' 'echo "-DSkipTests is the build'"'"'s"'; }
+broken_profile() { printf '{"stackWords": ["a",]}' > "$dir/plugins/autopilot/profiles/spring-boot/profile.json"; }
+profile_without_words() { jq 'del(.stackWords)' "$dir/plugins/autopilot/profiles/spring-boot/profile.json" > "$dir/p.json" && mv "$dir/p.json" "$dir/plugins/autopilot/profiles/spring-boot/profile.json"; }
+
 case_ pass "a neutral plugin: history, a one-word module as a word, the verifier's hosts, the stack in a command list" as_is
 MSG='module "billing-service"' case_ fail "a module named in an agent's prose" module_in_prose
 MSG='module "billing-service"' case_ fail "a module named inside a command list (made-up ones only)" module_in_commands
@@ -161,9 +175,21 @@ MSG='domain \("alerts.raw"\)' case_ fail "a topic of the product" topic_name
 MSG='stack \("db/migration"\)' case_ fail "the stack's migration directory" migration_path
 MSG='stack \("V12__add_index"\)' case_ fail "a migration's file name" migration_name
 MSG='stack \("application-local.yml"\)' case_ fail "the stack's configuration file" config_file
-MSG='no stack for "react"' case_ fail "a profile the check has no stack for" other_profile
+MSG='cannot read .*profiles/react/profile.json' case_ fail "a profile the check has no stack for" other_profile
 MSG='names no modules' case_ fail "a configuration without modules" no_modules
 MSG='cannot read' case_ fail "no configuration" no_config
+# Backlog #0-372 part b: the plugin's code too (AC3), its fixtures excepted, the words from the profile (AC5), and a
+# verifier host taken out without the rest of its URL.
+MSG='stack \("Maven"\)' case_ fail "a stack word in a hook's comment" stack_in_a_hook
+MSG='stack \("mvnw"\)' case_ fail "a stack word in a script's message" stack_in_a_script
+case_ pass "the hook tests' fixtures are the named exception" stack_in_test_hooks
+MSG='stack \("maven"\)' case_ fail "a stack word after a verifier host, in the same URL" stack_after_a_host
+case_ pass "a BACKLOG-DONE file name is no build flag" backlog_done_name
+MSG='no stack words for "spring-boot"' case_ fail "a profile without stackWords" profile_without_words
+MSG='stackWords has a pattern Ruby cannot read' case_ fail "a stack word that is no pattern, named as such" bad_stack_pattern
+MSG='stack \("mvnw"\)' case_ fail "a hidden file a hook could source" hidden_hook_file
+MSG='stack \("-DSkipTests"\)' case_ fail "a build flag that starts with a capital" capital_flag
+MSG='cannot read .*profile.json' case_ fail "a profile.json that is no JSON, named as such" broken_profile
 MSG='no file under' case_ fail "no plugin (not run from the root)" no_plugin
 
 if [ "$failures" -ne 0 ]; then

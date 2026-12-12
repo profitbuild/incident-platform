@@ -51,7 +51,10 @@ if [ -n "${AUTOPILOT_CONFIG:-}" ]; then
         def str: type == "string";
         if type != "object" then ["not a JSON object"] else
           (["name","description","scripts","dimensions"] - keys | map("missing field " + .))
-          + (keys - ["name","description","scripts","dimensions","hooks"] | map("unknown field " + .))
+          + (keys - ["name","description","scripts","dimensions","hooks","stackWords"] | map("unknown field " + .))
+          + (if has("stackWords") and ((.stackWords | type == "array" and length > 0 and all(.[]; str and length > 0)
+                and (length == (unique | length))) | not)
+             then ["stackWords is not a list of patterns"] else [] end)
           + (if .name != $p then ["its name is not " + $p] else [] end)
           + (if (.scripts | type) != "object" or ((.scripts | keys) != ["build","compile","paths","preflight"])
                 or ([.scripts[] | str and test("^[A-Za-z0-9._-]+\\.sh$")] | all | not)
