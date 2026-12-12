@@ -1,8 +1,8 @@
 # ============================================================
 # The autopilot plugin's text names no product (backlog #0-348, step 4c.1 of .ai/context/migration/plugin.md).
 #
-# The plugin (plugins/autopilot/, ADR-0070) is built here before it moves to profitbuild/factory and runs other
-# products (step 6, #0-350). Its agents, skills and workflows told every product about this one: its modules
+# The plugin (plugins/autopilot/, ADR-0070) is made in profitbuild/factory since backlog #0-351; this product runs a
+# pinned copy of it, which this check reads, and so do other products (step 6, #0-350). Its agents, skills and workflows told every product about this one: its modules
 # (`incident-service`), its stack (`./mvnw`, Flyway, JaCoCo) and its domain (tenants, Kafka). What they named now lives
 # where the product keeps it: the domain and the stack in the product's CLAUDE.md "Commands" (read as `factory`'s
 # plugin reads it, #0-299), the base branch and the labels in .factory/autopilot.json, passed to the shipper by the

@@ -8,7 +8,8 @@
   pinned copy of the plugin in its own tree (below); amended by #0-372 (2026-12-09): the plugin's behaviour reads the
   product, not this repository (below); amended by #0-372 part b1 (2026-12-11): the neutrality check over the code, the
   stack's words in the profile (below); amended by #0-372 part b2 (2026-12-12): the shell guard reads a path write as
-  words (below)
+  words (below); amended by #0-351 (2026-12-12): step 8, the plugin's source in `profitbuild/factory` and a pinned
+  copy here (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -384,3 +385,33 @@ moves with them:
   ANSI-C and locale quoting, a path holding a byte other than printable ASCII, and every abbreviation of
   `--pathspec-from-file`. The text patterns stay as the second line. Without the field, or with one that is not paths
   separated by `:`, every path write is refused, so a product that updates the plugin regenerates its settings.
+
+## Amendment (backlog #0-351, 2026-12-12): step 8, the plugin's source in profitbuild/factory, a pinned copy here
+
+Point 2 said this product installs the plugin from `profitbuild/factory`'s marketplace, pinned by its `ref` or `sha`.
+The `/research` of 2026-12-12 (the owner: option C) chose otherwise for step 8: the plugin's source, its marketplace
+(`.claude-plugin/marketplace.json`, the dispatcher's plugin at the root beside it, never in its place) and the CI of
+its hook tests are `profitbuild/factory`'s (factory PRs #32 to #35), and this product runs a copy of
+`plugins/autopilot/`, pinned to a commit of that repository by `.factory/plugin.pin` and written by
+`plugins/autopilot/bin/autopilot-vendor` (the 5b amendment above, the fixture's way since step 6). Factory guards runs,
+from the base's copy of each script, `.github/scripts/check-plugin-pin.sh` (the pin names that repository once and a
+state of its `main`, a commit on its first-parent line: a pull request's own commit, which a merge commit also makes
+reachable from `main`, was never reviewed as a whole; the independent review of 8b) and `autopilot-vendor --check`
+(the copy is that commit's). Why not the marketplace install: the plugin addresses
+its own files by the product's path, its agents run its scripts by allow rules on that path, and
+`plugin_root_checked` refuses a plugin outside the project's tree on purpose; changing all three is #0-392, with a
+spike first.
+
+- **A change of the plugin** is a pull request in `profitbuild/factory`, then one here that moves the pin; the copy
+  here is changed by no other way (`--check`), and `/autopilot:apply-audit` changes nothing under it (an accepted
+  recommendation for the plugin becomes a draft backlog item).
+- **The product's own adjustments stay the product's** (AC5): a calibration for every review dimension is
+  `.ai/rules/review/_calibration.md`, read from the base beside `_common.md`, which is the same for every product; a
+  product's place for the core rules' calibration is #0-394.
+- **The adapter (AC3)** is unchanged: the gate's and `changedPaths`' scripts stay at `plugins/autopilot/scripts/`, in
+  the copy, under `trustedPaths`.
+- **The secret scan (AC6)** stays the product's script, with its copy in `profitbuild/factory` (#0-268); its warning
+  no longer names the marker bare, and its test scans the script itself.
+- **Not here:** the install from the marketplace, which takes the copy out of the tree (#0-392, and with it #0-391's
+  gap), and the plugin's other tests in `profitbuild/factory`'s CI (#0-393; until then they run here, on the copy, at
+  every pin's move).

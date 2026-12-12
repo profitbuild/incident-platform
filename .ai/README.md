@@ -96,7 +96,8 @@ Directories are created when they provide real value. Current structure:
 │   │                            plugin's since #0-348 step 4c.2: plugins/autopilot/rules/ — acceptance, ready,
 │   │                            planning, implementation, audit, review/_common.md, review/factory.md)
 │   ├── review/                ← one file per review dimension (general, security, architecture, performance, docs,
-│   │                            migration, k8s)
+│   │                            migration, k8s), and _calibration.md, this product's adjustments for every dimension
+│   │                            (#0-351 AC5: they left the plugin's _common.md, which this product runs pinned)
 │   └── protected-paths.md     ← the one list of paths no agent writes (scripts read it too; its format is the plugin's)
 ├── plan/                      ← HUMAN-OWNED: the approved order of work
 │   ├── README.md              ← what the queue is and who changes it
@@ -153,7 +154,7 @@ Existing decisions are respected unless a new ADR changes them.
 | Role | Read |
 |---|---|
 | implementer | `plugins/autopilot/rules/implementation.md`, `.ai/rules/protected-paths.md`, the item's acceptance criteria; `.ai/rules/review/general.md`, `architecture.md`, `security.md` in full and `plugins/autopilot/rules/review/_common.md` (blocking criteria); from the other review files, the rules the plan lists, or the whole file when the autopilot asks for a self-check |
-| reviewer of dimension D | `plugins/autopilot/rules/review/_common.md` (with `.ai/rules/protected-paths.md`), `.ai/rules/review/<D>.md`; security and architecture also `factory.md` when the diff touches an Owner-only path (#0-161) |
+| reviewer of dimension D | `plugins/autopilot/rules/review/_common.md` (with `.ai/rules/protected-paths.md`), `.ai/rules/review/_calibration.md`, `.ai/rules/review/<D>.md`; security and architecture also `factory.md` when the diff touches an Owner-only path (#0-161) |
 | acceptance reviewer | `plugins/autopilot/rules/acceptance.md` |
 | architect | `plugins/autopilot/rules/ready.md`, `.ai/rules/protected-paths.md`, `plugins/autopilot/rules/review/_common.md` and all of `.ai/rules/review/` (it selects the rules the implementer gets; no item reaches the factory's paths), `plugins/autopilot/rules/planning.md` ("Touches") |
 | planner | `plugins/autopilot/rules/planning.md`, `plugins/autopilot/rules/ready.md`, `.ai/rules/protected-paths.md`, `.ai/plan/queue.md` |
