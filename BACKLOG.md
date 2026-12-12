@@ -250,6 +250,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 | [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
 | [0-396](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | A commit does not say why, nor name its item in a form code can read | ci | Medium | Open |
+| [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
 
 ---
 
@@ -6023,3 +6024,36 @@ AC4. The committing agents' allowed command forms can write the format, shown by
 AC5. A run writes fewer technical commits, or why each one stays is recorded.
 AC6. A merge commit's title on `main` is its pull request's (a repository setting), tried on the fixture first, so that
      `git log --first-parent` reads as a list of changes; nothing that reads today's merge titles breaks.
+
+---
+
+### 0-397. The owner's research and ship skills live in one product
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: both in the factory. It reverses #0-347
+step 4b.2, which left `myship` and `research` in the product as the owner's own (`.ai/context/migration/plugin.md`).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Order:** `research` any time; `ship` after #0-396, whose format it writes
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/`, its README and the skills that name the ship step; here the pin, `.claude/skills/`, `.github/scripts/`), root (CLAUDE.md, README.md "Infrastructure Hardening"), docs (docs/ai-factory.md), .ai/README.md
+
+**Problem.** The owner's way of working is research → ready → queue → autopilot or an interactive change → review →
+ship. The plugin holds the middle: `/research` and `/myship` are in this repository's `.claude/skills/`, so a new
+product has neither (the fixture has none), or a copy made by hand, which #0-395 is there to end. Both also name this
+product: `research` its domain and the designs it rejected, `myship` Maven, the modules and "7 services".
+
+**Acceptance criteria (draft), one pull request of the plugin per skill.**
+AC1. `/autopilot:research` keeps the five steps and stays analysis only. What the product is, and what it decided and
+     rejected, it reads where the product's `CLAUDE.md` says (the architecture, the ADRs); it names no year.
+AC2. `/autopilot:ship` (the plugin's namespace keeps it apart from Claude Code's own `/ship`) does what `myship` does,
+     and stays the one step that commits, pushes and opens the pull request, only when the owner types it. Its test
+     step is the plugin's gate (`scripts/run-tests.sh --working-tree`), which the profile already gives its build and
+     the affected modules, not a build command in the skill.
+AC3. It reads the base branch and the branch prefixes from `.factory/autopilot.json`, and the commit's form from
+     #0-396's file. It also ships a branch whose change is already committed (PR #802 was one).
+AC4. Neither pre-approves a git command with a wildcard that can carry `--output`, `--ext-diff` or `--textconv`
+     (#0-167's gap, which would otherwise reach every product); #0-167 and README "Infrastructure Hardening" then
+     say what is left of it.
+AC5. Both have `disable-model-invocation: true`, and the plugin's neutrality check passes on them.
+AC6. The plugin's skills name `/autopilot:ship` as the ship step, unless a product's `CLAUDE.md` names its own. Here
+     `.claude/skills/research/` and `myship/` are removed in the pull request that moves the pin, with every reference
+     to the old names (CLAUDE.md, `.ai/README.md`, docs/ai-factory.md, the checks and their tests).
+AC7. Each is used once here and once in the fixture, recorded.
