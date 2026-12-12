@@ -115,9 +115,9 @@ SAFE_PREFIXES = {
 # Allow rules outside SAFE_PREFIXES, each with its reason.
 # git's commands that act on the working tree reach the gitignored runtime state, which lives in it: `git add` stages
 # it once .gitignore no longer names it (or with -f), `git rm`/`mv` then delete, move or overwrite it, `git switch`
-# overwrites it from a commit that tracks it. git_runtime_unsafe (_lib.sh) refuses the plain forms, a heuristic
+# overwrites it from a commit that tracks it. git_path_unsafe (_lib.sh) refuses the plain forms, a heuristic
 # (review rounds 1-2 of #0-235); moving the state out of the working tree is backlog #0-236.
-GIT_TREE = "acts on the working tree, where the gitignored runtime state lives; git_runtime_unsafe (_lib.sh) refuses its plain forms (add -f, a path into or above the state), a heuristic until the state leaves the working tree: backlog #0-236"
+GIT_TREE = "acts on the working tree, where the gitignored runtime state lives; git_path_unsafe (_lib.sh) refuses its plain forms (add -f, a path into or above the state), a heuristic until the state leaves the working tree: backlog #0-236"
 GIT_SWITCH = "overwrites or removes an ignored file from a commit that tracks it (one made after git add -f, refused, or a reviewed commit on main); no guard refuses any form of it: open until the state leaves the working tree, backlog #0-236"
 FACTORY_SCRIPTS = 'only factory-ops runs them (guard-factory-scripts.sh), as they are on the base commit, one call per run (ADR-0053); state.sh is what writes the lock; the one exception is the main session\'s exact `wait-merge.sh <pr> [--last]`, which reads GitHub and pushes through notify.sh, writing no path (backlog #0-326, #0-347)'
 EXEMPT_RULES = {

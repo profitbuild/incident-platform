@@ -692,11 +692,14 @@ security boundary, so every rule that matters is also enforced outside the model
   agent's writes to the lock itself, to the factory-ops runs' marks (`.ai/runs/ops-calls/`, #0-233) and to the isolation
   probe's records (`.ai/runs/isolation/`, #0-252) and to the record that the plugin's hooks are live
   (`.ai/runs/plugin-hooks-live`, #0-346, which `plugin_hooks_live` also refuses from the future) (the denies,
-  `guard-protected-bash.sh`, git's `--output` included); not covered: code run through `./mvnw` (#0-116), a command
-  shaped past the shell guard's text match, such as a quoted or spliced option word (#0-167, frozen until ADR-0055
-  stage 6a), `git mv`/`git rm` of a protected directory named without its slash (`git mv plugins old`, which can
-  swap the plugin's hooks for the session, #0-354), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
-  longer names it, then `git rm`; `git mv`; `git switch` from a commit that tracks it): `git_runtime_unsafe` refuses
+  `guard-protected-bash.sh`, git's `--output` included). Since #0-372 AC9 a path write by
+  `git add|rm|mv|checkout|restore` or `mkdir` is read as words, each path resolved and compared with the protected
+  entries (an ancestor included for a write that changes the tree, so `git mv plugins old; git mv x plugins`, #0-354,
+  is refused), and every output redirection to a file, `tee` and git's `--output` are refused whatever the path. Not
+  covered: code run through `./mvnw` (#0-116), a command of another program shaped past the shell guard's text match,
+  such as a quoted or spliced option word (#0-167, frozen until ADR-0055 stage 6a), a new branch from an old commit
+  and `--orphan`, which swap or empty the plugin's hooks (#0-391), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
+  longer names it, then `git rm`; `git mv`; `git switch` from a commit that tracks it): `git_path_unsafe` refuses
   their plain forms but none of `switch`, a heuristic until the state leaves the working tree (#0-236, ADR-0055 stage
   4), and a refused second factory-ops call, which is not recorded for the audit (#0-234). `rm`, `find`, an
   interpreter or a wrapper is kept out by the allow list ("An agent's prescribed commands run in its session" below,
@@ -755,10 +758,11 @@ security boundary, so every rule that matters is also enforced outside the model
   factory-ops only; git's commands on the working tree, #0-236 at ADR-0055 stage 4). The runtime state
   (`.ai/runs/LOCK`, `state.json`, the factory-ops marks, `.ai/STOP`) is gitignored, so this is what keeps `rm -rf
   .ai/runs` out; `guard-protected-bash.sh` only sees a command that names a path. git's `add`, `rm`, `mv` and `switch`
-  act on the working tree the state lives in, so they reach it without naming it: `git_runtime_unsafe` (`_lib.sh`,
-  review rounds 1-3 of #0-235) refuses `git add -f` in every spelling and a `git add`/`rm`/`mv` path that resolves,
-  from the repository's root, into the state or, for `mv`, above it (`.//.ai`, `.ai/runs//LOCK`; `git -C` and
-  `--work-tree`, which would change that root, match no allow rule and are forms Claude Code refuses), but an agent
+  act on the working tree the state lives in, so they reach it without naming it: `git_path_unsafe` (`_lib.sh`,
+  review rounds 1-3 of #0-235; `git_runtime_unsafe` until #0-372, which made it read the protected entries too) refuses `git add -f` in every spelling and a `git add`/`rm`/`mv` path that resolves,
+  from the repository's root, into the state or, for `mv`, above it (`.//.ai`, `.ai/runs//LOCK`; `git -C`,
+  `--work-tree` and the other options that would change that root match no allow rule, and since #0-372 the guard
+  refuses them itself), but an agent
   that edits `.gitignore` makes a plain `git add .ai/runs` stage it, and no form of `git switch` is refused. That is a
   heuristic; the fix is the state out of the working tree (#0-236, ADR-0055 stage 4). The shell guard matches a
   protected path after resolving `//` and `/./`, so `git log --output=.ai/runs//LOCK` is refused too.

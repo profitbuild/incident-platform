@@ -247,6 +247,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 | [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
+| [0-391](#0-391-a-new-branch-from-an-old-commit-swaps-the-live-plugins-hooks) | A new branch from an old commit swaps the live plugin's hooks | security | Medium | Open |
 
 ---
 
@@ -3006,7 +3007,7 @@ lives in the working tree, ignored by `.gitignore`. Every allowed git command ac
 state without naming it (#0-235's two review rounds, each form checked): `git add -f .ai/runs` then `git rm -r -f`
 deletes it; an agent that edits `.gitignore` (not protected) makes a plain `git add .ai/runs` stage it; `git mv .//.ai`
 moves it; `git mv -f f .ai/runs//LOCK` overwrites the lock with a base the agent chose; `git switch` overwrites it from
-a commit that tracks it. `git_runtime_unsafe` refuses the plain forms, a text heuristic that each round of review found
+a commit that tracks it. `git_path_unsafe` (`git_runtime_unsafe` until #0-372) refuses the plain forms, a text heuristic that each round of review found
 another way past (and `git log --output=.ai/runs//LOCK` forged the lock until the shell guard resolved `//`, round 3).
 Round 4 named one more: `git log --format=… --output .ai/run?/LOCK` (git takes `--output <file>` as two words, checked)
 names no protected path as text, and bash expands the glob to the lock; it is kept out only if Claude Code in `dontAsk`
@@ -3019,7 +3020,7 @@ name: Claude Code refuses an absolute or `~` path in `dontAsk` (the families of 
 the working tree only, and the file tools' `guard-write-in-repo.sh` keeps writes inside the repository. Candidates: a
 directory beside `/workspace` in the devcontainer (`/var/lib/factory/<repo>/`, owned by the same user) or
 `$XDG_STATE_HOME/incident-platform/`; the scripts and hooks find it through one variable set by the devcontainer and
-`preflight.sh` refuses a run without it. Then git's commands return to `SAFE_PREFIXES`, `git_runtime_unsafe` can go
+`preflight.sh` refuses a run without it. Then git's commands return to `SAFE_PREFIXES`, `git_path_unsafe`'s runtime-state part can go
 (or stay a second line), and the runtime list of `protected-paths.md` names the new place. Code run through `./mvnw`
 reaches it still (#0-116; the sandbox's `denyWrite`, #0-116's "Also", would bind it). Related: #0-202 (one working tree
 for the owner and the bot).
@@ -5093,7 +5094,8 @@ AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and 
 ### 0-354. `git rm` and `git mv` reach a protected directory named without its slash
 
 **Track:** Factory – migracja kompromisowa
-**Type:** security · **Priority:** Medium · **Status:** Open; taken in by #0-372 AC9 (part b2), closed with it (the
+**Type:** security · **Priority:** Medium · **Status:** Open; taken in by #0-372 AC9 (part b2), closed with it: done on
+`fix/0-372b2-shell-write-as-words` (AC1, AC2 as `test-hooks.sh`'s cases, AC3 as FAC-S03's new sentence) (the
 `/research` of 2026-12-11: the same problem of git's path arguments; a directory named without its slash is matched
 since #0-372 part a, the ancestor and `checkout`/`restore` remain). From review round 3 of #0-346 (2026-12-04, security, non-blocking: the gap predates it).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346
@@ -5522,7 +5524,10 @@ the neutrality test covers the agents, skills and workflows; the code is this it
 option 1: the generator writes the hook's patterns, the copy stays static); **part b**, the text and the check (AC2,
 AC3, AC5, and AC9–AC10 from part a's review: the shell write as an allow-list), split by the `/research` of
 2026-12-11 (the owner: as recommended) into **b1** (AC2, AC3, AC5, AC10: text and checks, done on
-`refactor/0-372b1-plugin-text-neutral`) and **b2** (AC9 with #0-354, the security hook, open); the plugin's paths in the product, a product's calibration and the review-rules directory of AC6, and
+`refactor/0-372b1-plugin-text-neutral`) and **b2** (AC9 with #0-354, the security hook, done on
+`fix/0-372b2-shell-write-as-words`: `git_runtime_unsafe` became `git_path_unsafe`, which reads the protected entries
+the generator now writes as `env.FACTORY_PROTECTED_ENTRIES`, and `redirect_unsafe`; `git add` keeps no ancestor rule,
+as `git add .` is how a change is staged and it only stages); the plugin's paths in the product, a product's calibration and the review-rules directory of AC6, and
 AC8, moved to #0-351 (AC4–AC6 there), as the move decides them.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 (4c.1) · **Follow-up of:** #0-348
 **Touches:** factory (`plugins/autopilot/hooks/`, `plugins/autopilot/scripts/`, `plugins/autopilot/profiles/spring-boot/`, `.github/scripts/check-plugin-neutral.rb`, their tests; part a also `plugins/autopilot/bin/autopilot-settings`, `skills/`, `agents/`, `rules/`, `schemas/`, `README.md` of the plugin, `.claude/settings.autopilot.json`, `.github/scripts/check-protected-paths.sh`, `.ai/rules/protected-paths.md`, ADR-0070, `CLAUDE.md`: owner-only)
@@ -5944,10 +5949,41 @@ table last, so the 40 lines held only the table and the test's own `::error` lin
 after the table, what each failed script said (its `::error` lines, or its last 10 lines), so the next failure names its
 case, in every parallel step and for every script (`test-run-parallel.sh` holds it). The failure itself did not come
 back: 8 runs on 2026-12-12 after it (5 of the step, 3 of the whole of `ci-local.sh`), then 20 runs of the parallel step
-in a row, all passing (local runs, `ci-local.sh`); on GitHub, none in 100 runs of Factory guards (`gh run list`). AC1 is not met: only its first half (the case would
+in a row, all passing (local runs, `ci-local.sh`); on GitHub, none in 100 runs of Factory guards (`gh run list`). The first failure that named its case, 2026-12-12 on the branch of #0-372 part b2, in the parallel step only (the
+next run passed): `a profile hook that passes: expected exit 0, got 2` (`test-hooks.sh`, the fixture that copies
+`profile-hook.sh` and `_lib.sh` into a temporary plugin and writes its `profile.json` with `profile_hooks`). AC1 is not met: only its first half (the case would
 now be shown); the cause is not known, as no run showed it again.
 
 **Acceptance criteria (draft).**
 AC1. The failing case is found (its output kept when the script fails in the parallel step) and its cause named.
 AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a row, recorded.
+
+---
+
+### 0-391. A new branch from an old commit swaps the live plugin's hooks
+
+**Track:** Factory – migracja kompromisowa
+**Type:** security · **Priority:** Medium · **Status:** Open. From the security review of #0-372 part b2 (2026-12-12,
+non-blocking: the gap predates it).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Order:** before step 8
+(#0-351), or by it: once the plugin loads from outside the product's tree the gap is gone
+**Touches:** factory (`plugins/autopilot/hooks/` (_lib.sh, guard-protected-bash.sh, test-hooks.sh): owner-only), maybe
+`plugins/autopilot/settings/core.json` (the allow rules)
+
+**Problem.** The autopilot's session allows `git checkout -b *` and `git switch *`. `git checkout -b x <old-sha>` and
+`git switch -c x <old-sha>` check out an older commit's `plugins/` into the working tree, which is where the plugin's
+hooks load from (a directory marketplace), so the session runs that commit's guards from then on: an older guard
+with a gap since closed. Neither command names a protected path, so neither the text patterns nor `git_path_unsafe`
+see it; `GIT_SWITCH` in `check-agent-commands.rb` and #0-236 cover the runtime state only. CODEOWNERS and
+`changed-paths.sh` see nothing: the branch's diff against the base may hold no change of `plugins/` at all.
+`git switch --orphan x` (and `git checkout --orphan x`) goes further: it empties the working tree, `plugins/` with it,
+so the hooks cannot run at all (the independent review of #0-372 b2, finding 2, shown in a scratch repository).
+
+**Acceptance criteria (draft).**
+AC1. In the autopilot's session a new branch starts only from HEAD: `git checkout -b <name>` and `git switch -c
+     <name>` with any start point are refused, `git switch --orphan` and `git checkout --orphan` always (they empty the
+     working tree, `plugins/` with it: the independent review of #0-372 b2, finding 2), and a plain
+     `git switch <branch>` too unless the branch's `plugins/` (and every protected entry) equals HEAD's.
+AC2. `test-hooks.sh` covers `git checkout -b x HEAD~1`, `git switch -c x <sha>`, `git switch --orphan x`,
+     `git checkout --orphan x`, `git switch -c x` (allowed) and the agents' own commands (`check-agent-commands.rb`).
 

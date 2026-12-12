@@ -59,10 +59,24 @@ a new channel, a new combination of powers).
   `check-agent-commands.rb` whose program can, that acts on the working tree the state lives in (git's `add`, `rm`,
   `mv`, `switch`: exemptions until #0-236 moves the state out), or that is wider than the allow rules it covers, an
   allow rule whose text holds a shell operator, or an `EXEMPT_RULES` entry without a concrete reason, is a finding.
-  `git_runtime_unsafe` (`_lib.sh`) is a heuristic over git's forms, not this control: a change that calls it one, or
-  drops a form it refuses, is a finding. A guard that matches a protected path as text resolves the spellings a path
-  takes without changing first (`//`, `/./`; `..` where Claude Code does not refuse it): one that checks the literal
-  spelling only is a finding (review round 3 of #0-235: `git log --output=.ai/runs//LOCK` overwrote the lock).
+  `git_path_unsafe` (`_lib.sh`; `git_runtime_unsafe` until #0-372) is a heuristic over git's forms for the runtime
+  state, not this control: a change that calls it one, or drops a form it refuses, is a finding. A path write the shell
+  guard can read as words (`git add|rm|mv|checkout|restore`, `mkdir`) is read so, each path resolved (`./`, `//`,
+  `/./`, `..`) and compared with the protected entries without regard to case, and for a write that changes the tree
+  also with what holds one: a protected directory named without its slash, or an ancestor of one (`.ai`, the root),
+  counts as that path (#0-354: `git mv plugins old; git mv x plugins` put a session's own hooks where the plugin
+  loads from); a guard that matches such a write as text only, or drops the ancestor, is a finding. An output
+  redirection to a file and git's `--output` are refused whatever the path (#0-372 AC9). A guard that reads words
+  handles every quoting bash takes or refuses it (`$'..'`, `$".."`: `\x67` is a `g`), reads a path in the bytes a
+  case-insensitive disk folds or refuses them (`pluginſ` is `plugins` on APFS), and matches a git long option in
+  every abbreviation git takes (`--pathspec-fr=`, `--outp=`); it reads, or refuses, a command over lines, a comment
+  (`#'` turned the reading of the next line), a heredoc, and an assignment or a wrapper before the program
+  (`GIT_WORK_TREE=. git rm`, `env git mv`, any program before it, not a list of wrappers), and a path as the program
+  it is given reads it (git's pathspec takes `\` as a glob's escape: `A\GENTS.md` is `AGENTS.md`); one that does not is
+  a finding (review rounds 1 and 2 and the independent review of #0-372 b2). The text patterns stay as the
+  second line: they resolve the spellings a path takes without changing first (`//`, `/./`): one that checks the
+  literal spelling only is a finding (review round 3 of #0-235: `git log --output=.ai/runs//LOCK` overwrote the
+  lock).
   A mode of a guard hook
   that lets a command through by its first words allows its options and arguments too, so it names the forms it
   allows, and an argument that reads outside the repository's tracked files (a directory whose own files a tool
@@ -70,7 +84,7 @@ a new channel, a new combination of powers).
   `check-web-access.sh` (every agent declares `tools:`, the verifier's exact read scope in the plugin's `hooks.json`),
   `check-hook-entries.rb` (each agent's guard keyed on it in `hooks.json`, backlog #0-346) and
   `check-agent-commands.rb` rule 4 (every Bash allow rule starts with a safe prefix or is a reasoned exemption, and
-  holds no shell operator) and `test-hooks.sh` (the forms `git_runtime_unsafe` refuses).
+  holds no shell operator) and `test-hooks.sh` (the forms `git_path_unsafe` and `redirect_unsafe` refuse).
   Check: a widened `tools:`, scope or prefix, or a scope dropped from one of its places; a new allow rule,
   `allowed-tools` entry or hook mode, and every option and argument of the command it lets through.
 - **FAC-S04 A guard fails closed.** Every way a PreToolUse guard can fail ends in `exit 2`: its helper does not

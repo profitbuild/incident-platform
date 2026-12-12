@@ -7,9 +7,11 @@
 #   - .claude/settings.autopilot.json denies Edit (a directory as "<dir>**"): Claude Code checks every file tool, Write
 #     included, against Edit(path) rules only (backlog #0-210; the generator refuses a Write(path) rule, and its --check
 #     holds this file to what it writes);
-#   - plugins/autopilot/hooks/guard-protected-bash.sh blocks a shell write to it (`echo x > <path>`, under a
-#     directory a file in it) — tested by running the hook with the patterns the settings carry
-#     (env.FACTORY_PROTECTED_RE and FACTORY_PROTECTED_RUN_RE, backlog #0-372 AC1), not by reading them;
+#   - plugins/autopilot/hooks/guard-protected-bash.sh blocks a shell write to it (`cp x <path>`, under a directory a
+#     file in it: the text patterns; not `echo x > <path>`, which the hook refuses for any path since #0-372 AC9, so
+#     it would pass on a pattern that misses the entry) and a `git rm -r` of it spelt past the text (`A''GENTS.md`: the
+#     entries it reads as words, backlog #0-372 AC9) — tested by running the hook with what the settings carry (env.FACTORY_PROTECTED_RE,
+#     FACTORY_PROTECTED_RUN_RE and FACTORY_PROTECTED_ENTRIES, backlog #0-372 AC1), not by reading them;
 #   - for the "protected" list: in .github/CODEOWNERS the rule GitHub applies — the LAST one that matches
 #     (`*`, "/<path>", or "/<dir>/" above it) — names at least one owner, so a PR changing it needs one. A
 #     later, narrower line without an owner would take the review away, and fails here. Patterns without a
@@ -40,7 +42,10 @@ FACTORY_PROTECTED_RE=$(jq -r '.env.FACTORY_PROTECTED_RE // empty' "$settings" 2>
 # Without it the hook refuses every probe below, so they would pass on nothing (the review of #0-372, architecture).
 [ -n "$FACTORY_PROTECTED_RE" ] || { echo "::error::$settings carries no env.FACTORY_PROTECTED_RE, the hook's protected-path pattern: run plugins/autopilot/bin/autopilot-settings"; exit 1; }
 FACTORY_PROTECTED_RUN_RE=$(jq -r '.env.FACTORY_PROTECTED_RUN_RE // empty' "$settings" 2>/dev/null)
-export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE
+FACTORY_PROTECTED_ENTRIES=$(jq -r '.env.FACTORY_PROTECTED_ENTRIES // empty' "$settings" 2>/dev/null)
+# The same for the entries: without them the hook refuses every path write, so the git rm probes would pass on nothing.
+[ -n "$FACTORY_PROTECTED_ENTRIES" ] || { echo "::error::$settings carries no env.FACTORY_PROTECTED_ENTRIES, the entries the hook reads a path write against: run plugins/autopilot/bin/autopilot-settings"; exit 1; }
+export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE FACTORY_PROTECTED_ENTRIES
 [ -n "$deny" ] || { echo "::error::$settings has no deny rules"; exit 1; }
 owned=$(protected_paths protected) || { echo "::error::cannot read the protected list of $PROTECTED_PATHS_FILE"; exit 1; }
 owner_rules=$(grep -vE '^[[:space:]]*(#|$)' "$codeowners" 2>/dev/null) \
@@ -51,10 +56,16 @@ while IFS= read -r p; do
     [ -n "$p" ] || continue
     case "$p" in */) rule="./$p**"; probe="${p}protected-paths-probe.txt" ;; *) rule="./$p"; probe=$p ;; esac
     grep -qxF "Edit($rule)" <<<"$deny" || { echo "::error::$settings does not deny Edit($rule) ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }
-    call=$(jq -cn --arg c "echo x > $probe" '{tool_name: "Bash", tool_input: {command: $c}}')
+    call=$(jq -cn --arg c "cp x $probe" '{tool_name: "Bash", tool_input: {command: $c}}')
     # As the autopilot's session runs it (backlog #0-346: the guard returns in the owner's session, autopilot_only).
     printf '%s' "$call" | FACTORY_SESSION=autopilot bash "$hook" >/dev/null 2>&1
     [ $? -eq 2 ] || { echo "::error::$hook lets a shell write to $probe through ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }
+    # Spelt as the text patterns cannot see it (`A''GENTS.md`, which the shell reads as AGENTS.md): the words alone. For
+    # the runtime entries (under .ai/runs, .ai/STOP) the hook's own runtime case refuses first, so this probe cannot see
+    # one missing from FACTORY_PROTECTED_ENTRIES: autopilot-settings --check holds those (review of #0-372 b2).
+    w=${p%/}; call=$(jq -cn --arg c "git rm -r ${w:0:1}''${w:1}" '{tool_name: "Bash", tool_input: {command: $c}}')
+    printf '%s' "$call" | FACTORY_SESSION=autopilot bash "$hook" >/dev/null 2>&1
+    [ $? -eq 2 ] || { echo "::error::$hook lets git rm -r ${p%/} through ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }
 done <<<"$entries"
 
 # CODEOWNERS: GitHub applies the last matching line; it must name an owner. Probed for the entry itself and
