@@ -610,8 +610,10 @@ security boundary, so every rule that matters is also enforced outside the model
   pre-approves exact commands only and reads its brief from the base branch, as the panel reads its rules; its
   subagent is a `general-purpose` agent with every tool and no guard of the plugin keyed on its type, which reads the diff and runs the
   change's code where the owner's `gh` login and the network are in reach (the rule of two's three parts in one agent,
-  FAC-S01). Known and accepted for the owner's own changes, whose code is the owner's; the skill asks first and stops
-  on a branch someone else wrote, which goes to `/autopilot:review` (it runs nothing of the change but its gate); its
+  FAC-S01). Known and accepted for the owner's own changes, whose code is the owner's: the owner's typed command is the
+  statement (no model starts the skill), and the skill stops when the branch holds a commit by another author or committer
+  since the base (#0-389; an identity is what a commit's writer declares, so this catches a branch checked out by
+  mistake, not one forged with the owner's address): a branch someone else wrote goes to `/autopilot:review` (it runs nothing of the change but its gate); its
   brief forbids any command that reaches a remote, `gh` or the network, since a worktree shares the repository's
   remotes and credentials (ADR-0076).
 - **The verifier**: what the reviewers could not check (their `unverified` claims) goes, after the panel

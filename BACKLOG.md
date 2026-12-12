@@ -247,6 +247,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 | [0-389](#0-389-autopilotchallenge-asks-every-time-whether-the-change-is-the-owners) | `/autopilot:challenge` asks every time whether the change is the owner's | ci | Low | Open |
+| [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
 
 ---
 
@@ -5937,7 +5938,10 @@ session, and stop on any answer but a plain yes. The owner answers yes every tim
 the owner's session, on the change of that session.
 
 **Approach.** The skill asks nothing and runs: typing `/autopilot:challenge` is the owner's statement that the change is
-their own. The skill still says, in its text, that it is never for a branch someone else wrote (a bot's, a
+their own (the skill has `disable-model-invocation`). What that word cannot see, a branch checked out from someone
+else, is checked silently instead (the `/research` of 2026-12-12, option B): the author and the committer of each of
+the branch's commits since the base against the owner's address from `git var GIT_AUTHOR_IDENT`, GitHub's own
+committer of a web merge allowed; another one, or a check that cannot run, stops the skill. The skill still says, in its text, that it is never for a branch someone else wrote (a bot's, a
 contributor's), which goes to `/autopilot:review`. ADR-0076 is amended (point 1: the typed command is the statement),
 and README "Infrastructure Hardening" with it.
 
@@ -5945,3 +5949,28 @@ and README "Infrastructure Hardening" with it.
 AC1. `/autopilot:challenge` runs without the question; its text keeps the rule that it is for the owner's own change.
 AC2. ADR-0076 and README "Infrastructure Hardening" say the typed command is the owner's statement; the security
      review judges the change (it removes one layer ADR-0076 names).
+AC3. The skill stops, naming them, on a commit since the base whose author or committer is not the owner (GitHub's
+     own committer aside), and when the check cannot run; the limits are recorded (an identity is self-declared, so a
+     forged one passes). Reviewed: `/autopilot:review 27` (security NEEDS_HUMAN for the owner-only path only, no
+     blocking finding) and `/autopilot:challenge`, which found the committer and the environment's identity.
+
+---
+
+### 0-390. `test-hooks.sh` fails at times in Factory guards' parallel step
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Medium · **Status:** Open. Seen 2026-12-12 on the branch of #0-389, which touches no hook:
+`plugins/autopilot/hooks/test-hooks.sh` failed in 2 of 4 runs of `.github/scripts/ci-local.sh` (the step "Factory script
+tests (parallel)", `run-parallel.sh`, 36–49 s), and passed when run again and when run alone on the host.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** — · **Order:** before #0-372 part b2,
+which changes the hooks and needs their test to be trusted
+**Touches:** factory (`plugins/autopilot/hooks/test-hooks.sh`, possibly `.github/scripts/run-parallel.sh`: owner-only)
+
+**Problem.** A test that fails at times teaches the owner to run it again: a real failure then reads as the same noise.
+`run-parallel.sh` shows a failed script's log, but the runs above printed no case's `::error` line, so which case
+fails, and why, is not known yet (a timeout, a shared temporary path, the load of fifteen scripts at once).
+
+**Acceptance criteria (draft).**
+AC1. The failing case is found (its output kept when the script fails in the parallel step) and its cause named.
+AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a row, recorded.
+
