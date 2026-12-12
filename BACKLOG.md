@@ -246,6 +246,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 | [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
 | [0-391](#0-391-a-new-branch-from-an-old-commit-swaps-the-live-plugins-hooks) | A new branch from an old commit swaps the live plugin's hooks | security | Medium | Open |
+| [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Medium | Open |
 
 ---
 
@@ -5017,19 +5018,29 @@ AC2. JaCoCo's per-module check and the changed-lines gate read the same reports 
 
 **Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** High · **Status:** Open. Step 8 of `.ai/context/migration/plugin.md` (ADR-0070).
+Decided by the `/research` of 2026-12-12 (the owner: as recommended, option C): the plugin's source, marketplace and CI
+move to `profitbuild/factory`, and this product runs a pinned copy of it (`autopilot-vendor`, `.factory/plugin.pin`),
+as the fixture of step 6 does, so its paths stay `plugins/autopilot/…`; installing it from a `github` marketplace is
+#0-392 (AC4, AC8 move there). In three pull requests: **8.0** here, AC7 (done in
+PR #800: `test-hooks.sh` builds its own product, a configuration and a list, and
+runs the plugin's generator in it; it passes from a copy of the plugin with no product around it); **8a** in
+`profitbuild/factory`, AC1; **8b** here, AC2 (pinned by the copy's commit, not by a marketplace `ref`, ADR-0070
+amended there), AC3, AC5, AC6, and the plugin's internal checks moved to `profitbuild/factory`'s CI. The copy stays in
+this tree, so #0-391 stays needed: before or right after 8b.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-350 · **Follow-up of:** #0-332
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/`, `.claude-plugin/marketplace.json`, its CI; here: `plugins/autopilot/` removed, the devcontainer's install, the pin)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/`, `.claude-plugin/marketplace.json`, its CI; here: the pinned copy and its pin (`.factory/plugin.pin`, `autopilot-vendor --check` in CI), `plugins/autopilot/` kept)
 
 **Problem.** The plugin lives in a product's repository.
 
 **Acceptance criteria (draft).**
 AC1. It is `profitbuild/factory/plugins/autopilot/`, a second plugin beside the dispatcher's (never its root), with a
      `marketplace.json` entry and CI for its tests.
-AC2. incident-platform installs it from that marketplace, pinned by `ref` or `sha`, never by `factoryVersion`; the
-     dispatcher's pins and checks are unchanged.
+AC2. (reworded by the `/research` of 2026-12-12, option C) incident-platform runs a pinned copy of it: the commit in
+     `.factory/plugin.pin`, written by `autopilot-vendor` and held by its `--check` in CI, never by `factoryVersion`;
+     the dispatcher's pins and checks are unchanged. Installing it from that marketplace is #0-392.
 AC3. What `.factory/adapter.json` names once the scripts leave this repository is decided and recorded (thin scripts
      in the product, or left to the dispatcher's resumption), and its check still passes.
-AC4. The plugin reads its own files by its own place, not by the product's path (`plugins/autopilot/profiles/…`,
+AC4. (moved to #0-392 AC2, the `/research` of 2026-12-12) The plugin reads its own files by its own place, not by the product's path (`plugins/autopilot/profiles/…`,
      `plugins/autopilot/rules/…` in `review`'s gates 4 and 5 and in the core rules; `review-procedure`'s fallback to
      `.ai/rules/review/` removed); the product's review-dimension rules stay at `.ai/rules/review/`, the plugin's
      convention (its README step 5), or get a configuration key, decided here (#0-372 AC6).
@@ -5040,11 +5051,11 @@ AC6. `.github/scripts/secret-scan.sh` passes its own allow-marker rule when a pr
      names the marker without its colon; fixed in the fixture): the message changes here and in its copy in
      `profitbuild/factory` together (#0-268), a test scans the script itself, and where the script lives for a
      product (the plugin, or the product as now) is decided here (#0-372 AC8).
-AC7. The plugin's own tests read no file of the product they run in: `hooks/test-hooks.sh` copies its
+AC7. (8.0, done) The plugin's own tests read no file of the product they run in: `hooks/test-hooks.sh` copies its
      `.factory/autopilot.json` and reads its generated `.claude/settings.autopilot.json` (the protected-path patterns,
      #0-372); once the plugin is its own repository, they build what they need in their fixture (the review of #0-372
      part a, architecture).
-AC8. The verifier's stack-specific hints have a home in the profile (for example how a registry lists a library's
+AC8. (moved to #0-392 AC4) The verifier's stack-specific hints have a home in the profile (for example how a registry lists a library's
      versions): since #0-372 part b1 the core's `verifier.md` names no registry file, and the verifier reads none of
      the product's `CLAUDE.md` (the review of #0-372 part b1, architecture).
 
@@ -5856,8 +5867,8 @@ AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a
 **Track:** Factory – migracja kompromisowa
 **Type:** security · **Priority:** Medium · **Status:** Open. From the security review of #0-372 part b2 (2026-12-12,
 non-blocking: the gap predates it).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Order:** before step 8
-(#0-351), or by it: once the plugin loads from outside the product's tree the gap is gone
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Order:** before or right
+after 8b (#0-351), which keeps a copy of the plugin in the tree; closed by #0-392 once the plugin loads from outside it
 **Touches:** factory (`plugins/autopilot/hooks/` (_lib.sh, guard-protected-bash.sh, test-hooks.sh): owner-only), maybe
 `plugins/autopilot/settings/core.json` (the allow rules)
 
@@ -5877,4 +5888,34 @@ AC1. In the autopilot's session a new branch starts only from HEAD: `git checkou
      `git switch <branch>` too unless the branch's `plugins/` (and every protected entry) equals HEAD's.
 AC2. `test-hooks.sh` covers `git checkout -b x HEAD~1`, `git switch -c x <sha>`, `git switch --orphan x`,
      `git checkout --orphan x`, `git switch -c x` (allowed) and the agents' own commands (`check-agent-commands.rb`).
+
+---
+
+### 0-392. The plugin is installed as a copy in the product's tree, not from a marketplace
+
+**Track:** Factory – migracja kompromisowa
+**Type:** security · **Priority:** Medium · **Status:** Open. From the `/research` of #0-351 (2026-12-12, the owner:
+option C): step 8 moves the plugin to `profitbuild/factory` and keeps a pinned copy in each product; this item is the
+install that takes the copy out of the product's tree.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-351 · **Follow-up of:** #0-351
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (agents, skills, workflows, hooks, scripts, rules),
+its README; here: `.factory/settings.extra.json`, `.factory/plugin.pin`, `plugins/autopilot/` removed: owner-only)
+
+**Problem.** A pinned copy in the product's tree is code a session can change: a guard of the plugin is a file of the
+working tree (#0-391), and only `autopilot-vendor --check` in CI sees a copy that drifted, after the session ran under
+it. A marketplace install (`source: github`, pinned by `sha`) keeps the plugin in the user's cache, out of the tree,
+but the plugin addresses its own files by the product's path (82 of its files name `plugins/autopilot/`; one,
+`hooks.json`, addresses its files through `${CLAUDE_PLUGIN_ROOT}`), its agents run its scripts by allow rules on that path (`Bash(plugins/autopilot/scripts/*)`),
+and `plugin_root_checked` refuses a plugin outside the project's tree on purpose (ADR-0070, 5b).
+
+**Acceptance criteria (draft).**
+AC1. A spike first: how an agent of a dontAsk session runs a script of a plugin installed from a marketplace (an
+     allow rule cannot name `${CLAUDE_PLUGIN_ROOT}`), recorded with what was run.
+AC2. The plugin reads its own files by its own place (#0-351 AC4, moved here): `review`'s gates, the core rules,
+     `review-procedure`'s fallback; a product's review-dimension rules stay at `.ai/rules/review/` or get a
+     configuration key.
+AC3. What proves a plugin is the product's own, replacing `plugin_root_checked`'s same-tree test, is decided in an
+     ADR (the pin's `sha`, the marketplace's name).
+AC4. The verifier's stack-specific hints have a home in the profile (#0-351 AC8, moved here).
+AC5. #0-391 is closed by it (no copy in the tree to swap), or kept with its reason.
 
