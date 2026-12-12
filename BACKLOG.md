@@ -218,7 +218,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-351](#0-351-the-plugin-is-not-in-profitbuildfactory) | The plugin is not in profitbuild/factory | ci | High | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 | [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
-| [0-354](#0-354-git-rm-and-git-mv-reach-a-protected-directory-named-without-its-slash) | `git rm` and `git mv` reach a protected directory named without its slash | security | Medium | Open |
 | [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Medium | Open |
 | [0-356](#0-356-an-accepted-claim-comes-back-under-a-new-id-when-a-reviewer-rewords-it) | An accepted claim comes back under a new id when a reviewer rewords it | bug | High | Open |
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
@@ -233,7 +232,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-369](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | A reviewer can leave a claim no source settles, where a test would | ci | Medium | Open |
 | [0-370](#0-370-a-verifier-that-answers-no-claim-ships-every-claim-as-a-decision-instead-of-stopping) | A verifier that answers no claim ships every claim as a decision instead of stopping | ci | Medium | Open |
 | [0-371](#0-371-a-safe_prefixes-entry-that-no-allow-rule-uses-stays-as-a-stale-reason) | A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason | ci | Low | Open |
-| [0-372](#0-372-the-plugins-hooks-and-scripts-still-name-this-products-stack) | The plugin's hooks and scripts still name this product's stack | ci | Medium | Open |
 | [0-373](#0-373-factorymd-has-no-rule-for-an-agents-instruction-in-an-agent-editable-file-or-a-hooks-copy-of-a-configured-value) | `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value | ci | Medium | Open |
 | [0-374](#0-374-the-review-panel-does-not-try-to-get-past-a-new-check-nor-compare-a-moved-rule-with-its-source) | The review panel does not try to get past a new check, nor compare a moved rule with its source | ci | Medium | Open |
 | [0-375](#0-375-the-gate-runs-no-test-of-the-factory-so-a-factory-change-reaches-the-panel-and-the-verifier-unproven) | The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven | ci | Low | Open |
@@ -247,6 +245,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 | [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
+| [0-391](#0-391-a-new-branch-from-an-old-commit-swaps-the-live-plugins-hooks) | A new branch from an old commit swaps the live plugin's hooks | security | Medium | Open |
 
 ---
 
@@ -3006,7 +3005,7 @@ lives in the working tree, ignored by `.gitignore`. Every allowed git command ac
 state without naming it (#0-235's two review rounds, each form checked): `git add -f .ai/runs` then `git rm -r -f`
 deletes it; an agent that edits `.gitignore` (not protected) makes a plain `git add .ai/runs` stage it; `git mv .//.ai`
 moves it; `git mv -f f .ai/runs//LOCK` overwrites the lock with a base the agent chose; `git switch` overwrites it from
-a commit that tracks it. `git_runtime_unsafe` refuses the plain forms, a text heuristic that each round of review found
+a commit that tracks it. `git_path_unsafe` (`git_runtime_unsafe` until #0-372) refuses the plain forms, a text heuristic that each round of review found
 another way past (and `git log --output=.ai/runs//LOCK` forged the lock until the shell guard resolved `//`, round 3).
 Round 4 named one more: `git log --format=… --output .ai/run?/LOCK` (git takes `--output <file>` as two words, checked)
 names no protected path as text, and bash expands the glob to the lock; it is kept out only if Claude Code in `dontAsk`
@@ -3019,7 +3018,7 @@ name: Claude Code refuses an absolute or `~` path in `dontAsk` (the families of 
 the working tree only, and the file tools' `guard-write-in-repo.sh` keeps writes inside the repository. Candidates: a
 directory beside `/workspace` in the devcontainer (`/var/lib/factory/<repo>/`, owned by the same user) or
 `$XDG_STATE_HOME/incident-platform/`; the scripts and hooks find it through one variable set by the devcontainer and
-`preflight.sh` refuses a run without it. Then git's commands return to `SAFE_PREFIXES`, `git_runtime_unsafe` can go
+`preflight.sh` refuses a run without it. Then git's commands return to `SAFE_PREFIXES`, `git_path_unsafe`'s runtime-state part can go
 (or stay a second line), and the runtime list of `protected-paths.md` names the new place. Code run through `./mvnw`
 reaches it still (#0-116; the sandbox's `denyWrite`, #0-116's "Also", would bind it). Related: #0-202 (one working tree
 for the owner and the bot).
@@ -5090,34 +5089,6 @@ AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and 
 
 ---
 
-### 0-354. `git rm` and `git mv` reach a protected directory named without its slash
-
-**Track:** Factory – migracja kompromisowa
-**Type:** security · **Priority:** Medium · **Status:** Open; taken in by #0-372 AC9 (part b2), closed with it (the
-`/research` of 2026-12-11: the same problem of git's path arguments; a directory named without its slash is matched
-since #0-372 part a, the ancestor and `checkout`/`restore` remain). From review round 3 of #0-346 (2026-12-04, security, non-blocking: the gap predates it).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346
-**Touches:** factory (`plugins/autopilot/hooks/` (_lib.sh `git_runtime_unsafe`, guard-protected-bash.sh, test-hooks.sh), `.ai/rules/review/factory.md` FAC-S03: owner-only), root (README.md "Infrastructure Hardening")
-
-**Problem.** `guard-protected-bash.sh` matches a protected directory as text with its slash (`plugins/`, `.claude/`,
-`.github/`, `.devcontainer`, `.factory`), and the autopilot allows `Bash(git mv *)` and `git rm`. A command that names
-the directory bare passes: an implementer can Write `x/autopilot/hooks/*` (no deny covers `x/`), `git add x`, then
-run `git mv plugins old; git mv x plugins`, and every later hook of the session runs its own scripts
-(`plugin_root_checked` still passes: the path is the same). Removing the directory alone fails closed (the hooks cannot
-start, `onFailure: block`); substituting it fails open. The same worked against `.claude/hooks` before #0-346
-(`git mv .claude old; git mv x .claude`). `changed-paths.sh` and CODEOWNERS catch the change on the PR, after the
-session has run under it. `git_runtime_unsafe` already resolves git's path arguments for `.ai` and the root.
-
-**Acceptance criteria (draft).**
-AC1. `git rm` and `git mv` (and `git checkout`/`restore` of a path, where they can replace one) whose path argument,
-     resolved as `git_runtime_unsafe` resolves them, is a directory of the protected list or an ancestor of one, are
-     refused in the autopilot's session; the plain forms and the spellings `//`, `/./` and a trailing slash.
-AC2. `test-hooks.sh` covers `git mv plugins old`, `git mv x plugins`, `git rm -r .claude`, `git mv .github x`, and a
-     command naming `plugins` in another sense (a POM's `<plugins>`) still passes.
-AC3. FAC-S03 says a protected directory named without its slash counts as that path (the rule gap of the round).
-
----
-
 ### 0-355. The verifier has no source for a claim about a dependency's own code
 
 **Track:** Factory – migracja kompromisowa
@@ -5512,81 +5483,6 @@ AC2. The check passes on `main` as it is (any stale prefix it finds is removed i
 
 ---
 
-### 0-372. The plugin's hooks and scripts still name this product's stack
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the analysis of #0-348 step 4c.1 (2026-12-05, the owner's Q1:
-the neutrality test covers the agents, skills and workflows; the code is this item). Split by the `/research` of
-2026-12-09 (the owner: as recommended): **part a**, what breaks another product's run (AC1, AC4, the base branch and
-`protectedPaths.file` of AC6, AC7), done on `fix/0-372a-plugin-product-names` (ADR-0070 amended; AC1 as the owner's
-option 1: the generator writes the hook's patterns, the copy stays static); **part b**, the text and the check (AC2,
-AC3, AC5, and AC9–AC10 from part a's review: the shell write as an allow-list), split by the `/research` of
-2026-12-11 (the owner: as recommended) into **b1** (AC2, AC3, AC5, AC10: text and checks, done on
-`refactor/0-372b1-plugin-text-neutral`) and **b2** (AC9 with #0-354, the security hook, open); the plugin's paths in the product, a product's calibration and the review-rules directory of AC6, and
-AC8, moved to #0-351 (AC4–AC6 there), as the move decides them.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-348 (4c.1) · **Follow-up of:** #0-348
-**Touches:** factory (`plugins/autopilot/hooks/`, `plugins/autopilot/scripts/`, `plugins/autopilot/profiles/spring-boot/`, `.github/scripts/check-plugin-neutral.rb`, their tests; part a also `plugins/autopilot/bin/autopilot-settings`, `skills/`, `agents/`, `rules/`, `schemas/`, `README.md` of the plugin, `.claude/settings.autopilot.json`, `.github/scripts/check-protected-paths.sh`, `.ai/rules/protected-paths.md`, ADR-0070, `CLAUDE.md`: owner-only)
-
-**Problem.** `check-plugin-neutral.rb` (#0-348) reads only the plugin's text. Its code still knows the stack:
-`guard-protected-bash.sh` refuses a write to `mvnw` by a pattern of its own instead of the build-configuration list of
-`.ai/rules/protected-paths.md`, `run-tests.sh` says "Maven module" in its answers, and comments in `_lib.sh`,
-`preflight.sh`, `guard-tests.sh`, `guard-write-in-repo.sh` and others name `./mvnw`, POMs and Flyway (about 25 lines
-outside `test-hooks.sh`'s fixtures). A second product of another stack (step 7, #0-333) would get a guard for a file it
-does not have and messages about a build it does not run.
-
-**Acceptance criteria (draft).**
-AC1. (part a) What the hooks and scripts do for the stack comes from the profile or the product's configuration (the build files
-     to protect from `protected-paths.md`'s build-configuration list), with tests.
-AC2. (part b1) Their messages and comments name no stack; history references stay (as #0-348's D3).
-AC3. (part b1) `check-plugin-neutral.rb` covers `hooks/` and `scripts/` too, with `test-hooks.sh`'s fixtures as a named exception.
-AC4. (part a) The hooks allow the labels `.factory/autopilot.json` names, not a list of their own: `_lib.sh`'s
-     `GH_LABELS_ALLOWED` holds this product's names, so since 4c.1 gives the shipper the configured ones, a product with
-     other label names would have every `gh pr create` refused (review round 1 of #0-348, security).
-AC9. (part b2) In the autopilot's session a shell write is read as words, not matched as text (the owner, 2026-12-10,
-     after part a's review took three rounds of shell spellings; the form decided by the `/research` of 2026-12-11):
-     `guard-protected-bash.sh` refuses every output redirection to a file (`>`, `>>`, `tee`, git's `--output`; `2>&1` is
-     no file); for `git add`, `git rm`, `git mv`, `git checkout`/`restore` of a path and `mkdir`, it splits the command
-     with `shell_words` (which refuses a glob, a brace or a variable), resolves each path argument (`./`, `//`, `/./`,
-     the root) and refuses one that is a protected entry, under one, or an ancestor of one, against the list's entries
-     the generator writes beside the patterns. The item's scope (Touches) is not used: the Edit tool has none for the
-     implementer, so the shell would be held tighter than the file tools for nothing. The text patterns of part a stay
-     as the second line (the three copies), and the denies and `changed-paths.sh` after it. Takes in #0-354 (AC1, AC2
-     there), closed with it. `check-agent-commands.rb` shows any agent command that would lose. Its tests hold the cases
-     part a's reviews found: `mkdir -p .ai/runs/isolation\/<run>` reaching a run's marker, git's `--output=<entry>`,
-     `>mvnw`, `"mvnw"`, `mvnw;`, and a glob or brace inside a protected name (`.clau[d]e/`, `.ai/{runs,x}`).
-AC10. (part b1) The label validator (`_config.sh`) refuses a configured name that starts with `human:` or holds a comma
-     (part a's review, security round 2; the input is the owner's).
-AC5. (part b1) `check-plugin-neutral.rb`'s stack words and its command-list markers have one home each: the words with the
-     profile (or a decision, at step 8 or #0-333, to keep them in the product), the markers shared with
-     `check-agent-commands.rb` (review round 1 of #0-348, architecture); and the check takes a verifier host out of a
-     line with the whole URL after it, so a module or a domain name written in such a URL is not read: it takes out
-     only the host and the path the configuration names (review round 3 of #0-348, security).
-AC6. (part a: the base branch and `protectedPaths.file`; the rest to #0-351 AC4–AC5) The plugin's skills and agents read the base branch from the configuration too: `review`'s `allowed-tools` and steps
-     (`git fetch origin main`, `refs/remotes/origin/main`), `ready`, `plan-backlog`, `review-procedure` and `picker.md`
-     name `main`, so with `baseBranch: trunk` `/autopilot:review` would read the Owner-only list of the wrong branch;
-     and `review`'s gates 4 and 5 read the profile's `paths.sh` by the product's path
-     (`plugins/autopilot/profiles/…`), which step 8 moves (an independent review of #0-348 step 4c.1). The same for
-     the core rules (`plugins/autopilot/rules/…`, read by path since 4c.2, with `review-procedure`'s fallback to
-     `.ai/rules/review/`, removed then), and `_protected.sh`, which reads `.ai/rules/protected-paths.md` by a path of
-     its own instead of `.factory/autopilot.json`'s `protectedPaths.file`. And the product's review-dimension rules,
-     which the core rules name as `.ai/rules/review/` by literal path: no configuration key holds that directory yet
-     (review round 3 of #0-348 step 4c.2). And a product's panel-wide calibration has no product-owned home: the
-     audit writes it into `_common.md`'s Calibration, which is the plugin's core and, since #0-349 step 5b, a pinned
-     copy in every product, so one product's line ships to all and another's would fail its `autopilot-vendor
-     --check` (the review of the 2026-12-08 audit's application, architecture's rule gap).
-
-AC7. (part a) What the first product found (#0-350, the fixture `lukaszplawiak/autopilot-fixture-spring`, 2026-12-09): the skills
-     `ready` and `plan-backlog` end by naming this product's own `/myship` (ADR-0070: the owner's skills are no part of
-     the plugin), which a product does not have; and the factory's own commits are scoped `factory`
-     (`start-item.sh`'s `chore(factory): start backlog`, the planner's `docs(factory): plan`, the shipper's
-     `chore(factory): close`/`record PR`/`block`), this product's word, while a product's convention may scope by module.
-     Both come from the configuration or a neutral word (`chore: start backlog #0-N`), with tests.
-AC8. (to #0-351 AC6) `.github/scripts/secret-scan.sh` passes its own allow-marker rule when a product adds it whole (one warning message
-     names the marker without its colon; found in the fixture, fixed there): the message changes here and in its copy
-     in `profitbuild/factory` together (#0-268), and a test scans the script itself.
-
----
-
 ### 0-373. `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value
 
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the rule gaps of review rounds 1 and 2 of #0-348 step 4c.1
@@ -5944,10 +5840,41 @@ table last, so the 40 lines held only the table and the test's own `::error` lin
 after the table, what each failed script said (its `::error` lines, or its last 10 lines), so the next failure names its
 case, in every parallel step and for every script (`test-run-parallel.sh` holds it). The failure itself did not come
 back: 8 runs on 2026-12-12 after it (5 of the step, 3 of the whole of `ci-local.sh`), then 20 runs of the parallel step
-in a row, all passing (local runs, `ci-local.sh`); on GitHub, none in 100 runs of Factory guards (`gh run list`). AC1 is not met: only its first half (the case would
+in a row, all passing (local runs, `ci-local.sh`); on GitHub, none in 100 runs of Factory guards (`gh run list`). The first failure that named its case, 2026-12-12 on the branch of #0-372 part b2, in the parallel step only (the
+next run passed): `a profile hook that passes: expected exit 0, got 2` (`test-hooks.sh`, the fixture that copies
+`profile-hook.sh` and `_lib.sh` into a temporary plugin and writes its `profile.json` with `profile_hooks`). AC1 is not met: only its first half (the case would
 now be shown); the cause is not known, as no run showed it again.
 
 **Acceptance criteria (draft).**
 AC1. The failing case is found (its output kept when the script fails in the parallel step) and its cause named.
 AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a row, recorded.
+
+---
+
+### 0-391. A new branch from an old commit swaps the live plugin's hooks
+
+**Track:** Factory – migracja kompromisowa
+**Type:** security · **Priority:** Medium · **Status:** Open. From the security review of #0-372 part b2 (2026-12-12,
+non-blocking: the gap predates it).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Order:** before step 8
+(#0-351), or by it: once the plugin loads from outside the product's tree the gap is gone
+**Touches:** factory (`plugins/autopilot/hooks/` (_lib.sh, guard-protected-bash.sh, test-hooks.sh): owner-only), maybe
+`plugins/autopilot/settings/core.json` (the allow rules)
+
+**Problem.** The autopilot's session allows `git checkout -b *` and `git switch *`. `git checkout -b x <old-sha>` and
+`git switch -c x <old-sha>` check out an older commit's `plugins/` into the working tree, which is where the plugin's
+hooks load from (a directory marketplace), so the session runs that commit's guards from then on: an older guard
+with a gap since closed. Neither command names a protected path, so neither the text patterns nor `git_path_unsafe`
+see it; `GIT_SWITCH` in `check-agent-commands.rb` and #0-236 cover the runtime state only. CODEOWNERS and
+`changed-paths.sh` see nothing: the branch's diff against the base may hold no change of `plugins/` at all.
+`git switch --orphan x` (and `git checkout --orphan x`) goes further: it empties the working tree, `plugins/` with it,
+so the hooks cannot run at all (the independent review of #0-372 b2, finding 2, shown in a scratch repository).
+
+**Acceptance criteria (draft).**
+AC1. In the autopilot's session a new branch starts only from HEAD: `git checkout -b <name>` and `git switch -c
+     <name>` with any start point are refused, `git switch --orphan` and `git checkout --orphan` always (they empty the
+     working tree, `plugins/` with it: the independent review of #0-372 b2, finding 2), and a plain
+     `git switch <branch>` too unless the branch's `plugins/` (and every protected entry) equals HEAD's.
+AC2. `test-hooks.sh` covers `git checkout -b x HEAD~1`, `git switch -c x <sha>`, `git switch --orphan x`,
+     `git checkout --orphan x`, `git switch -c x` (allowed) and the agents' own commands (`check-agent-commands.rb`).
 

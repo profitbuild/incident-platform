@@ -7,7 +7,8 @@
   session's settings written by the plugin's generator (below); amended by #0-349 step 5b (2026-12-07): a product runs a
   pinned copy of the plugin in its own tree (below); amended by #0-372 (2026-12-09): the plugin's behaviour reads the
   product, not this repository (below); amended by #0-372 part b1 (2026-12-11): the neutrality check over the code, the
-  stack's words in the profile (below)
+  stack's words in the profile (below); amended by #0-372 part b2 (2026-12-12): the shell guard reads a path write as
+  words (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -370,3 +371,16 @@ moves with them:
   load (`.github/scripts/command-list.rb`).
 - A configured label name may not start with `human:` or hold a comma (`_config.sh`).
 
+## Amendment (backlog #0-372 part b2, 2026-12-12): the shell guard reads a path write as words
+
+- The generator writes a third field beside the two patterns: `env.FACTORY_PROTECTED_ENTRIES`, the entries of the
+  three lists as they are written, separated by `:` (no entry holds one; a newline might not reach a hook intact,
+  which was not tested). A field, not a pattern read back: whether a path holds an entry (`.ai` holds `.ai/rules/`)
+  and a comparison without regard to case cannot be derived from the regex. It is checked like the patterns
+  (`--check`; `check-protected-paths.sh` probes every entry spelt past the text, `A''GENTS.md`).
+- `guard-protected-bash.sh` reads `git add|rm|mv|checkout|restore` and `mkdir` as words (`git_path_unsafe`, which was
+  `git_runtime_unsafe`), resolves each path and compares it with the entries; for a write that changes the tree, an
+  ancestor of an entry too; and refuses every output redirection to a file and git's `--output` (`redirect_unsafe`),
+  ANSI-C and locale quoting, a path holding a byte other than printable ASCII, and every abbreviation of
+  `--pathspec-from-file`. The text patterns stay as the second line. Without the field, or with one that is not paths
+  separated by `:`, every path write is refused, so a product that updates the plugin regenerates its settings.

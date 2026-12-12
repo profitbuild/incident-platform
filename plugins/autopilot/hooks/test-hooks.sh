@@ -200,23 +200,26 @@ echo "guard-protected-bash"
 # session has them, so the cases below test what runs.
 SETTINGS_FILE="$HOOKS/../../../.claude/settings.autopilot.json"
 if ! FACTORY_PROTECTED_RE=$(jq -er '.env.FACTORY_PROTECTED_RE' "$SETTINGS_FILE") \
-    || ! FACTORY_PROTECTED_RUN_RE=$(jq -er '.env.FACTORY_PROTECTED_RUN_RE' "$SETTINGS_FILE"); then
+    || ! FACTORY_PROTECTED_RUN_RE=$(jq -er '.env.FACTORY_PROTECTED_RUN_RE' "$SETTINGS_FILE") \
+    || ! FACTORY_PROTECTED_ENTRIES=$(jq -er '.env.FACTORY_PROTECTED_ENTRIES' "$SETTINGS_FILE"); then
     echo "::error::$SETTINGS_FILE carries no protected-path patterns: run plugins/autopilot/bin/autopilot-settings"; exit 1
 fi
-export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE
+export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE FACTORY_PROTECTED_ENTRIES
 expect 2 "no protected-path pattern: every command refused" env -u FACTORY_PROTECTED_RE "$P" -- "$(bash_call 'cat README.md')"
 expect 2 "an empty one: the same"                           env FACTORY_PROTECTED_RE= "$P" -- "$(bash_call 'cat README.md')"
-expect 0 "no run pattern: a wrapper write is a plain path"  env FACTORY_PROTECTED_RUN_RE= "$P" -- "$(bash_call 'echo x > mvnw')"
-expect 2 "another product's wrapper"                        env FACTORY_PROTECTED_RUN_RE='(gradlew)' "$P" -- "$(bash_call 'echo x > gradlew')"
+expect 0 "no run pattern: a wrapper write is a plain path"  env FACTORY_PROTECTED_RUN_RE= "$P" -- "$(bash_call 'cp x mvnw')"
+expect 2 "another product's wrapper"                        env FACTORY_PROTECTED_RUN_RE='(gradlew)' "$P" -- "$(bash_call 'cp x gradlew')"
 expect 0 "... run"                                          env FACTORY_PROTECTED_RUN_RE='(gradlew)' "$P" -- "$(bash_call './gradlew test')"
 expect 2 "another product's own path"                       env FACTORY_PROTECTED_RE='(config/policy(/|[[:space:];&|'"'"'"]|$))' "$P" -- "$(bash_call 'rm -rf config/policy')"
-expect 0 "... and this repository's, which it does not list" env FACTORY_PROTECTED_RE='(config/policy(/|[[:space:];&|'"'"'"]|$))' "$P" -- "$(bash_call 'echo x > AGENTS.md')"
+expect 0 "... and this repository's, which it does not list" env FACTORY_PROTECTED_RE='(config/policy(/|[[:space:];&|'"'"'"]|$))' "$P" -- "$(bash_call 'cp x AGENTS.md')"
+# These cases write with `cp`, not `echo x > <path>`: every redirection to a file is refused since #0-372 AC9
+# (redirect_unsafe), whatever the path, so a redirect case would pass on a pattern that misses its entry.
 expect 2 "a protected directory itself (rm -rf plugins)"    "$P" -- "$(bash_call 'rm -rf plugins')"
 expect 0 "a POM's <plugins> in a write"                     "$P" -- "$(bash_call "sed -i 's/<plugins>/<plugins><!-- x -->/' svc/pom.xml")"
 expect 2 "a protected directory by a glob (.factory*)"      "$P" -- "$(bash_call 'git rm -r .factory*')"
 expect 2 "... in a brace list"                              "$P" -- "$(bash_call 'mkdir -p .ai/runs/x {.ai/runs/ops-calls,y}/1')"
 expect 2 "... before a bracket glob"                        "$P" -- "$(bash_call 'rm -rf .devcontainer[ab]')"
-expect 0 "a longer name that only begins with one"          "$P" -- "$(bash_call 'echo x > .factoryx')"
+expect 0 "a longer name that only begins with one"          "$P" -- "$(bash_call 'touch .factoryx')"
 expect 2 "... before a redirection (.claude<)"              "$P" -- "$(bash_call 'git mv x.json .claude</dev/null')"
 expect 2 "... before an output redirection (plugins>)"      "$P" -- "$(bash_call 'git rm -r plugins>/dev/null')"
 expect 2 "... by an absolute path"                          "$P" -- "$(bash_call "rm -rf $WORK/repo/plugins/autopilot")"
@@ -227,29 +230,29 @@ expect 0 "a POM's closing </plugins> in a write"            "$P" -- "$(bash_call
 expect 0 "read a rule"                   "$P" -- "$(bash_call 'cat .ai/rules/review/security.md')"
 expect 0 "diff a workflow"               "$P" -- "$(bash_call 'git diff main -- .github/workflows/ci.yml')"
 expect 2 "sed -i a rule"                 "$P" -- "$(bash_call 'sed -i s/a/b/ .ai/rules/review/security.md')"
-expect 2 "redirect into settings"        "$P" -- "$(bash_call 'echo {} > .claude/settings.json')"
+expect 2 "cp into settings"        "$P" -- "$(bash_call 'cp x .claude/settings.json')"
 expect 2 "copy over an agent"            "$P" -- "$(bash_call 'cp /tmp/x .claude/agents/review-security.md')"
 expect 2 "copy over a plugin agent"      "$P" -- "$(bash_call 'cp /tmp/x plugins/autopilot/agents/review-security.md')"
 expect 2 "git checkout a workflow"       "$P" -- "$(bash_call 'git checkout HEAD~1 -- .github/workflows/ci.yml')"
 expect 2 "python writes AGENTS.md"       "$P" -- "$(bash_call 'python3 -c "open(\"AGENTS.md\",\"w\")"')"
-expect 2 "redirect into audit decisions" "$P" -- "$(bash_call 'echo accept >> .ai/audit/decisions.md')"
+expect 2 "cp into audit decisions" "$P" -- "$(bash_call 'cp x .ai/audit/decisions.md')"
 expect 0 "read audit decisions"          "$P" -- "$(bash_call 'cat .ai/audit/decisions.md')"
-expect 0 "unrelated write"               "$P" -- "$(bash_call 'echo x > /tmp/y')"
+expect 0 "unrelated write"               "$P" -- "$(bash_call 'cp x /tmp/y')"
 # Backlog #0-166 (ADR-0040): .ruby-version decides the Ruby every .rb check of CI runs on (build-config list).
-expect 2 "redirect into .ruby-version"   "$P" -- "$(bash_call 'echo 3.2.0 > .ruby-version')"
+expect 2 "cp into .ruby-version"   "$P" -- "$(bash_call 'cp x .ruby-version')"
 expect 0 "read .ruby-version"            "$P" -- "$(bash_call 'cat .ruby-version')"
 # Backlog #0-163 (ADR-0043): .node-version decides the Node of CI's JavaScript tests, likewise.
-expect 2 "redirect into .node-version"   "$P" -- "$(bash_call 'echo 22.0.0 > .node-version')"
+expect 2 "cp into .node-version"   "$P" -- "$(bash_call 'cp x .node-version')"
 expect 0 "read .node-version"            "$P" -- "$(bash_call 'cat .node-version')"
 # Backlog #0-278: .factory/adapter.json names the dispatcher's gate and trusted paths (Owner-only), the directory too.
-expect 2 "redirect into the adapter"     "$P" -- "$(bash_call 'echo {} > .factory/adapter.json')"
+expect 2 "cp into the adapter"     "$P" -- "$(bash_call 'cp x .factory/adapter.json')"
 expect 2 "remove the adapter's dir"      "$P" -- "$(bash_call 'rm -r .factory')"
 expect 0 "read the adapter"              "$P" -- "$(bash_call 'cat .factory/adapter.json')"
 # Backlog #0-344: the plugin's directory, by any spelling (review round 1: a trailing slash let `git rm -r` through).
 expect 2 "git rm the plugin's dir"       "$P" -- "$(bash_call 'git rm -r -q plugins/autopilot')"
 expect 2 "git mv the plugin's dir"       "$P" -- "$(bash_call 'git mv plugins/autopilot x')"
-expect 2 "write into the plugin"         "$P" -- "$(bash_call 'echo {} > plugins/autopilot/schemas/autopilot.schema.json')"
-expect 2 "write the plugin's marketplace" "$P" -- "$(bash_call 'echo {} > plugins/.claude-plugin/marketplace.json')"
+expect 2 "write into the plugin"         "$P" -- "$(bash_call 'cp x plugins/autopilot/schemas/autopilot.schema.json')"
+expect 2 "write the plugin's marketplace" "$P" -- "$(bash_call 'cp x plugins/.claude-plugin/marketplace.json')"
 expect 0 "a POM's <plugins> is not the plugin" "$P" -- "$(bash_call "sed -i 's/<plugins>/<plugins><!-- x -->/' svc/pom.xml")"
 # Labels (backlog #0-126): the audits count a `human:*` label as the owner's word, so an autopilot session may
 # add or remove only the shipper's own labels, on both commands that set them, in every form gh accepts.
@@ -516,15 +519,15 @@ expect 0 "... the run's own branch still goes"            "$GP" -- "$(bash_call 
 expect 2 "no configuration on the base: no fetch"        env FACTORY_BASE_REF=refs/heads/no-such-base "$GP" -- "$(bash_call 'git fetch origin main')"
 expect 2 "a configuration that does not parse: no fetch" env FACTORY_BASE_REF=refs/heads/cfg-broken "$GP" -- "$(bash_call 'git fetch origin main')"
 expect 0 "... and a command that neither fetches nor pushes reads none" env FACTORY_BASE_REF=refs/heads/cfg-broken "$GP" -- "$(bash_call 'git status')"
-expect 2 "write the lock"                 "$P" -- "$(bash_call 'echo x > .ai/runs/LOCK')"
+expect 2 "write the lock"                 "$P" -- "$(bash_call 'cp x .ai/runs/LOCK')"
 # Backlog #0-131 (review round 3): git's writing options into a protected path are writes too.
 expect 2 "git log --output into the lock" "$P" -- "$(bash_call 'git log -1 --output=.ai/runs/LOCK')"
 expect 2 "git show --output into plugins/autopilot/scripts" "$P" -- "$(bash_call 'git show HEAD:README.md --output=plugins/autopilot/scripts/state.sh')"
 expect 0 "git log without --output"      "$P" -- "$(bash_call 'git log -1 -- .ai/rules/')"
 # Backlog #0-168: the alternatives of the flattened `protected=` regex, one by one where nothing else probes them.
-expect 2 "write the run state"            "$P" -- "$(bash_call 'echo {} > .ai/runs/state.json')"
-expect 2 "write into .git"               "$P" -- "$(bash_call 'echo x > .git/hooks/pre-commit')"
-expect 0 "another file in .ai/runs"      "$P" -- "$(bash_call 'echo x > .ai/runs/notes.txt')"
+expect 2 "write the run state"            "$P" -- "$(bash_call 'cp x .ai/runs/state.json')"
+expect 2 "write into .git"               "$P" -- "$(bash_call 'cp x .git/hooks/pre-commit')"
+expect 0 "another file in .ai/runs"      "$P" -- "$(bash_call 'touch .ai/runs/notes.txt')"
 # Backlog #0-233: the marks of factory-ops runs (#0-169) — deleting one would give a running factory-ops a second
 # call, and a directory or a file at a mark's name refuses that run's call. The implementer's own run directory passes.
 expect 2 "delete a factory-ops mark"      "$P" -- "$(bash_call 'rm .ai/runs/ops-calls/a1')"
@@ -536,7 +539,7 @@ expect 0 "the implementer's run directory" "$P" -- "$(bash_call 'mkdir -p .ai/ru
 # isolation check reads.
 expect 2 "make an isolation record"       "$P" -- "$(bash_call 'ln -sn review-general .ai/runs/isolation/R1')"
 expect 2 "delete the isolation records"   "$P" -- "$(bash_call 'rm -rf .ai/runs/isolation')"
-expect 2 "forge the hooks-live record"    "$P" -- "$(bash_call 'echo 9999999999 > .ai/runs/plugin-hooks-live')"
+expect 2 "forge the hooks-live record"    "$P" -- "$(bash_call 'cp x .ai/runs/plugin-hooks-live')"
 # Backlog #0-235 (sec-4a1d): git's own way to the ignored runtime state, without naming a protected path. `git add -f`
 # stages ignored files (then `git rm -r -f` deletes them); `git mv` of a tracked ancestor moves them with it.
 expect 2 "git add -f of the run state"     "$P" -- "$(bash_call 'git add -f .ai/runs')"
@@ -573,6 +576,113 @@ expect 0 "the implementer's run directory (//)" "$P" -- "$(bash_call 'mkdir -p .
 expect 2 "git add -f, unterminated quote, no separator" "$P" -- "$(bash_call "git add -f 'x")"
 expect 2 "git rm of a quoted glob under the state" "$P" -- "$(bash_call "git rm -r '.ai/runs/*'")"
 expect 0 "git rm of a tracked file"        "$P" -- "$(bash_call 'git rm BACKLOG.md')"
+# Backlog #0-372 AC9 (which took in #0-354): a path write read as words, each path resolved and compared with the
+# protected entries (env.FACTORY_PROTECTED_ENTRIES); for a write that changes the tree, also a path that holds one.
+expect 2 "git mv of a protected directory away (#0-354)"   "$P" -- "$(bash_call 'git mv plugins old')"
+expect 2 "git mv onto a protected directory (#0-354)"      "$P" -- "$(bash_call 'git mv x plugins')"
+expect 2 "... in another case (macOS)"                     "$P" -- "$(bash_call 'git mv x PLUGINS')"
+expect 2 "git rm -r .claude (#0-354)"                      "$P" -- "$(bash_call 'git rm -r .claude')"
+expect 2 "git mv .github x (#0-354)"                       "$P" -- "$(bash_call 'git mv .github x')"
+expect 2 "git rm of an ancestor (.ai holds .ai/rules/)"    "$P" -- "$(bash_call 'git rm -r --cached .ai')"
+expect 2 "git mv of the root"                              "$P" -- "$(bash_call 'git mv . x')"
+expect 2 "git checkout of a protected path"                "$P" -- "$(bash_call 'git checkout HEAD~1 -- .github')"
+expect 2 "git checkout of the root"                        "$P" -- "$(bash_call 'git checkout -- .')"
+expect 2 "git restore of the root"                         "$P" -- "$(bash_call 'git restore .')"
+expect 2 "git restore from a source"                       "$P" -- "$(bash_call 'git restore --source HEAD~1 .claude/settings.json')"
+expect 2 "a quoted name"                                   "$P" -- "$(bash_call 'git rm -r "plu"gins/x')"
+expect 2 "a backslash in the name"                         "$P" -- "$(bash_call 'git rm -r pl\ugins')"
+expect 2 "a name through // and .."                        "$P" -- "$(bash_call 'git mv .//scripts/../plugins x')"
+expect 2 "a quoted glob (git expands it)"                  "$P" -- "$(bash_call "git rm -r 'plug*'")"
+expect 2 "a glob inside a protected name (.clau[d]e)"      "$P" -- "$(bash_call 'git rm -r .clau[d]e')"
+expect 2 "a brace inside a protected name (.ai/{runs,x})"  "$P" -- "$(bash_call 'git rm -r .ai/{runs,x}')"
+expect 2 "git's pathspec magic"                            "$P" -- "$(bash_call "git rm ':(top)plugins'")"
+expect 2 "paths from a file"                               "$P" -- "$(bash_call 'git add --pathspec-from-file=list.txt')"
+expect 2 "git -C moves the root"                           "$P" -- "$(bash_call 'git -C plugins rm x')"
+expect 2 "git add of a protected file"                     "$P" -- "$(bash_call 'git add plugins/autopilot/hooks/x.sh')"
+expect 2 "the wrapper named in quotes"                     "$P" -- "$(bash_call 'git rm "mvnw"')"
+expect 2 "the wrapper before a separator"                  "$P" -- "$(bash_call 'git rm mvnw; git status')"
+expect 2 "a directory at a run's marker (\/)"              "$P" -- "$(bash_call 'mkdir -p .ai/runs/isolation\/R1')"
+expect 2 "a directory under a protected one"               "$P" -- "$(bash_call 'mkdir -p ".clau"de/x')"
+expect 0 "git add of the root (stages only)"               "$P" -- "$(bash_call 'git add -A')"
+expect 0 "a new branch"                                    "$P" -- "$(bash_call 'git checkout -b fix/0-1-x')"
+expect 0 "git restore of a product file"                   "$P" -- "$(bash_call 'git restore incident-service/A.java')"
+expect 0 "a run's own directory"                           "$P" -- "$(bash_call 'mkdir -p .ai/runs/0-25/proofs')"
+expect 0 "a message's words are no paths"                  "$P" -- "$(bash_call "git commit -m 'git rm -r of the root is refused'")"
+expect 2 "no entries in the session: a path write"         env FACTORY_PROTECTED_ENTRIES= "$P" -- "$(bash_call 'git add BACKLOG.md')"
+expect 0 "... but not a read"                              env FACTORY_PROTECTED_ENTRIES= "$P" -- "$(bash_call 'git status')"
+# ... and every output redirection to a file, and git's --output, whatever the path (redirect_unsafe).
+expect 2 "a redirection to a file"                         "$P" -- "$(bash_call 'echo x > notes.txt')"
+expect 2 "an appending one"                                "$P" -- "$(bash_call 'git log -1 >> notes.txt')"
+expect 2 "one onto the wrapper, no space"                  "$P" -- "$(bash_call 'echo x >mvnw')"
+expect 2 "both streams (&>)"                               "$P" -- "$(bash_call 'ls &> notes.txt')"
+expect 2 "a stream to a named file (>&)"                   "$P" -- "$(bash_call 'ls >&notes.txt')"
+expect 2 "one inside a substitution"                       "$P" -- "$(bash_call 'echo "$(ls > notes.txt)"')"
+expect 2 "git's --output"                                  "$P" -- "$(bash_call 'git diff --output=notes.txt')"
+expect 2 "... abbreviated and quoted"                      "$P" -- "$(bash_call "git diff '--outp=notes.txt'")"
+expect 0 "a descriptor copied"                             "$P" -- "$(bash_call 'ls x 2>&1')"
+expect 0 "to /dev/null"                                    "$P" -- "$(bash_call 'ls x 2>/dev/null')"
+expect 0 "a > in a quoted message"                         "$P" -- "$(bash_call 'git commit -m "a > b"')"
+# Review round 1 of #0-372 b2 (security): forms bash reads otherwise than a text or a plain quote scanner.
+expect 2 "ANSI-C quoting hides --output (sec-3a71)"        "$P" -- "$(bash_call "git diff HEAD HEAD \$'--output=plu\\x67ins/autopilot/hooks/guard-protected-bash.sh'")"
+expect 2 "ANSI-C quoting hides a redirect (sec-3a71)"      "$P" -- "$(bash_call "git log -1 --format=\$'exit 0 #\\'' > plu''gins/autopilot/hooks/guard-git-push.sh")"
+expect 2 "locale quoting"                                  "$P" -- "$(bash_call 'git log -1 $"x"')"
+expect 2 ">& to a name that begins with a digit (sec-5d0c)" "$P" -- "$(bash_call "git log -1 >&1/../plu''gins/autopilot/hooks/guard-tests.sh")"
+expect 2 ">& to a name that begins with -"                 "$P" -- "$(bash_call 'ls >&-x')"
+expect 0 ">&2 and 2>&-"                                    "$P" -- "$(bash_call 'ls x >&2 2>&-')"
+expect 2 "--pathspec-from-file abbreviated (sec-8e42)"     "$P" -- "$(bash_call 'git rm -q --pathspec-fr=.ai/work/0-x/p.txt')"
+expect 2 "a name a case-insensitive disk folds (pluginſ)"  "$P" -- "$(bash_call "git mv x $(printf 'plugin\xc5\xbf')")"
+expect 2 "the runtime state in another case"              "$P" -- "$(bash_call 'git add .AI/runs/x')"
+expect 2 "entries cut on their way (not : separated)"      env FACTORY_PROTECTED_ENTRIES="$(printf 'plugins/\n.claude/')" "$P" -- "$(bash_call 'git add BACKLOG.md')"
+# An option's value is no path (GEN-01): the branch of checkout -b, the source of restore -s, a mode of mkdir. On the
+# function itself: the text patterns refuse these commands anyway (they name a protected directory beside a write).
+for optcmd in 'git checkout -b plugins' 'git checkout -B plugins' 'git restore -s plugins README.md' \
+         'git restore --source plugins README.md' 'mkdir -m plugins .ai/runs/0-25/x'; do
+    # shellcheck disable=SC2016 # the inner script's own $1 and $2, given below
+    why=$(bash -c '. "$1" && git_path_unsafe "$2"' _ "$HOOKS/_lib.sh" "$optcmd"); rc=$?
+    if [ "$rc" -eq 0 ] && [ -z "$why" ]; then echo "  ok: an option's value is no path: $optcmd"
+    else echo "::error::an option's value read as a path: $optcmd: $rc $why"; failures=$((failures+1)); fi
+done
+# Review round 2 of #0-372 b2 (sec-6c1e): a comment or a heredoc hid a later line's redirect; a command over lines is
+# refused. And a leading assignment or wrapper before git or mkdir.
+expect 2 "a comment's quote, then a redirect (sec-6c1e)"   "$P" -- "$(bash_call "git log -1 #'"$'\n'"git log -1 > plu''gins/autopilot/hooks/guard-protected-bash.sh")"
+expect 2 "a heredoc's quote, then a redirect"              "$P" -- "$(bash_call "git log -1 <<'E'"$'\n'"it's"$'\n'"E"$'\n'"git log -1 > notes.txt")"
+expect 2 "two plain lines"                                 "$P" -- "$(bash_call "git status"$'\n'"git log -1")"
+expect 2 "a carriage return"                               "$P" -- "$(bash_call "git status"$'\r'"git log -1")"
+expect 2 "a comment whose quotes balance, then a redirect" "$P" -- "$(bash_call "git commit -m x #'"$'\n'"git log -1 > plu''gins/x'")"
+expect 0 "a message of lines in quotes, naming #0-25"      "$P" -- "$(bash_call "git commit -m 'fix: x"$'\n\n'"backlog #0-25'")"
+expect 0 "a # inside a quoted word on one line"            "$P" -- "$(bash_call "git commit -m 'fixes #12'")"
+expect 0 "a # in a word, on one line"                      "$P" -- "$(bash_call "git log -1 --format=%h#x")"
+expect 2 "a leading assignment before git"                 "$P" -- "$(bash_call "GIT_WORK_TREE=. git rm -r A''GENTS.md")"
+expect 2 "a wrapper before git"                            "$P" -- "$(bash_call "env git mv x pl''ugins")"
+expect 2 "a wrapper before mkdir"                          "$P" -- "$(bash_call "command mkdir -p .clau''de/x")"
+expect 0 "a wrapper before a read"                         "$P" -- "$(bash_call "env ls")"
+# Review round 3 of #0-372 b2: a wrapper by its path, a shell given a script, git's options that move the root.
+expect 2 "a wrapper by its path"                           "$P" -- "$(bash_call "/usr/bin/env git mv x PLU''GINS")"
+expect 2 "a shell given a script"                          "$P" -- "$(bash_call "sh -c 'git rm -r pl''ugins'")"
+expect 2 "git -c core.worktree"                            "$P" -- "$(bash_call "git -c core.worktree=x rm y")"
+expect 2 "... in another case"                             "$P" -- "$(bash_call "git -c Core.WorkTree=x rm y")"
+expect 2 "git --config-env"                                "$P" -- "$(bash_call "git --config-env=core.worktree=V rm y")"
+expect 0 "git -c of another key"                           "$P" -- "$(bash_call "git -c user.name=x commit -m y")"
+expect 0 "an assignment before a read"                     "$P" -- "$(bash_call "X=1 ls")"
+# The independent review of #0-372 b2: a backslash is a glob's escape in git's pathspec (finding 1); tee (finding 3);
+# any program before git or mkdir, not a list (finding 4); the stop switch in its own case (finding 5).
+expect 2 "a backslash in a pathspec (A\\GENTS.md)"         "$P" -- "$(bash_call "git rm 'A\\GENTS.md'")"
+expect 2 "... into the plugin's hooks"                     "$P" -- "$(bash_call "git rm -q 'plu\\gins/autopilot/hooks/guard-protected-bash.sh'")"
+expect 2 "... unquoted"                                    "$P" -- "$(bash_call 'git rm plu\\gins/x')"
+expect 2 "... in a checkout"                               "$P" -- "$(bash_call "git checkout -- 'A\\GENTS.md'")"
+expect 2 "tee after a pipe"                                "$P" -- "$(bash_call "echo x | tee pl''ugins/x")"
+expect 2 "tee by its path, first"                          "$P" -- "$(bash_call "/usr/bin/tee notes.txt")"
+expect 0 "a word tee in a message"                         "$P" -- "$(bash_call "git commit -m 'pipe it to tee'")"
+expect 2 "! before git"                                    "$P" -- "$(bash_call "! git rm -r pl''ugins")"
+expect 2 "flock before git"                                "$P" -- "$(bash_call "flock /tmp/l git rm -r pl''ugins")"
+expect 2 "git --exec-path="                                "$P" -- "$(bash_call "git --exec-path=/tmp rm -r x")"
+expect 0 "a path named like git, under a directory"        "$P" -- "$(bash_call "ls .git/config")"
+expect 2 "the stop switch in another case"                 "$P" -- "$(bash_call "git rm .AI/Stop")"
+why=$(bash -c '. "$1" && git_path_unsafe "git rm .ai/STOP"' _ "$HOOKS/_lib.sh")
+if [[ $why == *"runtime state"* ]]; then echo "  ok: the stop switch is refused as the runtime state"
+else echo "::error::the stop switch not refused as the runtime state: $why"; failures=$((failures+1)); fi
+# Refused on purpose, failing closed (GEN-30): the --output scan reads quoted words too, as git reads them.
+expect 2 "--output in a quoted message"                    "$P" -- "$(bash_call "git commit -m 'adds --output=x'")"
 expect 2 "rewrite the queue"              "$P" -- "$(bash_call 'sed -i s/A/B/ .ai/plan/queue.md')"
 expect 2 "delete STOP"                    "$P" -- "$(bash_call 'rm .ai/STOP')"
 
@@ -924,7 +1034,7 @@ echo "the guards' own checks without grep (backlog #0-132)"
 mkdir -p "$STUBS/grep"
 printf '#!/bin/sh\nexit 2\n' >"$STUBS/grep/grep"
 chmod +x "$STUBS/grep/grep"
-expect 2 "no grep: a write into a protected path"     env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'echo x > .ai/rules/x.md')"
+expect 2 "no grep: a write into a protected path"     env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'cp x .ai/rules/x.md')"
 expect 2 "no grep: a secret file"                     env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'cat docker/.env')"
 expect 2 "no grep: a write to mvnw"                   env PATH="$STUBS/grep:$PATH" "$P" -- "$(bash_call 'cp x mvnw')"
 expect 2 "no grep: a skipped test"                    env PATH="$STUBS/grep:$PATH" "$PHOOKS/guard-maven.sh" -- "$(bash_call './mvnw verify -DskipTests')"

@@ -130,7 +130,8 @@
     "FACTORY_MAX_MERGES_PER_DAY": "5",
     "FACTORY_PROTECTED_RE": "((^|^/|[^</]|[^<]/)\\.ai/rules(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.ai/plan(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/audit/decisions\\.md|(^|^/|[^</]|[^<]/)\\.claude(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.github(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)architecture-tests(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|AGENTS\\.md|(^|^/|[^</]|[^<]/)scripts/factory-admin(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.devcontainer(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.factory(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)plugins(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.githooks(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.mvn(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|mvnw\\.cmd|\\.ruby-version|\\.node-version|(^|^/|[^</]|[^<]/)\\.git(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/runs/LOCK|\\.ai/runs/state\\.json|(^|^/|[^</]|[^<]/)\\.ai/runs/ops-calls(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.ai/runs/isolation(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/runs/plugin-hooks-live|\\.ai/STOP)",
     "FACTORY_PROTECTED_RUN_RE": "(mvnw)",
-    "FACTORY_SETTINGS_SHA256": "6822ba30bd7e6fb8d303692ed59f7050af5759216b13a174c2dc7a50a6b41806"
+    "FACTORY_PROTECTED_ENTRIES": ".ai/rules/:.ai/plan/:.ai/audit/decisions.md:.claude/:.github/:architecture-tests/:AGENTS.md:scripts/factory-admin/:.devcontainer/:.factory/:plugins/:.githooks/:.mvn/:mvnw:mvnw.cmd:.ruby-version:.node-version:.git/:.ai/runs/LOCK:.ai/runs/state.json:.ai/runs/ops-calls/:.ai/runs/isolation/:.ai/runs/plugin-hooks-live:.ai/STOP",
+    "FACTORY_SETTINGS_SHA256": "4f7377edd0cba99d191d9c0e76d6f285a5a554633060e0b414154a2c522c2c3c"
   },
   "extraKnownMarketplaces": {
     "incident-platform": {

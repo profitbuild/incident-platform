@@ -180,5 +180,24 @@ for case in "the product's part|rm .factory/settings.extra.json" \
     else fail "$name missing: changed the file"; fi
 done
 
+# An entry the shell guard cannot read as a path (review round 2 of #0-372 b2): refused, nothing written.
+fresh; before=$(cat "$root/.claude/settings.autopilot.json")
+# shellcheck disable=SC2016 # the backquotes are the list's Markdown, matched by sed, not a substitution
+(cd "$root" && sed -i.bak 's|^- `AGENTS.md`|- `AGENTS x.md`|' .ai/rules/protected-paths.md)
+if o=$(gen 2>&1); then fail "an entry with a space: passed"
+elif ! grep -q 'cannot read as a path' <<<"$o"; then fail "an entry with a space: unexpected message: $o"
+elif [ "$(cat "$root/.claude/settings.autopilot.json")" = "$before" ]; then ok "an entry the guard cannot read (a space) fails, naming it, writes nothing"
+else fail "an entry with a space: changed the file"; fi
+# An entry the hook could never match, not a plain path from the root (the independent review of #0-372 b2).
+for spelt in './AGENTS.md' '/AGENTS.md' 'x//AGENTS.md' 'x/./AGENTS.md' 'x/../AGENTS.md'; do
+    fresh; before=$(cat "$root/.claude/settings.autopilot.json")
+    # shellcheck disable=SC2016 # the backquotes are the list's Markdown, matched by sed, not a substitution
+    (cd "$root" && sed -i.bak "s|^- \`AGENTS.md\`|- \`$spelt\`|" .ai/rules/protected-paths.md)
+    if o=$(gen 2>&1); then fail "an entry spelt $spelt: passed"
+    elif ! grep -q 'not a plain path from the root' <<<"$o"; then fail "an entry spelt $spelt: unexpected message: $o"
+    elif [ "$(cat "$root/.claude/settings.autopilot.json")" = "$before" ]; then ok "an entry spelt $spelt fails, naming it, writes nothing"
+    else fail "an entry spelt $spelt: changed the file"; fi
+done
+
 if [ "$failures" -gt 0 ]; then echo "$failures autopilot-settings case(s) failed."; exit 1; fi
 echo "All autopilot-settings cases passed."

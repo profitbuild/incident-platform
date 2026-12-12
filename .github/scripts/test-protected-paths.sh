@@ -80,6 +80,12 @@ expect_msg "settings without the hook's pattern fail, not pass on a hook that re
 jq '.env.FACTORY_PROTECTED_RUN_RE = ""' "$SETTINGS" > "$WORK/no-run-pattern.json"
 expect_msg "no run pattern: the wrapper unguarded fails" 'lets a shell write to mvnw through' "$WORK/no-run-pattern.json"
 
+# The entries the hook reads a path write against (backlog #0-372 AC9): one that drops an entry lets its git rm through.
+jq '.env.FACTORY_PROTECTED_ENTRIES |= (split(":") | map(select(. != "AGENTS.md")) | join(":"))' "$SETTINGS" > "$WORK/short-entries.json"
+expect_msg "the entries missing one fails" 'lets git rm -r AGENTS\.md through' "$WORK/short-entries.json"
+jq 'del(.env.FACTORY_PROTECTED_ENTRIES)' "$SETTINGS" > "$WORK/no-entries.json"
+expect_msg "settings without the entries fail, not pass on a hook that refuses every path write" 'carries no env.FACTORY_PROTECTED_ENTRIES' "$WORK/no-entries.json"
+
 echo '{"permissions":{"deny":[]}}' > "$WORK/empty.json"
 expect 1 "settings without deny rules fail" "$WORK/empty.json"
 

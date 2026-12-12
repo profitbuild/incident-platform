@@ -22,7 +22,8 @@ work (`ready.md` point 3): it is `human-only`, or split so the owner does that p
   Edit deny rules of `.claude/settings.autopilot.json` (Claude Code checks every file tool, Write included, against
   `Edit(path)` rules only; the `Write(path)` twins never matched and are gone, backlog #0-210), the shell-write patterns of
   `plugins/autopilot/hooks/guard-protected-bash.sh` (`env.FACTORY_PROTECTED_RE` and `FACTORY_PROTECTED_RUN_RE` of the
-  same settings, which `plugins/autopilot/bin/autopilot-settings` writes from these lists and checks with `--check`;
+  same settings, and `FACTORY_PROTECTED_ENTRIES`, the entries it reads a path write against as words, backlog #0-372
+  AC9, which `plugins/autopilot/bin/autopilot-settings` writes from these lists and checks with `--check`;
   a literal regex in the hook until backlog #0-372 AC1), and `.github/CODEOWNERS` (the owner's review on a PR, for the
   owner-only list; the build-config list is guarded on PRs by rule 6 above, which reads this file).
   `.github/scripts/check-protected-paths.sh` fails CI when one of them misses an entry here — for

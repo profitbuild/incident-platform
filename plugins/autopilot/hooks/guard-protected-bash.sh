@@ -30,7 +30,11 @@
 # credentials files, gh/ssh config) and `git diff --no-index`, which reads any file around the Read denies.
 # `git grep` options that run a program or read files git does not track (the secrets) are refused too, and so are the
 # git forms that remove or move the gitignored runtime state without naming it: `git add -f`, `git mv .ai`
-# (git_runtime_unsafe, backlog #0-235).
+# (backlog #0-235). Backlog #0-372 AC9 (which took in #0-354): a path write is read as words first (git_path_unsafe:
+# `git add|rm|mv|checkout|restore` and `mkdir`, each path resolved and compared with the protected entries the settings
+# carry, env.FACTORY_PROTECTED_ENTRIES, and for a write that changes the tree with what holds one), and every output
+# redirection to a file and git's `--output` are refused (redirect_unsafe); the text patterns below stay as the
+# second line.
 # A label an agent may not set on a PR (`human:*`, the owner's; anything off the shipper's list) is refused on
 # `gh pr|issue create|new|edit` in the forms gh accepts (gh_label_unsafe, backlog #0-126).
 # Fails closed without jq or python3, when the git grep or gh label check itself fails (backlog #0-130), and when a
@@ -57,14 +61,29 @@ fi
 # split across it (`git gr\<newline>ep`, `doc\<newline>ker/.env`) is seen by bash and not by these checks.
 # No command an agent needs is written that way (review round 2, sec-b7d2).
 case "$cmd" in *\\$'\n'*) block "a line continuation (backslash-newline) is not allowed: write the command on one line" ;; esac
+# A command over more than one line (backlog #0-372, review round 2 of b2, sec-6c1e): only as one command whose newlines
+# are all inside quotes (a commit message of several lines), as shell_words reads it. A comment (`#` to the end of its
+# line) and a heredoc's body are text bash does not read as words, so a lone quote in either turned the word checks'
+# reading of every line after it (`git log -1 #'` then `git log -1 > <hook>` on the next line passed); shell_words
+# refuses both, and an unquoted newline, as more than one command. A carriage return is refused outright.
+case "$cmd" in *$'\r'*) block "a carriage return in the command: write one command on one line" ;; esac
+case "$cmd" in
+    *$'\n'*)
+        why=$(shell_words "$cmd"); rc=$?
+        [ "$rc" -eq 0 ] || block "a command over more than one line that is not one command with its newlines inside quotes${why:+ ($why)}: write one command on one line; a message of several lines goes in quotes or in a file (git commit -F <file>)" ;;
+esac
 # A check that fails (exit status not 0) refuses: its empty output does not mean "may run" (backlog #0-130).
 why=$(git_grep_unsafe "$cmd") || block "the git grep check failed, so the command is refused${why:+: $why}"
 [ -z "$why" ] || block "$why"
 why=$(gh_label_unsafe "$cmd") || block "the gh label check failed, so the command is refused${why:+: $why}"
 [ -z "$why" ] || block "$why"
 # Backlog #0-235 (sec-4a1d): git's own way to the ignored runtime state, without naming it (`git add -f .ai/runs`, then
-# `git rm -r -f .ai/runs`; `git mv .ai x`). The pattern check below only sees a command that names a protected path.
-why=$(git_runtime_unsafe "$cmd") || block "the git runtime-state check failed, so the command is refused${why:+: $why}"
+# `git rm -r -f .ai/runs`; `git mv .ai x`); backlog #0-372 AC9: a path write read as words against the protected
+# entries (`git mv x plugins` after `git mv plugins old`, #0-354). The pattern check below only sees a command that
+# names a protected path, as text.
+why=$(git_path_unsafe "$cmd") || block "the path-write check failed, so the command is refused${why:+: $why}"
+[ -z "$why" ] || block "$why"
+why=$(redirect_unsafe "$cmd") || block "the redirection check failed, so the command is refused${why:+: $why}"
 [ -z "$why" ] || block "$why"
 protected=${FACTORY_PROTECTED_RE:-}
 [ -n "$protected" ] || block "the session's settings carry no protected-path pattern (env.FACTORY_PROTECTED_RE): start the autopilot with claude --settings .claude/settings.autopilot.json, written by plugins/autopilot/bin/autopilot-settings"
@@ -84,7 +103,7 @@ fi
 # The paths are matched as text, after the spellings a path resolves through without changing (review round 3 of
 # #0-235): `//` is `/`, `/./` is `/`. Without it `git log --output=.ai/runs//LOCK`, an allowed read, overwrote the lock
 # with a branch and a base the agent chose, and `mkdir -p .ai/runs//ops-calls/<id>` blocked a factory-ops run. `..`
-# is not resolved here: Claude Code refuses a path through `..` whatever a rule says, and git_runtime_unsafe resolves
+# is not resolved here: Claude Code refuses a path through `..` whatever a rule says, and git_path_unsafe resolves
 # git's own path arguments.
 norm=$cmd
 while [[ $norm == *//* ]]; do norm=${norm//\/\//\/}; done

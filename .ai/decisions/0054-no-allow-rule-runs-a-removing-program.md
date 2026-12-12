@@ -4,7 +4,7 @@
 - **Backlog:** #0-235
 - **Date:** 2026-11-13
 - **Author:** human (owner's decision on the options of `/research 0-235`, drafted in an interactive session)
-- **Reversible:** yes — rule 4 of `.github/scripts/check-agent-commands.rb`, `git_runtime_unsafe` in
+- **Reversible:** yes — rule 4 of `.github/scripts/check-agent-commands.rb`, `git_path_unsafe` (`git_runtime_unsafe` until #0-372) in
   `.claude/hooks/_lib.sh`, and their tests; #0-236 changes where the state lives, not this rule
 
 ## Context

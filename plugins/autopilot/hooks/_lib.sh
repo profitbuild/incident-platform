@@ -157,7 +157,9 @@ require_in_repo() {
 # exit status alone (backlog #0-132): 0 and the words; 3 and the reason it refuses, nothing else; any other status,
 # it failed. It refuses what bash would expand into words it does not show: `$` (variables,
 # command substitution, $'..' quoting) outside single quotes, an unquoted `{` (brace expansion), an
-# unterminated quote, a line continuation (bash drops a backslash-newline, so the words it runs differ);
+# unterminated quote, a line continuation (bash drops a backslash-newline, so the words it runs differ), an unquoted
+# `#` that begins a word (a comment: bash reads none of the rest of its line, while a quote in it would turn the
+# reading here of every line after it; review round 2 of #0-372 b2, sec-6c1e);
 # and for an unquoted command separator or redirect (`;` `&` `|` `(` `)` `<` `>`, a
 # newline), so that what it returns is the words of exactly one command. Bash 3.2 compatible.
 # Fixed (backlog #0-132): it printed its refusal after the words it had already printed, with status 1, and a
@@ -195,6 +197,8 @@ shell_words() {
                     tok=""; have=0; glob=0 ;;
                 '$'|'`') echo "expansion (\$ or a backtick)"; return 3 ;;
                 '{') echo "an unquoted { (brace expansion)"; return 3 ;;
+                '#') if [ "$have" = 0 ]; then echo "a comment (an unquoted # that begins a word)"; return 3; fi
+                     tok="$tok$c"; have=1 ;;
                 ';'|'&'|'|'|'('|')'|'<'|'>'|"$nl") echo "a command separator or redirect: run it as a command of its own"; return 3 ;;
                 '*'|'?'|'[') tok="$tok$c"; glob=1; have=1 ;;
                 *) tok="$tok$c"; have=1 ;;
@@ -504,7 +508,7 @@ runtime_path() {
     case "$w" in /*|~*) return 3 ;; esac
     # Split by read, not by an unquoted $w: a word bash would glob (`.ai/*`, quoted in the command) must stay as written
     # (security review round 3 of #0-235), not expand against the hook's working directory.
-    IFS=/ read -r -a parts <<<"$w"
+    IFS=/ read -r -a parts <<<"$w" || return 3
     for part in ${parts[@]+"${parts[@]}"}; do
         case "$part" in
             ""|.) ;;
@@ -516,24 +520,71 @@ runtime_path() {
     printf '%s' "$out"
 }
 
-# git_runtime_unsafe <command> — the reason a git command could remove, move or overwrite the gitignored runtime state
-# (.ai/runs/LOCK, state.json, the factory-ops marks, .ai/STOP), or nothing (backlog #0-235, review rounds 1 and 2,
-# sec-4a1d). A heuristic second line, not the control: the state lives in the working tree every allowed git command
-# acts on, and an agent that edits .gitignore makes a plain `git add .ai/runs` stage it; moving the state out of the
-# working tree is backlog #0-236. What it refuses:
-#   - `git add -f`/`--force`, which stages ignored files (then `git rm -r -f` deletes them): `-f` in a cluster of short
-#     options and every abbreviation of `--force` (git takes a unique prefix: `--forc`), up to a `--`;
-#   - a `git add`, `rm` or `mv` path that resolves to the state or under .ai/runs (`.ai/runs//LOCK`, `.ai/./runs`),
-#     and a `git mv` path that resolves to an ancestor of it (`.ai`, `.ai/runs`, the root; `.//.ai`, `x/../.ai`):
-#     git renames the directory with the ignored files in it, and `git mv -f f .ai/runs/LOCK` overwrites the lock;
-#   - such a path that cannot be resolved inside the repository (absolute, `~`, `..` above the root); a glob in
-#     `git mv`, and in `git add`/`rm` one that can reach a dot directory (`.a*`).
-# The subcommand is the first word after `git` and its global options (`-c <x>`, `-C <dir>` take a value). A compound
-# command is cut at its separators and redirects and each part is checked; a part shell_words still refuses (a
-# substitution, a quote across a separator) is refused when its text, quotes and backslashes removed as bash removes
-# them, holds `git … add|rm|mv`. Exit 0 always but on a failure of its own (2).
-git_runtime_unsafe() {
-    local cmd=$1 words rc w sub="" i=0 n opts=1 path part why plain tab
+# protected_entry_hit <path> <mode> — 0 when a repository-relative path (runtime_path's form, the root "") is an entry
+# of the session's protected list (env.FACTORY_PROTECTED_ENTRIES, separated by `:`, a directory ending in `/`, written
+# by plugins/autopilot/bin/autopilot-settings beside FACTORY_PROTECTED_RE), or under one; with mode `ancestor`, also
+# when it holds one (the root, `.ai` for `.ai/rules/`). The path is lower case (lower_ascii); the entries are lowered
+# here: a case-insensitive file system (the owner's macOS clone) takes `PLUGINS` for `plugins` (backlog #0-372 AC9).
+# 1 otherwise; 2 when it fails.
+protected_entry_hit() {
+    local path=$1 entry e mode=$2 entries
+    local -a list=()
+    entries=$(lower_ascii "${FACTORY_PROTECTED_ENTRIES:-}") || return 2
+    IFS=: read -r -a list <<<"$entries" || return 2
+    for entry in ${list[@]+"${list[@]}"}; do
+        [ -n "$entry" ] || continue
+        e=${entry%/}
+        case "$path" in "$e"|"$e"/*) return 0 ;; esac
+        if [ "$mode" = ancestor ]; then
+            [ -z "$path" ] && return 0
+            case "$e" in "$path"/*) return 0 ;; esac
+        fi
+    done
+    return 1
+}
+
+# lower_ascii <text> — the text with A-Z lowered, on stdout; fails (status 2) when tr does (backlog #0-130: a check that
+# cannot run refuses). A word holding any other byte than printable ASCII is refused before this (git_path_unsafe): a
+# case-insensitive file system folds more than A-Z (APFS takes `pluginſ`, U+017F, for `plugins`, tested 2026-12-12).
+lower_ascii() {
+    local out
+    # shellcheck disable=SC2018,SC2019 # A-Z only, on purpose: the bytes past ASCII are refused before this
+    out=$(printf '%s' "$1" | LC_ALL=C tr 'A-Z' 'a-z') || return 2
+    printf '%s' "$out"
+}
+
+# git_path_unsafe <command> — the reason a shell write by path could reach the gitignored runtime state (.ai/runs/LOCK,
+# state.json, the factory-ops marks, .ai/STOP; backlog #0-235, sec-4a1d) or a protected entry (backlog #0-372 AC9, which
+# took in #0-354), or nothing. The command is read as words (shell_words), each path argument resolved as git resolves
+# it (runtime_path: `./`, `//`, `/./`, `..`), and the resolved path compared with the list's entries, so no spelling of a
+# path in the words of a plain `git` or `mkdir` reaches past it (a command over lines is the guard's to refuse; one led
+# by an assignment, or by a wrapper of WRAPPER_PROGRAMS, `builtin` or `stdbuf`, with git or mkdir among its words or in
+# its script, is refused here, and so are git's options that move the root: `-C`, `--git-dir`, `--work-tree`,
+# `--config-env`, `-c core.worktree`): the text patterns of FACTORY_PROTECTED_RE stay as the second line
+# (#0-372 part a, whose review took three rounds of spellings). Read as words: `git add`, `rm`, `mv`, `checkout` and `restore` (whose path
+# arguments git reads; `git checkout -b`'s branch is a word like a path, harmless unless named after an entry), and
+# `mkdir`. What it refuses:
+#   - a path that is the runtime state or under .ai/runs, or a protected entry or under one, for every one of them (for
+#     `mkdir` under .ai/runs, where a run keeps its files, only the protected entries there);
+#   - for `rm`, `mv`, `checkout` and `restore`, which change the tree, a path that holds an entry (`.ai`, the root:
+#     `git mv . x`, `git checkout -- .`), and for `mv` one that holds the runtime state: `git mv x plugins` after
+#     `git mv plugins old` put a session's own hooks where the plugin loads from (#0-354). Not for `git add`, which
+#     only stages: `git add .` is how a change is staged, and a protected file cannot be changed to be staged;
+#   - `git add -f`/`--force` (any abbreviation, `-f` in a cluster), which stages ignored files, the runtime state;
+#   - a glob, quoted or not (git expands a quoted one itself; for `git add` only one that can reach a dot directory),
+#     git's pathspec magic (`:(glob)`, `:/`), a backslash in a word git reads (its pathspec's glob escape), and
+#     `--pathspec-from-file`: paths no word shows; and `git -C`, `--git-dir`, `--work-tree`, `--config-env` and
+#     `-c core.worktree`, which move the root the paths are resolved against;
+#   - a path that cannot be resolved inside the repository (absolute, `~`, `..` above the root), and one holding a
+#     byte other than printable ASCII (a case-insensitive file system folds more than A-Z: `pluginſ` is `plugins`);
+#   - `--pathspec-from-file` in every abbreviation git takes (`--pathspec-fr=`): every word that begins `--pathspec-f`.
+# With no entries in the session (FACTORY_PROTECTED_ENTRIES unset or empty), or entries that are not paths separated by
+# `:` (a value cut or reshaped on its way to the hook), every such command is refused (fail closed). A compound command is cut at its separators and redirects
+# and each part is checked; a part shell_words still refuses (a substitution, a quote across a separator) is refused
+# when its text, quotes and backslashes removed as bash removes them, holds `git … add|rm|mv|checkout|restore` or
+# `mkdir`. Exit 0 always but on a failure of its own (2).
+git_path_unsafe() {
+    local cmd=$1 words rc w sub="" i=0 n opts=1 path part why plain tab prog rest
     local -a list=()
     tab=$(printf '\t')
     words=$(shell_words "$cmd"); rc=$?
@@ -544,14 +595,14 @@ git_runtime_unsafe() {
             while IFS= read -r part; do
                 [ -n "${part//[[:space:]]/}" ] || continue
                 [ "$part" != "$cmd" ] || break
-                why=$(git_runtime_unsafe "$part") || return 2
+                why=$(git_path_unsafe "$part") || return 2
                 [ -z "$why" ] || { echo "$why"; return 0; }
             done <<<"${cmd//[;&|()<>]/$'\n'}"
             return 0
         fi
         plain=$(printf '%s' "$cmd" | tr -d "'\"\\\\") || return 2
-        if matches "$plain" '(^|[^[:alnum:]_.-])git([[:space:]][^;&|]*)?[[:space:]](add|rm|mv)([[:space:]]|$)'; then
-            echo "git add, rm or mv in a command shell_words cannot split ($words): run it as one plain command"
+        if matches "$plain" '(^|[^[:alnum:]_.-])(git([[:space:]][^;&|]*)?[[:space:]](add|rm|mv|checkout|restore)|mkdir)([[:space:]]|$)'; then
+            echo "a path write (git add, rm, mv, checkout, restore or mkdir) in a command shell_words cannot split ($words): run it as one plain command"
         else
             [ $? -eq 1 ] || return 2
         fi
@@ -560,21 +611,67 @@ git_runtime_unsafe() {
     [ "$rc" -eq 0 ] || return 2
     while IFS= read -r w; do list+=("$w"); done <<<"$words"
     n=${#list[@]}
-    [ "$n" -gt 0 ] && [ "${list[0]##*/}" = git ] || return 0
+    [ "$n" -gt 0 ] || return 0
+    prog=${list[0]##*/}
+    # Anything before git or mkdir (an assignment, `GIT_WORK_TREE=. git rm ...`; a wrapper, `/usr/bin/env`, `!`,
+    # `flock`, `script`, ...) changes what runs and where and hides it from the words below: a command whose first word
+    # is neither, with a word git or mkdir (by its name, whatever its directory) after it, is refused, a default and not
+    # a list of wrappers (the independent review of #0-372 b2, finding 4). A wrapper that takes a script
+    # (WRAPPER_PROGRAMS: `sh -c 'git rm x'`, `eval`) is refused when git or mkdir is a word inside the script, too
+    # (review rounds 2 and 3). No allow rule of the session starts so.
+    if [ "$prog" != git ] && [ "$prog" != mkdir ]; then
+        for w in "${list[@]:1}"; do
+            case "${w##*/}" in git|mkdir)
+                echo "${list[0]} before ${w##*/} changes what runs or where, which no check reads: run ${w##*/} as the command's first word (backlog #0-372)"
+                return 0 ;;
+            esac
+            if is_wrapper "$prog"; then
+                matches "$w" '(^|[[:space:];&|/(`])(git|mkdir)([[:space:]]|$)'; rc=$?
+                [ "$rc" -le 1 ] || return 2
+                if [ "$rc" -eq 0 ]; then
+                    echo "${list[0]} given a script with git or mkdir in it, which no check reads: run git or mkdir as the command's first word (backlog #0-372)"
+                    return 0
+                fi
+            fi
+        done
+        return 0
+    fi
     i=1
-    while [ "$i" -lt "$n" ]; do
-        w=${list[$i]}
-        case "$w" in
-            -c|-C|--git-dir|--work-tree|--namespace) i=$((i + 2)) ;;
-            -*) i=$((i + 1)) ;;
-            *) sub=$w; i=$((i + 1)); break ;;
-        esac
-    done
-    case "$sub" in add|rm|mv) ;; *) return 0 ;; esac
+    case "$prog" in
+        git)
+            while [ "$i" -lt "$n" ]; do
+                w=${list[$i]}
+                case "$w" in
+                    -C|--git-dir|--work-tree|--git-dir=*|--work-tree=*|--config-env|--config-env=*|--exec-path=*) sub=root; break ;;
+                    # core.worktree moves the root as --work-tree does (review round 3 of #0-372 b2); a key is any case.
+                    -c)
+                        w=$(lower_ascii "${list[$((i + 1))]:-}") || return 2
+                        case "$w" in core.worktree|core.worktree=*) w=-c; sub=root; break ;; esac
+                        i=$((i + 2)) ;;
+                    --namespace) i=$((i + 2)) ;;
+                    -*) i=$((i + 1)) ;;
+                    *) sub=$w; i=$((i + 1)); break ;;
+                esac
+            done
+            case "$sub" in add|rm|mv|checkout|restore) ;; root)
+                case "$(printf '%s\n' "${list[@]}")" in
+                    *$'\n'add$'\n'*|*$'\n'rm$'\n'*|*$'\n'mv$'\n'*|*$'\n'checkout$'\n'*|*$'\n'restore$'\n'*)
+                        echo "git $w moves the root a path is resolved against: run git from the repository's root, without -C, --git-dir, --work-tree, --config-env or -c core.worktree (backlog #0-372)"; return 0 ;;
+                esac
+                return 0 ;;
+            *) return 0 ;; esac ;;
+        mkdir) sub="mkdir" ;;
+        *) return 0 ;;
+    esac
+    matches "${FACTORY_PROTECTED_ENTRIES:-}" '^[A-Za-z0-9._/-]+(:[A-Za-z0-9._/-]+)*$' || {
+        echo "the session's settings carry no protected entries, or none as paths separated by : (env.FACTORY_PROTECTED_ENTRIES), so a path write cannot be checked: write them with plugins/autopilot/bin/autopilot-settings (backlog #0-372)"; return 0; }
     while [ "$i" -lt "$n" ]; do
         w=${list[$i]}; i=$((i + 1))
         if [ "$opts" = 1 ]; then
             [ "$w" = -- ] && { opts=0; continue; }
+            case "$w" in --pathspec-f*)
+                echo "git $sub $w names its paths in a file no check reads: name them in the command (backlog #0-372)"; return 0 ;;
+            esac
             if [ "$sub" = add ]; then
                 case "$w" in
                     --f|--fo|--for|--forc|--force|--force=*) echo "git add $w stages ignored files, which the runtime state is (.ai/runs/LOCK, the factory-ops marks): no agent adds an ignored file (backlog #0-235)"; return 0 ;;
@@ -582,27 +679,121 @@ git_runtime_unsafe() {
                     -*f*) echo "git add $w holds -f, which stages ignored files, which the runtime state is (.ai/runs/LOCK, the factory-ops marks): no agent adds an ignored file (backlog #0-235)"; return 0 ;;
                 esac
             fi
+            # An option's value is a word of its own: the branch of `checkout -b`, the source of `restore -s`, a mode.
+            case "$sub:$w" in
+                checkout:-b|checkout:-B|checkout:--orphan|restore:-s|restore:--source|mkdir:-m|mkdir:--mode) i=$((i + 1)); continue ;;
+            esac
             case "$w" in -*) continue ;; esac
         fi
-        # A glob: for git mv any (it could expand into .ai), for add and rm one that can reach a dot directory (bash's
-        # glob reaches a name starting with a dot only through a segment that starts with one: `src/*.txt` cannot
-        # become .ai/runs, `.a*` can).
+        # A glob, quoted or not (git expands a quoted one itself). `git add` only stages, so for it one that cannot reach
+        # a dot directory passes, as before (`src/*.txt`: bash's glob, and git's, reach a name starting with a dot only
+        # through a segment that starts with one); every other write refuses any. Such a glob in `git add` is not compared
+        # with the protected entries (`git add 'plugins/x/*.sh'` passes where `git add plugins/x/a.sh` does not): it only
+        # stages, as `git add -A` does by design, and a protected file cannot be changed to be staged (the review of
+        # #0-372 b2, security round 4, non-blocking, kept so on purpose).
         case "$w" in
-            "$tab"*)
-                if [ "$sub" = mv ] || matches "${w#?}" '(^|/)[.]'; then
-                    echo "git $sub with a glob (${w#?}), which could expand into the runtime state or a directory that holds it: name the paths (backlog #0-235)"; return 0
+            "$tab"*|*[*?[]*)
+                if [ "$sub" != add ] || matches "${w#"$tab"}" '(^|/)[.]'; then
+                    echo "$sub with a glob (${w#"$tab"}), which could reach the runtime state or a protected path: name the paths (backlog #0-235, #0-372)"; return 0
                 fi
                 continue ;;
         esac
-        path=$(runtime_path "$w") || { echo "git $sub of $w, a path that does not resolve inside the repository: name it relative to the root, without .. (backlog #0-235)"; return 0; }
-        case "$path" in
-            .ai/runs|.ai/runs/*|.ai/STOP) echo "git $sub of $w reaches the gitignored runtime state ($path), which no diff shows (backlog #0-235)"; return 0 ;;
-        esac
+        # A backslash, for git: its pathspec reads `\` as a glob's escape (`A\GENTS.md` matches AGENTS.md), so a path
+        # spelt with one reaches past both the words and the text (the independent review of #0-372 b2, finding 1).
+        if [ "$sub" != mkdir ]; then
+            case "$w" in :*) echo "git $sub $w uses git's pathspec magic, which no check reads: name the paths (backlog #0-372)"; return 0 ;; esac
+            case "$w" in *\\*) echo "git $sub $w holds a backslash, which git's pathspec reads as a glob's escape: name the path without one (backlog #0-372)"; return 0 ;; esac
+        fi
+        rest=$(printf '%s' "$w" | LC_ALL=C tr -d ' -~') || return 2
+        [ -z "$rest" ] || { echo "$sub of $w, a path holding a byte other than printable ASCII, which a case-insensitive file system may fold into a protected name: name it in ASCII (backlog #0-372)"; return 0; }
+        path=$(runtime_path "$w") || { echo "$sub of $w, a path that does not resolve inside the repository: name it relative to the root, without .. (backlog #0-235)"; return 0; }
+        path=$(lower_ascii "$path") || return 2
+        if [ "$sub" != mkdir ]; then
+            case "$path" in
+                # The path is lowered above, so the stop switch is matched as `.ai/stop` (the independent review, finding 5).
+                .ai/runs|.ai/runs/*|.ai/stop) echo "git $sub of $w reaches the gitignored runtime state ($path), which no diff shows (backlog #0-235)"; return 0 ;;
+            esac
+        fi
+        protected_entry_hit "$path" "$([ "$sub" = add ] || [ "$sub" = mkdir ] && echo inside || echo ancestor)"; rc=$?
+        if [ "$rc" -eq 0 ]; then
+            echo "$sub of $w reaches a human-owned path (${path:-the root}, .ai/rules/protected-paths.md): agents never change these; if the item needs it, stop and report NEEDS_HUMAN (backlog #0-372)"; return 0
+        fi
+        [ "$rc" -eq 1 ] || return 2
         if [ "$sub" = mv ]; then
             case "$path" in
                 ""|.ai) echo "git mv of $w moves the gitignored runtime state with it (.ai/runs/LOCK, the factory-ops marks, .ai/STOP), which no diff shows (backlog #0-235)"; return 0 ;;
             esac
         fi
+    done
+    return 0
+}
+
+# redirect_unsafe <command> — the reason a command writes its output to a file, or nothing (backlog #0-372 AC9): an
+# output redirection outside quotes (`>`, `>>`, `>|`, `&>`, `N>`, a process substitution `>(`), and git's `--output`
+# (any abbreviation git takes: `--outp=`), quoted or not, since git reads it as an option either way. Allowed: a
+# descriptor's copy (`2>&1`, `>&2`) and `/dev/null`. A command with a substitution (`$(`, a backtick) that holds a `>`
+# anywhere is refused: what is quoted inside it cannot be told from here. No agent writes a file by the shell (the
+# file tools do, under their denies); Claude Code itself refuses a redirect an allow rule does not cover, so this is
+# the second line, for the session's hooks (#0-372: the text patterns let a spelling past three times). Its own scan,
+# not shell_words: that one refuses every separator and redirect without saying which, while this one must let a
+# descriptor's copy and /dev/null through; both read quoting the same way, and what neither reads as bash does (a
+# comment, a heredoc: both need a newline to end) the guard refuses before them, as a command over lines.
+redirect_unsafe() {
+    local s=$1 i=0 n c q="" rest t name flat
+    n=${#s}
+    # ANSI-C and locale quoting (`$'..'`, `$".."`) are refused outright: inside them `\'` does not end the quote and
+    # `\x67` is a `g`, so neither this scanner nor a text pattern reads what bash runs (`$'--output=plu\x67ins/..'`;
+    # the review of #0-372 b2, sec-3a71). No agent needs them.
+    # shellcheck disable=SC2016 # `$'` and `$"` are the command's own text, matched, not expanded here
+    case "$s" in *"\$'"*|*'$"'*) echo "ANSI-C or locale quoting (\$'..', \$\"..\"), which no check reads as bash does: quote with plain ' or \" (backlog #0-372)"; return 0 ;; esac
+    # shellcheck disable=SC2016 # `$(` and the backtick are the command's own text, matched, not expanded here
+    case "$s" in *'$('*'>'*|*'>'*'$('*|*'`'*'>'*|*'>'*'`'*) echo "an output redirection inside a command substitution cannot be checked: write the file with the file tools (backlog #0-372)"; return 0 ;; esac
+    t="${s#"${s%%[![:space:]]*}"}"; t=${t%%[[:space:];|&)]*}
+    [ "${t##*/}" != tee ] || { echo "tee writes to the files it names: write a file with the file tools, never through the shell (backlog #0-372)"; return 0; }
+    while [ "$i" -lt "$n" ]; do
+        c=${s:$i:1}
+        if [ "$q" = "'" ]; then [ "$c" = "'" ] && q=""
+        elif [ "$q" = '"' ]; then
+            # '\' is one literal backslash, matched as a character (backlog #0-149).
+            # shellcheck disable=SC1003
+            case "$c" in '"') q="" ;; '\') i=$((i + 1)) ;; esac
+        else
+            # '\' is one literal backslash, matched as a character (backlog #0-149).
+            # shellcheck disable=SC1003
+            case "$c" in
+                "'"|'"') q=$c ;;
+                '\') i=$((i + 1)) ;;
+                '|'|';'|'&'|'(')
+                    # `tee`, which writes its input to the files it names, as the program after a pipe or a separator
+                    # (AC9 names it; the independent review of #0-372 b2, finding 3).
+                    rest=${s:$((i + 1))}; rest="${rest#"${rest%%[![:space:]&]*}"}"; t=${rest%%[[:space:];|&)]*}
+                    [ "${t##*/}" != tee ] || { echo "tee writes to the files it names: write a file with the file tools, never through the shell (backlog #0-372)"; return 0; } ;;
+                '>')
+                    rest=${s:$((i + 1))}
+                    # A descriptor's copy only when the whole word after `>&` is digits or `-`: `>&1name` writes to the
+                    # file 1name (sec-5d0c).
+                    t=${rest#'&'}; t=${t%%[[:space:];|&)]*}
+                    case "$rest" in
+                        '&'*) case "$t" in ""|*[!0-9]*) [ "$t" = - ] || { echo "an output redirection to a file (>&$t): write a file with the file tools, never through the shell (backlog #0-372)"; return 0; } ;; esac ;;
+                        *)
+                            rest=${rest#'>'}; rest=${rest#'|'}
+                            rest="${rest#"${rest%%[![:space:]]*}"}"
+                            case "$rest" in
+                                /dev/null|/dev/null[[:space:]\;\&\|\)]*) ;;
+                                *) echo "an output redirection to a file (${s:$i:24}): write a file with the file tools, never through the shell (backlog #0-372)"; return 0 ;;
+                            esac ;;
+                    esac ;;
+            esac
+        fi
+        i=$((i + 1))
+    done
+    local -a toks=()
+    # Split by read, not by an unquoted expansion: a word bash would glob must stay as written.
+    flat=$(printf '%s' "$s" | tr -d "'\"\\\\" | tr '\n' ' ') || return 2
+    read -r -a toks <<<"$flat" || return 2
+    for t in ${toks[@]+"${toks[@]}"}; do
+        name=${t%%=*}
+        case "$name" in --o|--ou|--out|--outp|--outpu|--output) echo "git's $name writes its output to a file it names: write a file with the file tools, never through the shell (backlog #0-372)"; return 0 ;; esac
     done
     return 0
 }

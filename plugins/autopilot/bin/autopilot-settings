@@ -27,6 +27,9 @@
 #      wrapper; spelled otherwise it stays in the first pattern), matched only as the target of a write,
 #      since running one is the point. The hook held this product's own list as a literal copy; the copy is still a
 #      static value, written here and checked by --check, so the last line still does not parse the Markdown file;
+#      and env.FACTORY_PROTECTED_ENTRIES, the same entries as they are written (separated by `:`, which no entry holds,
+#      not by newlines, which a settings value may not carry to a hook intact; a directory ending in `/`), against which
+#      the hook compares a path write it reads as words, each path resolved (backlog #0-372 AC9);
 #   4. the product's own part, .factory/settings.extra.json: its other rules, and any other key (the marketplace the
 #      plugin is loaded from); its `env` entries override the core's;
 #   5. env.FACTORY_SETTINGS_SHA256, the hash settings-hash.sh gives this file and .claude/settings.json, which the
@@ -115,6 +118,17 @@ for list in protected build-config runtime; do
     entries=$(protected_paths "$list") || { echo "autopilot-settings: the $list list of $PROTECTED_PATHS_FILE cannot be read" >&2; exit 1; }
     paths+="$entries"$'\n'
 done
+# An entry the hook could not read as a path (backlog #0-372, review round 2 of b2): FACTORY_PROTECTED_ENTRIES holds
+# the entries separated by `:`, and the hook refuses every path write when one is not letters, digits, `.`, `_`, `/`
+# or `-`; refused here, so a list the hook cannot use never reaches a session.
+bad=$(printf '%s' "$paths" | LC_ALL=C grep -v -E '^([A-Za-z0-9._/-]+)?$') && {
+    printf 'autopilot-settings: %s lists an entry the shell guard cannot read as a path (only letters, digits, . _ / -): %s\n' \
+        "$PROTECTED_PATHS_FILE" "$(printf '%s' "$bad" | head -1)" >&2; exit 1; }
+# And one it could never match: the hook compares each entry with a resolved path (no `./`, `//`, `/./`, `..`, nothing
+# absolute), so an entry written otherwise would protect nothing (the independent review of #0-372 b2, finding 6).
+bad=$(printf '%s' "$paths" | LC_ALL=C grep -E '^/|^\./|//|(^|/)\.(/|$)|(^|/)\.\.(/|$)') && {
+    printf 'autopilot-settings: %s lists an entry that is not a plain path from the root (no leading / or ./, no //, . or ..): %s\n' \
+        "$PROTECTED_PATHS_FILE" "$(printf '%s' "$bad" | head -1)" >&2; exit 1; }
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -143,7 +157,7 @@ jq -n \
          defaultMode: $c.permissions.defaultMode,
          allow: ($c.permissions.allow + ($part.permissions.allow // []) + $web + ($own.permissions.allow // []) | firsts),
          deny: ($c.permissions.deny + $protected + ($part.permissions.deny // []) + ($own.permissions.deny // []) | firsts)},
-       env: ($c.env + ($own.env // {}) + {FACTORY_PROTECTED_RE: $re, FACTORY_PROTECTED_RUN_RE: $runre})}
+       env: ($c.env + ($own.env // {}) + {FACTORY_PROTECTED_RE: $re, FACTORY_PROTECTED_RUN_RE: $runre, FACTORY_PROTECTED_ENTRIES: ($ps | join(":"))})}
       + (if $own | has("extraKnownMarketplaces") then {extraKnownMarketplaces: $own.extraKnownMarketplaces} else {} end)' >"$tmp/settings.json"
 
 hash=$("$plugin/scripts/settings-hash.sh" "$tmp/settings.json" "$project") || { echo "autopilot-settings: cannot hash the settings" >&2; exit 1; }
