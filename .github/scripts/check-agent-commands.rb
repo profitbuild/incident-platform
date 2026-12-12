@@ -128,8 +128,10 @@ EXEMPT_RULES = {
   'Bash(git switch *)' => GIT_SWITCH, 'Bash(git checkout -b *)' => GIT_SWITCH
 }.freeze
 LOCK_BRANCH = 'fix/0-25-orders-queue-version'
-START = '<!-- commands:start -->'
-STOP = '<!-- commands:end -->'
+require_relative 'command-list'
+# The markers' one home (backlog #0-372 AC5), shared with check-plugin-neutral.rb.
+START = CommandList::START
+STOP = CommandList::STOP
 
 @failures = []
 def fail!(msg)

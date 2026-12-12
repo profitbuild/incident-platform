@@ -29,7 +29,7 @@
     "profile": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]*$",
-      "description": "The plugin's profile for the product's stack (profiles/<name>/): its gate, path triggers and guards. `spring-boot`; `react` follows (#0-333)."
+      "description": "The plugin's profile for the product's stack (profiles/<name>/): its gate, path triggers and guards; one of the directories under profiles/ (#0-345, #0-333)."
     },
     "baseBranch": {
       "type": "string",
@@ -89,30 +89,30 @@
       "properties": {
         "autopilot": {
           "type": "string",
-          "pattern": "^[^\\s][^\\n]*$"
+          "pattern": "^(?![Hh][Uu][Mm][Aa][Nn]:)[^\\s,][^\\n,]*$"
         },
         "shadow": {
           "type": "string",
-          "pattern": "^[^\\s][^\\n]*$"
+          "pattern": "^(?![Hh][Uu][Mm][Aa][Nn]:)[^\\s,][^\\n,]*$"
         },
         "blocked": {
           "type": "string",
-          "pattern": "^[^\\s][^\\n]*$"
+          "pattern": "^(?![Hh][Uu][Mm][Aa][Nn]:)[^\\s,][^\\n,]*$"
         },
         "riskHigh": {
           "type": "string",
-          "pattern": "^[^\\s][^\\n]*$"
+          "pattern": "^(?![Hh][Uu][Mm][Aa][Nn]:)[^\\s,][^\\n,]*$"
         },
         "needsDecision": {
           "type": "string",
-          "pattern": "^[^\\s][^\\n]*$"
+          "pattern": "^(?![Hh][Uu][Mm][Aa][Nn]:)[^\\s,][^\\n,]*$"
         },
         "stop": {
           "type": "string",
-          "pattern": "^[^\\s][^\\n]*$"
+          "pattern": "^(?![Hh][Uu][Mm][Aa][Nn]:)[^\\s,][^\\n,]*$"
         }
       },
-      "description": "The names of the labels the autopilot sets and reads; the preflight refuses to start while one is missing."
+      "description": "The names of the labels the autopilot sets and reads; the preflight refuses to start while one is missing. None starts with human: (the owner's labels) or holds a comma (backlog #0-372 AC10)."
     },
     "ciWorkflow": {
       "type": "string",

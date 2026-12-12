@@ -597,7 +597,8 @@ The agents' instructions are not a boundary; these are, each with its limit:
   dimension's file (`FAC-S` is security's, `FAC-A` architecture's). It reads backticked names only: a label's
   plain words, and a synonym of the measure, are still the reviewer's and the owner's to see.
 - **The plugin names no product** (backlog #0-348): Factory guards' "The plugin names no product"
-  (`.github/scripts/check-plugin-neutral.rb`) fails a line of the plugin's agents, skills, workflows or core rules that names a
+  (`.github/scripts/check-plugin-neutral.rb`) fails a line of the plugin's agents, skills, workflows, core rules or code (hooks, scripts, generator, settings and
+  schemas since #0-372 part b1; the whole of `test-hooks.sh` excepted, for its fixtures) that names a
   module of `.factory/autopilot.json`, the configured profile's stack outside an agent's command list, or this
   product's domain; the product's own words go to CLAUDE.md "Commands" (`.ai/context/infrastructure.md` has the
   details).

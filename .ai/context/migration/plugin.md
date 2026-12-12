@@ -680,3 +680,15 @@ and the profile needs modules in subdirectories and a JaCoCo report per module),
   plugin's paths, a product's calibration and the secret scan's copy (#0-351 AC4–AC6). The fixture takes part a at its
   next pin bump, with a line in its `CLAUDE.md` that it has no ship command.
 
+**#0-372 part b1 (2026-12-11):**
+- **Done:** the plugin's code names no stack: 57 findings on 33 lines of comments and messages in its hooks, scripts and generator
+  (`run-tests.sh`'s "no module changed", `foreground-bash.sh`'s hint to narrow a test run as the product's `CLAUDE.md`
+  says) (AC2); `check-plugin-neutral.rb` reads `hooks`, `scripts`, `bin`, `settings` and `schemas` too, with
+  `test-hooks.sh`'s fixtures the named exception (AC3); the stack's words are the profile's (`stackWords` in
+  `profile.json`, its schema and the configuration check), and a verifier host is taken out without the rest of its
+  URL, which showed `verifier.md` naming a registry's file, and the command-list markers in one file,
+  `.github/scripts/command-list.rb`, which both checks load (AC5); a configured label name may not start with `human:`
+  or hold a comma (AC10).
+- **Why:** step 8 moves the plugin; a second profile (step 7, #0-387) brings its own words.
+- **Not done, and where:** the shell write read as words (AC9, part b2, with #0-354).
+

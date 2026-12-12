@@ -3,22 +3,22 @@
 # Deterministic test gate of the autopilot, run before the review panel (a reviewer never judges code
 # that does not build). Prints JSON:
 #   {"status":"pass|fixable|stop", "exitCode", "modules", "log", "head", "artifact", "summary": [last relevant lines]}
-#   pass    — ./mvnw verify succeeded for the affected modules (tests + JaCoCo check)
+#   pass    — the profile's build succeeded for the affected modules (its tests and coverage check)
 #   fixable — the build or a test failed: the implementer gets the summary and fixes it
 #   stop    — the environment failed (no Docker, a dependency could not be downloaded): a human looks
 # Usage: run-tests.sh [--working-tree] <item-id> <round> [base-ref]
 # Affected modules: the profile's answer (changed-paths.sh, `modules` and `allModules`). What is built and how, and what
-# its reports say, is the configured profile's build script (plugins/autopilot/profiles/<profile>/, backlog #0-345;
-# spring-boot: `mvnw verify`, Surefire, JaCoCo, `dependency:tree`): this script decides whether to build, keeps the
+# its reports say, is the configured profile's build script (plugins/autopilot/profiles/<profile>/, backlog #0-345): this
+# script decides whether to build, keeps the
 # working tree as it was and writes the answer and the artifact, for any profile. Never skip tests here: this is the gate.
 #
 # The gate's artifact (backlog #0-160): on a pass, .ai/runs/<item>/gate-r<round>.json (<round> as given: the
 # autopilot passes <round>-<attempt>, so gate-r1-0.json; the manual /autopilot:review passes 1) says what the gate
 # tested and what it produced — the HEAD, the modules asked for (`modules`) and those the numbers come
 # from (`built`: with `-am` also what they depend on, shared), per module the tests run, failed, errored
-# and skipped (the <testcase> elements of surefire's TEST-*.xml) and the JaCoCo line coverage (jacoco.csv),
-# only from files this run wrote — and names dependency-tree-r<round>.txt (`dependency:tree` of the same modules). The reviewers
-# are read-only (no Maven), so before #0-160 they were told only "the gate passed", and every claim about
+# and skipped and the line coverage, as the profile's build reads them from its reports, only from files this run
+# wrote — and names dependency-tree-r<round>.txt (the resolved dependencies of the same modules). The reviewers
+# are read-only (no build tool), so before #0-160 they were told only "the gate passed", and every claim about
 # a test, the coverage or the resolved version of a library went to their `unverified` list. A report that
 # cannot be read stops the gate: an artifact with missing numbers would read as zero tests.
 #
@@ -134,15 +134,15 @@ if [ "$working_tree" = true ]; then
         || stop "$head" "the profile's paths script failed: $local_paths"
     unknown=$(printf '%s' "$local_paths" | jq -r '(.unknownModules // []) | join(", ")')
     # A module the configuration does not name would not be built (review round 1 of #0-345): the gate stops for the owner.
-    [ -z "$unknown" ] || stop "$head" "a Maven module the configuration does not name would not be built: $unknown"
+    [ -z "$unknown" ] || stop "$head" "a module the configuration does not name would not be built: $unknown"
     local_mods=$(printf '%s' "$local_paths" | jq -r '.modules[]')
     [ "$(printf '%s' "$local_paths" | jq -r '.allModules')" = true ] && all=true
     mods=$(printf '%s\n%s\n' "$(printf '%s' "$mods" | tr ',' '\n')" "$local_mods" | sed '/^$/d' | sort -u | paste -sd, -)
 fi
 [ "$all" = true ] && mods=$(config_get '.modules | join(",")')
 if [ -z "$mods" ]; then
-    write_artifact "" '{}' '{}' "" "no Maven module changed: nothing to build"
-    jq -n --arg log "$log" --arg h "$head" --arg a "$artifact" --argjson n "$scan_note" '{status:"pass", exitCode:0, modules:"", log:$log, head:$h, artifact:$a, summary:(["no Maven module changed: nothing to build"] + $n)}'
+    write_artifact "" '{}' '{}' "" "no module changed: nothing to build"
+    jq -n --arg log "$log" --arg h "$head" --arg a "$artifact" --argjson n "$scan_note" '{status:"pass", exitCode:0, modules:"", log:$log, head:$h, artifact:$a, summary:(["no module changed: nothing to build"] + $n)}'
     exit 0
 fi
 

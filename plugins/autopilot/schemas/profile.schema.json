@@ -59,6 +59,16 @@
       },
       "description": "The review dimensions the paths script may name beyond the panel's five; each must be one the workflow runs a reviewer for (PANEL_ON_DEMAND in plugins/autopilot/workflows/backlog-autopilot.js)."
     },
+    "stackWords": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "The words of this stack, as regular expressions (Ruby's, matched in any case unless a part is wrapped in (?-i:...)), that no text of the plugin's core may hold: read by .github/scripts/check-plugin-neutral.rb (backlog #0-372 AC5), so a new profile brings its own and the check holds none.",
+      "minItems": 1
+    },
     "hooks": {
       "type": "object",
       "additionalProperties": false,

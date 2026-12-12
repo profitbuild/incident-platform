@@ -78,7 +78,7 @@ fi
 # A directory entry is matched as itself or what is under it: its name followed by `/` or any character that ends a
 # shell word (a space, `;&|()<>`, a quote, a backquote, `$`, a backslash, a glob or brace character) or the end
 # (#0-372's review, security, rounds 1 and 2: `.factory*`, `.claude</dev/null`; the independent review: `.githooks\/x`), and not right after `<` or `</`: the bare word refused
-# every shell write that named a POM's <plugins> or </plugins> (review round 1 of #0-346), while `rm -rf plugins`
+# every shell write that named a build file's <plugins> or </plugins> (review round 1 of #0-346), while `rm -rf plugins`
 # is refused too, which the old `plugins/` left to changed-paths.sh and CODEOWNERS. No anchor before it, so a product's
 # `src/plugins/` is still refused (review round 2). A file entry is matched anywhere, as before.
 # The paths are matched as text, after the spellings a path resolves through without changing (review round 3 of

@@ -6,7 +6,8 @@
   core rules in the plugin, read from two places until step 8 (below); amended by #0-349 step 5a (2026-12-07): the
   session's settings written by the plugin's generator (below); amended by #0-349 step 5b (2026-12-07): a product runs a
   pinned copy of the plugin in its own tree (below); amended by #0-372 (2026-12-09): the plugin's behaviour reads the
-  product, not this repository (below)
+  product, not this repository (below); amended by #0-372 part b1 (2026-12-11): the neutrality check over the code, the
+  stack's words in the profile (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -354,3 +355,18 @@ The first product (#0-350) ran on names and paths of this repository that the pl
 - **Not here:** the text that still names a stack and the neutrality check over `hooks/` and `scripts/` (#0-372's
   second part); the plugin's paths in the product, a product's own calibration and the secret scan's copy, which
   step 8 decides (#0-351).
+
+## Amendment (backlog #0-372 part b1, 2026-12-11): the neutrality check reads the code, and the stack's words are the profile's
+
+The 4c.1 amendment above left two points open: the hooks and the scripts unchecked, and the stack's word list in the
+product's check "until step 8 or the `react` profile shows where it belongs". Settled before step 8, so the plugin
+moves with them:
+- `check-plugin-neutral.rb` reads the plugin's hooks, scripts, generator, core settings and schemas too, not its
+  profiles (the stack's on purpose); the whole of `hooks/test-hooks.sh` is the one exception, for its fixtures, a
+  product's calls.
+- The stack's words are the profile's own: `stackWords` in `profiles/<profile>/profile.json` (Ruby patterns, any case
+  unless a part is wrapped in `(?-i:…)`), described by `profile.schema.json` and checked by the configuration's
+  check; a new profile brings its own, and the check holds none. The command-list markers have one file both checks
+  load (`.github/scripts/command-list.rb`).
+- A configured label name may not start with `human:` or hold a comma (`_config.sh`).
+

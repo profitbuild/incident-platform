@@ -69,7 +69,7 @@ expect "a path that only starts like an input (.claudex/) is no input" skipped 0
 
 echo "run-agent-command-tests.sh: each input class runs them (AC2)"
 for p in .claude/agents/picker.md .claude/settings.json plugins/autopilot/hooks/guard.sh .claude/skills/s/SKILL.md \
-         .github/scripts/check-agent-commands.rb .github/scripts/test-agent-commands.sh \
+         .github/scripts/check-agent-commands.rb .github/scripts/command-list.rb .github/scripts/test-agent-commands.sh \
          .github/scripts/run-agent-command-tests.sh .github/workflows/factory-guards.yml \
          .github/actions/setup-ruby/action.yml .ruby-version .ai/rules/protected-paths.md plugins/autopilot/scripts/start-item.sh \
          plugins/autopilot/profiles/spring-boot/build.sh; do

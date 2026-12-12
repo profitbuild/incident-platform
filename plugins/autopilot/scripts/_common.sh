@@ -61,8 +61,8 @@ state_init() {
     fi
 }
 
-# What is Maven's (modules_of, needs_all_modules, factory_mvn, MAVEN_ENV_ERRORS) is the spring-boot profile's since
-# backlog #0-345: plugins/autopilot/profiles/spring-boot/lib.sh, run through _config.sh's profile_load.
+# What is the build tool's (the modules of a path, whether a change needs them all, running the build) is the profile's
+# since backlog #0-345: plugins/autopilot/profiles/<profile>/lib.sh, run through _config.sh's profile_load.
 
 # plugin_hooks_live <seconds> — true when a hook of the plugin recorded, at most that long ago, that it saw the call of
 # the script now running (.ai/runs/plugin-hooks-live: factory-ops-bash.sh for the preflight, plugin-probe.sh for

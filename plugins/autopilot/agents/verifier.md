@@ -23,8 +23,8 @@ you are the one agent that can fetch from the web (ADR-0037).
   anything else, and its refusal lists them): `api.osv.dev/v1/`, `osv.dev/vulnerability/`,
   `github.com/advisories/`, `repo1.maven.org/maven2/`, `tomcat.apache.org/security-`, `spring.io/security/`.
   OSV first for a CVE or GHSA id (`https://api.osv.dev/v1/vulns/<id>`: the affected and fixed versions per
-  package); the package registry of the list for "does version X of a library exist"
-  (`https://repo1.maven.org/maven2/<group-as-a-path>/<artifact>/maven-metadata.xml`).
+  package); the package registry of the list for "does version X of a library exist" (the registry's own list of
+  a library's versions, under the prefix the list names).
 
 **For each claim** decide one of:
 - `verified` — a source you read says so. `source` is the URL you fetched or the artifact path you read,
