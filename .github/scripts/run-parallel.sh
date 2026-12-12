@@ -14,7 +14,14 @@
 #
 # Each script runs with the environment as it is (run-agent-command-tests.sh reads GITHUB_EVENT_*), its output to a
 # file of its own; once all have ended, each is printed in the order given, in a `::group::` whose title says its time
-# and result, then a table of them. The exit code is 1 when any of them failed (each named), 0 otherwise; a script
+# and result, then a table of them, then, for each script that failed, what it said went wrong: each of its own
+# `::error` lines with the 3 lines after it (a test's message often goes on below it, with the reason), or its last 10
+# lines when it printed none; 30 lines in all, shared equally by the scripts that failed, so one does not push another
+# out. Each line is prefixed `    | `: GitHub's runner strips leading blanks before it looks for a workflow command, so
+# an indented `::group::` would still open a group (and hide the lines after it) and an `::error` would be annotated a
+# second time (the independent review of #0-390). Last, because a reader of a cut output sees its end:
+# ci-local-steps.rb shows a failed step's last 40 lines, which held only the table, so the case of a test that failed
+# there was never seen (backlog #0-390). The exit code is 1 when any of them failed (each named), 0 otherwise; a script
 # that is missing or not executable fails the run before any starts (fail closed). Every script here works in a
 # temporary directory of its own (mktemp), so none races another over the repository's tree.
 # The slots are polled (bash 3.2, macOS, has no `wait -n`), as test-agent-commands.sh does (#0-207). Its own variable,
@@ -63,6 +70,18 @@ for script in "$@"; do
 done
 printf '%s' "$table"
 if [ "${#failed[@]}" -gt 0 ]; then
+    share=$((30 / ${#failed[@]})); [ "$share" -ge 1 ] || share=1
+    i=0
+    for script in "$@"; do
+        { read -r rc _ <"$out/$i.result"; } 2>/dev/null || rc=missing
+        if [ "$rc" != 0 ]; then
+            echo "--- $script failed: what it said ---"
+            said=$(awk '/^::error/ { n = 4 } n > 0 { print; n-- }' "$out/$i.log" 2>/dev/null)
+            if [ -n "$said" ]; then printf '%s\n' "$said"; else tail -n 10 "$out/$i.log" 2>/dev/null; fi \
+                | head -n "$share" | sed 's/^/    | /'
+        fi
+        i=$((i + 1))
+    done
     for script in "${failed[@]}"; do echo "::error::$script failed"; done
     echo "run-parallel.sh: ${#failed[@]} of $# failed"
     exit 1

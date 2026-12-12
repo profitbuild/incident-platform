@@ -40,6 +40,42 @@ if [ "$rc" -eq 1 ] && grep -q "::group::$WORK/bad — .* FAIL (exit 3)" <<<"$out
     ok "a failure fails the run, named, and the others still run"
 else fail "a failure: rc $rc ($out)"; fi
 
+# Backlog #0-390: after the table, what a failed script said went wrong, so a reader of the output's last 40 lines (all
+# ci-local-steps.rb shows of a failed step) sees it: each ::error line with the 3 lines after it, or the last 10 lines
+# when it printed none; 30 lines in all, shared by the failed scripts; each line prefixed `    | ` so that GitHub reads
+# no workflow command in it. A passing script of 50 lines comes last, so without the summary no failed script's lines
+# would be among the last 40 (review round 1: the first case passed without it).
+# shellcheck disable=SC2016 # the stubs' own text: their $(seq) and $n run in the stubs, not here
+printf '#!/usr/bin/env bash\nfor n in $(seq 1 25); do echo "::error::err $n"; done\nexit 1\n' > "$WORK/noisy"
+# shellcheck disable=SC2016
+printf '#!/usr/bin/env bash\nfor n in $(seq 1 14); do echo "q $n"; done\necho "::group::inner"\nexit 4\n' > "$WORK/quiet"
+# shellcheck disable=SC2016
+printf '#!/usr/bin/env bash\nfor n in $(seq 1 50); do echo "long $n"; done\n' > "$WORK/long"
+printf '#!/usr/bin/env bash\necho "  ok: before"\necho "::error::case X: exit 1, not 0:"\necho "the reason: a lock held"\necho "  ok: after"\nexit 1\n' > "$WORK/multi"
+chmod +x "$WORK/noisy" "$WORK/quiet" "$WORK/long" "$WORK/multi"
+out=$("$RUN" "$WORK/noisy" "$WORK/quiet" "$WORK/long" 2>&1); rc=$?
+tail40=$(tail -n 40 <<<"$out")
+errs=$(grep -cE '^    \| ::error::err [0-9]+$' <<<"$tail40")
+if [ "$rc" -eq 1 ] && [ "$errs" -eq 15 ] && grep -q '^    | ::error::err 15$' <<<"$tail40" && ! grep -q 'err 16$' <<<"$tail40"; then
+    ok "the last 40 lines hold a failed script's ::error lines, its share of the 30 (two failed: 15)"
+else fail "a failed script's ::error lines in the last 40: rc $rc, $errs of them ($tail40)"; fi
+if grep -q '^    | q 6$' <<<"$tail40" && grep -q '^    | ::group::inner$' <<<"$tail40" && ! grep -q '^    | q 5$' <<<"$tail40"; then
+    ok "... and the last 10 lines of one that printed no ::error"
+else fail "the last 10 lines of a failed script without ::error: ($tail40)"; fi
+if ! grep -qE '^[[:space:]]*::(error::err|group::inner)' <<<"$tail40"; then
+    ok "... each prefixed, so that no repeated line is a workflow command (GitHub strips leading blanks)"
+else fail "a repeated line reads as a workflow command: ($tail40)"; fi
+out=$("$RUN" "$WORK/multi" "$WORK/long" 2>&1)
+if grep -q '^    | the reason: a lock held$' <<<"$(tail -n 40 <<<"$out")"; then ok "... with the lines after an ::error line, where a test's reason goes"
+else fail "the reason under an ::error line is not in the last 40: ($out)"; fi
+cp "$WORK/noisy" "$WORK/noisy2"
+out=$("$RUN" "$WORK/noisy" "$WORK/noisy2" "$WORK/multi" "$WORK/long" 2>&1)
+tail40=$(tail -n 40 <<<"$out")
+if grep -q '^--- .*/noisy failed' <<<"$tail40" && grep -q '^    | ::error::err 1$' <<<"$tail40" \
+   && grep -q '^    | the reason: a lock held$' <<<"$tail40"; then
+    ok "three failed: each keeps its share within the last 40 lines"
+else fail "three failed: one pushed another out of the last 40: ($tail40)"; fi
+
 rm -f "$WORK"/*.marks
 for args in "$WORK/fast $WORK/missing" "$WORK/fast $WORK/plain" ""; do
     # shellcheck disable=SC2086 # the words of $args are the arguments, split on purpose

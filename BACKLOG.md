@@ -5938,6 +5938,15 @@ which changes the hooks and needs their test to be trusted
 `run-parallel.sh` shows a failed script's log, but the runs above printed no case's `::error` line, so which case
 fails, and why, is not known yet (a timeout, a shared temporary path, the load of fifteen scripts at once).
 
+**Outcome (2026-12-12, the `/research` of #0-390, the owner: as recommended).** Why the cause was never seen:
+`ci-local-steps.rb` shows a failed step's last 40 lines, and `run-parallel.sh` printed every script's log first and the
+table last, so the 40 lines held only the table and the test's own `::error` line was cut. `run-parallel.sh` now repeats,
+after the table, what each failed script said (its `::error` lines, or its last 10 lines), so the next failure names its
+case, in every parallel step and for every script (`test-run-parallel.sh` holds it). The failure itself did not come
+back: 8 runs on 2026-12-12 after it (5 of the step, 3 of the whole of `ci-local.sh`), then 20 runs of the parallel step
+in a row, all passing (local runs, `ci-local.sh`); on GitHub, none in 100 runs of Factory guards (`gh run list`). AC1 is not met: only its first half (the case would
+now be shown); the cause is not known, as no run showed it again.
+
 **Acceptance criteria (draft).**
 AC1. The failing case is found (its output kept when the script fails in the parallel step) and its cause named.
 AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a row, recorded.
