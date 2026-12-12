@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================
 # Tests for the hooks in plugins/autopilot/hooks/. Each case feeds a tool call as JSON on stdin and checks the exit
-# code: 0 = allowed, 2 = blocked. Runs in a temporary git repository for the path-based hooks.
+# code: 0 = allowed, 2 = blocked. Runs in a temporary git repository for the path-based hooks, against a product of
+# its own (fixture_config, fixture_protected_list): it reads no file outside the plugin, so it runs the same in the
+# product it is made in, in a copy of the plugin, and in the plugin's own repository (backlog #0-351 AC7).
 #
 # Run: plugins/autopilot/hooks/test-hooks.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
@@ -20,6 +22,71 @@ unset CLAUDE_PLUGIN_ROOT
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0
+
+# The product these cases run against: a configuration and a protected-path list of their own, so the plugin's test
+# reads no file of the product it is run in (backlog #0-351 AC7: it read .factory/autopilot.json and the generated
+# .claude/settings.autopilot.json, which a plugin in a repository of its own has not got). The values are those of the
+# Maven product the plugin was made in, the modules and paths the cases below name; test data, so the neutrality check
+# excepts this file.
+fixture_config() {
+    cat <<'JSON'
+{
+  "version": 1,
+  "profile": "spring-boot",
+  "baseBranch": "main",
+  "modules": ["shared", "service-parent", "auth-service", "ingestion-service", "incident-service",
+              "notification-service", "escalation-service", "postmortem-service", "oncall-service"],
+  "sharedModules": ["shared", "service-parent"],
+  "areas": ["root", "docs", "k8s", "docker", "ci"],
+  "branchPrefixes": {"bug": "fix", "security": "fix", "tech-debt": "refactor", "ci": "ci", "docs": "docs",
+                     "performance": "perf"},
+  "labels": {"autopilot": "autopilot", "shadow": "shadow", "blocked": "blocked", "riskHigh": "risk-high",
+             "needsDecision": "needs-decision", "stop": "autopilot-stop"},
+  "ciWorkflow": "ci.yml",
+  "queue": {"kind": "backlog-md", "files": ["BACKLOG.md", ".ai/plan/queue.md"]},
+  "protectedPaths": {"file": ".ai/rules/protected-paths.md"},
+  "gate": {"contract": "gate.schema.json"},
+  "verifierDomains": ["api.osv.dev/v1/", "osv.dev/vulnerability/", "github.com/advisories/",
+                      "repo1.maven.org/maven2/", "tomcat.apache.org/security-", "spring.io/security/"],
+  "secretScan": {"command": ".github/scripts/secret-scan-local.sh"}
+}
+JSON
+}
+fixture_protected_list() {
+    cat <<'MD'
+# Protected paths (the test's product)
+<!-- protected:start -->
+- `.ai/rules/`
+- `.ai/plan/`
+- `.ai/audit/decisions.md`
+- `.claude/`
+- `.github/`
+- `architecture-tests/`
+- `AGENTS.md`
+- `scripts/factory-admin/`
+- `.devcontainer/`
+- `.factory/`
+- `plugins/`
+- `.githooks/`
+<!-- protected:end -->
+<!-- build-config:start -->
+- `.mvn/`
+- `mvnw`
+- `mvnw.cmd`
+- `.ruby-version`
+- `.node-version`
+<!-- build-config:end -->
+<!-- runtime:start -->
+- `.git/`
+- `.ai/runs/LOCK`
+- `.ai/runs/state.json`
+- `.ai/runs/ops-calls/`
+- `.ai/runs/isolation/`
+- `.ai/runs/plugin-hooks-live`
+- `.ai/STOP`
+<!-- runtime:end -->
+MD
+}
 
 bash_call() { printf '{"tool_name":"Bash","tool_input":{"command":%s}}' "$(printf '%s' "$1" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')"; }
 # run_call <agent_id> <tool_use_id> <command> — a Bash call of a factory-ops run, as its hooks see it (backlog #0-169).
@@ -49,7 +116,7 @@ expect() {
     echo "create table a();" > svc/src/main/resources/db/migration/V1__a.sql
     # The product's configuration on main: the hooks read baseBranch, verifierDomains and the profile from the base
     # (base_config, backlog #0-346 step 4a.2b).
-    mkdir -p .factory && cp "$HOOKS/../../../.factory/autopilot.json" .factory/
+    mkdir -p .factory && fixture_config > .factory/autopilot.json
     # The stub secret scan at the configuration's secretScan.command (backlog #0-156): SCAN_MODE says what it answers,
     # SCAN_ARGS (if set) gets the range guard-git-push.sh gave it.
     mkdir -p .github/scripts
@@ -196,13 +263,23 @@ expect 2 "no profile.json"                                "$PL/hooks/profile-hoo
 
 P="$HOOKS/guard-protected-bash.sh"
 echo "guard-protected-bash"
-# The patterns the session's settings carry (backlog #0-372 AC1): this repository's generated ones, as its autopilot
-# session has them, so the cases below test what runs.
-SETTINGS_FILE="$HOOKS/../../../.claude/settings.autopilot.json"
+# The patterns the session's settings carry (backlog #0-372 AC1), written by the plugin's own generator from the test's
+# product (backlog #0-351 AC7), so the cases below test what a session of that product runs. The product's own
+# settings are checked against the hook by its CI (check-protected-paths.sh), not here.
+GEN=$WORK/gen
+# Chained with &&, not `set -e`, which bash ignores in a subshell whose status `if !` tests: a failed `cd` would have
+# run the generator in the caller's directory, the product's root, over its real settings (the independent review).
+if ! (mkdir -p "$GEN/.factory" "$GEN/.claude" "$GEN/.ai/rules" && cd "$GEN" && git init -q -b main \
+      && fixture_config > .factory/autopilot.json && fixture_protected_list > .ai/rules/protected-paths.md \
+      && echo '{}' > .factory/settings.extra.json && echo '{}' > .claude/settings.json \
+      && "$HOOKS/../bin/autopilot-settings" >/dev/null); then
+    echo "::error::the plugin's generator could not write the test product's settings"; exit 1
+fi
+SETTINGS_FILE="$GEN/.claude/settings.autopilot.json"
 if ! FACTORY_PROTECTED_RE=$(jq -er '.env.FACTORY_PROTECTED_RE' "$SETTINGS_FILE") \
     || ! FACTORY_PROTECTED_RUN_RE=$(jq -er '.env.FACTORY_PROTECTED_RUN_RE' "$SETTINGS_FILE") \
     || ! FACTORY_PROTECTED_ENTRIES=$(jq -er '.env.FACTORY_PROTECTED_ENTRIES' "$SETTINGS_FILE"); then
-    echo "::error::$SETTINGS_FILE carries no protected-path patterns: run plugins/autopilot/bin/autopilot-settings"; exit 1
+    echo "::error::the generator wrote the test product's settings without the protected-path patterns ($SETTINGS_FILE)"; exit 1
 fi
 export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE FACTORY_PROTECTED_ENTRIES
 expect 2 "no protected-path pattern: every command refused" env -u FACTORY_PROTECTED_RE "$P" -- "$(bash_call 'cat README.md')"

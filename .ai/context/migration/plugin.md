@@ -53,7 +53,7 @@ The product keeps:
 | 5 | #0-349 | `bin/autopilot-settings`, the plugin loaded in the devcontainer, the plugin's README for a new product |
 | 6 | #0-350 | a second repository (a minimal Spring Boot project) runs one item through the plugin (#0-332 AC3) |
 | 7 | #0-333 | the `react` profile, as architecture: implemented, tested thoroughly once the backend works |
-| 8 | #0-351 | `git mv` to `profitbuild/factory/plugins/autopilot/`, its `marketplace.json`, its CI, its own pin |
+| 8 | #0-351 | the plugin's source, `marketplace.json` and CI in `profitbuild/factory`; this product runs a pinned copy (option C; the marketplace install is #0-392) |
 
 **Between the steps (the owner's order, 2026-12-07).** The factory is built only in interactive sessions and the
 autopilot works only on the product (PR #780), so the items about a second, independent reviewer take these places:
@@ -691,4 +691,28 @@ and the profile needs modules in subdirectories and a JaCoCo report per module),
   or hold a comma (AC10).
 - **Why:** step 8 moves the plugin; a second profile (step 7, #0-387) brings its own words.
 - **Not done, and where:** the shell write read as words (AC9, part b2, with #0-354).
+
+**#0-372 part b2, with #0-354 (2026-12-12, PR #799):**
+- **Done:** the shell guard reads a path write as words (AC9): `git_path_unsafe` (was `git_runtime_unsafe`) resolves
+  each path of `git add|rm|mv|checkout|restore` and `mkdir` and compares it with `env.FACTORY_PROTECTED_ENTRIES`, a
+  third generated field; for a write that changes the tree, an ancestor too (`git mv x plugins`, #0-354);
+  `redirect_unsafe` refuses every output redirection to a file, `tee` and git's `--output`; a command over lines
+  passes only as one command with its newlines in quotes. Four review rounds and the challenge closed five ways past
+  it (ANSI-C quoting, `>&1name`, an abbreviated `--pathspec-from-file`, a comment hiding a redirect, a backslash in
+  git's pathspec); ADR-0070 amended; #0-372 and #0-354 closed.
+- **Why:** part a's review took three rounds of shell spellings; text cannot be told from a path, words can.
+- **Not done, and where:** a new branch from an old commit and `--orphan` swap or empty the live hooks (#0-391).
+
+## Step 8: the plugin in profitbuild/factory (#0-351)
+
+The `/research` of 2026-12-12 (the owner: as recommended, option C): the plugin's source, marketplace and CI move to
+`profitbuild/factory`, and this product runs a pinned copy (`autopilot-vendor`), as the fixture of step 6 does; the
+install from a `github` marketplace, which takes the copy out of the tree, is #0-392. In three pull requests:
+
+**8.0, AC7 (2026-12-12):**
+- **Done:** `hooks/test-hooks.sh` builds its own product (`fixture_config`, `fixture_protected_list`) and runs the
+  plugin's generator in it, so it reads no file outside the plugin; it passes from a copy of the plugin with no
+  product around it.
+- **Why:** 8a runs the plugin's tests in `profitbuild/factory`'s CI, which has no product.
+- **Not done, and where:** 8a (AC1, the move), 8b (AC2, AC3, AC5, AC6 and the plugin's checks moved); #0-392 (AC4, AC8).
 
