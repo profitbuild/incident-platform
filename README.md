@@ -494,7 +494,8 @@ security boundary, so every rule that matters is also enforced outside the model
   commit, merged or not, or another source, is refused: `check-plugin-pin.sh`) and the copy is that commit's, byte for
   byte (`autopilot-vendor --check`); both run from the base's copy of the script. A change of the plugin is reviewed in `profitbuild/factory` (its code owner, its CI), then here with the
   pin's move. Not covered: the plugin's tests other than its hooks' run only here, at the pin's move (#0-393), and the
-  copy is in the working tree, which a session could change before CI sees it (#0-391, #0-392).
+  copy is in the working tree, which a session could change before CI sees it (#0-392; #0-391 closed the branch
+  switches that could check out an older copy).
 
 - **Human-owned paths**, one list: `.ai/rules/protected-paths.md` (backlog #0-122) — `.ai/rules/`, `.ai/plan/`
   (the approved order of work), `.ai/audit/decisions.md`, `.claude/`, `.github/`, `architecture-tests/`,
@@ -705,10 +706,9 @@ security boundary, so every rule that matters is also enforced outside the model
   entries (an ancestor included for a write that changes the tree, so `git mv plugins old; git mv x plugins`, #0-354,
   is refused), and every output redirection to a file, `tee` and git's `--output` are refused whatever the path. Not
   covered: code run through `./mvnw` (#0-116), a command of another program shaped past the shell guard's text match,
-  such as a quoted or spliced option word (#0-167, frozen until ADR-0055 stage 6a), a new branch from an old commit
-  and `--orphan`, which swap or empty the plugin's hooks (#0-391), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
-  longer names it, then `git rm`; `git mv`; `git switch` from a commit that tracks it): `git_path_unsafe` refuses
-  their plain forms but none of `switch`, a heuristic until the state leaves the working tree (#0-236, ADR-0055 stage
+  such as a quoted or spliced option word (#0-167, frozen until ADR-0055 stage 6a), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
+  longer names it, then `git rm`; `git mv`; `git switch main` from a commit that tracks it): `git_path_unsafe` refuses
+  their plain forms but not `switch`, a heuristic until the state leaves the working tree (#0-236, ADR-0055 stage
   4), and a refused second factory-ops call, which is not recorded for the audit (#0-234). `rm`, `find`, an
   interpreter or a wrapper is kept out by the allow list ("An agent's prescribed commands run in its session" below,
   #0-235). Before #0-131 any feature branch was allowed, the owner's open PR included; and the bot account (Write)
@@ -763,7 +763,10 @@ security boundary, so every rule that matters is also enforced outside the model
   allow rule of both settings files, and of the `allowed-tools` of a skill an autopilot agent preloads, starts with a
   prefix judged unable to remove or move a path it does not name (`SAFE_PREFIXES`, each as narrow as the rules it was
   judged on), holds no shell operator, or is an exemption with its reason (`./mvnw`, #0-116; `plugins/autopilot/scripts/`,
-  factory-ops only; git's commands on the working tree, #0-236 at ADR-0055 stage 4). The runtime state
+  factory-ops only; git's commands on the working tree, #0-236 at ADR-0055 stage 4). A branch is switched only as
+  `git switch main` (backlog #0-391): the session's hooks are files of the working tree, so any other switch or
+  `git checkout -b` could check out an older commit's `plugins/` and its guards; a run's branch is made by the factory's
+  scripts from the base commit, and resumed only when its `plugins/` equals the base's. The runtime state
   (`.ai/runs/LOCK`, `state.json`, the factory-ops marks, `.ai/STOP`) is gitignored, so this is what keeps `rm -rf
   .ai/runs` out; `guard-protected-bash.sh` only sees a command that names a path. git's `add`, `rm`, `mv` and `switch`
   act on the working tree the state lives in, so they reach it without naming it: `git_path_unsafe` (`_lib.sh`,
@@ -771,7 +774,7 @@ security boundary, so every rule that matters is also enforced outside the model
   from the repository's root, into the state or, for `mv`, above it (`.//.ai`, `.ai/runs//LOCK`; `git -C`,
   `--work-tree` and the other options that would change that root match no allow rule, and since #0-372 the guard
   refuses them itself), but an agent
-  that edits `.gitignore` makes a plain `git add .ai/runs` stage it, and no form of `git switch` is refused. That is a
+  that edits `.gitignore` makes a plain `git add .ai/runs` stage it, and `git switch main` is not refused. That is a
   heuristic; the fix is the state out of the working tree (#0-236, ADR-0055 stage 4). The shell guard matches a
   protected path after resolving `//` and `/./`, so `git log --output=.ai/runs//LOCK` is refused too.
 - **The autopilot moves to a build VM, off the owner's Mac** (backlog #0-238, ADR-0056, stage 2 of ADR-0055; until

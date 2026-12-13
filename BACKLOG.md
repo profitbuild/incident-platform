@@ -244,13 +244,13 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 | [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
-| [0-391](#0-391-a-new-branch-from-an-old-commit-swaps-the-live-plugins-hooks) | A new branch from an old commit swaps the live plugin's hooks | security | Medium | Open |
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Medium | Open |
 | [0-393](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | The plugin's tests run here, not in profitbuild/factory | ci | Medium | Open |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 | [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
 | [0-396](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | A commit does not say why, nor name its item in a form code can read | ci | Medium | Open |
 | [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
+| [0-398](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | A resumed branch is compared with the base on `plugins/` alone | security | Low | Open |
 
 ---
 
@@ -5819,35 +5819,6 @@ AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a
 
 ---
 
-### 0-391. A new branch from an old commit swaps the live plugin's hooks
-
-**Track:** Factory – migracja kompromisowa
-**Type:** security · **Priority:** Medium · **Status:** Open. From the security review of #0-372 part b2 (2026-12-12,
-non-blocking: the gap predates it).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Order:** before or right
-after 8b (#0-351), which keeps a copy of the plugin in the tree; closed by #0-392 once the plugin loads from outside it
-**Touches:** factory (`plugins/autopilot/hooks/` (_lib.sh, guard-protected-bash.sh, test-hooks.sh): owner-only), maybe
-`plugins/autopilot/settings/core.json` (the allow rules)
-
-**Problem.** The autopilot's session allows `git checkout -b *` and `git switch *`. `git checkout -b x <old-sha>` and
-`git switch -c x <old-sha>` check out an older commit's `plugins/` into the working tree, which is where the plugin's
-hooks load from (a directory marketplace), so the session runs that commit's guards from then on: an older guard
-with a gap since closed. Neither command names a protected path, so neither the text patterns nor `git_path_unsafe`
-see it; `GIT_SWITCH` in `check-agent-commands.rb` and #0-236 cover the runtime state only. CODEOWNERS and
-`changed-paths.sh` see nothing: the branch's diff against the base may hold no change of `plugins/` at all.
-`git switch --orphan x` (and `git checkout --orphan x`) goes further: it empties the working tree, `plugins/` with it,
-so the hooks cannot run at all (the independent review of #0-372 b2, finding 2, shown in a scratch repository).
-
-**Acceptance criteria (draft).**
-AC1. In the autopilot's session a new branch starts only from HEAD: `git checkout -b <name>` and `git switch -c
-     <name>` with any start point are refused, `git switch --orphan` and `git checkout --orphan` always (they empty the
-     working tree, `plugins/` with it: the independent review of #0-372 b2, finding 2), and a plain
-     `git switch <branch>` too unless the branch's `plugins/` (and every protected entry) equals HEAD's.
-AC2. `test-hooks.sh` covers `git checkout -b x HEAD~1`, `git switch -c x <sha>`, `git switch --orphan x`,
-     `git checkout --orphan x`, `git switch -c x` (allowed) and the agents' own commands (`check-agent-commands.rb`).
-
----
-
 ### 0-392. The plugin is installed as a copy in the product's tree, not from a marketplace
 
 **Track:** Factory – migracja kompromisowa
@@ -5859,7 +5830,7 @@ install that takes the copy out of the product's tree.
 its README; here: `.factory/settings.extra.json`, `.factory/plugin.pin`, `plugins/autopilot/` removed: owner-only)
 
 **Problem.** A pinned copy in the product's tree is code a session can change: a guard of the plugin is a file of the
-working tree (#0-391), and only `autopilot-vendor --check` in CI sees a copy that drifted, after the session ran under
+working tree (#0-391 closed the branch switches that swapped it; code run through `./mvnw` still can, #0-116), and only `autopilot-vendor --check` in CI sees a copy that drifted, after the session ran under
 it. A marketplace install (`source: github`, pinned by `sha`) keeps the plugin in the user's cache, out of the tree,
 but the plugin addresses its own files by the product's path (82 of its files name `plugins/autopilot/`; one,
 `hooks.json`, addresses its files through `${CLAUDE_PLUGIN_ROOT}`), its agents run its scripts by allow rules on that path (`Bash(plugins/autopilot/scripts/*)`),
@@ -5874,7 +5845,9 @@ AC2. The plugin reads its own files by its own place (#0-351 AC4, moved here): `
 AC3. What proves a plugin is the product's own, replacing `plugin_root_checked`'s same-tree test, is decided in an
      ADR (the pin's `sha`, the marketplace's name).
 AC4. The verifier's stack-specific hints have a home in the profile (#0-351 AC8, moved here).
-AC5. #0-391 is closed by it (no copy in the tree to swap), or kept with its reason.
+AC5. With no copy in the tree to swap, what rests on one is looked at again: the hooks' reason for the single
+     `git switch main` rule (#0-391, ADR-0054 amended; #0-236's reason stays) and `resume-item.sh`'s comparison of
+     `plugins/` (#0-398).
 AC6. `autopilot-vendor`'s header no longer says the marketplace install "waits for step 8 and #0-372 AC6" (the
      independent review of #0-351 8b): it names this item.
 
@@ -6057,3 +6030,35 @@ AC6. The plugin's skills name `/autopilot:ship` as the ship step, unless a produ
      `.claude/skills/research/` and `myship/` are removed in the pull request that moves the pin, with every reference
      to the old names (CLAUDE.md, `.ai/README.md`, docs/ai-factory.md, the checks and their tests).
 AC7. Each is used once here and once in the fixture, recorded.
+
+---
+
+### 0-398. A resumed branch is compared with the base on `plugins/` alone
+
+**Track:** Factory – migracja kompromisowa
+**Type:** security · **Priority:** Low · **Status:** Open. From the independent review of #0-391 (2026-12-12, finding 2).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-391
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/resume-item.sh` and its test, the comment of
+`settings/core.json`, then the pin here; `factory_scripts_intact` in `hooks/_lib.sh`, its twin: owner-only)
+
+**Problem.** `resume-item.sh` switches the autopilot to an item's earlier branch only when its `plugins/` equals the
+base's (#0-253), but the other protected entries steer the session too: `.claude/settings.autopilot.json`, generated
+from `.factory/settings.extra.json` and `.ai/rules/protected-paths.md` as well as the plugin's core, and `CLAUDE.md`. A
+branch started before `main` narrowed one of them, with `plugins/` unchanged since, is resumed with the older file
+checked out in the middle of the session. The session's own rules do not change by it: Claude Code read a `--settings`
+file once, at its start (ADR-0052, the spike of 2026-11-12 on 2.1.295). Not measured: a later version, and the files
+that spike did not cover (`.claude/settings.json`, `CLAUDE.md`, `.claude/skills/`).
+
+**Acceptance criteria (draft).**
+AC1. First measured, as in ADR-0052 and on the pinned Claude Code: which of these files a running session reads again
+     after a switch. When none is, the item is closed with that record.
+AC2. `resume-item.sh` (and its twin `factory_scripts_intact`) also compares with the base the entries AC1 shows to
+     steer a running session, and refuses on a difference. Not every entry of `FACTORY_PROTECTED_ENTRIES`: `.ai/plan/`
+     changes on `main` between a start and a resume, and the runtime state is not tracked. `CLAUDE.md`, which is not in
+     that list, is compared outside its `agent-editable` blocks, as `changed-paths.sh` does (`claudeMdOutsideBlocks`).
+AC3. Its test covers, with `plugins/` equal: a branch that differs in each entry of AC2 (refused), and one that differs
+     only in an `agent-editable` block of `CLAUDE.md` or in `.ai/plan/` (resumed).
+AC4. The comment of the plugin's `settings/core.json` names this item as #0-398: it says #0-395, the number this item
+     had until another item took it on `main` first (2026-12-13), and so does the generated
+     `.claude/settings.autopilot.json` (factory PR #36 had merged; the pinned copy is not edited here). Its "no agent
+     can change plugins/" also gets the exception ADR-0054 names: code run through the build (#0-116).
