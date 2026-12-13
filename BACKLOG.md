@@ -5830,7 +5830,7 @@ install that takes the copy out of the product's tree.
 its README; here: `.factory/settings.extra.json`, `.factory/plugin.pin`, `plugins/autopilot/` removed: owner-only)
 
 **Problem.** A pinned copy in the product's tree is code a session can change: a guard of the plugin is a file of the
-working tree (#0-391), and only `autopilot-vendor --check` in CI sees a copy that drifted, after the session ran under
+working tree (#0-391 closed the branch switches that swapped it; code run through `./mvnw` still can, #0-116), and only `autopilot-vendor --check` in CI sees a copy that drifted, after the session ran under
 it. A marketplace install (`source: github`, pinned by `sha`) keeps the plugin in the user's cache, out of the tree,
 but the plugin addresses its own files by the product's path (82 of its files name `plugins/autopilot/`; one,
 `hooks.json`, addresses its files through `${CLAUDE_PLUGIN_ROOT}`), its agents run its scripts by allow rules on that path (`Bash(plugins/autopilot/scripts/*)`),
@@ -5845,7 +5845,9 @@ AC2. The plugin reads its own files by its own place (#0-351 AC4, moved here): `
 AC3. What proves a plugin is the product's own, replacing `plugin_root_checked`'s same-tree test, is decided in an
      ADR (the pin's `sha`, the marketplace's name).
 AC4. The verifier's stack-specific hints have a home in the profile (#0-351 AC8, moved here).
-AC5. #0-391 is closed by it (no copy in the tree to swap), or kept with its reason.
+AC5. With no copy in the tree to swap, what rests on one is looked at again: the hooks' reason for the single
+     `git switch main` rule (#0-391, ADR-0054 amended; #0-236's reason stays) and `resume-item.sh`'s comparison of
+     `plugins/` (#0-398).
 AC6. `autopilot-vendor`'s header no longer says the marketplace install "waits for step 8 and #0-372 AC6" (the
      independent review of #0-351 8b): it names this item.
 
@@ -6043,14 +6045,20 @@ AC7. Each is used once here and once in the fixture, recorded.
 base's (#0-253), but the other protected entries steer the session too: `.claude/settings.autopilot.json`, generated
 from `.factory/settings.extra.json` and `.ai/rules/protected-paths.md` as well as the plugin's core, and `CLAUDE.md`. A
 branch started before `main` narrowed one of them, with `plugins/` unchanged since, is resumed with the older file
-checked out in the middle of the session. Whether Claude Code reads a `--settings` file again mid-session is not
-known (a `ConfigChange` hook event exists).
+checked out in the middle of the session. The session's own rules do not change by it: Claude Code read a `--settings`
+file once, at its start (ADR-0052, the spike of 2026-11-12 on 2.1.295). Not measured: a later version, and the files
+that spike did not cover (`.claude/settings.json`, `CLAUDE.md`, `.claude/skills/`).
 
 **Acceptance criteria (draft).**
-AC1. `resume-item.sh` (and its twin `factory_scripts_intact`) compares every protected entry of the session's
-     `FACTORY_PROTECTED_ENTRIES` with the base, not `plugins/` alone, and refuses on any difference.
-AC2. Its test covers a branch whose `.claude/` (and one whose `CLAUDE.md`) differs from the base while `plugins/` is
-     equal.
-AC3. The comment of the plugin's `settings/core.json` names this item as #0-398: it says #0-395, the number this item
+AC1. First measured, as in ADR-0052 and on the pinned Claude Code: which of these files a running session reads again
+     after a switch. When none is, the item is closed with that record.
+AC2. `resume-item.sh` (and its twin `factory_scripts_intact`) also compares with the base the entries AC1 shows to
+     steer a running session, and refuses on a difference. Not every entry of `FACTORY_PROTECTED_ENTRIES`: `.ai/plan/`
+     changes on `main` between a start and a resume, and the runtime state is not tracked. `CLAUDE.md`, which is not in
+     that list, is compared outside its `agent-editable` blocks, as `changed-paths.sh` does (`claudeMdOutsideBlocks`).
+AC3. Its test covers, with `plugins/` equal: a branch that differs in each entry of AC2 (refused), and one that differs
+     only in an `agent-editable` block of `CLAUDE.md` or in `.ai/plan/` (resumed).
+AC4. The comment of the plugin's `settings/core.json` names this item as #0-398: it says #0-395, the number this item
      had until another item took it on `main` first (2026-12-13), and so does the generated
-     `.claude/settings.autopilot.json` (factory PR #36 had merged; the pinned copy is not edited here).
+     `.claude/settings.autopilot.json` (factory PR #36 had merged; the pinned copy is not edited here). Its "no agent
+     can change plugins/" also gets the exception ADR-0054 names: code run through the build (#0-116).

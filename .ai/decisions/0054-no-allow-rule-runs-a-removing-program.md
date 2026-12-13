@@ -34,7 +34,8 @@ path it does not name, with why, and is as narrow as the rules it was judged on 
 `git fetch origin main`, not `git fetch`). A rule's words up to its first `*` are compared, so `Bash(git *)`,
 `Bash(*)` and a bare `Bash` fail, and so does a rule whose text holds a shell operator (`;`, `&`, `|`, `<`, `>`, a
 backtick, `$(`, a newline). `EXEMPT_RULES`: `./mvnw *` (#0-116), `scripts/factory/*` (factory-ops only, as on the
-base, one call), and git's commands on the working tree (`git add`, `rm`, `mv`, `switch`, `checkout -b`, #0-236). An
+base, one call), and git's commands on the working tree (`git add`, `rm`, `mv`, `switch`, `checkout -b`, #0-236;
+since #0-391 `git switch main` alone of the last two, amendment below). An
 exemption whose rule is no longer allowed fails. A skill an agent names that does not exist fails.
 
 git's commands on the working tree reach the state, which lives in it, without naming it (review rounds 1 and 2,
@@ -82,12 +83,13 @@ match resolves `//` and `/./` first (review round 3: `git log --output=.ai/runs/
 ## Amendment (backlog #0-391, 2026-12-12): one switch, to the base branch
 
 `Bash(git switch *)` and `Bash(git checkout -b *)` became `Bash(git switch {baseBranch})` (the plugin's
-`settings/core.json`), the session's one form (a rule of the whole session; the shipper is the agent that runs it). The session's hooks are files of the working tree, so a switch to an
-older branch, a new branch from an older start point, `--detach` or `--orphan` would check out an older commit's
+`settings/core.json`), the session's one form (a rule of the whole session; the shipper is the agent that runs it). The
+session's hooks are files of the working tree, so a switch to an older branch, a new branch from an older start point, `--detach` or `--orphan` would check out an older commit's
 `plugins/` and run its guards from then on, or none. No agent needs another form: a run's branch is made and resumed by
 the factory's scripts (ADR-0051): `start-item.sh` makes it from the base commit, and `resume-item.sh` switches to it
 only when its `plugins/` equals the base's (its other protected entries, `.claude/` among them, are not compared:
-#0-398); and `main`'s `plugins/` is the base's: the preflight fast-forwards `main`, no allow rule moves it back, and no
-agent can change `plugins/` (an agent can still commit on `main`, which changes none of it). A guard that parses every option of
-`git switch` and compares the trees was the alternative: more code for forms no agent runs. The exemption of
+#0-398); and `main`'s `plugins/` is the base's: the preflight fast-forwards `main`, no allow rule moves it back, and the
+guards refuse an agent's writes to `plugins/` (an agent can still commit on `main`, which changes none of it). Code run
+through `./mvnw` is outside all of this: it can write `plugins/` or run git itself (#0-116). A guard that parses every
+option of `git switch` and compares the trees was the alternative: more code for forms no agent runs. The exemption of
 `git switch main` keeps its #0-236 reason. The full fix is the plugin out of the working tree (#0-392).

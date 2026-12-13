@@ -701,7 +701,8 @@ and the profile needs modules in subdirectories and a JaCoCo report per module),
   it (ANSI-C quoting, `>&1name`, an abbreviated `--pathspec-from-file`, a comment hiding a redirect, a backslash in
   git's pathspec); ADR-0070 amended; #0-372 and #0-354 closed.
 - **Why:** part a's review took three rounds of shell spellings; text cannot be told from a path, words can.
-- **Not done, and where:** a new branch from an old commit and `--orphan` swap or empty the live hooks (#0-391).
+- **Not done, and where:** a new branch from an old commit and `--orphan` swap or empty the live hooks (#0-391; closed
+  2026-12-13, PR #804).
 
 ## Step 8: the plugin in profitbuild/factory (#0-351)
 
@@ -736,7 +737,8 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
   adapter unchanged (AC3); ADR-0070 amended; #0-351 closed.
 - **Why:** option C of the `/research` of 2026-12-12: a pinned copy keeps every path of the plugin, and the guard
   that refuses a plugin outside the tree, as they are.
-- **Not done, and where:** the install from the marketplace (#0-392, with #0-391's gap); the plugin's other tests in
+- **Not done, and where:** the install from the marketplace (#0-392, with #0-391's gap, closed
+  2026-12-13 by PR #804); the plugin's other tests in
   factory (#0-393, with what 8b left of the reviews of factory PRs #32 and #33: AC4); the core rules' calibration
   (#0-394, with `review/factory.md`'s and the review agents' mention of `_calibration.md`); `apply-audit`'s intro still says it "changes agents and
   rules" (factory, with #0-394).
