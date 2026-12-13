@@ -222,6 +222,7 @@ resolvable.
 | 0-354 | `git rm`/`git mv` of a protected directory named without its slash, or of an ancestor, is refused: taken in by #0-372 part b2; details in [the section](#0-354-git-rm-and-git-mv-reach-a-protected-directory-named-without-its-slash) | PR #799 |
 | 0-210 | The autopilot's settings hold no deny rule Claude Code never matches: the two `*human:*` label rules removed (the hook is the one line), `Edit(…)` denies only (an Edit deny refuses Write too, tested), and the generator refuses both dead forms; details in [the section](#0-210-twenty-five-deny-rules-of-the-autopilot-settings-never-match) | PR #794 |
 | 0-351 | The plugin is made in profitbuild/factory (its PRs #32 to #35: the move, its hook tests in its CI, the product's calibration file, neutral references) and this product runs a copy pinned by `.factory/plugin.pin`, held by Factory guards to a state of factory's main (`check-plugin-pin.sh`) and to that commit's tree (`autopilot-vendor --check`); details in [the section](#0-351-the-plugin-is-not-in-profitbuildfactory) | PR #801 |
+| 0-391 | The autopilot's session switches a branch only to `main`: `git switch *` and `git checkout -b *`, which could check out an older commit's `plugins/` and its guards, became one exact allow rule (profitbuild/factory#36, the pin moved to it); details in [the section](#0-391-a-new-branch-from-an-old-commit-swaps-the-live-plugins-hooks) | PR #804 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7134,3 +7135,41 @@ AC7. (8.0, done) The plugin's own tests read no file of the product they run in:
 AC8. (moved to #0-392 AC4) The verifier's stack-specific hints have a home in the profile (for example how a registry lists a library's
      versions): since #0-372 part b1 the core's `verifier.md` names no registry file, and the verifier reads none of
      the product's `CLAUDE.md` (the review of #0-372 part b1, architecture).
+
+---
+
+### 0-391. A new branch from an old commit swaps the live plugin's hooks
+
+**Track:** Factory – migracja kompromisowa
+**Type:** security · **Priority:** Medium · **Status:** Done, PR #804 (2026-12-13). From the security review of #0-372 part b2 (2026-12-12,
+non-blocking: the gap predates it).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Order:** before or right
+after 8b (#0-351), which keeps a copy of the plugin in the tree; closed by #0-392 once the plugin loads from outside it
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (`settings/core.json`; comments in
+`hooks/guard-git-push.sh`, `hooks/readonly-bash.sh`, `scripts/resume-item.sh`, `workflows/backlog-autopilot.js`); here:
+its pinned copy and
+`.factory/plugin.pin`, `.claude/settings.autopilot.json`, `.github/scripts/check-agent-commands.rb`,
+`test-agent-commands.sh`, ADR-0054, README "Infrastructure Hardening": owner-only)
+
+**Problem.** The autopilot's session allows `git checkout -b *` and `git switch *`. `git checkout -b x <old-sha>` and
+`git switch -c x <old-sha>` check out an older commit's `plugins/` into the working tree, which is where the plugin's
+hooks load from (a directory marketplace), so the session runs that commit's guards from then on: an older guard
+with a gap since closed. Neither command names a protected path, so neither the text patterns nor `git_path_unsafe`
+see it; `GIT_SWITCH` in `check-agent-commands.rb` and #0-236 cover the runtime state only. CODEOWNERS and
+`changed-paths.sh` see nothing: the branch's diff against the base may hold no change of `plugins/` at all.
+`git switch --orphan x` (and `git checkout --orphan x`) goes further: it empties the working tree, `plugins/` with it,
+so the hooks cannot run at all (the independent review of #0-372 b2, finding 2, shown in a scratch repository).
+
+**Acceptance criteria.** (Rewritten by the `/research` of 2026-12-12, the owner: option A, the narrowest allow rule
+instead of a guard that parses `git switch`: no agent runs another form, and the factory's scripts make a run's
+branch from the base commit and resume it only when its `plugins/` equals the base's.)
+AC1. The autopilot's session allows exactly `git switch {baseBranch}` (the shipper's form): `Bash(git switch *)` and
+     `Bash(git checkout -b *)` leave the plugin's `settings/core.json`, so `git switch -c x <sha>`, `git switch -c x`,
+     `--detach`, `--orphan`, an older branch and every `git checkout -b`/`--orphan` match no allow rule (dontAsk refuses
+     them).
+AC2. `test-agent-commands.sh` covers those forms (no allow rule matches them; a wider `git switch *` or
+     `git checkout -b *` fails the allow-list check), and the shipper's `git switch main` still passes
+     (`check-agent-commands.rb`, whose exemption of it keeps #0-236's reason).
+The narrowing is to `plugins/`, the hooks' files: a branch resumed by `resume-item.sh` is compared with the base on
+`plugins/` alone, so its other protected entries (`.claude/settings.autopilot.json` among them) may be older; that is
+#0-398 (the independent review of #0-391, finding 2).
