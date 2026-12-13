@@ -254,6 +254,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
 | [0-400](#0-400-a-hooks-loop-that-gets-no-input-lets-the-call-through) | A hook's loop that gets no input lets the call through | security | Low | Open |
 | [0-401](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | The WebFetch guard refuses a subagent of the owner's session | ci | Medium | Open |
+| [0-402](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | The queue refuses the owner's items, so their order is kept in a second place | ci | Medium | Open |
+| [0-403](#0-403-nothing-shows-the-queue-its-progress-and-what-can-start-now) | Nothing shows the queue, its progress and what can start now | ci | Medium | Open |
 
 ---
 
@@ -6305,3 +6307,98 @@ AC2. A subagent of the owner's session fetches under Claude Code's own prompts. 
      `FACTORY_SESSION` stays refused as today (#0-346): if the two cannot be told apart, the guard stays as it is and
      the reason is recorded here.
 AC3. `test-hooks.sh` has both cases.
+
+---
+
+### 0-402. The queue refuses the owner's items, so their order is kept in a second place
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the `/research` of the owner's idea of a `/backlog` command
+(2026-12-13); the owner chose its option B: extend `/autopilot:plan-backlog`, no second skill that orders items.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-335, #0-201 · **Related:** #0-291 (the queue in GitHub, M5)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/check-queue.sh`, `plugins/autopilot/scripts/next-item.sh`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/rules/planning.md`, `plugins/autopilot/rules/ready.md`, `plugins/autopilot/agents/planner.md`, `plugins/autopilot/agents/ready-checker.md`, `plugins/autopilot/skills/plan-backlog/SKILL.md`, `plugins/autopilot/tests/test-queue.sh`; here the pin, `.ai/plan/queue.md`, `.ai/plan/README.md`, `BACKLOG.md`, `.ai/context/migration/plugin.md`, `docs/ai-factory.md`, `.ai/decisions/` ADR-0070: owner-only)
+
+**Problem.** `/autopilot:ready` prepares one item and `/autopilot:plan-backlog` proposes the order, but `check-queue.sh`
+refuses a row that is `human-only`, of type `design`, or whose Touches names an owner-only path. On 2026-12-13 120 of the
+129 items with an `**Autopilot:**` line are `human-only`, so the factory's own order went into a table written by hand,
+`.ai/context/migration/plugin.md` "Before a new product", which no script checks. Measured that day on that table:
+- of the 49 "After" links between its packages whose first end is open, 3 are also in an item's `**Depends on:**`;
+- its items' Touches, where one is given, often say `factory (…)`, which `check-queue.sh` refuses as an unknown module;
+- of the 50 items with a Touches line 21 wrap it, and the parser reads the first line only (#0-335);
+- 64% of the pairs of items share a module and 21% a named file (a rough count): modules are too coarse to say which
+  two items would meet in one file.
+
+**Decided with the owner (2026-12-13).**
+- One queue, `.ai/plan/queue.md`, for the owner's sessions and the autopilot, in the factory and in a product.
+- The order comes from the dependencies, then from what matters most. **Touches never decides the order**: it says which
+  items should not be worked on at the same time. It is a forecast, so it warns and blocks nothing.
+- A product's queue holds the next 10 to 15 items; what is further away keeps its priority only. The factory's plan is
+  already ordered and moves whole.
+- An optional `Group` column names rows done as one piece of work: the factory's packages. A product's item is usually one
+  pull request and needs none.
+
+**Acceptance criteria (draft).**
+AC1. `check-queue.sh` accepts a `human-only` row, also of type `design` or with an owner-only path in its Touches. For any
+     other row the three refusals stay. Every dependency not done still has to be queued before its dependant.
+AC2. `next-item.sh` passes over `human-only` rows and never chooses one. An item that depends on one waits until it is done,
+     and the first row that is not `human-only` still stops the queue when it cannot start, as today.
+AC3. `queue.md` takes an optional `Group` column; a queue without it reads as before.
+AC4. Touches names files where the item knows them. `ready.md`, `planning.md`, the ready-checker and the planner ask for
+     it, and one parser gives an item's files to whoever compares two items. A Touches of work in another repository
+     (`factory (…)`) is either a known area or written another way: one form, checked.
+AC5. `planning.md` says what orders the queue and what Touches is for, as decided above, and its "What may be queued" no
+     longer says never `human-only`; the planner follows it. `docs/ai-factory.md` and `.ai/plan/README.md`, which state
+     the old rules, say the new ones.
+AC6. The table of "Before a new product" moves to `queue.md`: each package a group, and every "After" link in the
+     `**Depends on:**` of the package's items, a link that is only the owner's choice too, so that `check-queue.sh` checks
+     the whole order and #0-403 shows it. `plugin.md` keeps the reasons and points there: the order is in one place.
+AC7. Before the move every moved item is `human-only` (on 2026-12-13 #0-190 is `not-ready`, and #0-218, #0-219, #0-384,
+     #0-385 and #0-386 have no `**Autopilot:**` line), and a dependency on an item that is neither done nor moved is settled
+     (#0-322's on #0-313). `check-queue.sh` passes on the new queue: an invalid one starts nothing, a product's items included.
+AC8. The product rows already in `queue.md` follow the factory's groups. `planning.md` and the planner say that a new proposal
+     replaces the product's rows only: the factory's groups stay, their done rows too, until the last of them is done.
+AC9. `test-queue.sh` has the cases of AC1 to AC4, each failing on the old code.
+AC10. ADR-0070 is amended: one queue for the owner's sessions and the autopilot, and why.
+
+---
+
+### 0-403. Nothing shows the queue, its progress and what can start now
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the same `/research` as #0-402 (2026-12-13).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-402 · **Related:** #0-204 (measures of a run), #0-291
+**Touches:** factory (`profitbuild/factory`: a new script in `plugins/autopilot/scripts/`, `plugins/autopilot/skills/backlog/SKILL.md`, a new test in `plugins/autopilot/tests/`, `plugins/autopilot/README.md`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/scripts/next-item.sh`; here the pin, `BACKLOG.md`, `docs/ai-factory.md`: owner-only)
+
+**Problem.** The owner runs up to two sessions beside each other and cannot see what is done, what another session works
+on, what can start and what waits. The queue is a list, its dependencies are in the items, and the work in progress only
+in branches and pull requests.
+
+**Approach.** `/autopilot:backlog <n>` prints the next `n` tens of the queue as a tree: a script reads the files and draws,
+the skill only prints its output. In the plugin, since products need it too. A prototype on the real data
+(2026-12-13, not kept) showed:
+- 10 packages take 37 lines, at most 67 columns wide; reading took 1.6 s, with two calls to GitHub;
+- a skill on Haiku printed the text unchanged in 2 runs of 2 (6 to 7 s, 840 and 1,782 output tokens);
+- of three packages in progress it saw two: the third had no pull request, and no item number in its branch's name.
+Considered: the model drawing the tree itself (another picture every time, and it can get a dependency wrong); a command of
+Claude Code's own interface (a mod: no tokens, 21 ms in a test, but a separate part on an API of its own; the same script
+could serve it later).
+
+**Acceptance criteria (draft).**
+AC1. Every open row (or group, #0-402) is shown once, under the dependency that is last in the queue; its other open
+     dependencies are named beside it. `n` counts open groups, 10 each, and 1 is the default; done ones stand above, not
+     counted, with the total progress.
+AC2. Four states: done, in progress, can start, waits; each a symbol explained in the legend, and the kind of the item
+     (its `**Track:**`, else its `**Type:**`) a symbol of another shape. No state is written anywhere: all are worked out
+     when the command runs. For an item the autopilot may take, "can start" is `next-item.sh`'s own rule (`why()`), moved to
+     `_backlog.sh` and used by both, as the lock's rule is. For a `human-only` item: its status is Open, its dependencies
+     are done and it is not in progress. `_backlog.sh` then reads `**Track:**`, and "Conventions" no longer says that no
+     script does.
+AC3. In progress: an open pull request or a branch of a local clone or worktree that names the item, by the one rule of
+     `_backlog.sh` (`/0-N-`), and it says which. Where an item's work is in another repository, as the factory's is, that
+     one is read too. The rule that a branch carries its item's number is written where sessions start one.
+AC4. An item that can start and shares a file of its Touches with one in progress, or with another that can start, says so.
+     It is a warning.
+AC5. It fails loudly: GitHub not answering shows "in progress: unknown", never as "can start"; a row or item it cannot read
+     is an error that names it.
+AC6. The script reads the backlog through `_backlog.sh` only, writes nothing, and names no product. A test covers AC1 to AC5
+     on a made-up queue.
