@@ -9,7 +9,8 @@
   product, not this repository (below); amended by #0-372 part b1 (2026-12-11): the neutrality check over the code, the
   stack's words in the profile (below); amended by #0-372 part b2 (2026-12-12): the shell guard reads a path write as
   words (below); amended by #0-351 (2026-12-12): step 8, the plugin's source in `profitbuild/factory` and a pinned
-  copy here (below)
+  copy here (below); amended by #0-397 (2026-12-13): the owner's
+  research skill is the plugin's, the ship skill follows (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -124,7 +125,7 @@
        from the configuration;
      - the review dimensions' rules (`.ai/rules/review/<dimension>.md`), `CLAUDE.md` and the backlog;
      - its devcontainer's image.
-   - The owner's own skills (`myship`, `research`) are no part of it.
+   - The owner's own skills (`myship`, `research`) are no part of it. (Reversed by the amendment of #0-397 below.)
 5. **Profiles.**
    - `profiles/spring-boot/`: the Maven gate, the module pattern, the migration, k8s and POM triggers, `guard-maven`
      (Maven's skips, the part of `guard-tests` that is the stack's; amended by step 4a.2b, below), `guard-migrations`
@@ -415,3 +416,17 @@ spike first (run on 2026-12-13: it works and fails open, so the owner deferred i
 - **Not here:** the install from the marketplace, which takes the copy out of the tree (#0-392, deferred 2026-12-13;
   #0-391's gap was closed without it, PR #804), and the plugin's other tests in `profitbuild/factory`'s CI (#0-393; until then they run here, on the copy, at
   every pin's move).
+
+## Amendment (backlog #0-397, 2026-12-13): the owner's research and ship skills are the plugin's
+
+Decision 4 left the owner's own skills, `myship` and `research`, to the product. The owner decided otherwise
+(2026-12-13):
+- **`research` is the plugin's**, `/autopilot:research` (factory PR #38): what the product is and what it rejected are
+  read from the files its `CLAUDE.md` names. `.claude/skills/research/` is gone.
+- **`ship` follows** as `/autopilot:ship`, after #0-396, whose commit format it writes; `myship` stays the product's until
+  then.
+- **Why:** the owner's way of working begins with one and ends with the other, so a new product had a middle without its
+  ends, or copies made by hand, which #0-395 is there to end. The rest of the boundary stands: the product keeps its
+  configuration, its rules, `CLAUDE.md`, its backlog and its devcontainer.
+- **Not chosen:** a copy in each product; a script that commits and opens the pull request (the text of both is the
+  model's); the owner's `~/.claude/skills/` (no version, no review, not in the devcontainer).

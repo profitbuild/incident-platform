@@ -81,7 +81,8 @@ first, for a safety check (`data-usage.md`), and the page's content to a model c
   agent declares `tools:`; only the verifier has WebFetch, none WebSearch; the verifier has only Read and
   WebFetch, its read scope on a Read hook, and its definition names exactly the hook's prefixes; both settings
   run the hook in their mode and the session-level read scope; the autopilot allows only the list's
-  hosts, each of them; the owner's settings allow no WebFetch; the firewall opens every host of the list.
+  hosts, each of them; the owner's settings allow no WebFetch, and no skill or command pre-approves it in its
+  `allowed-tools` (`check-hook-entries.rb` too, backlog #0-397); the firewall opens every host of the list.
 
 ## Alternatives considered
 

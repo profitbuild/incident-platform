@@ -252,6 +252,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-398](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | A resumed branch is compared with the base on `plugins/` alone | security | Low | Open |
 | [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
 | [0-400](#0-400-a-hooks-loop-that-gets-no-input-lets-the-call-through) | A hook's loop that gets no input lets the call through | security | Low | Open |
+| [0-401](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | The WebFetch guard refuses a subagent of the owner's session | ci | Medium | Open |
 
 ---
 
@@ -2176,7 +2177,7 @@ review found the first version of the hook passable
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-165
 **Touches:** factory (plugins/autopilot/hooks/ (a session-level Bash guard, `_lib.sh`), plugins/autopilot/hooks/readonly-bash.sh,
 plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/guard-factory-scripts.sh, scripts/factory/local-review.sh,
-plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.autopilot.json, .claude/skills/research/SKILL.md,
+plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.autopilot.json,
 .claude/skills/myship/SKILL.md, .github/scripts/check-hook-entries.rb, .github/scripts/test-hook-entries.sh),
 .ai/rules/review/factory.md (owner, FAC-S03), .ai/decisions/, docs (README.md "Infrastructure Hardening",
 .ai/context/security.md, docs/ai-factory.md)
@@ -2184,8 +2185,8 @@ plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.a
 **Problem.** `git diff`, `git show` and `git log` take `--output=<file>` (writes anywhere) and `--ext-diff`/
 `--textconv` (run a program git's configuration names). In autopilot sessions too (#0-131, review round 3): `Bash(git log *)` and its
 siblings are allowed there, and since #0-131 `guard-protected-bash.sh` refuses those options only in their plain
-form, so a spliced form could still write `.ai/runs/LOCK`, the run's branch the push guard trusts. `/research` pre-approves `git log *`, `git diff *` and
-`git show *`, `/myship` `git diff *`, and the owner's session has no Bash hook, so text the session reads (a
+form, so a spliced form could still write `.ai/runs/LOCK`, the run's branch the push guard trusts. `/myship` pre-approves `git diff *` (`/research` did, with
+`git log *` and `git show *`, until #0-397), and the owner's session has no Bash hook, so text the session reads (a
 diff, a backlog item, a web page) that steers it into such a command runs without a prompt. #0-165 removed the
 wildcards from `/review` and `/accept` only. `readonly-bash.sh` refuses the options for the reviewers by matching
 the raw text, which quoting inside a word or a line continuation can split.
@@ -2211,6 +2212,8 @@ unambiguous ref, nor one listing the files of a branch that steer the owner's se
 **Acceptance criteria.**
 AC1. No skill of the owner's session pre-approves a git command that can carry `--output`, `--ext-diff` or
 `--textconv`, or a hook of every session refuses them, shown by test cases for each shape of round 1 of #0-165.
+(`/research` is done, #0-397: `/autopilot:research` lists no git command, and the plain reads then run unasked all the
+same, so the cost named in the approach above does not hold. `/myship` is left, until `/autopilot:ship` replaces it.)
 AC2. `readonly-bash.sh` refuses those options however the word is quoted or continued, shown by test cases.
 AC3. README "Infrastructure Hardening" no longer lists this gap.
 
@@ -6082,6 +6085,8 @@ AC12. After ten runs, the count of the architect's calls that returned such line
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: both in the factory. It reverses #0-347
 step 4b.2, which left `myship` and `research` in the product as the owner's own (`.ai/context/migration/plugin.md`).
+`research` is done (2026-12-13, factory PR #38 and the pull request that moves the pin here: AC1, AC4, AC5 and AC6 for
+it, and AC8); `ship` is left, and AC7.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Order:** `research` any time; `ship` after #0-396, whose format it writes
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/`, its README and the skills that name the ship step; here the pin, `.claude/skills/`, `.github/scripts/`), root (CLAUDE.md, README.md "Infrastructure Hardening"), docs (docs/ai-factory.md), .ai/README.md
 
@@ -6090,9 +6095,23 @@ ship. The plugin holds the middle: `/research` and `/myship` are in this reposit
 product has neither (the fixture has none), or a copy made by hand, which #0-395 is there to end. Both also name this
 product: `research` its domain and the designs it rejected, `myship` Maven, the modules and "7 services".
 
+**Decided (the owner, 2026-12-13, after `/research`).** Both move as skills of the plugin, with no new script: `research`
+now, `ship` after #0-396. Not chosen: a copy in each product (what #0-395 ends), a script that commits and opens the
+pull request (the text of both is the model's; the rest is a few commands), and the owner's `~/.claude/skills/` (no
+version, no review, not in the devcontainer).
+**Measured (Claude Code 2.1.346, a scratch repository, default mode).** With no allow rule, the plain forms of `git log`,
+`git show`, `git diff` and `git blame` run unasked, and `git diff --output=<file>` and `git log --output=<file>` ask.
+With `Bash(git diff *)` allowed, `--output` wrote a file outside the repository unasked. So the wildcards of
+`/research` buy nothing, and #0-167's "`/research` then prompts for most git reads" does not hold. Not run on the
+devcontainer's pin (2.1.328). By the documentation, a skill's `allowed-tools` grants without asking, forbids nothing,
+and ends with the owner's next message.
+
 **Acceptance criteria (draft), one pull request of the plugin per skill.**
 AC1. `/autopilot:research` keeps the five steps and stays analysis only. What the product is, and what it decided and
-     rejected, it reads where the product's `CLAUDE.md` says (the architecture, the ADRs); it names no year.
+     rejected, it reads where the product's `CLAUDE.md` says (the architecture, the ADRs); it names no year. It asks who
+     uses the result. Its recommendation rests on current sources, the official documentation among them; a source it
+     cannot reach is replaced by another it may use, never by getting past a refusal, and a part left without one is said
+     at the top of the reply. A claim a test can settle is settled by one, outside the product.
 AC2. `/autopilot:ship` (the plugin's namespace keeps it apart from Claude Code's own `/ship`) does what `myship` does,
      and stays the one step that commits, pushes and opens the pull request, only when the owner types it. Its test
      step is the plugin's gate (`scripts/run-tests.sh --working-tree`), which the profile already gives its build and
@@ -6100,13 +6119,25 @@ AC2. `/autopilot:ship` (the plugin's namespace keeps it apart from Claude Code's
 AC3. It reads the base branch and the branch prefixes from `.factory/autopilot.json`, and the commit's form from
      #0-396's file. It also ships a branch whose change is already committed (PR #802 was one).
 AC4. Neither pre-approves a git command with a wildcard that can carry `--output`, `--ext-diff` or `--textconv`
-     (#0-167's gap, which would otherwise reach every product); #0-167 and README "Infrastructure Hardening" then
-     say what is left of it.
-AC5. Both have `disable-model-invocation: true`, and the plugin's neutrality check passes on them.
+     (#0-167's gap, which would otherwise reach every product); `research` pre-approves `WebSearch` alone: not `WebFetch`,
+     which with the pages it reads would open a way out for a secret (the security review of factory PR #38), nor
+     `Read`, which then reads outside the repository unasked. `ship` pre-approves the
+     commit, in #0-396's closed form, not the push nor the pull request, which leave the machine. #0-167 and README
+     "Infrastructure Hardening" then say what is left of it.
+AC5. Both have `disable-model-invocation: true`, and the plugin's neutrality check passes on them (on 2026-12-13 it refused
+     both texts as they were).
 AC6. The plugin's skills name `/autopilot:ship` as the ship step, unless a product's `CLAUDE.md` names its own. Here
      `.claude/skills/research/` and `myship/` are removed in the pull request that moves the pin, with every reference
      to the old names (CLAUDE.md, `.ai/README.md`, docs/ai-factory.md, the checks and their tests).
 AC7. Each is used once here and once in the fixture, recorded.
+AC8. (done) `check-hook-entries.rb`, which already parses every skill and command, refuses `WebFetch` in their
+     `allowed-tools`, the plugin's and the product's, with its tests: no check read it, so the grant the review of
+     factory PR #38 refused had passed them all, `/research`'s too.
+AC9. `ship`'s pull request of the plugin also makes exact what `research` says of its one entry: each "must open
+     nothing", but a `WebSearch` sends its query out unasked (factory PR #38, round 2, security, non-blocking).
+AC10. The same pull request quotes the authors' check of `/autopilot:challenge`, in the skill's text and in its
+     `allowed-tools`: `git log … --format=%ae %ce` is two arguments to a shell, so as written it always fails, and the
+     skill then stops or is run by another command than the one it allows (met on 2026-12-13).
 
 ---
 
@@ -6189,3 +6220,28 @@ AC1. Each of the three refuses the call when its loop got no input (`|| block �
 AC2. `test-hooks.sh` runs them where no here-string can be written and expects 2, with a case that fails without AC1.
 AC3. The hooks' other here-strings are read for the same (`read … <<<`, among them `_lib.sh`'s of the lock's line), and
      what is found is fixed or said here.
+
+---
+
+### 0-401. The WebFetch guard refuses a subagent of the owner's session
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. Met in the `/research` of #0-397 (2026-12-13), whose sources it cut off.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** — · **Related:** #0-160, #0-346, #0-397
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/webfetch-allowlist.sh`, maybe `_lib.sh`'s `autopilot_only`, `test-hooks.sh`; here the pin: owner-only)
+
+**Problem.** `webfetch-allowlist.sh` holds the autopilot's session to the verifier and its allow-list, and leaves the
+owner's session and its other agents to Claude Code's own prompts (#0-160). It tells the two apart by `autopilot_only`:
+`FACTORY_SESSION=autopilot`, or a call in `dontAsk` mode. On 2026-12-13 it refused the built-in `web-fetch` agent in the
+owner's session, which was in `auto` mode without `FACTORY_SESSION`. By the hook's code the agent's call must then have
+carried `dontAsk`; its input was not read. The same agent had fetched earlier that day, on the same Claude Code and the
+same hook. The refusal fails on the safe side, but it takes the documentation away from `/research`. Every other guard
+that asks `autopilot_only` would take such an agent for the autopilot's too.
+
+**Acceptance criteria (draft).**
+AC1. First measured: the `permission_mode` and `agent_type` a hook gets from a built-in subagent of a session in `auto`,
+     `default` and `plan` mode, recorded.
+AC2. A subagent of the owner's session fetches under Claude Code's own prompts. An autopilot session that lost
+     `FACTORY_SESSION` stays refused as today (#0-346): if the two cannot be told apart, the guard stays as it is and
+     the reason is recorded here.
+AC3. `test-hooks.sh` has both cases.

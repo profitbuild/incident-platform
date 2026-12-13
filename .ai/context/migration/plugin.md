@@ -345,7 +345,8 @@ pinned 2.1.328, the same results in both):**
   `review`, `accept`, `apply-audit`; ADR-0070 decision 4) to the plugin. Each with its review and a live item.
 - **D2, the new names only.** The owner's commands become `/autopilot:<name>` (`/autopilot:review`,
   `/autopilot:backlog-autopilot`, …); no alias is kept under the old names (a second entry would drift). The owner's
-  own skills (`myship`, `research`) stay the product's.
+  own skills (`myship`, `research`) stay the product's. (Reversed by #0-397,
+  2026-12-13: `research` is the plugin's, `ship` follows; ADR-0070.)
 
 **4b.1, the agents (2026-12-04; the owner: D1, D2):**
 - **Done:**
@@ -407,7 +408,7 @@ exact commands of the list run unasked, every other asks the owner).
 
 **4b.2, the workflows and the skills (2026-12-05; the owner: D1, D2, and Q1–Q3 of the analysis):**
 - **Done:** `git mv` of the five workflows to `plugins/autopilot/workflows/` and the nine factory skills to
-  `plugins/autopilot/skills/` (`/autopilot:<name>`); the owner's `myship` and `research` stay in `.claude/skills/`.
+  `plugins/autopilot/skills/` (`/autopilot:<name>`); the owner's `myship` and `research` stay in `.claude/skills/`. (Until #0-397, as above.)
   `settings.autopilot.json` allows `Workflow(autopilot:<name>)` (4b.0: a bare name is not the plugin's workflow), and
   its hash is recomputed (ADR-0052). `/autopilot:autopilot-continuous` runs `autopilot:backlog-autopilot`. Every path
   that named `.claude/workflows/`, `.claude/skills/<factory skill>` or `.claude/scripts/` now names the plugin's; the
