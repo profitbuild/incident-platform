@@ -34,8 +34,8 @@ next-item.sh (code: ready follow-up → ready High bug → approved queue .ai/pl
 ```
 
 Every arrow is code in `plugins/autopilot/workflows/backlog-autopilot.js`; agents do the work, the script decides.
-That code is tested without a model (backlog #0-163): `.github/scripts/test-autopilot-workflow.mjs`, in Factory
-guards, runs its helpers and whole runs against a fake `agent()` that answers each agent and factory script as a
+That code is tested without a model (backlog #0-163): `plugins/autopilot/tests/test-autopilot-workflow.mjs`, in
+`profitbuild/factory`'s CI (backlog #0-393), runs its helpers and whole runs against a fake `agent()` that answers each agent and factory script as a
 scenario says, so a branch that stops fail-closed today cannot start letting an item through unnoticed.
 An exception of that code itself (a field read off an answer, a helper's error) ends the run as a stop does
 (backlog #0-213), by what the run holds:
@@ -604,7 +604,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
   product's domain; the product's own words go to CLAUDE.md "Commands" (`.ai/context/infrastructure.md` has the
   details).
 - **Every test script runs in CI** (backlog #0-340, ADR-0069): Factory guards' "Every test script runs in CI"
-  (`.github/scripts/check-test-scripts.rb`) fails a test script (`.github/scripts/test-*`, `plugins/autopilot/hooks/test-*`)
+  (`.github/scripts/check-test-scripts.rb`) fails a test script (`.github/scripts/test-*`; the plugin's own run in `profitbuild/factory`'s CI, #0-393)
   that no workflow step runs and `.github/scripts/test-scripts-exempt.txt` does not exempt with `run by <script>`
   (a script that exists and runs it). A test the factory adds lands with the step that runs it.
 - **Escaped defects**: an item that fixes a defect an earlier item introduced carries

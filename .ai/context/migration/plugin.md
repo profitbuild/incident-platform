@@ -818,6 +818,26 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
   (#0-394, with `review/factory.md`'s and the review agents' mention of `_calibration.md`); `apply-audit`'s intro still says it "changes agents and
   rules" (factory, with #0-394).
 
+## After step 8: the plugin's tests in profitbuild/factory (#0-393)
+
+**Step 1 (2026-12-13), the tests of its code:**
+- **Done:** fifteen shell tests and the workflow's, about 5900 lines, moved from `.github/scripts/` to the plugin's
+  `tests/`, with `check-gate-answers.mjs` and the item lock's cases. `tests/_product.sh` makes up the product they run
+  against (its configuration and list were `test-hooks.sh`'s), and `tests/run.sh` runs every one, found by name.
+  `factory`'s CI runs it in `Test` and, as an ordinary user, in `Test (git 2.43)`. Here Factory guards runs none of them
+  but `test-changed-paths.sh`, given `check-factory-guards.sh` to compare with, and Lint Workflows `test-run-tests.sh`,
+  given the dispatcher's version the VM runs.
+- **Why:** a change of the plugin was tested only once a product moved its pin, after its merge there: factory PR #34
+  needed #35 for what this repository's CI alone saw.
+- **Measured before:** 15 of the 16 passed unchanged in a repository with none of this product's files but a made-up
+  configuration; the last needed the work templates. After: the same cases pass, but the six that compare with
+  `check-factory-guards.sh`, which run here.
+- **The pin** names the merge of factory's pull request that runs `tests/run.sh` in its CI (`ci.yml`), not the one that
+  moved the files: at that one the moved tests had run in neither CI (the review of factory PR #39, round 1).
+- **Not done, and where:** step 2, the checks of the plugin's structure (`check-hook-entries.rb`, which holds this
+  product's marketplace and settings too, `check-agent-commands.rb`, `check-plugin-neutral.rb`) and AC3. They need Ruby in
+  `factory`'s CI.
+
 ## After step 8: the install from a marketplace (#0-392), deferred
 
 **Spike #0-392 AC1 (2026-12-13; the devcontainer of the fixture's run clone, Claude Code 2.1.328, the pin; `claude -p

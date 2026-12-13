@@ -3,11 +3,11 @@
 # Tests for plugins/autopilot/scripts/resume-item.sh (backlog #0-215), in a temporary repository: a run resumes on the item's
 # existing branch, and every refusal (a bad argument, a tree that is not a clean main at the base, a branch that does
 # not exist or that no run started, one whose plugins/autopilot/scripts is not the base's, #0-253) leaves the tree on a clean main.
-# Run: .github/scripts/test-resume-item.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-resume-item.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+SRC=$(cd "$(dirname "$0")/../../.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0

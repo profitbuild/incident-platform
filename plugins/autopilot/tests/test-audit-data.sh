@@ -3,14 +3,14 @@
 # Tests for plugins/autopilot/scripts/audit-data.sh, the case derivation of the pipeline audit (backlog #0-121), in a
 # temporary repository. `gh` is a stub that prints fixture PRs: autopilot PRs for `--label autopilot`, /ready
 # PRs for `head:docs/backlog-ready`.
-# Run: .github/scripts/test-audit-data.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-audit-data.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 # The fixtures are Markdown and scripts written as literal text: `$` and backticks in single quotes are meant
 # (backlog #0-149).
 # shellcheck disable=SC2016
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+SRC=$(cd "$(dirname "$0")/../../.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0
@@ -352,7 +352,7 @@ echo "audit-data: the marker is defined once (backlog #0-128, AC10)"
 # pattern escaped inside audit-data.sh (backlog #0-149).
 # shellcheck disable=SC1003
 if [ "$(grep -c "^MARKER=" "$SRC/plugins/autopilot/scripts/_marker.sh")" -eq 1 ] \
-   && ! grep -q 'MARKER=.*Fixes' "$SRC/plugins/autopilot/scripts/audit-data.sh" "$SRC/.github/scripts/check-escape-markers.sh" \
+   && ! grep -q 'MARKER=.*Fixes' "$SRC/plugins/autopilot/scripts/audit-data.sh" \
    && ! grep -q 'Escaped from:\\\\' "$SRC/plugins/autopilot/scripts/audit-data.sh" \
    && grep -q '_marker.sh"' "$SRC/plugins/autopilot/scripts/audit-data.sh"; then ok "only _marker.sh defines and reads the marker, audit-data.sh sources it"
 else fail "the marker is defined or parsed outside _marker.sh, or audit-data.sh does not source it"; fi

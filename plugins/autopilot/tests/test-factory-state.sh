@@ -4,11 +4,11 @@
 # touched). Covers the breaker and audit counters and the history entry of each outcome, including the
 # stop stage and the "-" placeholder for "no PR" of a blocked item (backlog #0-122). And plugins/autopilot/scripts/isolation.sh,
 # the reader of the isolation probe's record, the other runtime state a script reads for the workflow (#0-252).
-# Run: .github/scripts/test-factory-state.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-factory-state.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+SRC=$(cd "$(dirname "$0")/../../.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0

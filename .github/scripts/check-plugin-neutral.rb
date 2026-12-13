@@ -25,7 +25,8 @@
 # sentence of history that names a module or the stack is refused like any other (D3 keeps the references, not the
 # names).
 # Since #0-372 part b also the plugin's hooks, scripts, generator, core settings and schemas (DIRS); not its profiles (a
-# profile is the stack's on purpose), and not test-hooks.sh's fixtures (EXCEPT).
+# profile is the stack's on purpose), and not its tests, whose fixtures are a product's: test-hooks.sh (EXCEPT) and
+# tests/ (#0-393).
 #
 # Run from the repository root (CI: Factory guards, after its cases in test-check-plugin-neutral.sh), or with the root
 # as the only argument. Runs on the Ruby of .ruby-version (ADR-0040).

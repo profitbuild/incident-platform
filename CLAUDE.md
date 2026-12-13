@@ -56,9 +56,9 @@ ruby .github/scripts/check-shell.rb "$(command -v shellcheck)"; ruby .github/scr
 # Lint Workflows runs them: the tag fetched and held to FACTORY_COMMIT first, by #0-278's step
 .github/scripts/ci-local.sh --job lint-workflows --step "The adapter keeps" --step "The pinned factory expects" \
   --step "The test gate's answers"
-# The autopilot workflow's logic (backlog #0-163): its helpers and whole runs against a fake agent(), on the Node of
-# .node-version (ADR-0043; Node's built-in modules only, no npm)
-node .github/scripts/test-autopilot-workflow.mjs
+# The autopilot plugin's own tests (its hooks, scripts and workflow, against a product they make up): profitbuild/factory's
+# CI runs them on every change of the plugin, so CI here does not (backlog #0-393); needs git, jq, python3 and node
+plugins/autopilot/tests/run.sh
 # The plugin's agents, skills, workflows and core rules name none of this product's modules, stack or domain (#0-348), on the
 # Ruby of .ruby-version (or through ci-local.sh --job factory-guards --step "The plugin names no product")
 .github/scripts/test-check-plugin-neutral.sh; ruby .github/scripts/check-plugin-neutral.rb

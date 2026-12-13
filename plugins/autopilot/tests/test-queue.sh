@@ -2,13 +2,17 @@
 # ============================================================
 # Tests for plugins/autopilot/scripts/check-queue.sh and plugins/autopilot/scripts/next-item.sh, in a temporary repository
 # with a small backlog. `gh` is replaced by a stub that prints the branches of open PRs from a file.
-# Run: .github/scripts/test-queue.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-queue.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+# shellcheck source=_product.sh
+. "$(dirname "$0")/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+# The made-up product whose files the cases copy; the plugin in it is this one.
+SRC=$WORK/test-product
+make_product "$SRC" || exit 1
 failures=0
 ok()   { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }
@@ -326,10 +330,10 @@ expect_jq "an invalid configuration: next-item names why" "$($NI "$base")" \
 cp "$WORK/cfg.keep" .factory/autopilot.json; rm -f .ai/plan/queue.md; base=$(commit cfg-back)
 
 echo "the lock rule against its cases (backlog #0-278 AC11)"
-# next-item.sh's own definition (_backlog.sh, LOCKED_BY_JQ) run on every case of the fixture that profitbuild/factory's
-# dispatcher reads a copy of: the two sides of the rule agree on the same names. A case file read whole or not at all.
-LOCK_CASES=$SRC/.github/scripts/fixtures/item-lock-branches.tsv
-# shellcheck source=plugins/autopilot/scripts/_backlog.sh
+# next-item.sh's own definition (_backlog.sh, LOCKED_BY_JQ) run on every case of the fixture the dispatcher's test reads
+# too (dispatcher/test/item-lock.test.mjs): the two sides of the rule agree on the same names. A case file read whole or not at all.
+LOCK_CASES=$SRC/plugins/autopilot/tests/fixtures/item-lock-branches.tsv
+# shellcheck source=../scripts/_backlog.sh
 LOCKED_BY_JQ=$(. "$SRC/plugins/autopilot/scripts/_backlog.sh" && printf '%s' "$LOCKED_BY_JQ")
 cases=0
 while IFS=$'\t' read -r item branch want extra; do

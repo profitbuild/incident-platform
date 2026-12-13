@@ -3,14 +3,20 @@
 # Tests for plugins/autopilot/scripts/changed-paths.sh — the path gate of the autopilot, the areas a diff reaches
 # (compared with Touches and the architect's plan) and the rule files it calls for (the implementer's
 # self-check). Each case starts a branch from main in a temporary repository, commits files, and checks
-# the JSON. Run: .github/scripts/test-changed-paths.sh   (also run by .github/workflows/factory-guards.yml)
+# the JSON. Run: plugins/autopilot/tests/test-changed-paths.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+# shellcheck source=_product.sh
+. "$(dirname "$0")/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+# The made-up product whose files the cases copy; the plugin in it is this one.
+SRC=$WORK/test-product
+make_product "$SRC" || exit 1
 failures=0
+# A wrong path would read as "flagged" in every case that expects it.
+[ -z "${GUARDS_CHECK:-}" ] || [ -f "$GUARDS_CHECK" ] || { echo "::error::GUARDS_CHECK names no file: $GUARDS_CHECK"; exit 1; }
 
 mkdir -p "$WORK/repo/plugins/autopilot/scripts" "$WORK/repo/.ai/rules"
 cp "$SRC/plugins/autopilot/scripts/_common.sh" "$SRC/plugins/autopilot/scripts/_protected.sh" "$SRC/plugins/autopilot/scripts/_config.sh" \
@@ -101,10 +107,11 @@ coverage_case() {
     git -c user.email=t@t -c user.name=t commit -qam t
     local got; got=$(plugins/autopilot/scripts/changed-paths.sh main | jq -r '.needsHuman')
     if [ "$got" = "$want" ]; then echo "  ok: $name"; else echo "::error::$name: needsHuman=$got, expected $want"; failures=$((failures+1)); fi
-    # The CI half of the same rule (check-factory-guards.sh, rule 6) must agree: the two scripts hold the
-    # pattern twice, and only this keeps them equal.
+    # A product whose CI holds the same rule in a script of its own (incident-platform's check-factory-guards.sh, rule 6)
+    # names it in GUARDS_CHECK: the pattern is then written twice, and only this keeps the two equal.
+    [ -n "${GUARDS_CHECK:-}" ] || return 0
     local ci=false
-    bash "$SRC/.github/scripts/check-factory-guards.sh" main HEAD >/dev/null 2>&1 || ci=true
+    bash "$GUARDS_CHECK" main HEAD >/dev/null 2>&1 || ci=true
     if [ "$ci" = "$want" ]; then echo "  ok: $name (factory guards agree)"; else echo "::error::$name: check-factory-guards flagged=$ci, expected $want"; failures=$((failures+1)); fi
 }
 coverage_case "coverage minimum lowered" true  "$(jacoco_pom 0.8.12 verify 0.10)"

@@ -122,6 +122,10 @@ node_script() {
     put .github/scripts/js.sh '#!/bin/sh' 'node "$(dirname "$0")/test-it.mjs"'
     job '      - name: Tests' '        run: .github/scripts/js.sh'
 }
+node_plugin_test() {   # the plugin's tests, where the script that runs Node went (backlog #0-393)
+    put plugins/autopilot/tests/test-g.sh '#!/bin/sh' 'node "$(dirname "$0")/check.mjs"'
+    job '      - name: Gate' '        run: X="$PWD" plugins/autopilot/tests/test-g.sh'
+}
 node_upstream_in_workflow() {
     job '      - name: Node' '        uses: actions/setup-node@0000000000000000000000000000000000000000 # v7' \
         '      - name: Test' '        run: node .github/scripts/test-it.mjs'
@@ -173,6 +177,8 @@ MSG="file=\.github/workflows/w\.yml,line=8::job lint: step 'Test' runs Node \(.n
     case_ fail "a node step in a job without the setup" node_no_setup
 MSG="step 'Test' runs Node \(.\.mjs.\)" case_ fail "an .mjs file run without the node command" node_mjs_only
 MSG="step 'Tests' runs Node \(\.github/scripts/js\.sh \(it runs .node.\)\)" case_ fail "a script that runs Node" node_script
+MSG="step 'Gate' runs Node \(plugins/autopilot/tests/test-g\.sh \(it runs .node.\)\)" \
+    case_ fail "a test of the plugin that runs Node" node_plugin_test
 MSG="step 'Node' uses actions/setup-node: set Node up through \./\.github/actions/setup-node only" \
     case_ fail "actions/setup-node in a workflow" node_upstream_in_workflow
 MSG="gives actions/setup-node a node-version: \.node-version alone decides it" case_ fail "a node-version input" node_version_input

@@ -737,7 +737,7 @@ jobs:
         uses: ./.github/actions/setup-ruby
 
       # Backlog #0-163 (ADR-0043): Node from .node-version. The job's last two steps run Node: factory's checkAdapter
-      # (#0-278) and check-gate-answers.mjs through test-run-tests.sh (#0-280); test-runtime-setup.sh names `node` in its
+      # (#0-278) and the plugin's check-gate-answers.mjs through its test-run-tests.sh (#0-280); test-runtime-setup.sh names `node` in its
       # cases too, and check-runtime-setup.rb reads a script one level down without telling a case's text from a command.
       - name: Set up Node
         uses: ./.github/actions/setup-node
@@ -751,7 +751,7 @@ jobs:
       # - test-install-pinned-tool.sh, test-check-pinned-tools.sh, test-watch-signing-keys.sh: the pinned tools'
       #   scripts (ADR-0033).
       # - test-check-factory-copies.sh, backlog #0-268, ADR-0061: profitbuild/factory copies this repository's tool pins,
-      #   its actions' SHAs, three scripts, the item lock's cases (at a path of its own, #0-278), its setup-node action
+      #   its actions' SHAs, three scripts, its setup-node action
       #   and zizmor.yml, .node-version and the session's denies, and `factory` names no product (ADR-0060 D5), so the
       #   check that keeps the copies equal lives in this job ("The factory's copies match their originals").
       # - test-check-claude-code-expectations.sh, backlog #0-301 AC6: the cases of the check that the pinned factory
@@ -987,10 +987,21 @@ jobs:
       # validator, as above). check-gate-answers.mjs refuses to call a checker that takes a canary answer, and tells a
       # refusal (exit 1) from a check not made (exit 3). Last in the job, after every step that holds a token, for the
       # adapter's step's reason: it runs factory's code. It runs even when a step above failed (`!cancelled()`); without
-      # the adapter's step's checkout it fails, as a contract not checked.
+      # the adapter's step's checkout it fails, as a contract not checked. Both files are the pinned plugin's (#0-393);
+      # factory's CI runs them against the dispatcher of the plugin's own commit, this against the version the VM runs.
+      # The test skips the contract when the variable is unset, so the step looks for the comparison's own line: a
+      # variable renamed there would leave it green (review round 2 of #0-393, as Factory guards' path gate step).
       - name: The test gate's answers keep factory's contract
         if: ${{ !cancelled() }}
-        run: FACTORY_CHECKOUT="${RUNNER_TEMP}/factory-at-version" .github/scripts/test-run-tests.sh
+        run: |
+          set -euo pipefail
+          out=$(FACTORY_CHECKOUT="${RUNNER_TEMP}/factory-at-version" plugins/autopilot/tests/test-run-tests.sh) \
+            || { printf '%s\n' "$out"; exit 1; }
+          printf '%s\n' "$out"
+          grep -qF "answers of the cases keep factory's contract" <<<"$out" || {
+            echo "::error::test-run-tests.sh held no answer to factory's contract: does it still read FACTORY_CHECKOUT?"
+            exit 1
+          }
 
   # ──────────────────────────────────────────────────────────
   # Secret scan (backlog #0-109, ADR-0036)

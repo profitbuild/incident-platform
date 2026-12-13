@@ -7,11 +7,11 @@
 # source does not have and a commit without plugins/autopilot/ fail; an unknown argument fails; --check runs from a
 # copy of the script on stdin; an archive that is not the pinned tree fails, the old copy kept. Local file://
 # repositories only: no network.
-# Run: .github/scripts/test-autopilot-vendor.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-autopilot-vendor.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+SRC=$(cd "$(dirname "$0")/../../.." && pwd)
 VENDOR="$SRC/plugins/autopilot/bin/autopilot-vendor"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT

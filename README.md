@@ -335,7 +335,8 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   `run-blocks.rb`, the library three of them load) run on the version in `.ruby-version`, set up by
   `.github/actions/setup-ruby` (`ruby/setup-ruby`, pinned by SHA; Renovate bumps both), no longer on the runner's own
   Ruby, whose json gem once made a check pass a repeated key that it failed locally (PR #517). Since #0-163 Node too (ADR-0043): the
-  JavaScript tests of Factory guards run on `.node-version`, set up by `.github/actions/setup-node` (`actions/setup-node`,
+  JavaScript that lint-workflows runs (`factory`'s checks of the adapter and of the test gate's answers; the
+  autopilot workflow's tests run in `profitbuild/factory`'s CI since #0-393) is on `.node-version`, set up by `.github/actions/setup-node` (`actions/setup-node`,
   pinned by SHA), with Node's built-in modules only (no npm, no `package.json`). lint-workflows'
   `check-runtime-setup.rb` fails a step that runs Ruby or Node before its action in its job, and any other use of
   `ruby/setup-ruby` or `actions/setup-node`; `.ruby-version` and `.node-version` are on the build-config list (a PR
@@ -493,8 +494,13 @@ security boundary, so every rule that matters is also enforced outside the model
   names that repository once and a state of its `main`, a commit on its first-parent line (a pull request's own
   commit, merged or not, or another source, is refused: `check-plugin-pin.sh`) and the copy is that commit's, byte for
   byte (`autopilot-vendor --check`); both run from the base's copy of the script. A change of the plugin is reviewed in `profitbuild/factory` (its code owner, its CI), then here with the
-  pin's move. Not covered: the plugin's tests other than its hooks' run only here, at the pin's move (#0-393), and the
-  copy is in the working tree, which a session could change before CI sees it (#0-392; #0-391 closed the branch
+  pin's move. The plugin's own tests run there, on every change
+  (`plugins/autopilot/tests/run.sh`, on the runner's git and on 2.43, #0-393), not here but for two, each given something of
+  this repository's (`test-changed-paths.sh`, `test-run-tests.sh`). Not covered: the checks of the
+  plugin's structure (`check-hook-entries.rb`, `check-agent-commands.rb`, `check-plugin-neutral.rb`) run only here, at
+  the pin's move (#0-393, step 2); nothing here checks that the pinned commit's CI passed there: its `Test` jobs are
+  required checks of that `main`, so only the owner's bypass (`--admin`) merges past a red one, and whoever moves the pin
+  reads that commit's result first; and the copy is in the working tree, which a session could change before CI sees it (#0-392; #0-391 closed the branch
   switches that could check out an older copy).
 
 - **Human-owned paths**, one list: `.ai/rules/protected-paths.md` (backlog #0-122) — `.ai/rules/`, `.ai/plan/`
@@ -563,7 +569,7 @@ security boundary, so every rule that matters is also enforced outside the model
   arguments, or one whose hook has no row in the fail-closed table, and a file that repeats a key. The field needs
   Claude Code 2.1.295 or newer (an older one ignores it silently, spike of 2026-10-25): the autopilot's preflight
   refuses any version but `.devcontainer/claude-code.pin`'s, a pin no lower than 2.1.295 (#0-249, ADR-0065).
-  Hook tests: `plugins/autopilot/hooks/test-hooks.sh` (in Factory guards' parallel step, #0-339), with every hook in a
+  Hook tests: `plugins/autopilot/hooks/test-hooks.sh` (in `profitbuild/factory`'s CI, #0-393), with every hook in a
   fail-closed table (a hook without a row fails Factory guards).
 - **Least privilege per agent**: reviewers, the architect, the auditors and the autopilot's picker run read-only Bash allow-lists
   and write scopes (`plugins/autopilot/hooks/readonly-bash.sh`, `write-scope.sh`), entries of the autopilot plugin's
@@ -751,9 +757,9 @@ security boundary, so every rule that matters is also enforced outside the model
   guard that does not exist (`check-rule-claims.rb`); it also fails a rule file other than `factory.md` naming the
   seeded-defect measure, and a pattern citing a retired or missing rule id. It reads backticked names only.
 - **Every test script runs in CI** (backlog #0-340, ADR-0069): Factory guards (`check-test-scripts.rb`) fails a
-  `.github/scripts/test-*` or `plugins/autopilot/hooks/test-*` script that no workflow or composite-action step runs, unless
+  `.github/scripts/test-*` script (the plugin's own run in `profitbuild/factory`'s CI, #0-393) that no workflow or composite-action step runs, unless
   `.github/scripts/test-scripts-exempt.txt` exempts it with `run by <script>` and that script runs it; a stale
-  exemption, two test scripts of one name and a step naming a test script that does not exist fail too. "Runs" is
+  exemption, a name that is also one of the plugin's tests' and a step naming a test script that does not exist fail too. "Runs" is
   read as for the rule labels above (`RunBlocks.runs_script?`).
 - **An agent's prescribed commands run in its session** (backlog #0-207, ADR-0050): every agent with Bash names its
   command forms in a marked list (the picker, the implementers, the shipper, the defect-seeder), or is exempt with a
@@ -982,9 +988,9 @@ security boundary, so every rule that matters is also enforced outside the model
     runner, is the gate that counts.
   - An item an open pull request holds (a head branch containing `/<id>-`), or one of the dispatcher's own running
     tasks on a branch, or live with none yet (its task lock held, #0-303), is refused before any container, every page of the list read; `main` is updated only as a
-    fast-forward, with builder-app's token; the rule's cases (`.github/scripts/fixtures/item-lock-branches.tsv`) are
-    run through `next-item.sh`'s own definition here and through the dispatcher's lock there, the copy held equal by
-    `check-factory-copies.rb`.
+    fast-forward, with builder-app's token; the rule's cases
+    (`plugins/autopilot/tests/fixtures/item-lock-branches.tsv`) are run through `next-item.sh`'s own definition and through
+    the dispatcher's lock, one file for both, in `factory`'s CI (#0-393).
   - The adapter keeps the schema of the `factory` version it names, checked in CI by that version's own
     `checkAdapter`, and that version's tag is at the build VM's `FACTORY_COMMIT`, checked in CI, by `verify-pins.sh`
     and by `create.sh`; `install-builder-app.sh` lets `check-app` take the token's repository from the adapter

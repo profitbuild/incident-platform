@@ -7,13 +7,12 @@
 # .github/repository-settings/repository.json at the PR's base, plugins/autopilot/scripts/owner-login.sh, backlog #0-237). The autopilot's machine account can do neither, so its PRs with such a
 # change wait for the owner; the owner's own PRs pass. Only an approval of the PR's current commit by the
 # owner counts. Detection: .github/scripts/check-factory-guards.sh.
-# Also runs the tests of the autopilot's hooks, of this check and of the queue, state, preflight and test gate scripts, validates the
-# execution queue (.ai/plan/queue.md) against the backlog, checks that the deny rules, the shell-write
+# Also runs the tests of this check and of the checks below (the autopilot plugin's own tests run in profitbuild/factory's CI,
+# where it is made, backlog #0-393), validates the execution queue (.ai/plan/queue.md) against the backlog, checks that the deny rules, the shell-write
 # hook and CODEOWNERS still cover .ai/rules/protected-paths.md, that every escape marker in the backlog is one
 # the audits can read (backlog #0-128), that only the verifier agent can fetch from the web (backlog #0-160), and
 # that every hook entry blocks the call when its hook fails (backlog #0-162); and the tests of ci-local.sh's step
-# runner, the owner's local run of this job and of lint-workflows (backlog #0-166), and the tests of the autopilot
-# workflow's logic against a fake agent(), on the Node of .node-version (backlog #0-163, ADR-0043); and that the
+# runner, the owner's local run of this job and of lint-workflows (backlog #0-166); and that the
 # review rule files' labels, words and the seeded patterns' rule ids are true (backlog #0-184), and the tests of the
 # owner's scan of a seed run's transcripts (backlog #0-179). The tests of the agent command check run only when a
 # pull request changes one of their inputs, or on any other event (backlog #0-241, run-agent-command-tests.sh). And
@@ -70,8 +69,9 @@ jobs:
       - name: Set up Ruby
         uses: ./.github/actions/setup-ruby
 
-      # Backlog #0-163 (ADR-0043): Node from .node-version for the autopilot workflow's tests (#0-163 PR 2), before
-      # any step that runs Node (check-runtime-setup.rb).
+      # Node from .node-version (ADR-0043) for the tests of ci-local.sh's step runner, which prints its version; and
+      # check-runtime-setup.rb asks for it before any step whose script names Node, though it only be a stub. The
+      # workflow's own tests run in profitbuild/factory's CI (#0-393).
       - name: Set up Node
         uses: ./.github/actions/setup-node
 
@@ -89,10 +89,6 @@ jobs:
       #   session"). Backlog #0-338: it had grown to 360 s of ~10 min; each case now runs the hooks only for the agents
       #   its expected failure needs (check-agent-commands.rb --hooks-for). A push to main still runs it, the backstop
       #   for an input missing from the selector's list.
-      # - test-seed-branch.sh: the seed branch of /autopilot:seed-bugs starts from main, never the merged commit, and is checked
-      #   after the seeder (seed-branch.sh, seed-check.sh; backlog #0-173, ADR-0044); nothing on it names the run, the
-      #   defect is folded into the change, and a run's row goes to the gitignored .ai/runs/ (seed-fold.sh,
-      #   seed-record.sh; #0-177); the plant is compiled before the panel (seed-compile.sh, #0-181).
       # - test-secret-scan-local.sh, test-pre-commit.sh, test-pre-push.sh, test-install-git-hooks.sh: the secret scan
       #   before the push (backlog #0-156, ADR-0075): the betterleaks it runs and its version, the pre-commit and
       #   pre-push hooks, and how they are turned on (a host's installer, the devcontainer's fixed hooks directory),
@@ -101,19 +97,12 @@ jobs:
       - name: Factory script tests (parallel)
         run: >-
           .github/scripts/run-parallel.sh
-          plugins/autopilot/hooks/test-hooks.sh
-          .github/scripts/test-preflight.sh
-          .github/scripts/test-run-tests.sh
           .github/scripts/test-protected-paths.sh
-          .github/scripts/test-autopilot-settings.sh
-          .github/scripts/test-autopilot-vendor.sh
           .github/scripts/test-check-plugin-pin.sh
           .github/scripts/run-agent-command-tests.sh
           .github/scripts/test-web-access.sh
-          .github/scripts/test-audit-data.sh
           .github/scripts/test-rule-claims.sh
           .github/scripts/test-hook-entries.sh
-          .github/scripts/test-seed-branch.sh
           .github/scripts/test-secret-scan-local.sh
           .github/scripts/test-pre-commit.sh
           .github/scripts/test-pre-push.sh
@@ -132,34 +121,21 @@ jobs:
       - name: Guard check tests
         run: .github/scripts/test-factory-guards.sh
 
-      - name: Queue script tests
-        run: .github/scripts/test-queue.sh
-
-      - name: Path gate tests
-        run: .github/scripts/test-changed-paths.sh
-
-      - name: State script tests
-        run: .github/scripts/test-factory-state.sh
-
-      # An item starts on its branch through code, not through commands the picker composes: the whole work template,
-      # its status field only, one commit, and a refusal leaves no branch behind (start-item.sh, backlog #0-209).
-      - name: Start item script tests
-        run: .github/scripts/test-start-item.sh
-
-      # A resumed run switches to the owner's branch through code, not through the picker, whose Bash is read-only
-      # (resume-item.sh, backlog #0-215).
-      - name: Resume item script tests
-        run: .github/scripts/test-resume-item.sh
-
-      # The run after a merge removes the merged item's local branch, only a MERGED PR's item branch, only when the PR
-      # holds its commits (cleanup-merged.sh, backlog #0-326).
-      - name: Cleanup after merge script tests
-        run: .github/scripts/test-cleanup-merged.sh
-
-      # The continuous session waits for the owner's merge in a background script, with no model turn
-      # (plugins/autopilot/scripts/wait-merge.sh, backlog #0-326).
-      - name: Wait for merge script tests
-        run: .github/scripts/test-wait-merge.sh
+      # The plugin's own tests run in profitbuild/factory's CI, on the commit .factory/plugin.pin names (backlog #0-393).
+      # One of them runs here too, given this repository's script: the autopilot's gate (changed-paths.sh) and
+      # check-factory-guards.sh hold the coverage rule's pattern twice, and only this keeps the two equal. The test is
+      # another repository's and compares nothing without the variable, so the step looks for the comparison's own lines:
+      # a variable renamed there would leave it green (the independent review of #0-393).
+      - name: The plugin's path gate agrees with the guard check
+        run: |
+          set -euo pipefail
+          out=$(GUARDS_CHECK="$PWD/.github/scripts/check-factory-guards.sh" plugins/autopilot/tests/test-changed-paths.sh) \
+            || { printf '%s\n' "$out"; exit 1; }
+          printf '%s\n' "$out"
+          grep -qF '(factory guards agree)' <<<"$out" || {
+            echo "::error::test-changed-paths.sh compared nothing with check-factory-guards.sh: does it still read GUARDS_CHECK?"
+            exit 1
+          }
 
       # What told a /autopilot:seed-bugs run's reviewers it was a measure, read from their transcripts before its rows land: a
       # relayed command, a read of the merged change, a read of the answer key (scripts/factory-admin/seed-scan.sh,
@@ -224,9 +200,6 @@ jobs:
           vendor=$(git show "$base:plugins/autopilot/bin/autopilot-vendor")
           bash -c "$vendor" autopilot-vendor --check
 
-      - name: Owner login tests
-        run: .github/scripts/test-owner-login.sh
-
       - name: Escape marker check tests
         run: .github/scripts/test-escape-markers.sh
 
@@ -254,11 +227,6 @@ jobs:
       - name: Claude Code install tests
         run: .github/scripts/test-install-claude-code.sh
 
-      # Backlog #0-283: notify.sh has no default server (the firewall opens only the one the image was built with), and
-      # its answers keep the shape the autopilot's workflow reads.
-      - name: Notification script tests
-        run: .github/scripts/test-notify.sh
-
       # Backlog #0-272: the script that puts builder-app's key on the build VM sends it on stdin only, checks the modes
       # and owners factory's env file needs, and deletes the downloaded key only after check-app passed there.
       - name: Builder app install tests
@@ -273,12 +241,6 @@ jobs:
       # (backlog #0-166): it must run these steps as the runner does, or a local green means nothing.
       - name: Local CI runner tests
         run: .github/scripts/test-ci-local.sh
-
-      # The autopilot workflow decides every branch of a run in code (backlog #0-163): its helpers one by one, and
-      # whole runs against a fake agent() (the verifier's fail-closed paths, acceptUnverifiable, the checks of args,
-      # the stops of every stage), on the Node of .node-version (ADR-0043).
-      - name: Autopilot workflow tests
-        run: node .github/scripts/test-autopilot-workflow.mjs
 
       # .ai/rules/protected-paths.md is the one list; the autopilot's deny rules, its shell-write hook and
       # CODEOWNERS keep literal copies on purpose, and this fails when one stops covering an entry
@@ -302,7 +264,9 @@ jobs:
 
       # Every command form the picker, the implementers, the shipper and the defect-seeder are told to run passes their
       # hooks and an allow rule of settings.autopilot.json, and is none of the forms Claude Code refuses whatever a
-      # rule says (a recursive cp, an absolute path, a pipe): in dontAsk a refused call costs a turn (backlog #0-207).
+      # rule says (a recursive cp, a pipe), nor an absolute path, which this factory refuses itself: Claude Code runs one
+      # its rule names, but such a command holds on one machine only (the spike of #0-392). In dontAsk a refused call
+      # costs a turn (backlog #0-207).
       # And no allow rule runs a program that can remove a path it does not name, but the exemptions it lists with
       # their reasons (./mvnw, #0-116; plugins/autopilot/scripts/; git's commands on the working tree, #0-236), so the gitignored
       # runtime state (.ai/runs/LOCK, the factory-ops marks) stays out of reach of `rm -rf .ai/runs` (#0-235, ADR-0054).
@@ -333,8 +297,8 @@ jobs:
           set -euo pipefail
           ruby .github/scripts/check-rule-claims.rb
 
-      # Every test script runs in CI (backlog #0-340, ADR-0069): each .github/scripts/test-* and plugins/autopilot/hooks/test-*
-      # is run by a step of a workflow or a composite action (as RunBlocks.runs_script? reads it, the rule check-rule-
+      # Every test script runs in CI (backlog #0-340, ADR-0069): each .github/scripts/test-*
+      # (the plugin's own run in profitbuild/factory's CI, #0-393) is run by a step of a workflow or a composite action (as RunBlocks.runs_script? reads it, the rule check-rule-
       # claims.rb applies too), or exempted in .github/scripts/test-scripts-exempt.txt with its reason; a step naming a
       # test script that does not exist fails too. The checker's own cases run first, so a broken checker cannot pass.
       - name: Every test script runs in CI

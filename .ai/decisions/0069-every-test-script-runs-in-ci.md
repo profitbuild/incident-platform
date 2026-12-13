@@ -1,6 +1,6 @@
 # ADR-0069: Every test script is run by a CI step, or exempted with its reason
 
-- **Status:** Proposed
+- **Status:** Proposed; amended by #0-393 (2026-12-13: the plugin's tests are `profitbuild/factory`'s to run)
 - **Backlog:** #0-340
 - **Date:** 2026-12-04
 - **Author:** human (owner's decision, plan approved 2026-12-04, drafted in an interactive session)
@@ -53,3 +53,14 @@ whether a step runs a script, for the scripts a review rule's "Enforced by" name
 
 **Amended by #0-346 (2026-12-04):** the hooks and their tests moved from `.claude/hooks/` to `plugins/autopilot/hooks/`
 (ADR-0070); the paths above, and `check-test-scripts.rb`'s patterns, name the new place. The decision is unchanged.
+
+**Amended by #0-393 (2026-12-13):** the autopilot plugin's tests (`plugins/autopilot/hooks/test-hooks.sh` and
+`plugins/autopilot/tests/`) are no longer among the scripts this repository's CI must run: `profitbuild/factory`'s CI runs
+them all on every change of the plugin (`tests/run.sh`, which finds them by name), and `.factory/plugin.pin` names a commit
+of its `main`. A step here that names one of them must still name a file that exists, and no
+test script here may have the name of one of them, since a step names a script by its file name. Two run here as well, each given
+something of this repository's: `test-changed-paths.sh` (`GUARDS_CHECK`) and `test-run-tests.sh` (`FACTORY_CHECKOUT`).
+**The limit:** `check-plugin-pin.sh` proves that the pinned commit is on that `main`, not that its CI passed. The `Test`
+jobs are required checks there, so only the owner's bypass merges past a red one. A step here that reads the commit's
+result was considered and not taken (the owner, 2026-12-13): it would double that required check, and ask GitHub on every
+pull request. Whoever moves the pin reads the commit's CI first.

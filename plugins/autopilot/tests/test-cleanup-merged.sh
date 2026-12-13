@@ -3,11 +3,11 @@
 # Tests for plugins/autopilot/scripts/cleanup-merged.sh (backlog #0-326), in a temporary repository with a bare origin and a
 # fake gh on PATH: a merged item's local branch goes and origin is checked; anything else (a PR not merged, a branch
 # that is not an item's, a local commit the PR does not hold, a bad argument, not on main) deletes nothing.
-# Run: .github/scripts/test-cleanup-merged.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-cleanup-merged.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+SRC=$(cd "$(dirname "$0")/../../.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0

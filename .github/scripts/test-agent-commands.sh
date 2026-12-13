@@ -2,7 +2,8 @@
 # ============================================================
 # Tests .github/scripts/check-agent-commands.rb (backlog #0-207 AC4): it passes on the repository's own definitions,
 # and fails, with the message the case names, when a definition's command list holds a form Claude Code refuses
-# whatever the rules say (a recursive cp, an absolute path, git -C, a pipe, a glob, ..), one no allow rule matches,
+# whatever the rules say (a recursive cp, git -C, a pipe, a glob, ..) or this factory refuses itself (an absolute path,
+# which holds on one machine only: the spike of #0-392), one no allow rule matches,
 # one a deny rule matches, one a session hook refuses (a push of another branch than the lock's) or the agent's own
 # guard keyed on it refuses (a commit by the read-only defect-seeder), when an agent with Bash has no list and no
 # exemption, an exemption or an ALSO_FOR entry is stale, or a list line is not "- `<command>`"; and (backlog #0-235)

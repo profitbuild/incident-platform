@@ -108,7 +108,8 @@ Legend:
   - `check-app --adapter-from-repo`.
 - Done, this repository's side (branch `ci/0-278-adapter-from-main`, `stage-4.md` "Done for 4.3d"):
   - `.factory/adapter.json` (Owner-only);
-  - the lock fixture's original, run through `next-item.sh`'s definition, held equal to `factory`'s copy;
+  - the lock fixture's original, run through `next-item.sh`'s definition, held equal to `factory`'s copy (one file since
+    #0-393, the plugin's own);
   - `install-builder-app.sh` on `--adapter-from-repo`;
   - the adapter validated in CI against its version, the tag checked at `FACTORY_COMMIT`;
   - `FACTORY_COMMIT` at `b5e29d83`;

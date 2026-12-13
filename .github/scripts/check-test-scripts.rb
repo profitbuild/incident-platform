@@ -4,7 +4,9 @@
 # the scripts that exist: a new test script nobody wires in, or one dropped from a list while a step is edited, passed
 # every check untested, its green local run saying nothing about CI (the architecture review's ruleGap of #0-339).
 #
-# A test script is `.github/scripts/test-*.{sh,rb,mjs}` or `plugins/autopilot/hooks/test-*.sh`. Each must be run by a `run:`
+# A test script is `.github/scripts/test-*.{sh,rb,mjs}`. The autopilot plugin's (plugins/autopilot/hooks/test-hooks.sh and
+# tests/) are not read here since backlog #0-393: profitbuild/factory's CI runs them on every change of the plugin, and
+# .factory/plugin.pin names a commit of its main. Each must be run by a `run:`
 # block of a workflow or a composite action, as RunBlocks.runs_script? reads "run" (the rule check-rule-claims.rb
 # applies to an "Enforced by" script: named outside a comment, not echoed, not `|| true`), or be named in
 # `.github/scripts/test-scripts-exempt.txt` with its reason (a test another script runs, choosing its cases): the
@@ -12,10 +14,12 @@
 # a step itself (review round 2).
 # It fails on:
 #   - a test script no block runs and no exemption names (named);
-#   - two test scripts with the same file name (a step names one by its name; review round 1);
+#   - a test script with the file name of one of the plugin's (a step names one by its name, and two steps here run a
+#     plugin's test: an old copy brought back here would pass for it, unrun; the independent review of #0-393);
 #   - an exemption without a reason, of a script that does not exist, of one a block runs anyway (stale), or whose
 #     reason names no `run by <script>` that exists and runs it;
-#   - a block that names a test script that does not exist (a renamed or deleted script left in a step);
+#   - a block that names a test script that does not exist, the plugin's included (a renamed or deleted script left in a
+#     step);
 #   - a workflow or action it cannot read, or an exemption file it cannot read (fail closed).
 # Any workflow counts, not only the required ones: whether a job runs on pull requests is check-rule-claims.rb's
 # question for the scripts a rule leans on; this one asks only that nothing is left out.
@@ -27,10 +31,9 @@ require_relative 'run-blocks'
 
 ROOT = File.expand_path(ARGV[0] || '.')
 EXEMPT = '.github/scripts/test-scripts-exempt.txt'
-PATTERNS = ['.github/scripts/test-*.sh', '.github/scripts/test-*.rb', '.github/scripts/test-*.mjs',
-            'plugins/autopilot/hooks/test-*.sh'].freeze
+PATTERNS = ['.github/scripts/test-*.sh', '.github/scripts/test-*.rb', '.github/scripts/test-*.mjs'].freeze
 # A test script's path as a step names it (`./` or `$GITHUB_WORKSPACE/` in front of it changes nothing).
-NAMED = %r{(?<![\w.-])(\.github/scripts/test-[\w.-]+\.(?:sh|rb|mjs)|plugins/autopilot/hooks/test-[\w.-]+\.sh)(?![\w.-])}.freeze
+NAMED = %r{(?<![\w.-])(\.github/scripts/test-[\w.-]+\.(?:sh|rb|mjs)|plugins/autopilot/(?:hooks|tests)/test-[\w.-]+\.(?:sh|mjs))(?![\w.-])}.freeze
 
 failures = 0
 fail_with = lambda do |msg, file = nil|
@@ -40,13 +43,14 @@ end
 
 scripts = PATTERNS.flat_map { |p| Dir.glob(File.join(ROOT, p)) }.map { |f| f.sub("#{ROOT}/", '') }.sort.uniq
 fail_with.call("no test script found under #{ROOT}: the patterns or the root are wrong") if scripts.empty?
-scripts.group_by { |s| File.basename(s) }.each do |base, paths|
+plugin_tests = Dir.glob(File.join(ROOT, 'plugins/autopilot/{hooks,tests}/test-*')).map { |f| f.sub("#{ROOT}/", '') }
+(scripts + plugin_tests).sort.group_by { |s| File.basename(s) }.each do |base, paths|
   next if paths.size < 2
   fail_with.call("#{paths.join(' and ')} share the name #{base}: a step names a test script by its file name, so " \
                  'two of one name could pass for each other; rename one', paths.first)
 end
 # Where an exemption's runner may live: the script directories CI and the factory run from.
-RUNNER_DIRS = ['.github/scripts', 'plugins/autopilot/hooks', 'scripts/*'].freeze
+RUNNER_DIRS = ['.github/scripts', 'scripts/*'].freeze
 
 blocks, errors = RunBlocks.of(ROOT, RunBlocks.workflows(ROOT) + RunBlocks.actions(ROOT))
 errors.each { |file, msg| fail_with.call(msg, file) }
@@ -102,7 +106,7 @@ blocks.each do |b|
   b.text.each_line do |l|
     line = l.sub(/(?:\A|\s)#.*/, '')
     line.scan(NAMED).flatten.each do |named|
-      next if scripts.include?(named)
+      next if scripts.include?(named) || (named.start_with?('plugins/') && File.file?(File.join(ROOT, named)))
       fail_with.call("#{b.file} (#{b.step}) names #{named}, which does not exist", b.file)
     end
   end

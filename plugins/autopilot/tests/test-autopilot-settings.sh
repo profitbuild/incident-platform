@@ -1,20 +1,24 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for plugins/autopilot/bin/autopilot-settings (backlog #0-349 step 5a): this repository's settings are what it
-# writes; it derives a deny pair for every entry of the protected-path lists and a WebFetch allow for every verifier
+# Tests for plugins/autopilot/bin/autopilot-settings (backlog #0-349 step 5a): what it wrote
+# passes its own --check; it derives a deny pair for every entry of the protected-path lists and a WebFetch allow for every verifier
 # host, puts the base branch into the core's rules, adds the profile's and the product's parts, writes a rule once,
 # lets the product's env override the core's, and writes the hash settings-hash.sh gives; --check fails a hand edit,
 # an input left unwritten, a stale hash and a missing one, and compares the JSON, not its formatting; a key an input
 # may not hold, an env variable of the product beyond the three limits, a core without its denies, dontAsk or env, a
 # rule or env value that is not a string, and a missing input, fail and write nothing. Each case runs in a throwaway
 # clone holding only the generator's inputs, so no case touches this repository's files.
-# Run: .github/scripts/test-autopilot-settings.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-autopilot-settings.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+# shellcheck source=_product.sh
+. "$(dirname "$0")/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+# The made-up product whose files the cases copy; the plugin in it is this one.
+SRC=$WORK/test-product
+make_product "$SRC" || exit 1
 failures=0
 ok() { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }
@@ -38,7 +42,7 @@ jqi() { local f=$root/$1; jq "$2" "$f" > "$f.tmp" && mv "$f.tmp" "$f"; }
 # add_entry <marker> <line>: a line put before the list's end marker (awk: portable, unlike sed's \n).
 add_entry() { local f=$root/.ai/rules/protected-paths.md; awk -v m="$1" -v l="$2" 'index($0, m) { print l } { print }' "$f" > "$f.tmp" && mv "$f.tmp" "$f"; }
 
-echo "this repository"
+echo "the product as made"
 if (cd "$SRC" && plugins/autopilot/bin/autopilot-settings --check >/dev/null 2>&1); then ok "its settings.autopilot.json is what the generator writes"
 else fail "its settings.autopilot.json is not what the generator writes: $(cd "$SRC" && plugins/autopilot/bin/autopilot-settings --check 2>&1 | head -5)"; fi
 

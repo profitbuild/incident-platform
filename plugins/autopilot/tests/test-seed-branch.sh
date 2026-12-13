@@ -9,13 +9,17 @@
 # included, #0-172); seed-fold.sh makes the change and the edit one commit; nothing on the branch names the run (#0-177);
 # seed-compile.sh compiles the modules the edit reaches, offline, and fails the run on a plant that does not build (#0-181); and
 # seed-record.sh appends a run's row to the gitignored .ai/runs/benchmark/results.md, which leaves main clean.
-# Run: .github/scripts/test-seed-branch.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-seed-branch.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+# shellcheck source=_product.sh
+. "$(dirname "$0")/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+# The made-up product whose files the cases copy; the plugin in it is this one.
+SRC=$WORK/test-product
+make_product "$SRC" || exit 1
 failures=0
 ok()   { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }
