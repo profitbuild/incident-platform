@@ -53,7 +53,7 @@ The product keeps:
 | 5 | #0-349 | `bin/autopilot-settings`, the plugin loaded in the devcontainer, the plugin's README for a new product |
 | 6 | #0-350 | a second repository (a minimal Spring Boot project) runs one item through the plugin (#0-332 AC3) |
 | 7 | #0-333 | the `react` profile, as architecture: implemented, tested thoroughly once the backend works |
-| 8 | #0-351 | the plugin's source, `marketplace.json` and CI in `profitbuild/factory`; this product runs a pinned copy (option C; the marketplace install is #0-392) |
+| 8 | #0-351 | the plugin's source, `marketplace.json` and CI in `profitbuild/factory`; this product runs a pinned copy (option C; the marketplace install is #0-392, deferred 2026-12-13) |
 
 **Between the steps (the owner's order, 2026-12-07).** The factory is built only in interactive sessions and the
 autopilot works only on the product (PR #780), so the items about a second, independent reviewer take these places:
@@ -715,7 +715,8 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
   plugin's generator in it, so it reads no file outside the plugin; it passes from a copy of the plugin with no
   product around it.
 - **Why:** 8a runs the plugin's tests in `profitbuild/factory`'s CI, which has no product.
-- **Not done, and where:** 8a (AC1, the move), 8b (AC2, AC3, AC5, AC6 and the plugin's checks moved); #0-392 (AC4, AC8).
+- **Not done, and where:** 8a (AC1, the move), 8b (AC2, AC3, AC5, AC6 and the plugin's checks moved); #0-392 (AC4, AC8; AC8 is
+  #0-395's since 2026-12-13).
 
 **8a (2026-12-12):**
 - **Done:** factory PR #32, `plugins/autopilot/` as this repository's at `61bcf4e0` (the same git tree, `a02f1483`), its
@@ -742,3 +743,46 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
   factory (#0-393, with what 8b left of the reviews of factory PRs #32 and #33: AC4); the core rules' calibration
   (#0-394, with `review/factory.md`'s and the review agents' mention of `_calibration.md`); `apply-audit`'s intro still says it "changes agents and
   rules" (factory, with #0-394).
+
+## After step 8: the install from a marketplace (#0-392), deferred
+
+**Spike #0-392 AC1 (2026-12-13; the devcontainer of the fixture's run clone, Claude Code 2.1.328, the pin; `claude -p
+--permission-mode dontAsk --settings <file>` and interactive sessions; a minimal plugin `spike` in a scratch git
+repository under `/tmp`, laid out as `profitbuild/factory`, loaded by `file://`; its registrations removed after):** can
+an agent run a script of a plugin installed from a marketplace, outside the product's tree? **Yes, on conditions.**
+- **The rule.** A workflow's plugin agent ran `${CLAUDE_PLUGIN_ROOT}/scripts/<script>` under an allow rule with the
+  script's full path, and under `Bash(<root>/scripts/*)`; with no rule, or one naming another commit's directory, every
+  call was denied. So Claude Code does not refuse an absolute path whatever a rule says (the comment of #0-207 in
+  `factory-guards.yml`). `Bash(<root>/scripts/*)` refused `bash <script>`, `scripts/../other/<script>` and
+  `<script> && <other>`. A rule starting with `~` matched nothing; one starting with `*` let `bash` and `..` through.
+- **The place.** `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>`, the version being the commit's first 12
+  characters when the manifest has no `version`; for a `git-subdir` source, `-` and 8 characters follow (the first 8 of
+  the SHA-256 of `plugins/spike`, the path). It is known before a session and changes with the pin.
+- **The pin.** Two forms hold a commit: the marketplace's `git` source with a full id in `ref`, and the plugin's
+  `git-subdir` source with `sha`, in a marketplace the product owns. Two products with different commits each ran their
+  own, in turn, in both forms (with `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1`).
+- **A moved pin is not applied by itself.** The first session after the move had no plugin, and so no hooks; the next
+  ones ran the old commit without a word. `claude plugin update` applied it. `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1` did
+  when it was set in the first session after the move; in the `git-subdir` form it did not once a plain session had run.
+- **A manifest `version` breaks the pin:** two commits with `0.1.0` shared one cache directory, the old code ran, and
+  `plugin update` said "already at the latest version". `autopilot` has `0.1.0` today: harmless for a copy, it must go
+  before any install.
+- **It fails open.** A commit that does not exist gave a session without the plugin, exit 0. The session that installs
+  the plugin runs without its hooks, in `-p` and interactive, 40 seconds after its start too (4a.2a saw them in a first
+  interactive session, with a directory marketplace). Installed by the CLI first, they were live in the first session.
+- **Reading.** An agent and a skill read the plugin's files with `Read` allowed, or `Read(~/.claude/plugins/cache/
+  <marketplace>/**)`; denied without. `${CLAUDE_PLUGIN_ROOT}` resolves in a skill's body and in its `allowed-tools`.
+- **Writing.** With `core.json`'s kind of allow list (bare `Edit` and `Write`), Edit, Write and a redirection into the
+  cache were denied even without a deny rule. `git diff --output=` and `git log --output=` wrote there, also under
+  `Edit(~/.claude/plugins/**)`; `Bash(git * --output*)` closed it (`guard-protected-bash.sh` refuses it already).
+- **What proves the version.** A hook gets `CLAUDE_PLUGIN_ROOT` and no commit; `installed_plugins.json` has
+  `gitCommitSha` after a CLI install or update, not after a session's own install of a `git-subdir` source. Neither
+  sees a changed file, and `plugin update` does not repair one. The git tree id of the directory (without `.in_use` and
+  `.orphaned_at`) equals the commit's `<commit>:plugins/<name>`, and differs after one edit.
+- **Not checked:** a `github` source over the network, two sessions at once, `autopilot` itself, a write by code that
+  `./mvnw` runs (no permission rule sees it, #0-116), a change of `~/.claude/settings.json`, where CI and the gate
+  would take the scripts from.
+
+**Decided (the owner, 2026-12-13): deferred, the pinned copy stays.** The install fails open and the copy fails closed in
+CI; #0-391, the main reason for the install, is closed without it. What would bring it back, and what it then needs, is
+in the item; #0-395 (a product's start) is built for the copy.

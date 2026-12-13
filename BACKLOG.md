@@ -128,7 +128,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Blocked (superseded, #0-396) |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
-| [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, ADR-0055) |
+| [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, #0-395) |
 | [0-218](#0-218-no-seeded-pattern-measures-security-on-a-weakened-forked-chain-or-an-idor) | No seeded pattern measures security on a weakened forked chain or an IDOR | ci | Low | Open |
 | [0-219](#0-219-performances-seeded-results-predate-the-blind-panel-and-no-clean-run-measures-its-false-alarms) | performance's seeded results predate the blind panel, and no clean run measures its false alarms | ci | Low | Open |
 | [0-221](#0-221-two-audit-reports-of-one-day-can-give-the-same-recommendation-id) | Two audit reports of one day can give the same recommendation id | ci | Low | Open |
@@ -224,7 +224,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
 | [0-362](#0-362-the-path-gate-does-not-see-the-commits-of-a-fix-tests-round-before-the-panel) | The path gate does not see the commits of a fix-tests round before the panel | ci | Medium | Open |
 | [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Blocked (superseded, #0-396) |
-| [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Open |
+| [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Blocked (superseded, #0-395) |
 | [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
 | [0-368](#0-368-the-gate-does-not-render-the-k8s-manifests-a-change-touches-so-claims-about-them-go-unsettled) | The gate does not render the k8s manifests a change touches, so claims about them go unsettled | ci | Medium | Open |
@@ -244,7 +244,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 | [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
-| [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Medium | Open |
+| [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Low | Open (deferred) |
 | [0-393](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | The plugin's tests run here, not in profitbuild/factory | ci | Medium | Open |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 | [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
@@ -2639,7 +2639,7 @@ AC3. The same session also tries the Write tool on a protected path and reports 
 
 ### 0-217. start-item.sh copies the work template without checking it for symlinks
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From the review of #0-209 (round 2), named in ADR-0051.
+**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-395 (2026-12-13, its AC2); was Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13). From the review of #0-209 (round 2), named in ADR-0051.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (plugins/autopilot/scripts/start-item.sh, .github/scripts/test-start-item.sh)
 
@@ -3836,7 +3836,7 @@ workflow are rewritten, not cut (M4.1).
 AC1. No file references a removed workflow, agent, skill or script (`git grep`, and Factory guards and `check-protected-paths.sh` green), and one `/seed-bugs` run and one `/audit` run still complete.
 AC2. The dispatcher has no code for a `factory.rollback` container or the rollback's volumes, and its tests pass without them; the bot's `gh` login and Claude Code's login on the VM are logged out or revoked and their volumes deleted in this item (recorded).
 AC3. The bot's write access is gone from `.github/repository-settings/` and `repository-settings.rb check` agrees; ADR-0052 and ADR-0034 are amended, ADR-0053 says it is superseded by ADR-0060.
-AC4. #0-213, #0-217, #0-225, #0-226, #0-228, #0-234, #0-236, #0-251, #0-253 and #0-254 are closed, each with the reason; one more item runs through the dispatcher after the removal (recorded in `m4.md`).
+AC4. #0-213, #0-217 (taken in by #0-395 since 2026-12-13: closed here only if still open), #0-225, #0-226, #0-228, #0-234, #0-236, #0-251, #0-253 and #0-254 are closed, each with the reason; one more item runs through the dispatcher after the removal (recorded in `m4.md`).
 
 ### 0-291. The queue has no schema in GitHub and no rule for whose text a dispatcher reads (migration step M5)
 
@@ -5275,8 +5275,8 @@ AC2. `factory.md` holds a rule naming git configuration that runs repository con
 
 ### 0-364. The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact
 
-**Type:** ci · **Priority:** Low · **Status:** Open. From the review of #0-156 (round 1: security and architecture,
-non-blocking; the owner, 2026-12-05: to the backlog).
+**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-395 (2026-12-13, its AC2 and AC7); was Open. From
+the review of #0-156 (round 1: security and architecture, non-blocking; the owner, 2026-12-05: to the backlog).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-156
 **Touches:** factory (`plugins/autopilot/scripts/run-tests.sh`, `plugins/autopilot/hooks/guard-git-push.sh`, `.github/scripts/secret-scan-local.sh`, their tests: owner-only)
 
@@ -5822,8 +5822,8 @@ AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a
 ### 0-392. The plugin is installed as a copy in the product's tree, not from a marketplace
 
 **Track:** Factory – migracja kompromisowa
-**Type:** security · **Priority:** Medium · **Status:** Open. From the `/research` of #0-351 (2026-12-12, the owner:
-option C): step 8 moves the plugin to `profitbuild/factory` and keeps a pinned copy in each product; this item is the
+**Type:** security · **Priority:** Low · **Status:** Open, deferred (the owner, 2026-12-13, after AC1's spike: the pinned
+copy stays; was Medium). From the `/research` of #0-351 (2026-12-12, the owner: option C): step 8 moves the plugin to `profitbuild/factory` and keeps a pinned copy in each product; this item is the
 install that takes the copy out of the product's tree.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-351 · **Follow-up of:** #0-351
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (agents, skills, workflows, hooks, scripts, rules),
@@ -5836,20 +5836,39 @@ but the plugin addresses its own files by the product's path (82 of its files na
 `hooks.json`, addresses its files through `${CLAUDE_PLUGIN_ROOT}`), its agents run its scripts by allow rules on that path (`Bash(plugins/autopilot/scripts/*)`),
 and `plugin_root_checked` refuses a plugin outside the project's tree on purpose (ADR-0070, 5b).
 
+**Why deferred (the owner, 2026-12-13).** The spike (`.ai/context/migration/plugin.md`, "Spike #0-392 AC1") shows the
+install works and fails open: after the pin moves, the first session has no hooks and the next ones run the old commit
+without a word, and a commit that does not exist gives a session without the plugin, exit 0. The copy fails closed in
+CI, and a pin's move is a pull request whose every line can be read. #0-391, the main reason for this item, is closed
+without it. What is left is a smaller tree, for a launcher, a check outside the plugin, a rule per home directory and
+over eighty files re-addressed (CLAUDE.md "Simple systems").
+**Taken up again when** one of these holds, and not by a date:
+- a new way past the copy's protection is found that no hook or rule closes: then at once, its priority raised. Known
+  and accepted here: code run through `./mvnw` can write `plugins/` (#0-116); the spike did not check whether an
+  install would stop that code either;
+- three products run the factory, or moving the pin in them is a burden the owner names: after #0-395, whose command
+  they start with;
+- Claude Code refuses to start a session whose pinned plugin is missing or at another commit: then most of what it
+  needs below falls away.
+**What it then needs, from the spike:** a marketplace the product owns, with a `git-subdir` source and its `sha`; no
+`version` in the plugin's manifest (a fixed one keeps the old code running); the install and `claude plugin update`
+before the session, then the installed tree's git tree id compared with the pin's, by a check outside the plugin that
+refuses to start; the generator writing the allow rule with the full path; and where CI and the gate of
+`.factory/adapter.json` take the scripts from, which the spike did not look at.
+
 **Acceptance criteria (draft).**
-AC1. A spike first: how an agent of a dontAsk session runs a script of a plugin installed from a marketplace (an
-     allow rule cannot name `${CLAUDE_PLUGIN_ROOT}`), recorded with what was run.
+AC1. (done 2026-12-13) A spike first: how an agent of a dontAsk session runs a script of a plugin installed from a
+     marketplace (an allow rule cannot name `${CLAUDE_PLUGIN_ROOT}`), recorded with what was run.
 AC2. The plugin reads its own files by its own place (#0-351 AC4, moved here): `review`'s gates, the core rules,
      `review-procedure`'s fallback; a product's review-dimension rules stay at `.ai/rules/review/` or get a
      configuration key.
 AC3. What proves a plugin is the product's own, replacing `plugin_root_checked`'s same-tree test, is decided in an
      ADR (the pin's `sha`, the marketplace's name).
-AC4. The verifier's stack-specific hints have a home in the profile (#0-351 AC8, moved here).
+AC4. (moved to #0-395 AC8, 2026-12-13: it does not depend on the install) The verifier's stack-specific hints.
 AC5. With no copy in the tree to swap, what rests on one is looked at again: the hooks' reason for the single
      `git switch main` rule (#0-391, ADR-0054 amended; #0-236's reason stays) and `resume-item.sh`'s comparison of
      `plugins/` (#0-398).
-AC6. `autopilot-vendor`'s header no longer says the marketplace install "waits for step 8 and #0-372 AC6" (the
-     independent review of #0-351 8b): it names this item.
+AC6. (moved to #0-393 AC5, 2026-12-13) `autopilot-vendor`'s header.
 
 ---
 
@@ -5883,6 +5902,11 @@ AC4. What 8b left of the reviews of factory PRs #32 and #33 (the independent rev
      else): factory's `ci.yml` header names the hook tests; `test-hooks.sh`'s header names factory's CI, not this
      repository's `factory-guards.yml`; the plugin's README's `backlog #0-N` references say whose backlog; factory's
      dev container has `python3`, so `test-hooks.sh` runs there.
+AC5. (#0-392 AC6, moved here 2026-12-13) `autopilot-vendor`'s header no longer says the marketplace install "waits for
+     step 8 and #0-372 AC6" (the independent review of #0-351 8b): it names #0-392, deferred.
+AC6. The comments of #0-207's check (`factory-guards.yml`, `test-agent-commands.sh`) no longer say that Claude Code refuses
+     an absolute path whatever a rule says: on 2.1.328 it runs one its rule names (the spike of #0-392). The check keeps
+     refusing the form, as this factory's own rule: such a command holds on one machine only.
 
 ---
 
@@ -5919,8 +5943,10 @@ AC4. `review-procedure` says that a product without `.ai/rules/review/_calibrati
 
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: as many conventions and settings as
-possible ready for a new product, as little redundant configuration as possible.
-**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-393
+possible ready for a new product, as little redundant configuration as possible. Takes in #0-364 and #0-217 (the owner,
+2026-12-13), whose files AC2 moves into the plugin; both close with this item. It keeps the pinned copy: the install
+from a marketplace is deferred (#0-392).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-393 · **Related:** #0-333, #0-387 (a profile brings its starter files), #0-394 (a product file `init` would know), #0-383 (the architecture file the owner writes)
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (bin, a new templates/, schemas, scripts, profiles, README); the fixture; here the pin and the files that leave: owner-only)
 
 **Problem.** A product is connected by the eleven steps of the plugin's README ("Starting a new product"), done by
@@ -5936,7 +5962,14 @@ this repository). The fixture stays, as the test of the command below.
 AC1. Less to write: a field of `autopilot.json` with one usual value has a default in the plugin or its profile; a
      product writes its profile, modules, shared modules and areas, and only what differs from the defaults.
 AC2. Less to copy: the work templates, the ADR template and the secret scan's scripts are read from the plugin, not
-     copied into the product; `.ai/decisions/` itself stays the product's.
+     copied into the product; `.ai/decisions/` itself stays the product's. A branch that changes the scan then changes
+     nothing the gate or the push guard runs (#0-364 AC1), each shown by a test: the gate runs through factory-ops,
+     whose hook compares the plugin with the base (`factory_scripts_intact`); `guard-git-push.sh` does not, and runs the
+     scan from the working tree, so it has to make that comparison itself before it scans. The template is the pinned
+     commit's, with a test that `start-item.sh` refuses a symlink in it (#0-217).
+     It changes two decisions, amended with it: ADR-0070 (step 8: the scan stays the product's script) and ADR-0075
+     (point 1: one entry point with CI's script). One scan stays one: CI's Secret Scan job and the git hooks of the
+     product and of the devcontainer run the plugin's script too, and no copy is left in `.github/scripts/`.
 AC3. `bin/autopilot-init` writes the rest from `autopilot.json`: the devcontainer, the git hooks, the marketplace under
      the product's name, the session's settings, `.gitignore`'s lines, the CI job, and the profile's starter
      protected paths and review rules. It overwrites no existing file, and prints what is left to the owner: the
@@ -5947,6 +5980,9 @@ AC5. The CI job it writes, and the README's recipe, fail when the base branch ha
      (`set -o pipefail`): `git show … | bash -s -- --check` without it passes having checked nothing.
 AC6. The fixture, made anew by the command and pinned to `profitbuild/factory`, runs one item from pick to pull
      request; the files still written by hand are recorded.
+AC7. (#0-364) The gate's artifact says whether the secret scan ran, on which range, and with what result; the scanner is
+     taken from a fixed path in the container, not from `$BETTERLEAKS` or PATH as an agent's environment sets them.
+AC8. (#0-392 AC4, #0-351 AC8) The verifier's stack-specific hints have a home in the profile.
 
 ---
 

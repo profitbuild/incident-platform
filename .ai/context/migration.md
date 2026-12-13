@@ -145,7 +145,7 @@ Legend:
   `factory`'s own devcontainer #0-311).
 - part: #0-261's per-task baseline and the gate's short summary (in #0-301).
 - superseded at M4 by its removal: #0-213, #0-217, #0-226, #0-228, #0-234, #0-236 (#0-213 reopened by ADR-0066 for
-  the interim path, fixed on the old path meanwhile).
+  the interim path, fixed on the old path meanwhile; #0-217 taken in by #0-395, 2026-12-13, open).
 
 ### M3. Push, PR, trace and the credential proxy (4.5–4.7): `migration/m3.md`
 - umbrella: #0-288. Split into one item per pull request (2026-11-21), in order:
@@ -169,7 +169,7 @@ Legend:
 - audits: from M4 to M6 the owner starts them by hand at the count (`m4.md` M4.1b).
 - closes, as done by stage 4's dispatcher: #0-213, #0-217, #0-225, #0-226, #0-228, #0-234, #0-236, #0-251, #0-253, #0-254
   (#0-213, #0-251, #0-253, #0-254 reopened by ADR-0066 for the interim path: those fixed on the old path meanwhile
-  are done, not closed here).
+  are done, not closed here; #0-217 is #0-395's since 2026-12-13).
   #0-258 names itself superseded by the dispatcher's own canary.
 - ADR-0053 is superseded by ADR-0060. ADR-0052 and ADR-0034 are amended for builder-app alone. ADR-0062 point 5 is
   reversed by ADR-0063.
