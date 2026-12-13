@@ -286,8 +286,9 @@ jobs:
       - name: Protected paths are covered
         run: .github/scripts/check-protected-paths.sh
 
-      # Only the verifier agent reaches the web, through webfetch-allowlist.sh: every agent declares its tools,
-      # the settings run the hook and allow only its hosts, and the firewall opens them (backlog #0-160, ADR-0037).
+      # Only the verifier agent reaches the web, through webfetch-allowlist.sh: the plugin runs the hook, the settings
+      # allow only its hosts, and the firewall opens them (backlog #0-160, ADR-0037). That no other agent holds WebFetch
+      # is check-hook-entries.rb's, below (#0-390).
       - name: Only the verifier fetches
         run: .github/scripts/check-web-access.sh
 

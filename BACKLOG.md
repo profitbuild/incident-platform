@@ -243,7 +243,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
-| [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Low | Open (deferred) |
 | [0-393](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | The plugin's tests run here, not in profitbuild/factory | ci | Medium | Open |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
@@ -251,6 +250,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-396](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | A commit does not say why, nor name its item in a form code can read | ci | Medium | Open |
 | [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
 | [0-398](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | A resumed branch is compared with the base on `plugins/` alone | security | Low | Open |
+| [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
+| [0-400](#0-400-a-hooks-loop-that-gets-no-input-lets-the-call-through) | A hook's loop that gets no input lets the call through | security | Low | Open |
 
 ---
 
@@ -5788,37 +5789,6 @@ AC3. The owner decides from it whether a full run is worth its cost, recorded in
 
 ---
 
-### 0-390. `test-hooks.sh` fails at times in Factory guards' parallel step
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Medium · **Status:** Open. Seen 2026-12-12 on the branch of #0-389, which touches no hook:
-`plugins/autopilot/hooks/test-hooks.sh` failed in 2 of 4 runs of `.github/scripts/ci-local.sh` (the step "Factory script
-tests (parallel)", `run-parallel.sh`, 36–49 s), and passed when run again and when run alone on the host.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** — · **Order:** before #0-372 part b2,
-which changes the hooks and needs their test to be trusted
-**Touches:** factory (`plugins/autopilot/hooks/test-hooks.sh`, possibly `.github/scripts/run-parallel.sh`: owner-only)
-
-**Problem.** A test that fails at times teaches the owner to run it again: a real failure then reads as the same noise.
-`run-parallel.sh` shows a failed script's log, but the runs above printed no case's `::error` line, so which case
-fails, and why, is not known yet (a timeout, a shared temporary path, the load of fifteen scripts at once).
-
-**Outcome (2026-12-12, the `/research` of #0-390, the owner: as recommended).** Why the cause was never seen:
-`ci-local-steps.rb` shows a failed step's last 40 lines, and `run-parallel.sh` printed every script's log first and the
-table last, so the 40 lines held only the table and the test's own `::error` line was cut. `run-parallel.sh` now repeats,
-after the table, what each failed script said (its `::error` lines, or its last 10 lines), so the next failure names its
-case, in every parallel step and for every script (`test-run-parallel.sh` holds it). The failure itself did not come
-back: 8 runs on 2026-12-12 after it (5 of the step, 3 of the whole of `ci-local.sh`), then 20 runs of the parallel step
-in a row, all passing (local runs, `ci-local.sh`); on GitHub, none in 100 runs of Factory guards (`gh run list`). The first failure that named its case, 2026-12-12 on the branch of #0-372 part b2, in the parallel step only (the
-next run passed): `a profile hook that passes: expected exit 0, got 2` (`test-hooks.sh`, the fixture that copies
-`profile-hook.sh` and `_lib.sh` into a temporary plugin and writes its `profile.json` with `profile_hooks`). AC1 is not met: only its first half (the case would
-now be shown); the cause is not known, as no run showed it again.
-
-**Acceptance criteria (draft).**
-AC1. The failing case is found (its output kept when the script fails in the parallel step) and its cause named.
-AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a row, recorded.
-
----
-
 ### 0-392. The plugin is installed as a copy in the product's tree, not from a marketplace
 
 **Track:** Factory – migracja kompromisowa
@@ -6145,8 +6115,8 @@ AC7. Each is used once here and once in the fixture, recorded.
 **Track:** Factory – migracja kompromisowa
 **Type:** security · **Priority:** Low · **Status:** Open. From the independent review of #0-391 (2026-12-12, finding 2).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-391
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/resume-item.sh` and its test, the comment of
-`settings/core.json`, then the pin here; `factory_scripts_intact` in `hooks/_lib.sh`, its twin: owner-only)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/resume-item.sh` and its test, then the pin
+here; `factory_scripts_intact` in `hooks/_lib.sh`, its twin: owner-only)
 
 **Problem.** `resume-item.sh` switches the autopilot to an item's earlier branch only when its `plugins/` equals the
 base's (#0-253), but the other protected entries steer the session too: `.claude/settings.autopilot.json`, generated
@@ -6165,7 +6135,57 @@ AC2. `resume-item.sh` (and its twin `factory_scripts_intact`) also compares with
      that list, is compared outside its `agent-editable` blocks, as `changed-paths.sh` does (`claudeMdOutsideBlocks`).
 AC3. Its test covers, with `plugins/` equal: a branch that differs in each entry of AC2 (refused), and one that differs
      only in an `agent-editable` block of `CLAUDE.md` or in `.ai/plan/` (resumed).
-AC4. The comment of the plugin's `settings/core.json` names this item as #0-398: it says #0-395, the number this item
-     had until another item took it on `main` first (2026-12-13), and so does the generated
-     `.claude/settings.autopilot.json` (factory PR #36 had merged; the pinned copy is not edited here). Its "no agent
-     can change plugins/" also gets the exception ADR-0054 names: code run through the build (#0-116).
+AC4. (done with #0-390) The comment of the plugin's `settings/core.json` named this item #0-395, the number it had
+     until another item took it on `main` first, and said no agent can change `plugins/` without the exception
+     ADR-0054 names (code run through the build, #0-116).
+
+---
+
+### 0-399. A pipe into `grep -q` can miss what it looks for in the build VM's scripts
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. From the `/research` of #0-390 (2026-12-13).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** scripts/factory-admin/ (`build-vm/create.sh`, `build-vm/provision.sh`, `build-vm/verify-pins.sh`, `local-implement.sh`: owner-only)
+
+**Problem.** Under `pipefail`, `<writer> | grep -q` can fail although it matched: `grep` ends at the first match, the
+writer's pipe breaks and its status wins (#0-390). Read, not run, on 2026-12-13. Two uses then err quietly:
+`provision.sh`'s `iptables-save | grep -q -e DOCKER -e docker0` skips the removal of the rootful daemon's chains, and
+`create.sh`'s `vm ip -4 route show default | grep -qw factory-proxy0` misses a default route through the proxy's
+interface (unlikely: its output is a line or two). Two in `verify-pins.sh` (the `VALIDSIG` line, `apt-cache madison`)
+fail a pin that is good, and `local-implement.sh`'s `grep -A3 … | grep -q 'Complexity…'` would stop an item with a
+wrong reason. `create.sh` already avoids it for `limactl list`, and says why.
+
+**Acceptance criteria (draft).**
+AC1. These five read their writer's output from a variable or a here-string, a writer's own failure still failing the
+     script; `grep -rnE '\| *grep -[a-zA-Z]*q'` over tracked scripts with `pipefail`, tests aside, finds no other use
+     whose miss matters, or each one left says why.
+AC2. Seen on a VM made new by `create.sh`: no DOCKER chain is left and its checks pass.
+
+---
+
+### 0-400. A hook's loop that gets no input lets the call through
+
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Low · **Status:** Open. From the security review of factory PR #37 (2026-12-13,
+non-blocking: older than that change).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/` (`profile-hook.sh`, `_lib.sh`, `test-hooks.sh`), then the pin here: owner-only)
+
+**Problem.** When bash cannot write a here-string (a full disk, no writable temporary directory), `while read …; done
+<<<"$x"` does not run its body and ends in 1; a hook that goes on as if it had run takes "nothing read" for "nothing
+wrong". Seen in bash 5.2 (a read-only file system) and 3.2 on 2026-12-13. Of the six loops of the hooks without a
+check of it, read on that day, three let the call through:
+- `profile-hook.sh`, over the profile's hooks: an `exit 0` follows, so no guard of the profile ran;
+- `_lib.sh`, `git_path_unsafe`, over the command's words: an empty list returns "nothing unsafe";
+- `_lib.sh`, `git_path_unsafe`, over the parts of a command it could not split: a `return 0` follows.
+The other three refuse or have decided before: `webfetch-allowlist.sh` and `write-scope.sh` end in `block`, and
+`guard-git-push.sh` only collects the text of a refusal. Two loops of `_lib.sh` already have `|| return 2`, with the
+reason. It is far from a real run: bash 5 (the devcontainer's) writes a file only for a text longer than a pipe holds,
+so it takes a full disk and, for the two of `_lib.sh`, a command of over 64 KiB.
+
+**Acceptance criteria (draft).**
+AC1. Each of the three refuses the call when its loop got no input (`|| block …`, `|| return 2`), as the two that do.
+AC2. `test-hooks.sh` runs them where no here-string can be written and expects 2, with a case that fails without AC1.
+AC3. The hooks' other here-strings are read for the same (`read … <<<`, among them `_lib.sh`'s of the lock's line), and
+     what is found is fixed or said here.

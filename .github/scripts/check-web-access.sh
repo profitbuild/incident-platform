@@ -7,10 +7,8 @@
 # What this checks is the wiring around it, which a change to
 # one file could break without any test noticing:
 #   check-web-access.sh [settings.autopilot.json] [settings.json] [agents dir] [autopilot.json] [init-firewall.sh] [hooks.json]
-#                       [project agents dir]
-#   1. every agent definition declares `tools:` (an agent without it inherits every tool, WebFetch included);
-#      no agent but verifier.md names WebFetch, none names WebSearch; the verifier has only Read and
-#      WebFetch, and the prefixes its definition names are exactly the configuration's list;
+#   1. the prefixes the verifier's definition names are exactly the configuration's list. Which agent holds which tool
+#      is check-hook-entries.rb's rule 6 since backlog #0-390: it parses the definitions, this read them as text;
 #   2. the plugin's hooks.json (backlog #0-346: the one place the hooks are wired, in every session) runs the hook with
 #      no argument on WebFetch (it takes the strict rule in the autopilot's session and --interactive's in the owner's,
 #      autopilot_only) and scopes the verifier's Read (read-scope.sh --agent autopilot:verifier $READ_SCOPE on a Read matcher:
@@ -28,14 +26,15 @@ set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "::error::not inside the repository"; exit 1; }
 autopilot=${1:-$ROOT/.claude/settings.autopilot.json}
 shared=${2:-$ROOT/.claude/settings.json}
-# The plugin's agents (backlog #0-347, step 4b.1: they were .claude/agents/); a product's own, in .claude/agents/, are
-# held to rule 1 too, and may not be the verifier: the hooks key it as autopilot:verifier.
+# The plugin's agents (backlog #0-347, step 4b.1: they were .claude/agents/).
 agents=${3:-$ROOT/plugins/autopilot/agents}
-project_agents=${7:-$ROOT/.claude/agents}
 config=${4:-$ROOT/.factory/autopilot.json}
 firewall=${5:-$ROOT/.devcontainer/init-firewall.sh}
 hooks_json=${6:-$ROOT/plugins/autopilot/hooks/hooks.json}
 
+# Every `grep -q` below reads a variable, never a pipe: it ends at its first match, the writer's pipe breaks, and
+# pipefail turns "found" into "not found" (backlog #0-390). The variable is set first, so a jq that fails halfway is
+# seen, not searched.
 failures=0
 fail() { echo "::error::$*"; failures=$((failures+1)); }
 # The verifier's read scope, exactly: the files the gate writes, not the rest of .ai/runs/ (its logs and what the
@@ -51,32 +50,17 @@ ends_with() {
 list=$(jq -r '.verifierDomains[]' "$config" 2>/dev/null) && [ -n "$list" ] || { echo "::error::$config names no verifierDomains"; exit 1; }
 hosts=$(printf '%s\n' "$list" | sed -n 's|/.*||p' | sort -u)
 
-# 1. Agent definitions. The frontmatter is the block between the first two `---` lines.
-front() { awk '/^---[[:space:]]*$/ {n++; next} n == 1' "$1"; }
-found_verifier=0
-for f in "$agents"/*.md "$project_agents"/*.md; do
-    [ -f "$f" ] || continue
-    name=$(basename "$f" .md)
-    case "$f" in "$project_agents"/*) [ "$name" != verifier ] || { fail "$f: the verifier is the plugin's agent (autopilot:verifier), not a project's"; continue; } ;; esac
-    tools=$(front "$f" | sed -n 's/^tools:[[:space:]]*//p')
-    [ -n "$tools" ] || { fail "$f declares no tools: (an agent without it gets every tool, WebFetch included)"; continue; }
-    words=$(printf '%s' "$tools" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//; s/(.*//')
-    if [ "$name" = verifier ]; then
-        found_verifier=1
-        extra=$(printf '%s\n' "$words" | grep -vxE 'Read|WebFetch' | tr '\n' ' ')
-        [ -z "$extra" ] || fail "$f: the verifier may have only Read and WebFetch, not: $extra"
-        # Its prose names the allow-list for the agent: the same entries as the configuration, no other (review round 1).
-        # The backticks are Markdown's code quotes, matched as text (backlog #0-149).
-        # shellcheck disable=SC2016
-        named=$(grep -oE '`[a-z0-9.-]+\.[a-z]+/[^`]*`' "$f" | tr -d '`' | sort -u)
-        [ "$named" = "$(printf '%s\n' "$list" | sort -u)" ] \
-            || fail "$f names the prefixes ($(tr '\n' ' ' <<<"$named")), not the configuration's list ($(tr '\n' ' ' <<<"$list"))"
-    else
-        printf '%s\n' "$words" | grep -qx WebFetch && fail "$f: only the verifier may have WebFetch"
-    fi
-    printf '%s\n' "$words" | grep -qx WebSearch && fail "$f: no agent may have WebSearch"
-done
-[ "$found_verifier" = 1 ] || fail "$agents has no verifier.md"
+# 1. The verifier's prose names the allow-list for the agent: the same entries as the configuration, no other (review
+# round 1). The backticks are Markdown's code quotes, matched as text (backlog #0-149).
+verifier=$agents/verifier.md
+if [ -f "$verifier" ]; then
+    # shellcheck disable=SC2016
+    named=$(grep -oE '`[a-z0-9.-]+\.[a-z]+/[^`]*`' "$verifier" | tr -d '`' | sort -u)
+    [ "$named" = "$(printf '%s\n' "$list" | sort -u)" ] \
+        || fail "$verifier names the prefixes ($(tr '\n' ' ' <<<"$named")), not the configuration's list ($(tr '\n' ' ' <<<"$list"))"
+else
+    fail "$agents has no verifier.md"
+fi
 
 # Prints the command of every PreToolUse hook whose matcher names the tool ($2, WebFetch by default).
 fetch_hooks() {
@@ -85,15 +69,17 @@ fetch_hooks() {
 
 # 2. The plugin's hooks.
 jq -e . "$hooks_json" >/dev/null 2>&1 || { echo "::error::cannot read $hooks_json"; exit 1; }
-fetch_hooks "$hooks_json" | grep -qE '/hooks/webfetch-allowlist\.sh"?$' \
+fetch_commands=$(fetch_hooks "$hooks_json") || fail "cannot list the WebFetch hooks of $hooks_json"
+grep -qE '/hooks/webfetch-allowlist\.sh"?$' <<<"$fetch_commands" \
     || fail "$hooks_json does not run webfetch-allowlist.sh (without an option) on WebFetch"
 fetch_hooks "$hooks_json" Read | ends_with "/hooks/read-scope.sh --agent autopilot:verifier $READ_SCOPE" \
     || fail "$hooks_json does not run read-scope.sh --agent autopilot:verifier $READ_SCOPE on Read"
 
 # 3. The settings.
 jq -e . "$autopilot" >/dev/null 2>&1 || { echo "::error::cannot read $autopilot"; exit 1; }
-jq -r '.permissions.deny[]?' "$autopilot" | grep -qx WebSearch || fail "$autopilot does not deny WebSearch"
-allowed=$(jq -r '.permissions.allow[]? | select(startswith("WebFetch"))' "$autopilot")
+denied=$(jq -r '.permissions.deny[]?' "$autopilot") || fail "cannot list the deny rules of $autopilot"
+grep -qx WebSearch <<<"$denied" || fail "$autopilot does not deny WebSearch"
+allowed=$(jq -r '.permissions.allow[]? | select(startswith("WebFetch"))' "$autopilot") || fail "cannot list the allow rules of $autopilot"
 while IFS= read -r rule; do
     [ -n "$rule" ] || continue
     h=$(printf '%s' "$rule" | sed -n 's/^WebFetch(domain:\([a-z0-9.-]*\))$/\1/p')
@@ -106,8 +92,8 @@ while IFS= read -r h; do
 done <<<"$hosts"
 
 jq -e . "$shared" >/dev/null 2>&1 || { echo "::error::cannot read $shared"; exit 1; }
-extra=$(jq -r '.permissions.allow[]? | select(startswith("WebFetch"))' "$shared" | tr '\n' ' ')
-[ -z "$extra" ] || fail "$shared allows $extra: no WebFetch allow rule in the owner's sessions"
+extra=$(jq -r '.permissions.allow[]? | select(startswith("WebFetch"))' "$shared") || fail "cannot list the allow rules of $shared"
+[ -z "$extra" ] || fail "$shared allows ${extra//$'\n'/ }: no WebFetch allow rule in the owner's sessions"
 
 # 4. The devcontainer firewall.
 domains=$(awk '/^ALLOWED_DOMAINS=\(/ {on=1; next} on && /^\)/ {exit} on' "$firewall" | tr -s ' \t' '\n' | grep .)

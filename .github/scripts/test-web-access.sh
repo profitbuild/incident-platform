@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for .github/scripts/check-web-access.sh: it passes on the repository's own files and fails when an
-# agent other than the verifier gets WebFetch (or any agent WebSearch, or one declares no tools), when the
-# verifier gets more than Read and WebFetch, when the plugin's hooks.json loses the hook or the verifier's read scope or
-# widens it past the gate's files (backlog #0-346), when the autopilot's settings allow a host off the list or a bare
-# WebFetch, when the owner's settings allow WebFetch, and when the firewall does not open a host of the list (#0-160).
+# Tests for .github/scripts/check-web-access.sh: it passes on the repository's own files and fails when the verifier's
+# definition names other prefixes than the configuration or is missing, when the plugin's hooks.json loses the hook or
+# the verifier's read scope or widens it past the gate's files (backlog #0-346), or cannot be listed to its end
+# (#0-390), when the autopilot's settings allow a host off the list or a bare WebFetch, when the owner's settings allow
+# WebFetch, and when the firewall does not open a host of the list (#0-160). Which agent holds WebFetch is
+# test-hook-entries.sh's (#0-390).
 # Run: .github/scripts/test-web-access.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
 set -uo pipefail
@@ -17,18 +18,15 @@ CHECK="$SRC/.github/scripts/check-web-access.sh"
 AP="$SRC/.claude/settings.autopilot.json"
 SH="$SRC/.claude/settings.json"
 AG="$SRC/plugins/autopilot/agents"
-PA="$WORK/no-project-agents"   # the product's own agents: none here (backlog #0-347)
-mkdir -p "$PA"
 CFG="$SRC/.factory/autopilot.json"
 FW="$SRC/.devcontainer/init-firewall.sh"
 HJ="$SRC/plugins/autopilot/hooks/hooks.json"
 
 # expect <0|1> <name> [settings.autopilot.json] [settings.json] [agents dir] [autopilot.json] [firewall] [hooks.json]
-#        [project agents dir]
 expect() {
     local want=$1 name=$2; shift 2
     local rc
-    (cd "$SRC" && "$CHECK" "${1:-$AP}" "${2:-$SH}" "${3:-$AG}" "${4:-$CFG}" "${5:-$FW}" "${6:-$HJ}" "${7:-$PA}" >/dev/null 2>&1); rc=$?
+    (cd "$SRC" && "$CHECK" "${1:-$AP}" "${2:-$SH}" "${3:-$AG}" "${4:-$CFG}" "${5:-$FW}" "${6:-$HJ}" >/dev/null 2>&1); rc=$?
     if [ "$rc" -eq "$want" ]; then echo "  ok: $name"; else echo "::error::$name: expected exit $want, got $rc"; failures=$((failures+1)); fi
 }
 # agents_with <file> <sed expression> — a copy of the agents directory with one definition changed.
@@ -42,11 +40,6 @@ agents_with() {
 echo "check-web-access"
 expect 0 "the repository's own files"
 
-expect 1 "a reviewer with WebFetch"            "$AP" "$SH" "$(agents_with review-security.md 's/^tools: .*/tools: Read, Grep, Glob, Bash, WebFetch/')"
-expect 1 "an agent with WebSearch"             "$AP" "$SH" "$(agents_with planner.md 's/^tools: .*/&, WebSearch/')"
-expect 1 "an agent without tools:"             "$AP" "$SH" "$(agents_with shipper.md '/^tools:/d')"
-expect 1 "the verifier with Bash"              "$AP" "$SH" "$(agents_with verifier.md 's/^tools: .*/tools: Read, WebFetch, Bash/')"
-expect 1 "the verifier with WebSearch"         "$AP" "$SH" "$(agents_with verifier.md 's/^tools: .*/tools: Read, WebFetch, WebSearch/')"
 # The backticks are Markdown's code quotes in the sed expressions, not command substitutions (backlog #0-149).
 # shellcheck disable=SC2016
 expect 1 "the verifier names a prefix the configuration lacks" "$AP" "$SH" "$(agents_with verifier.md 's/`spring.io\/security\/`/`spring.io\/security\/`, `example.com\/x\/`/')"
@@ -83,6 +76,12 @@ expect 1 "autopilot: WebSearch not denied"     "$WORK/ap-search.json"
 jq '.permissions.allow = ["WebFetch(domain:osv.dev)"]' "$SH" > "$WORK/sh-allow.json"
 expect 1 "owner: a WebFetch allow rule"        "$AP" "$WORK/sh-allow.json"
 
+# A rule jq cannot read before a bare WebFetch: the list ends there, and the WebFetch was not seen (the review of #0-390).
+jq '.permissions.allow += [7, "WebFetch"]' "$AP" > "$WORK/ap-halfway.json"
+expect 1 "autopilot: a WebFetch after a rule that is no text" "$WORK/ap-halfway.json"
+jq '.permissions.allow = [7, "WebFetch"]' "$SH" > "$WORK/sh-halfway.json"
+expect 1 "owner: the same" "$AP" "$WORK/sh-halfway.json"
+
 sed 's/ api\.osv\.dev / /' "$FW" > "$WORK/fw-missing.sh"
 expect 1 "firewall: a host of the list not open" "$AP" "$SH" "$AG" "$CFG" "$WORK/fw-missing.sh"
 printf 'echo nothing\n' > "$WORK/fw-none.sh"
@@ -98,16 +97,15 @@ expect 1 "a configuration with no verifierDomains" "$AP" "$SH" "$AG" "$WORK/cfg-
 jq '.verifierDomains += ["example.com/x/"]' "$CFG" > "$WORK/cfg-extra-domain.json"
 expect 1 "a configuration naming a host the settings do not allow" "$AP" "$SH" "$AG" "$WORK/cfg-extra-domain.json"
 
-# Backlog #0-347: the agents are the plugin's; the read scope is keyed on autopilot:verifier, and a product's own agents
-# (.claude/agents/) are held to rule 1 too.
+# Backlog #0-347: the agents are the plugin's; the read scope is keyed on autopilot:verifier.
 jq '(.hooks.PreToolUse[] | select(.matcher == "Read") | .hooks[0].command) |= sub("autopilot:verifier"; "verifier")' "$HJ" > "$WORK/hj-read-bare.json"
 expect 1 "hooks.json: the read scope keyed on a bare verifier" "$AP" "$SH" "$AG" "$CFG" "$FW" "$WORK/hj-read-bare.json"
-mkdir -p "$WORK/pa-fetch" && printf -- '---\nname: helper\ndescription: d\ntools: Read, WebFetch\n---\n' > "$WORK/pa-fetch/helper.md"
-expect 1 "a product's own agent with WebFetch" "$AP" "$SH" "$AG" "$CFG" "$FW" "$HJ" "$WORK/pa-fetch"
-mkdir -p "$WORK/pa-verifier" && cp "$AG/verifier.md" "$WORK/pa-verifier/verifier.md"
-expect 1 "a product's own verifier beside the plugin's" "$AP" "$SH" "$AG" "$CFG" "$FW" "$HJ" "$WORK/pa-verifier"
-mkdir -p "$WORK/pa-plain" && printf -- '---\nname: helper\ndescription: d\ntools: Read\n---\n' > "$WORK/pa-plain/helper.md"
-expect 0 "a product's own agent without web access" "$AP" "$SH" "$AG" "$CFG" "$FW" "$HJ" "$WORK/pa-plain"
+# An entry jq cannot read after the WebFetch one: what it printed before failing is not the whole list (the independent
+# review of #0-390). The message is asked for, as the read scope's rule fails on this file too.
+jq '.hooks.PreToolUse |= (map(select(.matcher == "WebFetch")) + [{hooks: []}] + map(select(.matcher != "WebFetch")))' "$HJ" > "$WORK/hj-halfway.json"
+out=$(cd "$SRC" && "$CHECK" "$AP" "$SH" "$AG" "$CFG" "$FW" "$WORK/hj-halfway.json" 2>&1)
+if grep -qF "cannot list the WebFetch hooks" <<<"$out"; then echo "  ok: hooks.json: a list jq cannot read to its end"
+else echo "::error::hooks.json: a list jq cannot read to its end: not refused as such: $out"; failures=$((failures+1)); fi
 
 if [ "$failures" -gt 0 ]; then echo "$failures web access test(s) failed"; exit 1; fi
 echo "All web access tests passed."
