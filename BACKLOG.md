@@ -243,7 +243,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
-| [0-390](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | `test-hooks.sh` fails at times in Factory guards' parallel step | ci | Medium | Open |
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Low | Open (deferred) |
 | [0-393](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | The plugin's tests run here, not in profitbuild/factory | ci | Medium | Open |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
@@ -5787,62 +5786,6 @@ AC1. A protocol file fixes the question, the arms, the items, the blinding and t
      arm starts; a change after that is an amendment with its date.
 AC2. A pilot of 3 items is recorded: each pair's verdicts in both orders, each arm's tokens and minutes, and the word.
 AC3. The owner decides from it whether a full run is worth its cost, recorded in `.ai/audit/decisions.md`.
-
----
-
-### 0-390. `test-hooks.sh` fails at times in Factory guards' parallel step
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Medium · **Status:** Open. Seen 2026-12-12 on the branch of #0-389, which touches no hook:
-`plugins/autopilot/hooks/test-hooks.sh` failed in 2 of 4 runs of `.github/scripts/ci-local.sh` (the step "Factory script
-tests (parallel)", `run-parallel.sh`, 36–49 s), and passed when run again and when run alone on the host.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** — · **Order:** before #0-372 part b2,
-which changes the hooks and needs their test to be trusted
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (`hooks/profile-hook.sh`, `hooks/test-hooks.sh`, `settings/core.json`, `rules/review/factory.md`); here the pin, `.claude/settings.autopilot.json`, `.github/scripts/` (`check-hook-entries.rb`, `check-web-access.sh`, their tests), ADR-0037, README "Infrastructure Hardening": owner-only)
-
-**Problem.** A test that fails at times teaches the owner to run it again: a real failure then reads as the same noise.
-`run-parallel.sh` shows a failed script's log, but the runs above printed no case's `::error` line, so which case
-fails, and why, is not known yet (a timeout, a shared temporary path, the load of fifteen scripts at once).
-
-**Outcome (2026-12-12, the `/research` of #0-390, the owner: as recommended).** Why the cause was never seen:
-`ci-local-steps.rb` shows a failed step's last 40 lines, and `run-parallel.sh` printed every script's log first and the
-table last, so the 40 lines held only the table and the test's own `::error` line was cut. `run-parallel.sh` now repeats,
-after the table, what each failed script said (its `::error` lines, or its last 10 lines), so the next failure names its
-case, in every parallel step and for every script (`test-run-parallel.sh` holds it). The failure itself did not come
-back: 8 runs on 2026-12-12 after it (5 of the step, 3 of the whole of `ci-local.sh`), then 20 runs of the parallel step
-in a row, all passing (local runs, `ci-local.sh`); on GitHub, none in 100 runs of Factory guards (`gh run list`). The first failure that named its case, 2026-12-12 on the branch of #0-372 part b2, in the parallel step only (the
-next run passed): `a profile hook that passes: expected exit 0, got 2` (`test-hooks.sh`, the fixture that copies
-`profile-hook.sh` and `_lib.sh` into a temporary plugin and writes its `profile.json` with `profile_hooks`). AC1 is not met: only its first half (the case would
-now be shown); the cause is not known, as no run showed it again.
-
-**The cause (2026-12-13, the second `/research`, the owner: as recommended, option A).** The hook, not the test.
-`profile-hook.sh` fed each profile hook by `printf '%s' "$input" | bash <hook>` under `pipefail`: a hook that ends
-without reading the call (the test's `pass.sh`, an `exit 0`) breaks the pipe when it ends first, and the pipeline
-returns `printf`'s 141 (SIGPIPE) instead of the hook's 0, so the call is refused. Measured in CI's container: 240 of
-4000 short calls under load, and every call of 300 KB (more than a pipe holds); with a here-string none of either. It
-never let a call through (a hook's 2 wins), and both hooks of the `spring-boot` profile read their input first, so no
-run was refused by it; a new profile's hook could have been. Fixed by a here-string, as `check-factory-guards.sh`
-already does; `test-hooks.sh` has the 300 KB call, which fails every time without the fix. The same shape in
-`check-web-access.sh` erred the other way: `printf … | grep -qx WebFetch && fail` missed an agent's WebFetch or
-WebSearch (every time in a list longer than a pipe holds, rarely in a short one). It also read the definitions as text,
-and passed a list in another form (`[Read, WebFetch]`, a quoted name, a second line: the review, security) and an agent
-in a subdirectory (the independent review). Which agent holds which tool is now rule 6 of `check-hook-entries.rb`,
-which already parsed the same files; `check-web-access.sh` keeps the allow-list's wiring, and a `jq` that fails halfway
-fails it. An agent has one form, narrower than Claude Code's, as `check-agent-commands.rb` reads no other (the review,
-round 2): a plain `<name>.md` of `agents/` itself, with no `---` or `...` line inside the frontmatter, and `tools:` one
-line whose text is what the parser gives. That one comparison refuses a list, quotes, a second line and a YAML merge key
-(round 3) without naming each. A tool the rules look for is written in its own case (`BASH` passed without a guard). No
-definition had any of these. `test-hook-entries.sh` has the cases: 48 fail on the old check. The plugin's part (`profile-hook.sh`, its test, a
-comment of `settings/core.json`, two lines of `rules/review/factory.md`) is a pull request in
-`profitbuild/factory` first, then the pin moves here. The build VM's scripts are #0-399, and
-the hooks' loops that take no input for nothing wrong #0-400 (the review of factory PR #37).
-**AC2, run 2026-12-13:** twenty runs of the parallel step in a row passed (`ci-local.sh --job factory-guards --step
-"Factory script tests"`, 44 to 52 s each), on the fixed hook and its new case. That alone proves little, as twenty passed
-before the cause was known too; the 300 KB case is what would fail again.
-
-**Acceptance criteria (draft).**
-AC1. The failing case is found (its output kept when the script fails in the parallel step) and its cause named.
-AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a row, recorded.
 
 ---
 
