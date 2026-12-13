@@ -34,13 +34,18 @@
 #      second reading of the same files as text, until backlog #0-390: it passed a list in another form, a frontmatter
 #      that does not parse, a second `"tools":` and an agent in a subdirectory. An agent has one form here, narrower than
 #      Claude Code's, so that no check reads another than it does: a plain file <name>.md of agents/ itself, `tools:` one
-#      line whose text is the value the parser gives, and neither `---` nor a `...` line inside the frontmatter.
+#      line whose text is the value the parser gives, and neither `---` nor a `...` line inside the frontmatter;
+#   7. no skill or command, the plugin's or the product's, names WebFetch in its `allowed-tools`, which would run unasked
+#      in the owner's session, where webfetch-allowlist.sh leaves a fetch to Claude Code's own check (backlog #0-397, the
+#      security review of factory PR #38). settings.json is held to the same by check-web-access.sh.
 # The YAML and JSON are parsed, not matched as text: a file that does not parse, a frontmatter that does not close, a
 # hooks block of another shape and a key repeated in one map fail the check (which one Claude Code keeps is not
 # documented, review round 2 of #0-162).
 #
 # What it does not see: whether a guard's arguments are the right scope for its agent (a reviewer's to judge), and a
-# hook a session gets from elsewhere (the user's own settings, another plugin).
+# hook a session gets from elsewhere (the user's own settings, another plugin). Of rules 3 and 7: a skill or a command
+# under a linked or a hidden directory, or in a `.claude/` below the root; and of rule 7, another way out than WebFetch
+# (`Bash(curl *)`): a reviewer's to judge, as the owner's skills have no list of what they may pre-approve.
 # Usage: ruby check-hook-entries.rb [<repository root>] (Factory guards, after test-hook-entries.sh).
 # Runs on the Ruby of .ruby-version (ADR-0040).
 # ============================================================
@@ -313,7 +318,16 @@ def check_markdown(file, agent = nil)
   where = file.sub("#{ROOT}/", '')
   lines = File.readlines(file, encoding: 'UTF-8')
   opened = lines.first.to_s =~ /\A---\s*\z/
-  return if !opened && agent.nil?
+  if !opened && agent.nil?
+    # No frontmatter, unless one was meant: Claude Code may still read one whose --- has a blank line or a character
+    # nobody sees (a byte order mark, a no-break space) before or after it, its hooks and allowed-tools with it (rules 3
+    # and 7). So a first line of text that is --- and no letter, but not the plain ---, is refused, and so is a line that
+    # starts with allowed-tools.
+    if lines.find { |l| l.match?(/\S/) }.to_s.match?(/\A\W*---\W*\z/) || lines.any? { |l| l.match?(/\A\W*allowed-tools\W/i) }
+      fail!("#{where}: has a frontmatter, or names allowed-tools, but its first line is not a plain ---: rules 3 and 7 cannot read it")
+    end
+    return
+  end
 
   close = lines.each_index.find { |i| i > 0 && lines[i] =~ /\A---\s*\z/ }
   unless opened && close
@@ -339,12 +353,21 @@ def check_markdown(file, agent = nil)
   if front.key?('hooks')
     fail!("#{where}: declares hooks in its frontmatter: since backlog #0-346 every guard is in plugins/autopilot/hooks/hooks.json, keyed on agent_type (ADR-0041 amended)")
   end
-  return if agent.nil?
-
   # Claude Code 2.1.346 holds a pattern that ends a frontmatter at any `---`, not only at a line of its own; whether it
-  # reads agents by it is not known, so one inside is refused: the fields after it could be lost, `tools:` with them.
+  # reads agents by it is not known, so one inside is refused: the fields after it could be lost, `tools:` with them (an
+  # agent's; a skill's or a command's `allowed-tools:`, rule 7).
   # A `...` line ends a YAML document, and what follows it is not read above.
   fail!("#{where}: holds --- or a ... line inside its frontmatter") if text.include?('---') || text.match?(/^\.\.\./)
+
+  if agent.nil?
+    # Rule 7, the whole value as text, whatever its form (a line, a list, a specifier, another case): a form this read
+    # apart from Claude Code would pass.
+    if front['allowed-tools'].to_s.match?(/webfetch/i)
+      fail!("#{where}: pre-approves WebFetch in its allowed-tools: a page the session reads could have it send a secret out " \
+            "in an address, unasked; without the entry Claude Code's own permission check decides (backlog #0-397)")
+    end
+    return
+  end
 
   # A tool is named by what precedes a specifier (`Bash(git:*)` is Bash, review round 1 of #0-186), and `tools:` that
   # names none (absent, empty, blank) is every tool. So is one that is not a line `tools: <text>` whose text is the parsed
@@ -377,9 +400,16 @@ plugin_agents = agent_files(File.join(PLUGIN, 'agents'))
 fail!('plugins/autopilot/agents has no agent definition') if plugin_agents.empty?
 plugin_agents.each { |file| check_markdown(file, 'autopilot:') }
 agent_files(File.join(claude, 'agents')).each { |file| check_markdown(file, '') }
-# The plugin's skills (backlog #0-347, step 4b.2) and the product's own (the owner's, `myship` and `research`).
+# The plugin's skills (backlog #0-347, step 4b.2) and the product's own (the owner's, `myship`).
 plugin_skills = Dir.glob(File.join(PLUGIN, 'skills', '**', 'SKILL.md')).sort
 fail!('plugins/autopilot/skills has no skill') if plugin_skills.empty?
+# A skill.md spelt another way is not read above, but may be a skill where file names have no case (a Mac's disk).
+[File.join(PLUGIN, 'skills'), File.join(claude, 'skills')].each do |dir|
+  Dir.glob(File.join(dir, '**', '*')).sort.each do |file|
+    name = File.basename(file)
+    fail!("#{file.sub("#{ROOT}/", '')}: name it SKILL.md") if name.casecmp?('SKILL.md') && name != 'SKILL.md'
+  end
+end
 (plugin_skills + Dir.glob(File.join(claude, 'skills', '**', 'SKILL.md')) + Dir.glob(File.join(claude, 'commands', '**', '*.md'))).sort.each do |file|
   check_markdown(file)
 end

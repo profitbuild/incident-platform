@@ -632,7 +632,8 @@ security boundary, so every rule that matters is also enforced outside the model
   Central, Tomcat's and Spring's security pages), with no query string — `plugins/autopilot/hooks/webfetch-allowlist.sh`,
   a session-level hook keyed on the agent's `agent_type`, refuses every other agent and URL in autopilot
   sessions; in the owner's sessions (`/autopilot:review`, `--interactive`) it checks the verifier's fetches only, and every
-  other fetch is the owner's to approve, as before. A refuted claim blocks like a finding; every verdict is in the PR. One it
+  other fetch is the owner's to approve, as before (in auto mode, Claude Code's classifier's), so no skill or command may
+  pre-approve one (`check-hook-entries.rb`, #0-397; `/research` did until then). A refuted claim blocks like a finding; every verdict is in the PR. One it
   cannot settle no longer stops the item (backlog #0-367, ADR-0037's amendment): the run ships a ready PR labelled
   `needs-decision`, the claims quoted first under "Decision needed", and the workflow never merges it (`merge` needs none
   unsettled). **Weaker than before, knowingly**: before, such a claim stopped the item as a draft until the owner accepted
@@ -1019,7 +1020,8 @@ without it; an agent started any other way (a plain prompt in the owner's sessio
 factory-ops call is the workflow's own `state.sh` command) has no such check; and the autopilot's implementer, implementer-light and shipper have no guard
 of their own: in an interactive session (not the autopilot's) only that session's denies and hooks bound them
 (#0-186); the reviewers read the rules from `origin/main` by instruction (`review-procedure`), which no hook
-enforces (#0-165); `/research` and `/myship` still pre-approve `git diff *` (and `/research` `git log/show *`), and no
+enforces (#0-165); `/myship` still pre-approves `git diff *` (`/research` did, and `git log/show *`, until
+`/autopilot:research` replaced it, #0-397), and no
 hook of the owner's session refuses `--output`, `--ext-diff`, `--textconv` (#0-167, frozen until ADR-0055 stage 6a);
 the autopilot's settings allow the Grep and Glob tools, which no secret deny rule (`Read(…)` only) or hook names:
 harmless while Claude Code gives them to no agent with Bash, unchecked if a version does (#0-225, frozen until

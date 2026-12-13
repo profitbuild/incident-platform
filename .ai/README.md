@@ -117,8 +117,8 @@ earlier target structure. Agent definitions live in the autopilot plugin, `plugi
 backlog #0-347; `.claude/agents/` until then), and the build agents also in
 `factory`'s plugin (`factory:<name>`, product-neutral, backlog #0-299; the old copies go at M4, #0-290); review
 criteria live in `rules/review/`; the factory's workflows and skills in `plugins/autopilot/workflows/` and
-`plugins/autopilot/skills/` (`/autopilot:<name>`, backlog #0-347 step 4b.2; `.claude/` until then), the owner's own
-skills (`myship`, `research`) in `.claude/skills/`.
+`plugins/autopilot/skills/` (`/autopilot:<name>`, backlog #0-347 step 4b.2; `.claude/` until then; `/autopilot:research` since
+#0-397), the owner's own skill (`myship`, until #0-397 moves it too) in `.claude/skills/`.
 
 ---
 

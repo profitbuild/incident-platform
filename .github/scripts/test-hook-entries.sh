@@ -9,7 +9,7 @@
 # skill or a command declares hooks in its frontmatter; when a required guard is gone or narrowed; when an agent with
 # Bash or a file tool has no guard keyed on it, an --agent names no agent, an exception is stale or two definitions
 # share a name; when an agent other than the verifier has WebFetch, any WebSearch, the verifier more than its two tools,
-# or a definition's tools cannot be read (#0-390); and when a file does not parse or repeats a key. Each case runs on a
+# or a definition's tools cannot be read (#0-390); when a skill or a command pre-approves WebFetch (#0-397); and when a file does not parse or repeats a key. Each case runs on a
 # copy of .claude/ and plugins/ with one change. Needs ruby (with Psych, as on GitHub's runners) and jq.
 # Run: .github/scripts/test-hook-entries.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
@@ -183,6 +183,53 @@ fresh; mkdir -p "$root/.claude/skills/open"; printf -- '---\nname: open\n' > "$r
 expect 1 "a skill whose frontmatter does not close" 'skills/open/SKILL.md: no frontmatter between two --- lines'
 fresh; mkdir -p "$root/.claude/commands"; printf 'A command with no frontmatter.\n' > "$root/.claude/commands/plain.md"
 expect 0 "a command with no frontmatter has no hooks"
+
+echo "no skill or command pre-approves WebFetch (backlog #0-397 AC8)"
+# skill_allows <SKILL.md or command, under the case root> <the allowed-tools lines, as written>
+skill_allows() {
+    mkdir -p "$root/$(dirname "$1")"
+    printf -- '---\nname: probe\ndescription: names WebFetch in its text\n%s\n---\n\nUse WebFetch.\n' "$2" > "$root/$1"
+}
+FETCH='pre-approves WebFetch in its allowed-tools'
+for f in .claude/skills/probe/SKILL.md .claude/skills/deep/inner/SKILL.md .claude/commands/probe.md plugins/autopilot/skills/probe/SKILL.md; do
+    fresh; skill_allows "$f" 'allowed-tools: Read WebSearch WebFetch'; expect 1 "$f with WebFetch" "$f: $FETCH"
+done
+for tools in 'WebFetch' 'Read, WebFetch' 'WebFetch(domain:osv.dev)' '"Read WebFetch"' '[Read, WebFetch]' $'\n  - Read\n  - WebFetch' \
+             'webfetch' $'>-\n  Read\n  WebFetch' '{a: WebFetch}' '"Web\x46etch"'; do
+    fresh; skill_allows .claude/skills/probe/SKILL.md "allowed-tools: $tools"; expect 1 "allowed-tools: ${tools//$'\n'/ / }" "$FETCH"
+done
+fresh; skill_allows .claude/skills/probe/SKILL.md $'<<: {allowed-tools: WebFetch}'; expect 1 "WebFetch through a merge key" "$FETCH"
+for tools in 'WebSearch' 'Read Bash(git status)' ''; do
+    fresh; skill_allows .claude/skills/probe/SKILL.md "allowed-tools: $tools"; expect 0 "allowed-tools: ${tools:-(empty)}"
+done
+fresh; skill_allows .claude/skills/probe/SKILL.md 'argument-hint: WebFetch'; expect 0 "WebFetch outside allowed-tools"
+# What the YAML parser stops at, or never starts on, Claude Code may read on (the review of #0-397).
+INSIDE='probe/SKILL.md: holds --- or a ... line inside its frontmatter'
+fresh; skill_allows .claude/skills/probe/SKILL.md $'...\nallowed-tools: WebFetch'; expect 1 "a skill's allowed-tools after a ... line" "$INSIDE"
+fresh; skill_allows .claude/skills/probe/SKILL.md $'argument-hint: a --- b\nallowed-tools: Read'; expect 1 "--- inside a skill's frontmatter" "$INSIDE"
+FIRST='commands/probe.md: has a frontmatter, or names allowed-tools, but its first line is not a plain ---'
+for lead in $'\xEF\xBB\xBF' $'\n' ' '; do
+    fresh; skill_allows .claude/commands/probe.md 'allowed-tools: WebFetch'
+    { printf '%s' "$lead"; cat "$root/.claude/commands/probe.md"; } > "$root/x" && mv "$root/x" "$root/.claude/commands/probe.md"
+    expect 1 "a frontmatter after $(printf '%q' "$lead")" "$FIRST"
+    fresh; mkdir -p "$root/.claude/commands"; printf '%s---\nhooks:\n  PreToolUse: []\n---\n\nBody.\n' "$lead" > "$root/.claude/commands/probe.md"
+    expect 1 "hooks in a frontmatter after $(printf '%q' "$lead")" "$FIRST"
+done
+fresh; mkdir -p "$root/.claude/commands"
+for trail in $'\xC2\xA0' $'\xEF\xBB\xBF'; do
+    for field in $'hooks:\n  PreToolUse: []' '{name: p, allowed-tools: WebFetch}' '"allowed\x2dtools": WebFetch'; do
+        printf -- '---%s\n%s\n---\n\nBody.\n' "$trail" "$field" > "$root/.claude/commands/probe.md"
+        expect 1 "a first line --- and $(printf '%q' "$trail"), then ${field//$'\n'/ / }" "$FIRST"
+    done
+done
+printf 'Text before it.\n---\nallowed-tools: WebFetch\n---\n' > "$root/.claude/commands/probe.md"; expect 1 "allowed-tools after a line of text" "$FIRST"
+printf '# Hooks\n\nhooks: what they do.\n\n---\n\nMore.\n' > "$root/.claude/commands/probe.md"; expect 0 "a command that writes about hooks, with a rule line"
+for name in skill.md Skill.md; do
+    for dir in .claude/skills plugins/autopilot/skills; do
+        fresh; mkdir -p "$root/$dir/probe"; printf -- '---\nname: probe\nallowed-tools: WebFetch\n---\n' > "$root/$dir/probe/$name"
+        expect 1 "$dir/probe/$name" "$dir/probe/$name: name it SKILL.md"
+    done
+done
 fresh; printf -- '---\nname: open\ndescription: never closed\n' > "$root/$AG/open.md"
 expect 1 "an agent whose frontmatter does not close" 'open.md: no frontmatter between two --- lines'
 fresh; printf -- '---\nname: twice\nname: twice\ntools: Read\n---\n\nBody.\n' > "$root/$AG/twice.md"

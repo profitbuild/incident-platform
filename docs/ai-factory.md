@@ -496,6 +496,7 @@ history (for a BLOCKED item also its draft PR and the phase that stopped it, whi
 
 | When | What | Time |
 |---|---|---|
+| before an item or a change whose design is open | `/autopilot:research <topic>`, in your own session: five steps on current sources, ending in your decisions; it changes no file (#0-397) | — |
 | per new item | `/autopilot:ready #0-N`: confirm criteria, risk, complexity, Touches, your check by hand, a bug's reproduction (no tenant data); merge the backlog change | 5 min |
 | from the phone, when ntfy pushes | `pr-ready`: review and merge in GitHub Mobile, label it `human:*` (a continuous session takes the next item on its own); `needs-human` or `blocked`: read the draft, answer or resume through Remote Control ("From the phone" above); `stopped …`: start `/autopilot:autopilot-continuous` again once the cause is gone | 2–10 min |
 | per follow-up | a PR created `proposed` items: `/autopilot:ready` the ones you want next, delete or re-plan the others | 5 min |
