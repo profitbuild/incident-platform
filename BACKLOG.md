@@ -126,7 +126,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open (migration stage 4) |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
 | [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Low | Blocked (superseded, ADR-0055) |
-| [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Open |
+| [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Blocked (superseded, #0-396) |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-218](#0-218-no-seeded-pattern-measures-security-on-a-weakened-forked-chain-or-an-idor) | No seeded pattern measures security on a weakened forked chain or an IDOR | ci | Low | Open |
@@ -223,7 +223,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
 | [0-362](#0-362-the-path-gate-does-not-see-the-commits-of-a-fix-tests-round-before-the-panel) | The path gate does not see the commits of a fix-tests round before the panel | ci | Medium | Open |
-| [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Open |
+| [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Blocked (superseded, #0-396) |
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Open |
 | [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
@@ -2584,7 +2584,7 @@ AC2. A check (Factory guard or `test-hooks.sh`) derives the list from the deny r
 
 ### 0-212. A factory commit does not say which run and which agent wrote it
 
-**Type:** ci · **Priority:** Low · **Status:** Open (reopened for the interim path by ADR-0066, 2026-11-30: row 12 of `.ai/context/migration/interim.md`, done on the old path meanwhile; was carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
+**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-396 (2026-12-13, its AC7 and AC8); was Open (reopened for the interim path by ADR-0066, 2026-11-30: row 12 of `.ai/context/migration/interim.md`, done on the old path meanwhile; was carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
 #0-203 shipped the attribution trailer and the architect's commit form).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-204 (the run id in the record)
 **Touches:** ci (the commit guard of each committing agent and its twin in both settings files, `plugins/autopilot/hooks/test-hooks.sh`, `.github/scripts/check-hook-entries.rb` if the guard is new, a Factory guards check of the trailers on a factory PR's commits), docs (docs/ai-factory.md).
@@ -5249,8 +5249,8 @@ AC2. The panel, the verifier and the next round read the HEAD the gate tested.
 
 ### 0-363. An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read
 
-**Type:** security · **Priority:** Medium · **Status:** Open. From the security review of #0-156 (round 1, non-blocking
-and ruleGap; the owner, 2026-12-05: to the backlog).
+**Type:** security · **Priority:** Medium · **Status:** Blocked — superseded by #0-396 (2026-12-13, its AC5 and AC6); was Open. From
+the security review of #0-156 (round 1, non-blocking and ruleGap; the owner, 2026-12-05: to the backlog).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** #0-156
 **Touches:** factory (`plugins/autopilot/hooks/guard-tests.sh`, `plugins/autopilot/hooks/test-hooks.sh`, `.ai/rules/review/factory.md`: owner-only)
 
@@ -5954,14 +5954,26 @@ AC6. The fixture, made anew by the command and pinned to `profitbuild/factory`, 
 
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: a well-prepared commit template for the
-factory, better structured and saying more.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (rules, the committing agents, `start-item.sh`, the commit guards, `test-hooks.sh`); here CLAUDE.md "Conventions", GEN-23, `.claude/skills/myship/`, `.github/`: owner-only)
+factory, better structured and saying more. Takes in #0-212 and #0-363 (the owner, 2026-12-13): the three change the
+same thing, how an agent may write `git commit`, in the same hooks and tests; both close with this item.
+**Autopilot:** human-only · **Risk:** high (from #0-363: the pre-commit secret scan can be skipped) · **Complexity:** high · **Depends on:** — · **Related:** #0-204 (the stage and round of a commit, in the run's record), #0-302 (the paused dispatcher's commits), #0-397 (`ship` writes this format)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (rules, the committing agents, `start-item.sh`, the commit guards `guard-tests.sh` and `readonly-bash.sh`, `test-hooks.sh`, `rules/review/factory.md`); here CLAUDE.md "Conventions", GEN-23, `.claude/skills/myship/`, `.github/`: owner-only)
 
 **Problem.** Of the last 300 commits on `main` (2026-12-12, merges left out), 127 have a subject over 72 characters,
 often for its `(backlog #0-N)`. The item is in the subject or in the body, with or without its `#`, so no script can
 read it safely. An autopilot's code commit may say one line and no reason (#0-360's `ed45e8ee`), while an interactive
 one runs to 591 words. A run adds four technical commits (start, plan, close, record PR) to one or two of code.
+
+Two more gaps of the same command:
+- **Who wrote it (#0-212).** Every commit of a run has the bot as its author, and its only attribution is a trailer the
+  agent writes itself, which proves nothing.
+- **The secret scan can be skipped (#0-363).** `guard-tests.sh` refuses `git commit --no-verify` and a separate `-n`, not
+  combined flags (`git commit -anm x`) nor an abbreviation git accepts (`--no-veri`), and the allow rule
+  `Bash(git commit *)` lets both through.
+
+**Approach.** One closed form of `git commit` for every committing agent, as the architect's is
+(`readonly-bash.sh --architect`), not a parser of git's options: what is not the form is refused, so every spelling of
+`--no-verify` is, and the form is where the format and the trailers are held.
 
 **Proposed format** (the owner settles it when the item starts). The content is an illustration, from #0-360:
 
@@ -5976,6 +5988,8 @@ What:
 
 Backlog: #0-360
 ADR: ADR-0074
+Factory-Run: 20261205-122951
+Factory-Agent: autopilot:implementer
 Co-Authored-By: <name> <noreply@anthropic.com>
 ```
 
@@ -5983,9 +5997,13 @@ Co-Authored-By: <name> <noreply@anthropic.com>
 - The last block is git trailers, read with `git log --format='%(trailers:key=Backlog,valueonly)'`.
 - Test results, review verdicts and rounds stay out: the pull request records them, and in a commit they would be an
   agent's claim with nothing behind it.
-- `Factory-Run` and `Factory-Agent` join the same block by #0-212, which holds them to the facts a hook can check.
+- `Factory-Run` and `Factory-Agent` are on a run's commits only, and hold what a hook can check: the run in
+  `.ai/runs/LOCK` and the call's `agent_type`. The stage and the round are no trailers: an agent would only declare them
+  (#0-204 records them).
 
-**Acceptance criteria (draft).**
+**Acceptance criteria (draft), in two pull requests of the plugin, each with the pin's move here.**
+
+*First: the format and the closed form.*
 AC1. One file of the plugin holds the format; the committing agents, `/myship`, CLAUDE.md "Conventions" and GEN-23
      point to it and do not repeat it.
 AC2. A code commit has `Why:` and `What:`; every commit of an item has the trailer `Backlog: #0-N`; a subject is at
@@ -5994,9 +6012,21 @@ AC3. One script checks it in CI, on a pull request's own commits only (the histo
      excepted), with its tests. No commitlint: a Node dependency for what a short script decides.
 AC4. The committing agents' allowed command forms can write the format, shown by `test-hooks.sh`, the architect's
      one-form commit included.
-AC5. A run writes fewer technical commits, or why each one stays is recorded.
-AC6. A merge commit's title on `main` is its pull request's (a repository setting), tried on the fixture first, so that
-     `git log --first-parent` reads as a list of changes; nothing that reads today's merge titles breaks.
+AC5. (#0-363 AC1) In the autopilot's session a `git commit` outside the closed form is refused; `test-hooks.sh` has
+     `git commit -anm x`, `git commit --no-veri -m x` and the other spellings of skipping the hooks.
+AC6. (#0-363 AC2) `factory.md` holds a rule naming git configuration that runs a repository's content
+     (`core.hooksPath`, `core.fsmonitor`, `include.path`, filter and diff drivers), which a reviewer can cite.
+
+*Second: the run and the agent.*
+AC7. (#0-212 AC1) Every commit a run writes carries `Factory-Run` and `Factory-Agent`; one whose `Factory-Agent` is not
+     the call's `agent_type`, or whose `Factory-Run` is not the run in the lock, is refused; `test-hooks.sh` shows both
+     refusals and an allowed commit for each committing agent. `start-item.sh` writes its own commit, out of reach of
+     the hook: what its `Factory-Agent` says is decided here.
+AC8. (#0-212 AC2) AC3's script fails a pull request from the bot's account with a commit that lacks either trailer.
+AC9. A run writes fewer technical commits, or why each one stays is recorded.
+AC10. A merge commit's title on `main` is its pull request's (a repository setting), tried on the fixture first, so that
+     `git log --first-parent` reads as a list of changes; nothing that reads today's merge titles breaks. Merges stay
+     merge commits: a squash would drop the trailers (#0-204).
 
 ---
 
