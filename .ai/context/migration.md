@@ -34,6 +34,9 @@ Legend:
 - **carries:** the item does the step's work;
 - **superseded:** frozen as `Blocked` because the step removes what the item hardens; while the migration is paused,
   ADR-0066 reopens one when the interim path needs it (with its plan: #0-213, #0-227, #0-251, #0-253, #0-254);
+  on 2026-12-13 the owner reopened #0-167, #0-211, #0-225, #0-234 and #0-236 for the plugin's path, and #0-204 is built there
+  without waiting for #0-306 (`migration/plugin.md` "Before a new product"): where a step below still names one of them, it
+  is the dispatcher's part;
 - **waits:** depends on the step;
 - **deferred (D6):** hardening that waits for M11 or after M12, because without it a leaked builder-app key still
   yields no more than a PR that waits.
@@ -150,7 +153,7 @@ Legend:
 ### M3. Push, PR, trace and the credential proxy (4.5–4.7): `migration/m3.md`
 - umbrella: #0-288. Split into one item per pull request (2026-11-21), in order:
   - #0-305 (M3.1–M3.2, the checks before a push, push and PR);
-  - #0-306 (M3.3, the trace and `audit-data.sh`; #0-204 folded in);
+  - #0-306 (M3.3, the trace and `audit-data.sh`; #0-204 folded in, built in the plugin first since 2026-12-13);
   - #0-285 (moved to M5 on 2026-11-22, before its two slots, decided as a user per slot wiped after each task; was
     M3.4, what a task leaves for the next task's credential, before the proxy; with it the daemon's model,
     the orphans' sweep, the Maven cache and #0-309, from #0-303; nested rootless Podman added as an option to compare,

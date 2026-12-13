@@ -708,10 +708,10 @@ security boundary, so every rule that matters is also enforced outside the model
   entries (an ancestor included for a write that changes the tree, so `git mv plugins old; git mv x plugins`, #0-354,
   is refused), and every output redirection to a file, `tee` and git's `--output` are refused whatever the path. Not
   covered: code run through `./mvnw` (#0-116), a command of another program shaped past the shell guard's text match,
-  such as a quoted or spliced option word (#0-167, frozen until ADR-0055 stage 6a), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
+  such as a quoted or spliced option word (#0-167), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
   longer names it, then `git rm`; `git mv`; `git switch main` from a commit that tracks it): `git_path_unsafe` refuses
-  their plain forms but not `switch`, a heuristic until the state leaves the working tree (#0-236, ADR-0055 stage
-  4), and a refused second factory-ops call, which is not recorded for the audit (#0-234). `rm`, `find`, an
+  their plain forms but not `switch`, a heuristic until the state leaves the working tree
+  (#0-236), and a refused second factory-ops call, which is not recorded for the audit (#0-234). `rm`, `find`, an
   interpreter or a wrapper is kept out by the allow list ("An agent's prescribed commands run in its session" below,
   #0-235). Before #0-131 any feature branch was allowed, the owner's open PR included; and the bot account (Write)
   cannot push to `main` or merge around a red check or a code owner's path, whatever runs in the session: the ruleset
@@ -765,7 +765,7 @@ security boundary, so every rule that matters is also enforced outside the model
   allow rule of both settings files, and of the `allowed-tools` of a skill an autopilot agent preloads, starts with a
   prefix judged unable to remove or move a path it does not name (`SAFE_PREFIXES`, each as narrow as the rules it was
   judged on), holds no shell operator, or is an exemption with its reason (`./mvnw`, #0-116; `plugins/autopilot/scripts/`,
-  factory-ops only; git's commands on the working tree, #0-236 at ADR-0055 stage 4). A branch is switched only as
+  factory-ops only; git's commands on the working tree, #0-236). A branch is switched only as
   `git switch main` (backlog #0-391): the session's hooks are files of the working tree, so any other switch or
   `git checkout -b` could check out an older commit's `plugins/` and its guards; a run's branch is made by the factory's
   scripts from the base commit, and resumed only when its `plugins/` equals the base's. The runtime state
@@ -777,7 +777,7 @@ security boundary, so every rule that matters is also enforced outside the model
   `--work-tree` and the other options that would change that root match no allow rule, and since #0-372 the guard
   refuses them itself), but an agent
   that edits `.gitignore` makes a plain `git add .ai/runs` stage it, and `git switch main` is not refused. That is a
-  heuristic; the fix is the state out of the working tree (#0-236, ADR-0055 stage 4). The shell guard matches a
+  heuristic; the fix is the state out of the working tree (#0-236). The shell guard matches a
   protected path after resolving `//` and `/./`, so `git log --output=.ai/runs//LOCK` is refused too.
 - **The autopilot moves to a build VM, off the owner's Mac** (backlog #0-238, ADR-0056, stage 2 of ADR-0055; until
   #0-238's AC5, three items run there, the devcontainer on the Mac stays the way back): the Lima instance
@@ -1022,11 +1022,10 @@ of their own: in an interactive session (not the autopilot's) only that session'
 (#0-186); the reviewers read the rules from `origin/main` by instruction (`review-procedure`), which no hook
 enforces (#0-165); `/myship` still pre-approves `git diff *` (`/research` did, and `git log/show *`, until
 `/autopilot:research` replaced it, #0-397), and no
-hook of the owner's session refuses `--output`, `--ext-diff`, `--textconv` (#0-167, frozen until ADR-0055 stage 6a);
+hook of the owner's session refuses `--output`, `--ext-diff`, `--textconv` (#0-167);
 the autopilot's settings allow the Grep and Glob tools, which no secret deny rule (`Read(…)` only) or hook names:
-harmless while Claude Code gives them to no agent with Bash, unchecked if a version does (#0-225, frozen until
-ADR-0055 stages 2 and 4: no secret file in the task container; in the build VM the clone holds none of the owner's,
-ADR-0056, and the gitignored files a task itself creates there wait for stage 4); `factory`'s copies are compared from
+harmless while Claude Code gives them to no agent with Bash, unchecked if a version does (#0-225; in the
+build VM the clone holds none of the owner's, ADR-0056, but the gitignored files a task itself creates there remain); `factory`'s copies are compared from
 here (#0-268), but drift `factory` starts (a copy changed there first) is only a warning here, its own download,
 runtime and shellcheck findings show here as warnings after its merge, not on its pull request, and its firewall
 copy and the dev app's identity in two files are compared by nothing until stage T;

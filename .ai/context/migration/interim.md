@@ -162,7 +162,7 @@ item after each of its steps; phase 3's items are done in the plugin's form only
 
 | Order | Item | What |
 |---|---|---|
-| 10 | #0-236 | the run's state out of the working tree (reopened in its PR) |
+| 10 | #0-236 | the run's state out of the working tree (reopened by the owner on 2026-12-13, before its PR) |
 | 11 | #0-316 | a lean `CLAUDE.md`: every agent call reads it, and on a subscription each read draws on the limits |
 | 12 | #0-212 | each commit says which run and agent wrote it: taken in by #0-396 (2026-12-13, open), which does not wait for #0-204 (the lock holds the run id) |
 | 13 | #0-330 | builder-app's token instead of the bot's classic PAT |
@@ -197,7 +197,8 @@ factory is then complete.
 The migration's items that need the dispatcher, the build VM's runs or the proxy stay paused (ADR-0066 point 6):
 - #0-282, #0-285, #0-287 to #0-289, #0-293 to #0-298, #0-301 to #0-311, #0-313, #0-314, #0-318, #0-320, #0-321;
 - #0-239, #0-242 to #0-244, #0-261, #0-262, #0-274, #0-279, #0-281;
-- #0-291, #0-292 and #0-204 stay the migration's items; #0-331 makes the old path's own queue in Issues.
+- #0-291 and #0-292 stay the migration's items (#0-204 was one until 2026-12-13: built in the plugin, `plugin.md` "Before a
+  new product"); #0-331 makes the old path's own queue in Issues.
 
 The review panel's own improvements (`/seed-bugs`, audits, #0-171, #0-178, #0-190, #0-218, #0-219, #0-221, #0-224,
 #0-255 to #0-260) are optional and fit any phase.
