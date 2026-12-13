@@ -400,7 +400,7 @@ reachable from `main`, was never reviewed as a whole; the independent review of 
 (the copy is that commit's). Why not the marketplace install: the plugin addresses
 its own files by the product's path, its agents run its scripts by allow rules on that path, and
 `plugin_root_checked` refuses a plugin outside the project's tree on purpose; changing all three is #0-392, with a
-spike first.
+spike first (run on 2026-12-13: it works and fails open, so the owner deferred it; `plugin.md`, "After step 8").
 
 - **A change of the plugin** is a pull request in `profitbuild/factory`, then one here that moves the pin; the copy
   here is changed by no other way (`--check`), and `/autopilot:apply-audit` changes nothing under it (an accepted
@@ -412,6 +412,6 @@ spike first.
   the copy, under `trustedPaths`.
 - **The secret scan (AC6)** stays the product's script, with its copy in `profitbuild/factory` (#0-268); its warning
   no longer names the marker bare, and its test scans the script itself.
-- **Not here:** the install from the marketplace, which takes the copy out of the tree (#0-392, and with it #0-391's
-  gap), and the plugin's other tests in `profitbuild/factory`'s CI (#0-393; until then they run here, on the copy, at
+- **Not here:** the install from the marketplace, which takes the copy out of the tree (#0-392, deferred 2026-12-13;
+  #0-391's gap was closed without it, PR #804), and the plugin's other tests in `profitbuild/factory`'s CI (#0-393; until then they run here, on the copy, at
   every pin's move).

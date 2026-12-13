@@ -92,4 +92,5 @@ only when its `plugins/` equals the base's (its other protected entries, `.claud
 guards refuse an agent's writes to `plugins/` (an agent can still commit on `main`, which changes none of it). Code run
 through `./mvnw` is outside all of this: it can write `plugins/` or run git itself (#0-116). A guard that parses every
 option of `git switch` and compares the trees was the alternative: more code for forms no agent runs. The exemption of
-`git switch main` keeps its #0-236 reason. The full fix is the plugin out of the working tree (#0-392).
+`git switch main` keeps its #0-236 reason. The full fix is the plugin out of the working tree (#0-392,
+deferred by the owner on 2026-12-13 after its spike: the install fails open; ADR-0070).
