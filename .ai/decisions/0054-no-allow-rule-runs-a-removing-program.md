@@ -1,6 +1,6 @@
 # ADR-0054: No allow rule of an autopilot session runs a program that can remove a path it does not name
 
-- **Status:** Proposed
+- **Status:** Proposed; amended by #0-391 (2026-12-12: one switch, to the base branch)
 - **Backlog:** #0-235
 - **Date:** 2026-11-13
 - **Author:** human (owner's decision on the options of `/research 0-235`, drafted in an interactive session)
@@ -45,7 +45,8 @@ exemptions, not safe prefixes. `git_runtime_unsafe` (`_lib.sh`, from `guard-prot
 forms: `git add -f` in every spelling, a `git add`/`rm`/`mv` path that resolves (`//`, `.`, `..`, from the
 repository's root: `git -C` and `--work-tree` match no allow rule and are forms Claude Code refuses) into the state
 or, for `mv`, above it, an unresolvable path, a glob that can reach a dot directory, part by part in a compound command
-and on the unquoted text of a part it cannot split. No form of `git switch` is refused. The shell guard's protected
+and on the unquoted text of a part it cannot split. No form of `git switch` is refused; since backlog #0-391 the one
+form allowed is `git switch main` (amendment below). The shell guard's protected
 match resolves `//` and `/./` first (review round 3: `git log --output=.ai/runs//LOCK` overwrote the lock). It is a heuristic: each review round found another form, and the
 `.gitignore` route needs no option at all. The fix is the state out of the working tree (#0-236).
 
@@ -77,3 +78,16 @@ match resolves `//` and `/./` first (review round 3: `git log --output=.ai/runs/
 - A reviewer recognises a violation as a new `SAFE_PREFIXES` entry whose program can remove, move or overwrite a path
   it is not given (one acting on the working tree is an exemption), or that is wider than the allow rules it covers
   (FAC-S03); or an `EXEMPT_RULES` entry without a concrete reason.
+
+## Amendment (backlog #0-391, 2026-12-12): one switch, to the base branch
+
+`Bash(git switch *)` and `Bash(git checkout -b *)` became `Bash(git switch {baseBranch})` (the plugin's
+`settings/core.json`), the session's one form (a rule of the whole session; the shipper is the agent that runs it). The session's hooks are files of the working tree, so a switch to an
+older branch, a new branch from an older start point, `--detach` or `--orphan` would check out an older commit's
+`plugins/` and run its guards from then on, or none. No agent needs another form: a run's branch is made and resumed by
+the factory's scripts (ADR-0051): `start-item.sh` makes it from the base commit, and `resume-item.sh` switches to it
+only when its `plugins/` equals the base's (its other protected entries, `.claude/` among them, are not compared:
+#0-398); and `main`'s `plugins/` is the base's: the preflight fast-forwards `main`, no allow rule moves it back, and no
+agent can change `plugins/` (an agent can still commit on `main`, which changes none of it). A guard that parses every option of
+`git switch` and compares the trees was the alternative: more code for forms no agent runs. The exemption of
+`git switch main` keeps its #0-236 reason. The full fix is the plugin out of the working tree (#0-392).

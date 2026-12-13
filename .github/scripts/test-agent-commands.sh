@@ -196,6 +196,17 @@ allowing settings.autopilot.json 'Bash(gh pr checkout *)'
 expect 1 "a gh subcommand nobody judged (checkout)" "it runs gh pr checkout, which is not in SAFE_PREFIXES"
 allowing settings.autopilot.json 'Bash(git fetch *)'
 expect 1 "a wider fetch than the one judged"        "the allow rule Bash(git fetch *): it runs git fetch, which is not in SAFE_PREFIXES"
+# Backlog #0-391: the session's hooks are files of the working tree, so a switch other than to main, or a new branch
+# from any start point, could check out an older commit's plugins/: no allow rule holds one, and a wider rule fails.
+allowing settings.autopilot.json 'Bash(git switch *)'
+expect 1 "any git switch (an older commit's plugins/)" "the allow rule Bash(git switch *): it runs git switch, which is not in SAFE_PREFIXES"
+allowing settings.autopilot.json 'Bash(git checkout -b *)'
+expect 1 "git checkout -b (from any start point)"   "the allow rule Bash(git checkout -b *): it runs git checkout -b, which is not in SAFE_PREFIXES"
+for form in 'git switch -c x HEAD~1' 'git switch -c x' 'git switch --detach HEAD~1' 'git switch --orphan x' \
+            'git switch fix/0-1-older' 'git switch main --orphan x' 'git checkout -b x HEAD~1' 'git checkout --orphan x'; do
+    listed shipper "- \`$form\`"
+    expect 1 "the shipper's $form (no allow rule)"   "no allow rule of the two settings files matches it"
+done
 allowing settings.autopilot.json 'Bash(git status && rm -rf .ai/runs)'
 expect 1 "a shell operator in the rule"             'its text holds a shell operator ("&")'
 allowing settings.autopilot.json 'Bash(git status $(rm -rf x))'
