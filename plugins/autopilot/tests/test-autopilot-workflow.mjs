@@ -23,8 +23,8 @@
 // schema, though: seed-bugs.js's are checked against the scripts' output with conforms() (#0-174, where an untyped
 // schema let the agent answer in strings).
 //
-// Node's built-in modules only (no npm, ADR-0043). Run by Factory guards after .github/actions/setup-node; locally:
-//   node .github/scripts/test-autopilot-workflow.mjs
+// Node's built-in modules only (no npm, ADR-0043). profitbuild/factory's CI runs it through run.sh; alone:
+//   node plugins/autopilot/tests/test-autopilot-workflow.mjs
 // ============================================================
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -34,7 +34,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const FILE = process.env.WORKFLOW
-  ?? join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'plugins', 'autopilot', 'workflows', 'backlog-autopilot.js')
+  ?? join(dirname(fileURLToPath(import.meta.url)), '..', 'workflows', 'backlog-autopilot.js')
 const SRC = readFileSync(FILE, 'utf8')
 const HELPERS = '// ---------------------------------------------------------------- helpers'
 const RUN = '// ---------------------------------------------------------------- run'

@@ -290,8 +290,9 @@ end
 # bin/ holds that generator, and Claude Code puts a plugin's bin/ on the Bash tool's PATH (after the user's own
 # entries, so it shadows no command), where a session's permission rules still apply to it.
 PLUGIN_FIELDS = %w[name version description].freeze
-# README.md since step 5b: how a product runs a pinned copy (#0-349); Claude Code loads no README.
-PLUGIN_ROOT_ENTRIES = %w[.claude-plugin README.md agents bin hooks profiles rules schemas scripts settings skills workflows].freeze
+# README.md since step 5b: how a product runs a pinned copy (#0-349); Claude Code loads no README. tests/ since #0-393:
+# the plugin's own tests, no component's name.
+PLUGIN_ROOT_ENTRIES = %w[.claude-plugin README.md agents bin hooks profiles rules schemas scripts settings skills tests workflows].freeze
 plugin = read_json('plugins/autopilot/.claude-plugin/plugin.json')
 if plugin
   extra = plugin.keys - PLUGIN_FIELDS

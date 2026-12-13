@@ -5,8 +5,8 @@
 #   ruby .github/scripts/check-factory-copies.rb <factory checkout> [--changed <file> --baseline <dir>]
 #                                                [--shellcheck <binary>]
 #
-# `factory` copies this repository's CI tool pins, its actions' SHAs, three scripts, the item lock's cases (at a path of
-# its own, MOVED_COPIES), its setup-node action and zizmor.yml, .node-version and the owner session's denies; `factory`
+# `factory` copies this repository's CI tool pins, its actions' SHAs, three scripts, its setup-node
+# action and zizmor.yml, .node-version and the owner session's denies; `factory`
 # names no product (ADR-0060 D5), so the check comparing the two lives here (ADR-0061). Renovate and
 # check-pinned-tools.sh run here alone, so a bump here leaves `factory` on the old value with no signal (the drift of
 # #0-122) unless this fails. It compares, run from this
@@ -68,7 +68,6 @@ COMPARED_FILES = %w[
   .node-version
   .claude/settings.json
   .github/repository-settings/apps/profitbuild-builder.json
-  .github/scripts/fixtures/item-lock-branches.tsv
 ].freeze
 # Copies of `factory`'s devcontainer, byte for byte, the executable bit included (backlog #0-311 AC3, ADR-0065): its
 # Claude Code is installed from the pin's version, by the script, against the key of BYTE_DIRS. They carry no notice,
@@ -86,13 +85,6 @@ COPIES = %w[
   .github/scripts/secret-scan.sh
   .github/scripts/test-secret-scan.sh
 ].freeze
-# Copies `factory` keeps at a path of its own: the original here => the copy there, compared as COPIES are (the notice
-# removed). The item lock's cases (backlog #0-278 AC11): next-item.sh's rule is tested on the original
-# (test-queue.sh), the dispatcher's lock on the copy (dispatcher/test/item-lock.test.mjs).
-MOVED_COPIES = {
-  '.github/scripts/fixtures/item-lock-branches.tsv' => 'dispatcher/testing/fixtures/item-lock-branches.tsv'
-}.freeze
-COPY_PAIRS = (COPIES.map { |rel| [rel, rel] } + MOVED_COPIES.to_a).freeze
 # Copies whose comments differ on purpose: compared once comment lines and blank lines are removed.
 COMMENT_COPIES = %w[.github/actions/setup-node/action.yml .github/zizmor.yml].freeze
 REQUIRED_PINS = %w[ACTIONLINT SHELLCHECK ZIZMOR BETTERLEAKS].flat_map { |t| ["#{t}_VERSION", "#{t}_SHA256"] }.freeze
@@ -273,21 +265,20 @@ def compare(product)
     end
   end
 
-  COPY_PAIRS.each do |rel, there|
+  COPIES.each do |rel|
     original = read(product, rel)
-    copy = read(FACTORY, there)
+    copy = read(FACTORY, rel)
     if original.nil?
       found << "#{rel} is listed as copied but this repository has no such file"
     elsif copy.nil?
-      found << "factory has no #{there}"
+      found << "factory has no #{rel}"
     elsif (stripped = without_notice(copy)).nil?
-      found << "factory's #{there} has no copy notice (a paragraph starting \"#{NOTICE_START}\", ending at a bare #)"
+      found << "factory's #{rel} has no copy notice (a paragraph starting \"#{NOTICE_START}\", ending at a bare #)"
     elsif stripped != original
-      ours = there == rel ? '' : " #{rel}"
-      found << "factory's #{there} differs from this repository's#{ours} (#{digest(original)} here) beyond its notice"
+      found << "factory's #{rel} differs from this repository's (#{digest(original)} here) beyond its notice"
     end
   end
-  (noticed_files - COPY_PAIRS.map(&:last) - COMMENT_COPIES).each do |rel|
+  (noticed_files - COPIES - COMMENT_COPIES).each do |rel|
     found << "factory's #{rel} says it is a copy of this repository's, but check-factory-copies.rb does not list it in COPIES"
   end
   no_comments = ->(text) { text.lines.reject { |l| l.strip.start_with?('#') || l.strip.empty? }.join }

@@ -18,6 +18,9 @@ fail() { echo "::error::$1"; failures=$((failures+1)); }
 mkdir -p "$WORK/repo/plugins/autopilot/scripts" "$WORK/repo/.github/scripts"
 cp "$SRC/plugins/autopilot/scripts/_marker.sh" "$WORK/repo/plugins/autopilot/scripts/"
 cp "$SRC/.github/scripts/check-escape-markers.sh" "$WORK/repo/.github/scripts/"
+# The marker's pattern has one home, _marker.sh (backlog #0-128 AC10; audit-data.sh's half is the plugin's test).
+if grep -q 'MARKER=.*Fixes' "$SRC/.github/scripts/check-escape-markers.sh"; then fail "check-escape-markers.sh defines the marker itself"
+else ok "check-escape-markers.sh defines no marker of its own"; fi
 cd "$WORK/repo" || exit 1
 git init -q -b main
 check() { .github/scripts/check-escape-markers.sh "$@" 2>&1; }

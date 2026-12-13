@@ -5,21 +5,23 @@
 # stub ./mvnw that writes surefire and JaCoCo reports (or stale, broken or no reports) as $MVN_MODE says.
 # The point of most cases: a report the gate cannot read, or one from an earlier build, stops the gate —
 # an artifact with missing numbers would tell a reviewer "0 tests".
-# Every answer a case makes is also held to `factory`'s own check of it (backlog #0-280): FACTORY_CHECKOUT names a
-# checkout of `factory` at the adapter's factoryVersion, whose tag is FACTORY_COMMIT (Lint Workflows makes it, #0-278's
-# step), and check-gate-answers.mjs runs its checkGateAnswer, the dispatcher's, on each answer, the real output of each
-# path. Unset (Factory guards, which ci-local.sh runs with no network), that part is skipped with a line saying so; the
-# checker's own cases run either way, against a fake adapter.mjs.
-# Run: .github/scripts/test-run-tests.sh   (also run by .github/workflows/factory-guards.yml)
-#      FACTORY_CHECKOUT=<factory at the tag> .github/scripts/test-run-tests.sh   (with the contract, as Lint Workflows)
-# Locally, as CI does it (the tag fetched, its commit held to FACTORY_COMMIT):
-#      .github/scripts/ci-local.sh --job lint-workflows --step "The adapter keeps" --step "The test gate's answers"
+# Every answer a case makes is also held to the dispatcher's own check of it (incident-platform backlog #0-280):
+# FACTORY_CHECKOUT names a checkout of `factory`, and check-gate-answers.mjs runs its checkGateAnswer on each answer, the
+# real output of each path. `factory`'s CI names its own tree; a product that runs the dispatcher at another version names
+# a checkout of that one (incident-platform's Lint Workflows, at its adapter's factoryVersion). Unset, that part is
+# skipped with a line saying so; the checker's own cases run either way, against a fake adapter.mjs.
+# Run: plugins/autopilot/tests/test-run-tests.sh   (profitbuild/factory's CI runs it through run.sh)
+#      FACTORY_CHECKOUT=<a checkout of factory> plugins/autopilot/tests/test-run-tests.sh   (with the contract)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+# shellcheck source=_product.sh
+. "$(dirname "$0")/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+# The made-up product whose files the cases copy; the plugin in it is this one.
+SRC=$WORK/test-product
+make_product "$SRC" || exit 1
 failures=0
 ok()   { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }
@@ -265,7 +267,7 @@ git checkout -q main && git reset -q --hard HEAD~1
 rm -rf "$WORK/spring-boot.saved"
 
 echo "check-gate-answers.mjs: a refusal is told from a check that did not happen (#0-280)"
-CHECKER="$SRC/.github/scripts/check-gate-answers.mjs"
+CHECKER="$SRC/plugins/autopilot/tests/check-gate-answers.mjs"
 # fake_factory <dir> <body of checkGateAnswer(v)>: a checkout with an adapter.mjs of its own
 fake_factory() {
     mkdir -p "$1/dispatcher/src"
@@ -315,7 +317,7 @@ else fail "a refusal does not name its answer and reason: $why"; fi
 
 echo "run-tests.sh: every answer against factory's gate contract (#0-280)"
 if [ -z "${FACTORY_CHECKOUT:-}" ]; then
-    echo "  skipped: FACTORY_CHECKOUT is unset (Lint Workflows sets it to factory at the adapter's factoryVersion)"
+    echo "  skipped: FACTORY_CHECKOUT is unset (CI sets it)"
 else
     if out=$(node "$CHECKER" "$FACTORY_CHECKOUT" "$ANSWERS"/*.json); then ok "all $answered answers of the cases keep factory's contract"
     else fail "an answer of run-tests.sh breaks factory's gate contract: $out"; fi

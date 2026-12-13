@@ -5,13 +5,17 @@
 # holding the start's entry, only the item's own status field changed, and one commit; every refusal (a bad argument,
 # a tree that is not a clean main at the base, a branch or work directory that exists, an item that is not ready or not
 # Open) leaves the tree on a clean main, with no branch and no work directory.
-# Run: .github/scripts/test-start-item.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-start-item.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+# shellcheck source=_product.sh
+. "$(dirname "$0")/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+# The made-up product whose files the cases copy; the plugin in it is this one.
+SRC=$WORK/test-product
+make_product "$SRC" || exit 1
 failures=0
 ok()   { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }

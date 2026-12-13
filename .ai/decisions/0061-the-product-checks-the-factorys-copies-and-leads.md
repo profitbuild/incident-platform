@@ -4,7 +4,8 @@
   #0-278 (2026-11-21: a copy at a path of its own, the adapter against its version's schema, the version's tag, below)
   and by #0-280 (2026-11-21: the test gate's answers against that version's own check, below) and by #0-301
   (2026-11-22: the expected Claude Code version against that version's, below) and by #0-311 (2026-11-23: the
-  devcontainer's Claude Code byte for byte, below)
+  devcontainer's Claude Code byte for byte, below) and by #0-393 (2026-12-13: the item lock's cases are one file again,
+  below)
 - **Backlog:** #0-268
 - **Date:** 2026-11-19
 - **Author:** human (the owner chose option B and the lead direction (b) in an interactive session); written by Claude Code
@@ -155,3 +156,12 @@ owner on the pin's pull request (2026-11-22) to compare instead as #0-280 does:
 - A reviewer recognises a violation as: a copy kept in `factory` without a notice, or listed nowhere here; a check of
   `factory` that fails a pull request here on a difference `main` already has; a value of the clone printed outside
   a finding about it.
+
+## Amendment (#0-393, 2026-12-13): the item lock's cases are one file again
+
+The plugin's own tests moved to the repository it is made in, so both readers of the lock's cases, `next-item.sh`'s test
+and the dispatcher's, are in `profitbuild/factory` and read one file, `plugins/autopilot/tests/fixtures/item-lock-branches.tsv`.
+`MOVED_COPIES`, the copy at a path of its own (#0-278), is gone with the copy. `test-run-tests.sh` and
+`check-gate-answers.mjs` moved too: `factory`'s CI holds the gate's answers to the dispatcher of the same commit, and the
+step here, unchanged in what it compares (#0-280), runs the pinned plugin's files against the `factoryVersion` the VM
+runs, which is pinned apart from the plugin.

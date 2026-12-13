@@ -8,11 +8,11 @@
 # Backlog #0-328: a priority and a tag per event; a pull request of this repository (its origin) as the Click header and
 # any other URL dropped, another repository's included, the message still sent; the message holds the event, the detail, the stage and the repository's name only,
 # and the call with two arguments works as before.
-# Run: .github/scripts/test-notify.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-notify.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+SRC=$(cd "$(dirname "$0")/../../.." && pwd)
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0
@@ -59,7 +59,7 @@ run "a failed curl is reported" '.sent == false and .reason == "curl failed"' \
 REPO=$WORK/repo
 git init -q "$REPO"
 origin() { git -C "$REPO" remote remove origin 2>/dev/null; [ -z "${1:-}" ] || git -C "$REPO" remote add origin "$1"; }
-origin https://github.com/profitbuild/incident-platform.git
+origin https://github.com/profitbuild/demo-product.git
 # send <args...>: runs notify.sh in that repository, with a topic and a server and those arguments; curl's arguments
 # land in $WORK/calls.
 send() {
@@ -89,31 +89,31 @@ expect_priority merged             2 information_source   # backlog #0-326
 expect_priority follow-up-proposed 2 information_source
 
 echo "notify.sh: the link (backlog #0-328)"
-send pr-ready 713 - https://github.com/profitbuild/incident-platform/pull/713
-has "a pull request's URL becomes the Click header" "Click: https://github.com/profitbuild/incident-platform/pull/713"
-for bad in https://evil.example/profitbuild/incident-platform/pull/713 http://github.com/o/r/pull/1 \
+send pr-ready 713 - https://github.com/profitbuild/demo-product/pull/713
+has "a pull request's URL becomes the Click header" "Click: https://github.com/profitbuild/demo-product/pull/713"
+for bad in https://evil.example/profitbuild/demo-product/pull/713 http://github.com/o/r/pull/1 \
            https://github.com/o/r/issues/1 'https://github.com/o/r/pull/1;x' https://github.com/o/r/pull/; do
     send pr-ready 713 - "$bad"
     lacks "a URL that is no pull request of github.com is dropped: $bad" '^Click:'
     has "... and the message is still sent" "https://ntfy.example.test/t0p1c"
 done
-send pr-ready 1 - https://github.com/attacker/incident-platform/pull/1
+send pr-ready 1 - https://github.com/attacker/demo-product/pull/1
 lacks "a pull request of another repository is dropped" '^Click:'
 has "... and the message is still sent" "https://ntfy.example.test/t0p1c"
-origin git@github.com:profitbuild/incident-platform.git
-send pr-ready 713 - https://github.com/profitbuild/incident-platform/pull/713
-has "an origin in scp-like form names the same repository" "Click: https://github.com/profitbuild/incident-platform/pull/713"
-origin ssh://git@github.com/profitbuild/incident-platform
-send pr-ready 713 - https://github.com/profitbuild/incident-platform/pull/713
-has "an origin in ssh:// form, with no .git, too" "Click: https://github.com/profitbuild/incident-platform/pull/713"
-origin https://gitlab.example/profitbuild/incident-platform.git
-send pr-ready 713 - https://github.com/profitbuild/incident-platform/pull/713
+origin git@github.com:profitbuild/demo-product.git
+send pr-ready 713 - https://github.com/profitbuild/demo-product/pull/713
+has "an origin in scp-like form names the same repository" "Click: https://github.com/profitbuild/demo-product/pull/713"
+origin ssh://git@github.com/profitbuild/demo-product
+send pr-ready 713 - https://github.com/profitbuild/demo-product/pull/713
+has "an origin in ssh:// form, with no .git, too" "Click: https://github.com/profitbuild/demo-product/pull/713"
+origin https://gitlab.example/profitbuild/demo-product.git
+send pr-ready 713 - https://github.com/profitbuild/demo-product/pull/713
 lacks "an origin off github.com keeps no link" '^Click:'
 origin
-send pr-ready 713 - https://github.com/profitbuild/incident-platform/pull/713
+send pr-ready 713 - https://github.com/profitbuild/demo-product/pull/713
 lacks "no origin keeps no link" '^Click:'
 has "... and the message is still sent" "https://ntfy.example.test/t0p1c"
-origin https://github.com/profitbuild/incident-platform.git
+origin https://github.com/profitbuild/demo-product.git
 
 echo "notify.sh: the message (backlog #0-328)"
 send needs-human 0-25 review https://github.com/o/r/pull/9

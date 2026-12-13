@@ -366,7 +366,7 @@ product's check "until step 8 or the `react` profile shows where it belongs". Se
 moves with them:
 - `check-plugin-neutral.rb` reads the plugin's hooks, scripts, generator, core settings and schemas too, not its
   profiles (the stack's on purpose); the whole of `hooks/test-hooks.sh` is the one exception, for its fixtures, a
-  product's calls.
+  product's calls (and `tests/`, not read either, for the same reason, since #0-393).
 - The stack's words are the profile's own: `stackWords` in `profiles/<profile>/profile.json` (Ruby patterns, any case
   unless a part is wrapped in `(?-i:…)`), described by `profile.schema.json` and checked by the configuration's
   check; a new profile brings its own, and the check holds none. The command-list markers have one file both checks
@@ -414,8 +414,8 @@ spike first (run on 2026-12-13: it works and fails open, so the owner deferred i
 - **The secret scan (AC6)** stays the product's script, with its copy in `profitbuild/factory` (#0-268); its warning
   no longer names the marker bare, and its test scans the script itself.
 - **Not here:** the install from the marketplace, which takes the copy out of the tree (#0-392, deferred 2026-12-13;
-  #0-391's gap was closed without it, PR #804), and the plugin's other tests in `profitbuild/factory`'s CI (#0-393; until then they run here, on the copy, at
-  every pin's move).
+  #0-391's gap was closed without it, PR #804), and the plugin's other tests in `profitbuild/factory`'s CI (#0-393: done 2026-12-13
+  but for the checks of its structure, which still run here, on the copy, at every pin's move).
 
 ## Amendment (backlog #0-397, 2026-12-13): the owner's research and ship skills are the plugin's
 

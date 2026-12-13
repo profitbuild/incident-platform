@@ -12,13 +12,17 @@
 # them: `--branch` by the run's head branch, `--event` by its event, then `--limit`. That is what made
 # #0-148 possible: a fork pull request's run from a branch named `main` has head branch `main` too, and
 # without `--event push` it was "the latest CI run on main".
-# Run: .github/scripts/test-preflight.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-preflight.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
+# shellcheck source=_product.sh
+. "$(dirname "$0")/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+# The made-up product whose files the cases copy; the plugin in it is this one.
+SRC=$WORK/test-product
+make_product "$SRC" || exit 1
 failures=0
 ok()   { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }

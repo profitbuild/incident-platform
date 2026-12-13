@@ -1,14 +1,14 @@
 // ============================================================
 // The test gate's answers against `factory`'s own check of them (backlog #0-280).
 //
-//   node .github/scripts/check-gate-answers.mjs <factory checkout> <answer.json>...
+//   node plugins/autopilot/tests/check-gate-answers.mjs <factory checkout> <answer.json>...
 //
 // plugins/autopilot/scripts/run-tests.sh prints one JSON object; `factory`'s dispatcher refuses any answer its
 // `checkGateAnswer` (dispatcher/src/adapter.mjs, against schemas/gate.schema.json) refuses, so a field added to the
 // script here, renamed or dropped on one path, would stop every task's gate once the flow reads it (#0-301).
-// test-run-tests.sh hands this every answer its cases made, the real output of each path, and Lint Workflows the
-// checkout of `factory` at the adapter's `factoryVersion` that #0-278's step made, whose tag is provision.sh's
-// FACTORY_COMMIT: the code the build VM runs, never `factory@main`.
+// test-run-tests.sh hands this every answer its cases made, the real output of each path, and CI the checkout:
+// `factory`'s own tree in its CI (incident-platform backlog #0-393), and in a product that runs the dispatcher at another
+// version a checkout of that one, the code its build VM runs (incident-platform's Lint Workflows, its ADR-0061).
 //
 // It runs that code of `factory`, as #0-278's step runs `checkAdapter` (ADR-0061, amended for #0-278 and #0-280: one
 // clone, one validator, the owner's choice A(a); a tag is the admin's alone and cannot move, and the job's token is

@@ -164,7 +164,8 @@ while IFS= read -r -d '' path; do
 done < <(jq -j '.[] | select(.status != "removed") | .path, "\u0000"' <<<"$files")
 
 # The Test job's own counts (node --test prints `ℹ tests <n>`, `ℹ pass <n>`, ...), from its log, carriage returns and
-# colour codes taken out first.
+# colour codes taken out first, summed over every run of node --test in it: the dispatcher's and, since backlog #0-393,
+# the autopilot workflow's. The last one's alone were kept before, 127 of the 675 of factory PR #40.
 tests=null
 test_link=$(jq -r 'map(select(.name == "Test"))[0].link // empty' <<<"$checks")
 if [[ $test_link =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then
@@ -174,7 +175,8 @@ if [[ $test_link =~ /actions/runs/([0-9]+)/job/([0-9]+) ]]; then
     # grep -E, not sed's \| (BSD sed on the owner's Mac has no alternation in a basic expression).
     tests=$(printf '%s\n' "$log" | sed -E "s/${esc}\[[0-9;]*m//g" \
         | { grep -oE 'ℹ (tests|pass|fail|skipped|cancelled) [0-9]+$' || true; } \
-        | jq -Rn '[inputs | ltrimstr("ℹ ") | split(" ") | {(.[0]): (.[1] | tonumber)}] | add // null')
+        | jq -Rn 'reduce (inputs | ltrimstr("ℹ ") | split(" ")) as [$k, $n] ({}; .[$k] += ($n | tonumber))
+            | if . == {} then null else . end')
 fi
 
 # A push while this ran would leave material and CI of two heads: refuse it, so the gate's head is the material's.

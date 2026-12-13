@@ -3,11 +3,11 @@
 # Tests for plugins/autopilot/scripts/owner-login.sh (backlog #0-237), in a temporary repository: the owner is the one admin of
 # repository.json at the commit given (never the working tree's, a replace ref's or a graft's) or on GitHub's main
 # (`--github`, gh a stub serving a file), and anything but exactly one login is no owner.
-# Run: .github/scripts/test-owner-login.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-owner-login.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SCRIPT="$(cd "$(dirname "$0")/../.." && pwd)/plugins/autopilot/scripts/owner-login.sh"
+SCRIPT="$(cd "$(dirname "$0")/../scripts" && pwd)/owner-login.sh"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0

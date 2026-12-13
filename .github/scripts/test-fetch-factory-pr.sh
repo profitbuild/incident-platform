@@ -177,6 +177,10 @@ fresh; add_file 'odd\name.md' added 100644 '# backslash'; run 7
 if [ "$(cat "$(dir)/files/odd\\name.md.pr")" = "# backslash" ]; then ok "a path with a backslash is fetched whole (NUL-separated, not @tsv)"; else bad "backslash: exit $rc: $out"; fi
 fresh; printf 'Test\tx\t2026-11-19T10:00:00Z \033[32mℹ tests 5\033[0m\r\nTest\tx\t2026-11-19T10:00:00Z ℹ pass 5\r\n' > "$FAKE/test.log"; run 7
 if [ "$(jq -c .tests "$(dir)/gate-r1.json")" = '{"tests":5,"pass":5}' ]; then ok "colour codes and carriage returns in the log do not hide the counts"; else bad "ANSI/CR: $out"; fi
+fresh; printf 'Test\tx\t2026-11-19T10:00:00Z ℹ %s\n' 'tests 548' 'pass 547' 'fail 1' 'tests 127' 'pass 127' 'fail 0' > "$FAKE/test.log"; run 7
+if [ "$(jq -c .tests "$(dir)/gate-r1.json")" = '{"tests":675,"pass":674,"fail":1}' ]; then ok "two runs of node --test in the job are summed (#0-393)"; else bad "two runs: $(jq -c .tests "$(dir)/gate-r1.json")"; fi
+fresh; echo 'Test no counts here' > "$FAKE/test.log"; run 7
+if [ "$(jq -c .tests "$(dir)/gate-r1.json")" = null ]; then ok "a log with no counts gives null, not an empty object"; else bad "no counts: $(jq -c .tests "$(dir)/gate-r1.json")"; fi
 
 echo "fetch-factory-pr.sh: CI decides"
 fresh; jq '.[1].bucket = "fail" | .[1].state = "FAILURE"' "$FAKE/checks.json" > "$FAKE/c" && mv "$FAKE/c" "$FAKE/checks.json"; echo 1 > "$FAKE/checks.rc"
