@@ -82,8 +82,8 @@ does `Factory – bug naprawa`, and what it measures about itself `Factory – p
 ## Before a new product
 
 **Decided with the owner on 2026-12-13:** the factory is finished before it works on a new product, so that building the
-product does not stop on the factory's own faults. These 61 items (#0-332 in package 0, 56 in
-packages 1 to 35, and the four that #0-396 and #0-395 take in) come first, in this order; it replaces the order of
+product does not stop on the factory's own faults. These 63 items (#0-332 in package 0, 58 in
+packages 1 to 35 with 4a, and the four that #0-396 and #0-395 take in) come first, in this order; it replaces the order of
 "Between the steps" for what is still open. The order is kept here only; an item's state is `BACKLOG.md`'s, and a closed item's row stays. One package is usually one `/autopilot:research`, which settles its
 scope and criteria; the large ones take several pull requests. Complexity is the highest of the package's
 items; `~` marks an estimate where an item gives none, and for #0-332 what is left of it. A dependency an item still has on a paused step of the dispatcher (#0-259, #0-260, #0-263, #0-322) is
@@ -99,6 +99,7 @@ settled again at its analysis.
 | | **2. Faults in a run** | | | | |
 | 3 | #0-362, #0-370, #0-385 | critical | low | a fix after the tests passes the path gate again; a broken verifier stops the run; an incomplete verdict is an error | 1 |
 | 4 | #0-335, #0-201 | critical | low | a wrapped or wrong `Touches` is refused, not cut | 1 |
+| 4a | #0-402, #0-403 | important | medium | one queue for the owner and the autopilot, and `/autopilot:backlog`, which shows it and what can start; then this table moves to `.ai/plan/queue.md` | 4 |
 | 5 | #0-384 | critical | ~low | the migration reviewer also gets relations, enums and removed fields | 1 |
 | 6 | #0-356, #0-334 | important | medium | a resume: accepted claims stay accepted, a `needs-decision` can be answered | 3 |
 | 7 | #0-226, #0-228 | important | low | the scope the audit reads is recorded right | 3 |
