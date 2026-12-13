@@ -134,7 +134,7 @@
   with Anthropic.
 - **Items frozen as superseded by ADR-0055 are reopened when C needs them** (point 5). Reopened with the plan
   (2026-11-30): the old path's defects a continuous session meets, #0-213, #0-227, #0-251, #0-253, #0-254. #0-236
-  opens in the PR that does it. The interim path's items, in phases with their exits, are in
+  opens in the PR that does it (the owner reopened it on 2026-12-13, before that PR). The interim path's items, in phases with their exits, are in
   `.ai/context/migration/interim.md`.
 - **A reviewer recognises a violation** by any of these:
   - code of the factory that touches the owner's Claude credential;

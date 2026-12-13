@@ -72,10 +72,83 @@ autopilot works only on the product (PR #780), so the items about a second, inde
    narrowed (a moved rule or file, AC2 and the third case) or closed as covered.
 
 After: #0-322 (a Claude Code bump in one command) and #0-312 (Anthropic's key watched), in the plugin.
+**Since 2026-12-13** the order of everything still open is "Before a new product" below.
 
 **Track (the owner, 2026-12-09).** Every open step and follow-up of this plan carries `**Track:** Factory – migracja
 kompromisowa` under its heading in `BACKLOG.md` (its "Conventions", "Track"); an item this plan gains gets it in the PR
-that names it here. An improvement of the factory outside this plan is `Factory – ulepszenia`.
+that names it here. An improvement of the factory outside this plan is `Factory – ulepszenia`, a fault in what it already
+does `Factory – bug naprawa`, and what it measures about itself `Factory – pomiary i audyt` (both since 2026-12-13).
+
+## Before a new product
+
+**Decided with the owner on 2026-12-13:** the factory is finished before it works on a new product, so that building the
+product does not stop on the factory's own faults. These 61 items (#0-332 in package 0, 56 in
+packages 1 to 35, and the four that #0-396 and #0-395 take in) come first, in this order; it replaces the order of
+"Between the steps" for what is still open. The order is kept here only; an item's state is `BACKLOG.md`'s, and a closed item's row stays. One package is usually one `/autopilot:research`, which settles its
+scope and criteria; the large ones take several pull requests. Complexity is the highest of the package's
+items; `~` marks an estimate where an item gives none, and for #0-332 what is left of it. A dependency an item still has on a paused step of the dispatcher (#0-259, #0-260, #0-263, #0-322) is
+settled again at its analysis.
+
+| Package | Items | Importance | Complexity | What for | After |
+|---|---|---|---|---|---|
+| | **0. Tidy** | | | | |
+| 0 | #0-332 | useful | ~low | read its criteria, which look met, and close it | — |
+| | **1. Foundation** | | | | |
+| 1 | #0-393 | critical | high | the plugin's tests run in `profitbuild/factory`, so every later fix is tested before it merges | — |
+| 2 | #0-401, #0-400 | important | low | the WebFetch guard lets the owner's agents read; a hook with no input refuses | 1 |
+| | **2. Faults in a run** | | | | |
+| 3 | #0-362, #0-370, #0-385 | critical | low | a fix after the tests passes the path gate again; a broken verifier stops the run; an incomplete verdict is an error | 1 |
+| 4 | #0-335, #0-201 | critical | low | a wrapped or wrong `Touches` is refused, not cut | 1 |
+| 5 | #0-384 | critical | ~low | the migration reviewer also gets relations, enums and removed fields | 1 |
+| 6 | #0-356, #0-334 | important | medium | a resume: accepted claims stay accepted, a `needs-decision` can be answered | 3 |
+| 7 | #0-226, #0-228 | important | low | the scope the audit reads is recorded right | 3 |
+| | **3. Security** | | | | |
+| 8 | #0-396 (with #0-212, #0-363) | critical | high | the secret scan of a commit cannot be skipped; a commit says why, and which run and agent wrote it | 1 |
+| 9 | #0-397's `ship` | important | medium | `/autopilot:ship` in place of `/myship` | 8 |
+| 10 | #0-236, #0-353 | critical | high | the run's state out of the tree the agents' commands act on | 1 |
+| 11 | #0-330 | critical | medium | a token for one repository in place of the bot's classic PAT | — |
+| 12 | #0-167, #0-211, #0-225 | important | medium | git's writing options refused; one list of secrets for Read, Bash, Grep and Glob | 9 |
+| 13 | #0-398, #0-359 | important | medium | no session runs on older or changed guards | 1 |
+| 14 | #0-358, #0-355 | important | medium | the verifier has sources for a dependency's code, never a whole host | 1 |
+| 15 | #0-336 | useful | low | the ntfy topic stays out of the logs | — |
+| 16 | #0-366 | useful | low | `/autopilot:review` of someone else's branch misses no file that steers the session | — |
+| | **4. Measures and audit** | | | | |
+| 17 | #0-204 | critical | medium | tokens, model and time per agent call, per item and per audited period | 3, 8, 10 |
+| 18 | #0-171, #0-190, #0-221, #0-234 | important | low | failed measurements and refusals leave a record; recommendation ids are unique | 10 |
+| 19 | #0-178 | important | medium | a defect the panel missed becomes a seeded pattern | 18 |
+| 20 | #0-218, #0-219, #0-386 | important | ~medium | catches and false alarms of the dimensions not measured yet | 18, 19 |
+| | **5. Quality of the work** | | | | |
+| 21 | #0-383, #0-257 | critical | ~medium | the owner confirms the architecture before a run; an old handoff is not a fact | 4 |
+| 22 | #0-374, #0-373 | important | medium | the panel's rules for new checks and moved rules; first what `/autopilot:challenge` already covers | — |
+| 23 | #0-376, #0-369 | important | medium | a reviewer tries to get past the change; a claim about behaviour becomes a test | 3, 20, 22 |
+| 24 | #0-263 | important | medium | a fix's test must fail on the old code | 1 |
+| 25 | #0-260 | useful | low | a dispute needs evidence; the PR shows what became of each finding | 17, 20 |
+| 26 | #0-259 | useful | medium | how many defects only a reviewer of another model catches | 17, 20 |
+| | **6. Claude Code's version** | | | | |
+| 27 | #0-365, #0-322, #0-312 | important | medium | host and container on one version, a signal of a newer one, a bump in one command | — (#0-322 is narrowed first: it depends on the paused #0-313) |
+| | **7. The new product's start** | | | | |
+| 28 | #0-394 | important | medium | a product's place for the core rules' calibration | — |
+| 29 | #0-357 | useful | low | one way to load a profile, before there is a second one | 1 |
+| 30 | #0-395 (with #0-364, #0-217) | critical | high | `autopilot-init`: a product starts with one command | 1; after 8–11, 15, 17, 27, 28 |
+| 31 | #0-258 | important | medium | a dry run shows a fault of the environment before the first real item | 3, 10 |
+| 32 | #0-388 | useful | medium | whether the autopilot ships better changes than a plain session, and for how many tokens | 17, 30 |
+| 33 | #0-333 | critical | high | the `react` profile, step 7 | 23, 29, 30 |
+| 34 | #0-387, to analyse | important | ~high | the Gradle profile: needed only if the new product builds with Gradle (then critical, and before its start) | 29, 30 |
+| 35 | #0-368, to analyse | useful | medium | the k8s manifests rendered by the gate: needed only if the new product deploys to Kubernetes | 10, 14 |
+
+- **The measures (4) come before the quality changes (5)**, which change the panel: without a measure from before, nobody
+  can say whether it got better, or what it costs. Packages 20, 26 and 32 are real model runs, on the subscription's limit;
+  #0-259 also sends code to another company, a decision of its own.
+- **`autopilot-init` (30) comes late** because it writes the container, the token, the hooks and the settings that the
+  packages before it change. Whether Gradle is needed (34) is best known before it: it writes the profile's starter files.
+- **At most two sessions at once, on different files.** One after another: 3, 6, 7, 17, 18, 23, 25, 31 (the autopilot's
+  workflow and its tests); 2, 6, 8, 10, 12, 13, 18, 23, 29, 30 (the hooks and their tests). Read from the items'
+  `**Touches:**` on 2026-12-13: a package's analysis looks again. The pull requests that move `.factory/plugin.pin` merge one
+  at a time.
+- **Left out on purpose:** #0-116, accepted while the owner merges every pull request and required before auto-merge (10
+  and 11 narrow what it can reach, they do not close it); what waits for auto-merge or Issues (#0-153, #0-264, #0-265,
+  #0-331); #0-392, deferred; this repository's own CI, rules and tests (#0-112, #0-214, #0-224, #0-230 to #0-232, #0-255,
+  #0-256, #0-316, #0-337, #0-371, #0-375); the dispatcher and its VM, with #0-311 and #0-399.
 
 ## The profile's contract
 

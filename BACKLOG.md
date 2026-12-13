@@ -25,8 +25,10 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 - **Track** (optional, the owner's grouping of factory work, 2026-12-09): a line `**Track:** <track>` right under the
   item's heading. `Factory – migracja kompromisowa`: the open steps and follow-ups of the plugin plan (ADR-0070,
   `.ai/context/migration/plugin.md`). `Factory – ulepszenia`: improvements to the factory outside that plan (the first
-  ones from the analysis of 100x-engineer-skill, 2026-12-09). No script reads it; `grep -n '^\*\*Track:\*\*' BACKLOG.md`
-  lists them.
+  ones from the analysis of 100x-engineer-skill, 2026-12-09). Since 2026-12-13 also `Factory – bug naprawa`, a fault in
+  what the factory already does, and `Factory – pomiary i audyt`, what the factory measures about itself and what its
+  audits read. The order in which they are done before a new product starts is `.ai/context/migration/plugin.md`
+  "Before a new product". No script reads it; `grep -n '^\*\*Track:\*\*' BACKLOG.md` lists them.
 - **Autopilot fields** (optional; an item without them is never picked by the autopilot). A second
   line under the Type/Priority/Status line, and a third with the predicted reach:
   `**Autopilot:** ready | proposed | not-ready | human-only · **Risk:** low | high · **Complexity:** low | medium | high · **Depends on:** #0-N, …`
@@ -123,9 +125,9 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-193](#0-193-four-forked-security-chains-do-not-add-apikeyauthfilter-as-sec-12-says-they-do) | Four forked security chains do not add `ApiKeyAuthFilter`, as SEC-12 says they do | security | Medium | Open |
 | [0-201](#0-201-a-ready-items-touches-line-is-validated-only-once-it-is-queued) | A `ready` item's Touches line is validated only once it is queued | ci | Medium | Open |
 | [0-202](#0-202-the-owner-and-the-bot-share-one-working-tree) | The owner and the bot share one working tree | design | Low | Open |
-| [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open (migration stage 4) |
+| [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
-| [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Low | Blocked (superseded, ADR-0055) |
+| [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Low | Open |
 | [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Blocked (superseded, #0-396) |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, #0-395) |
@@ -133,14 +135,14 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-219](#0-219-performances-seeded-results-predate-the-blind-panel-and-no-clean-run-measures-its-false-alarms) | performance's seeded results predate the blind panel, and no clean run measures its false alarms | ci | Low | Open |
 | [0-221](#0-221-two-audit-reports-of-one-day-can-give-the-same-recommendation-id) | Two audit reports of one day can give the same recommendation id | ci | Low | Open |
 | [0-224](#0-224-no-reviewer-is-told-to-read-the-log-pipelines-rules-when-a-change-touches-docker) | No reviewer is told to read the log pipeline's rules when a change touches `docker/` | ci | Low | Open |
-| [0-225](#0-225-the-autopilot-allows-the-grep-and-glob-tools-and-no-secret-rule-or-hook-names-them) | The autopilot allows the Grep and Glob tools, and no secret rule or hook names them | security | Low | Blocked (superseded, ADR-0055) |
+| [0-225](#0-225-the-autopilot-allows-the-grep-and-glob-tools-and-no-secret-rule-or-hook-names-them) | The autopilot allows the Grep and Glob tools, and no secret rule or hook names them | security | Low | Open |
 | [0-226](#0-226-a-resumed-run-records-no-scope) | A resumed run records no scope | ci | Low | Open |
 | [0-228](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not` | ci | Low | Open |
 | [0-230](#0-230-renovate-rebases-every-open-pr-on-every-merge-58-of-the-actions-minutes) | Renovate rebases every open PR on every merge: 58% of the Actions minutes | ci | Medium | Open |
 | [0-231](#0-231-a-new-push-to-a-pull-request-does-not-cancel-its-running-ci) | A new push to a pull request does not cancel its running CI | ci | Low | Open |
 | [0-232](#0-232-no-check-keeps-the-concurrency-block-of-the-pull-request-workflows) | No check keeps the concurrency block of the pull request workflows | ci | Low | Open |
-| [0-234](#0-234-a-refused-second-factory-ops-call-leaves-no-record-the-audit-reads) | A refused second factory-ops call leaves no record the audit reads | ci | Low | Blocked (superseded, ADR-0055) |
-| [0-236](#0-236-the-factorys-runtime-state-lives-in-the-working-tree-the-agents-git-commands-act-on) | The factory's runtime state lives in the working tree the agents' git commands act on | security | Medium | Blocked (superseded, ADR-0055) |
+| [0-234](#0-234-a-refused-second-factory-ops-call-leaves-no-record-the-audit-reads) | A refused second factory-ops call leaves no record the audit reads | ci | Low | Open |
+| [0-236](#0-236-the-factorys-runtime-state-lives-in-the-working-tree-the-agents-git-commands-act-on) | The factory's runtime state lives in the working tree the agents' git commands act on | security | Medium | Open |
 | [0-239](#0-239-the-build-vms-scripts-have-no-repeatable-test) | The build VM's scripts have no repeatable test | ci | Low | Open |
 | [0-242](#0-242-the-build-vms-listener-check-runs-only-when-the-vm-is-created) | The build VM's listener check runs only when the VM is created | security | Low | Open |
 | [0-243](#0-243-two-parsers-read-the-devcontainers-allow-list) | Two parsers read the devcontainer's allow-list | ci | Low | Open |
@@ -211,7 +213,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-155](#0-155-a-scan-that-cannot-run-on-main-alerts-no-one) | A scan that cannot run on `main` alerts no one | ci | Medium | Open |
 | [0-158](#0-158-spring-boot-35-is-out-of-open-source-support-decide-the-move-to-4x) | Spring Boot 3.5 is out of open-source support; decide the move to 4.x | design | High | Open |
 | [0-159](#0-159-security-version-overrides-in-the-root-pom-are-bumped-and-checked-by-hand) | Security version overrides in the root POM are bumped and checked by hand | ci | Medium | Open |
-| [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Blocked (superseded, ADR-0055) |
+| [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Open |
 | [0-336](#0-336-devcontainer-up-prints-the-ntfy-topic) | `devcontainer up` prints the ntfy topic | security | Low | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
@@ -2172,7 +2174,8 @@ AC2. A root POM property lower than the version the Spring Boot parent manages f
 
 ### 0-167. No hook of the owner's session refuses git's writing options
 
-**Type:** security · **Priority:** Medium · **Status:** Blocked — superseded by migration stage 6a (ADR-0055, 2026-11-13); was Open — moved out of #0-165 (2026-10-25), whose round-1
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Medium · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 6a, ADR-0055, 2026-11-13 — moved out of #0-165 (2026-10-25), whose round-1
 review found the first version of the hook passable
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-165
 **Touches:** factory (plugins/autopilot/hooks/ (a session-level Bash guard, `_lib.sh`), plugins/autopilot/hooks/readonly-bash.sh,
@@ -2221,6 +2224,7 @@ AC3. README "Infrastructure Hardening" no longer lists this gap.
 
 ### 0-171. A `/seed-bugs` run that measured nothing leaves no record
 
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open — `nonBlocking` FAC-A03 of review-architecture in the `/review` of
 #0-170 (2026-10-25)
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-170
@@ -2250,6 +2254,7 @@ AC2. The audit's benchmark section reports, per dimension, runs that measured no
 
 ### 0-178. A real defect the panel missed never becomes a seeded pattern
 
+**Track:** Factory – pomiary i audyt
 **Type:** design · **Priority:** Medium · **Status:** Open — the owner's question in the research of #0-115's
 `security.md` (2026-10-26): should real defects found by review or audit become seeded patterns?
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
@@ -2353,6 +2358,7 @@ AC3. README's known gap sentence names the outcome.
 
 ### 0-190. A failed `/seed-bugs` run leaves the tree on its branch once the seeder has edited
 
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. Found in `clean-c01-r3` (2026-10-31): the seeder named line 134,
 the host's own per-replica job, not its plant at 148-165, and `seed-bugs.js` failed the run ("the seeder's line is not
 in its edit", #0-181), rightly.
@@ -2413,6 +2419,7 @@ already does (only a service that accepts keys adds it). #0-191's tests show the
 
 ### 0-201. A `ready` item's Touches line is validated only once it is queued
 
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Medium · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 7, ADR-0055, 2026-11-13. Found by `/plan-backlog` on 2026-11-02 (owner: record it in the
 queue PR).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
@@ -2492,12 +2499,12 @@ preflight, and the cost of a second Maven/Docker cache.
 
 ### 0-204. A run's record keeps no run id, no agent calls and no stage of each commit
 
-**Type:** ci · **Priority:** Low · **Status:** Open (carried out by migration stage 4, ADR-0055; moved from stage 3 on 2026-11-17, see "Stage 3" below); Owner, 2026-11-03 (what the factory keeps of a run, for the audits).
+**Track:** Factory – pomiary i audyt
+**Type:** ci · **Priority:** Low · **Status:** Open (to be built on the plugin's path since 2026-12-13, see "On the plugin's path" below; was migration stage 4's, ADR-0055); Owner, 2026-11-03 (what the factory keeps of a run, for the audits).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
-**Touches:** ci (.claude/workflows/backlog-autopilot.js, plugins/autopilot/scripts/state.sh, .github/scripts/test-autopilot-workflow.mjs,
-.github/scripts/test-factory-state.sh, .claude/agents/shipper.md, .claude/skills/ship-record/), docs (docs/ai-factory.md)
+**Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, plugins/autopilot/scripts/ (state.sh, audit-data.sh, run-summary.sh moved there), plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md, plugins/autopilot/rules/audit.md, scripts/factory-admin/ (run-summary.sh, seed-scan.sh), .github/scripts/ (test-autopilot-workflow.mjs, test-factory-state.sh, test-run-summary.sh, test-audit-data.sh): owner-only), docs (docs/ai-factory.md)
 
-**Migration (ADR-0063, 2026-11-21):** step M3.3; built by #0-306 (the trace per agent call) and closed with it.
+**Migration (ADR-0063, 2026-11-21; until 2026-12-13):** step M3.3; built by #0-306 (the trace per agent call) and closed with it.
 
 **Problem.** The workflow counts the work agents' calls (`calls`, `backlog-autopilot.js:62,77`) and returns them in
 the run's result (`agentCalls`, `:262,700,711`), but `state.sh record` keeps only `t`, `item`, `outcome`, `pr` and
@@ -2534,6 +2541,22 @@ dispatcher starts and ends each call itself, so it records the trace (agent, sta
 added) without asking an agent, with #0-212's trailers. Stage 3's baseline is #0-205's, keyed by the run's `wf_<id>`,
 so the run id in `state.json` is not needed for it.
 
+**On the plugin's path (the owner, 2026-12-13).** The dispatcher that was to record this is paused (ADR-0066) and the
+plugin is the target (ADR-0070), so the trace is built in the plugin, without waiting for #0-306. It also takes in
+tokens: what a run costs is needed by the audits before the factory works on a new product. Today only
+`scripts/factory-admin/run-summary.sh` (#0-205) counts them, by hand, from the transcripts, in this repository alone.
+To settle at its analysis: how a run finds its own transcripts (the `wf_<id>` question above);
+and `seed-scan.sh`, which reads the same transcript layout and is to be fixed together with `run-summary.sh`: the two would
+then live in different repositories.
+AC4. Each row of AC1's trace also has the model and the tokens by kind (input, output, cache), and the PR's body has the
+     run's totals of tokens and time.
+AC5. `run-summary.sh` is the plugin's, so that every product has it; it still copies no content, argument or secret
+     (#0-205 AC2), with its tests.
+AC6. `audit-data.sh` gives for the audited period: the median and the costliest items, tokens and time per stage and per
+     agent, rounds, failed gates and the reasons of stops, beside the previous audit's; `rules/audit.md` says how the
+     analysts read them.
+AC7. A value that could not be read is recorded as `not measured`, never as zero or left out, with a test.
+
 ### 0-208. Five route walks hold five copies of `isExempt`
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open. From the security reviewer's non-blocking finding on PR #587
@@ -2561,7 +2584,8 @@ ADR-0048 why. Whether the positive controls should agree on `isNotEqualTo(401)` 
 
 ### 0-211. Two lists of secret paths, and nothing keeps them equal
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 6c (ADR-0055, 2026-11-13); was Open. From the security reviewer's rule gap in review round 1 of #0-207
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 6c, ADR-0055, 2026-11-13. From the security reviewer's rule gap in review round 1 of #0-207
 (2026-11-06).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json,
@@ -2655,6 +2679,7 @@ so this needs a change that slipped through review first, but nothing refuses it
 
 ### 0-218. No seeded pattern measures security on a weakened forked chain or an IDOR
 
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit 2026-11-11 (R-2026-11-11-03).
 
 **Problem.** Seven of the 8 autopilot PRs of 2026-10-10 to 2026-11-11 changed or tested the security chain and the
@@ -2675,6 +2700,7 @@ AC1. One blind `/seed-bugs` row each for P-25 and P-26 in `results.md`, scanned 
 
 ### 0-219. performance's seeded results predate the blind panel, and no clean run measures its false alarms
 
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit 2026-11-11 (R-2026-11-11-04).
 
 **Problem.** All of review-performance's seeded evidence is three rows of 2026-10-25 (perf-after-p10, -p11, -p12),
@@ -2695,6 +2721,7 @@ AC2. One clean performance row in `clean.md`.
 
 ### 0-221. Two audit reports of one day can give the same recommendation id
 
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From `/apply-audit` of the 2026-11-11 audits (owner, 2026-11-11).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** root (.ai/rules/audit.md), ci (.github/workflows/factory-guards.yml, .github/scripts/)
@@ -2763,7 +2790,8 @@ AC2. If (C) is taken, `test-log-collection.sh` fails when Loki accepts a delete 
 
 ### 0-225. The autopilot allows the Grep and Glob tools, and no secret rule or hook names them
 
-**Type:** security · **Priority:** Low · **Status:** Blocked — superseded by migration stage 2 and 4 (ADR-0055, 2026-11-13); was Open. From the `/research` of #0-223 (owner, 2026-11-12).
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Low · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 2 and 4, ADR-0055, 2026-11-13. From the `/research` of #0-223 (owner, 2026-11-12).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (.claude/settings.autopilot.json, .claude/settings.json, possibly .claude/agents/*.md `tools:`,
 plugins/autopilot/hooks/test-hooks.sh), root (BACKLOG.md, README.md "Infrastructure Hardening")
@@ -2790,6 +2818,7 @@ started (#0-194).
 
 ### 0-226. A resumed run records no scope
 
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Low · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. Split from #0-195's second case (owner, 2026-11-12).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, possibly plugins/autopilot/scripts/next-item.sh, .github/scripts/test-autopilot-workflow.mjs), root (BACKLOG.md)
@@ -2808,6 +2837,7 @@ was skipped, not that it predicted nothing.
 
 ### 0-228. A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not`
 
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Low · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. Found while implementing #0-220 (2026-11-12), on PR #581.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** ci (plugins/autopilot/scripts/audit-data.sh, .github/scripts/test-audit-data.sh), factory (plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md)
@@ -2979,7 +3009,8 @@ each case is a test of the check.
 
 ### 0-234. A refused second factory-ops call leaves no record the audit reads
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From the architecture review (FAC-A03) of #0-169 (2026-11-13).
+**Track:** Factory – pomiary i audyt
+**Type:** ci · **Priority:** Low · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. From the architecture review (FAC-A03) of #0-169 (2026-11-13).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-169
 **Touches:** factory (plugins/autopilot/hooks/factory-ops-bash.sh, plugins/autopilot/hooks/test-hooks.sh, plugins/autopilot/scripts/audit-data.sh,
 .claude/agents/audit-pipeline.md)
@@ -3000,7 +3031,8 @@ audit's data lists the count of the period.
 
 ### 0-236. The factory's runtime state lives in the working tree the agents' git commands act on
 
-**Type:** security · **Priority:** Medium · **Status:** Blocked — superseded by migration stage 4 (ADR-0055, 2026-11-13); was Open. From review round 2 of #0-235 (owner, 2026-11-13).
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Medium · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. From review round 2 of #0-235 (owner, 2026-11-13).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
 **Touches:** factory (plugins/autopilot/scripts/ (state.sh, preflight.sh, seed-branch.sh, return-to-main.sh, _common.sh and their
 tests), plugins/autopilot/hooks/ (_lib.sh `base_ref`/`run_branch`/`seed_record`, guard-git-push.sh, factory-ops-bash.sh,
@@ -3222,6 +3254,7 @@ AC2. Three PRs in a row in that format need no correction of their description b
 
 ### 0-257. An agent takes a handoff from an earlier run as fact
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 8 (the `takeover` rule); observed on
 2026-11-16.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
@@ -3244,6 +3277,7 @@ item shows it).
 
 ### 0-258. A change to the factory is first run on a real item
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. Proposed in the analysis of tstack (2026-11-16), from the
 runs of 2026-11-15/16.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
@@ -3270,7 +3304,7 @@ AC3. `docs/ai-factory.md` says when to run it.
 
 ### 0-259. Every reviewer of the panel is the same model as the implementer
 
-**Track:** Factory – ulepszenia
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Medium · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 1, and the benchmark's correlation (proposal C).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** ADR-0055 stage 3 (#0-204,
 #0-205: the baseline it is measured against); adoption in stage 5 (the review VM)
@@ -3309,7 +3343,7 @@ one asked for or named in a note, and a mismatch means the round does not count 
 
 ### 0-260. A dispute needs no evidence, and the PR shows no ledger of findings
 
-**Track:** Factory – ulepszenia
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 4.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** ADR-0055 stage 3 (#0-204,
 #0-205), so that the panel's behaviour does not change before its baseline
@@ -4300,7 +4334,7 @@ thresholds file waits; the events per model call stay.
 - a summary per call, the successor of `run-summary.sh`;
 - `audit-data.sh` reads PRs by `app/profitbuild-builder`.
 
-Folds in #0-204.
+Folds in #0-204 (since 2026-12-13 #0-204 is built in the plugin first and does not wait for this item).
 
 **Acceptance criteria.**
 AC1. The trace has one row per recorded call, and its tokens and commits match the records (tests with fixtures).
@@ -4781,6 +4815,7 @@ AC2. The plugin's version is pinned the way the root POM pins its other plugins,
 
 ### 0-330. The autopilot pushes and opens pull requests with the bot's classic PAT
 
+**Track:** Factory – ulepszenia
 **Type:** security · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 3 of
 `.ai/context/migration/interim.md`).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
@@ -4892,6 +4927,7 @@ too small, console errors; and a contact sheet of the screenshots a reviewer loo
 
 ### 0-334. A shipped `needs-decision` PR cannot be resumed by the autopilot
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the review of #0-227 (architecture, round 1, 2026-12-02;
 the owner asked for it as its own item).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-227
@@ -4923,6 +4959,7 @@ AC3. Tests in the workflow's and the scripts' tests show it; docs and ADR-0051 s
 
 ### 0-335. `_backlog.sh` silently drops a wrapped `**Touches:**` line
 
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the review of the skills' handoff to `/myship`
 (architecture, round 1, 2026-12-03).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
@@ -4951,6 +4988,7 @@ AC3. `.github/scripts/test-queue.sh` shows both, and a one-line value still pass
 
 ### 0-336. `devcontainer up` prints the ntfy topic
 
+**Track:** Factory – ulepszenia
 **Type:** security · **Priority:** Low · **Status:** Open. Found while moving the factory to a clone of its own
 (2026-12-03, the owner's phase 0 steps).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
@@ -5118,6 +5156,7 @@ AC4. With option B: the sources reach `.ai/runs/` by a script of the gate, never
 
 ### 0-356. An accepted claim comes back under a new id when a reviewer rewords it
 
+**Track:** Factory – bug naprawa
 **Type:** bug · **Priority:** High · **Status:** Open. From the live test of #0-346 step 4a.2a (#0-86, three runs, 2026-12-04, the owner).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (`.claude/workflows/backlog-autopilot.js` `claimId`/`claimKey` and the resume's `acceptUnverifiable`, `.github/scripts/test-autopilot-workflow.mjs`, `.claude/agents/review-*.md` or `.claude/skills/review-procedure/SKILL.md` if the reviewers get the accepted claims, `.claude/skills/ship-record/SKILL.md`: owner-only), docs (`docs/ai-factory.md`, ADR-0037 amended or a new ADR)
@@ -5229,6 +5268,7 @@ AC2. The owner's session is unchanged: it runs the working tree's plugin, as for
 
 ### 0-362. The path gate does not see the commits of a fix-tests round before the panel
 
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Medium · **Status:** Open. Found with #0-156 (2026-12-04), not caused by it.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
 **Touches:** factory (`.claude/workflows/backlog-autopilot.js` or its move under `plugins/autopilot/`, #0-347; `.github/scripts/test-autopilot-workflow.mjs`: owner-only)
@@ -5338,6 +5378,7 @@ AC2. `docs/ai-factory.md` "Pinned versions" says how the host is kept on the pin
 
 ### 0-366. `/review`'s pre-read of someone else's branch names its paths by hand
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From review round 1 of #0-347 (2026-12-05, arc-4b21's rule gap).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-165, #0-347
 **Touches:** `.claude/skills/review/SKILL.md`, `.github/scripts/` (a check and its test), `.github/workflows/ci.yml` (owner-only), ADR-0042
@@ -5366,10 +5407,14 @@ AC2. ADR-0042 names the check as what holds decision 3's list.
 
 ### 0-368. The gate does not render the k8s manifests a change touches, so claims about them go unsettled
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the owner's decision on #0-367 (2026-12-05: the verifier
 gets more evidence produced by trusted code, not more powers).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (`plugins/autopilot/profiles/spring-boot/` or the core's `run-tests.sh`, the gate's artifact, the verifier's read scope, their tests: owner-only)
+
+**First, whether it is needed (the owner, 2026-12-13).** Its analysis starts with one question: does the new product deploy
+to Kubernetes? If it does not, the item is deferred, with the reason written here.
 
 **Problem.** The verifier reads only the test gate's artifact (ADR-0037), and the artifact holds no rendered manifest.
 #0-73's run stopped on four claims about what `kubectl kustomize` renders for the changed overlays (all true; the owner
@@ -5388,6 +5433,7 @@ AC2. A claim about a rendered field of a touched overlay is answered `verified` 
 
 ### 0-369. A reviewer can leave a claim no source settles, where a test would
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the owner's decision on #0-367 (2026-12-05).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (`.ai/rules/review/_common.md`, the review agents' definitions, `plugins/autopilot/agents/`, the workflow's fix-review prompt: owner-only)
@@ -5410,6 +5456,7 @@ AC2. A replay of #0-361's round 1 under the rule leaves `ver-e9fab8e2` as a test
 
 ### 0-370. A verifier that answers no claim ships every claim as a decision instead of stopping
 
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From review round 3 of #0-367 (architecture, non-blocking FAC-A02).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
 **Touches:** factory (`.claude/workflows/backlog-autopilot.js` `verifyClaims`, `.github/scripts/test-autopilot-workflow.mjs`, ADR-0037: owner-only)
@@ -5457,6 +5504,7 @@ AC2. The check passes on `main` as it is (any stale prefix it finds is removed i
 
 ### 0-373. `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the rule gaps of review rounds 1 and 2 of #0-348 step 4c.1
 (2026-12-05, security and architecture).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-348
@@ -5490,7 +5538,7 @@ AC3. Each rule names how it is held ("Enforced by" a check, or "Backed by" revie
 **Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): two rounds of
 `/autopilot:review 1267` (four reviewers each) passed it; an independent review by a second session then found what
 they had not.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-377 (judged again after its first uses) · **Follow-up of:** #0-348 · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-377 (judged again after its first uses) · **Follow-up of:** #0-348 · **Order:** `.ai/context/migration/plugin.md` "Before a new product"
 **Touches:** factory (`.ai/rules/review/general.md`, `.ai/rules/review/factory.md`, `plugins/autopilot/skills/review-procedure/SKILL.md`, their tests: owner-only)
 
 **Problem.** The panel judges a change against its rules, and reads code it cannot run (no Ruby, no shell). Two kinds
@@ -5573,7 +5621,7 @@ AC4. A step that needs a token or the network is skipped and named as skipped, n
 passed it; a second session, told to find what the panel missed and able to run the check, then found a check that was
 not tight and a ban made conditional (#0-374). Reframed 2026-12-07 by the owner: the autopilot works only on the product
 (the factory's paths are protected, so its items never reach it), so the challenger reviews product changes.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Related:** #0-377 (the same task, interactive), #0-374 (the rules), #0-259 (a model of another family: another axis, measured by the same benchmark), #0-333 (a frontend's gate: its evidence for a frontend change) · **Order:** `.ai/context/migration/plugin.md` "Between the steps"
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Related:** #0-377 (the same task, interactive), #0-374 (the rules), #0-259 (a model of another family: another axis, measured by the same benchmark), #0-333 (a frontend's gate: its evidence for a frontend change) · **Order:** `.ai/context/migration/plugin.md` "Before a new product"
 **Touches:** factory (`plugins/autopilot/agents/` a new `review-challenger.md`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/hooks/hooks.json` and its read-only guard, `plugins/autopilot/skills/review/SKILL.md`, the workflow's tests, an ADR: owner-only)
 
 **Problem.** Every reviewer of the panel checks one dimension against its rule list. None reads the whole change to
@@ -5641,6 +5689,7 @@ next change of `SlackWorkspace`, whichever item makes it, which names #0-382 in 
 
 ### 0-383. Items of some size reach the autopilot without an architectural direction the owner saw
 
+**Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. The owner's question during `/ready #0-379` (2026-12-07).
 **Autopilot:** human-only · **Depends on:** —
 **Touches:** factory (`plugins/autopilot/agents/ready-checker.md`, `plugins/autopilot/rules/ready.md`, `plugins/autopilot/agents/architect.md`, the plugin's README: owner-only)
@@ -5675,6 +5724,7 @@ cases (3 of 4), which meets #0-121's trigger for a ready-stage analyst; this ite
 
 ### 0-384. The migration reviewer is not put on the panel for a relation, enum or removed-field entity change
 
+**Track:** Factory – bug naprawa
 **Type:** bug · **Priority:** Medium · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-01).
 
 **Problem.** `plugins/autopilot/profiles/spring-boot/paths.sh:65` puts `migration` on the panel only for an added line
@@ -5696,6 +5746,7 @@ AC3. `.ai/rules/review/migration.md` unchanged (MIG-03 already covers it).
 
 ### 0-385. A reviewer's verdict may omit `outOfScope`, `ruleGap`, `unverified` and `round`
 
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-07).
 
 **Problem.** `plugins/autopilot/workflows/backlog-autopilot.js`'s VERDICT schema (and `seed-bugs.js`'s) makes these keys
@@ -5714,6 +5765,7 @@ AC2. An empty array still passes.
 
 ### 0-386. No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships
 
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-08); the owner
 accepted it as an item only: the patterns are added and run later, not in this cycle.
 
@@ -5745,6 +5797,10 @@ repositories (`github-proxy`, `country-api`) build with Gradle (Kotlin DSL), and
 `spring-boot`, which is Maven's.
 **Autopilot:** human-only · **Depends on:** #0-350
 
+**First, whether it is needed (the owner, 2026-12-13).** Its analysis starts with one question: does the new product build
+with Gradle? If it does, this is done before the product starts, and decided before #0-395, whose command writes the
+profile's starter files. If it builds with Maven, the item is deferred, with the reason written here.
+
 **Problem.** A product built with Gradle cannot run the autopilot: the profile's gate is `./mvnw verify -pl <modules>
 -am` with a JaCoCo report per module (`plugins/autopilot/profiles/spring-boot/build.sh`), its guard refuses Maven's
 skip flags (`guard-maven.sh`), and its triggers read `pom.xml` and Maven's layout (`paths.sh`).
@@ -5764,7 +5820,7 @@ AC2. The profile's guard refuses each of Gradle's ways to skip the tests, with a
 
 ### 0-388. Nothing measures whether the autopilot ships better changes than a plain session
 
-**Track:** Factory – ulepszenia
+**Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From the analysis of 100x-engineer-skill
 (github.com/DeadInternetStudios/100x-engineer-skill v0.1.7, 2026-12-09): its `100x-bakeoff` and `evals/PROTOCOL.md`.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-350 (the fixture repository) · **Related:** #0-259 (another model: measured on seeds, not on whole items), #0-386 (seeds per dimension)
@@ -6174,7 +6230,7 @@ AC4. (done with #0-390) The comment of the plugin's `settings/core.json` named t
 
 ### 0-399. A pipe into `grep -q` can miss what it looks for in the build VM's scripts
 
-**Track:** Factory – ulepszenia
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Low · **Status:** Open. From the `/research` of #0-390 (2026-12-13).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** scripts/factory-admin/ (`build-vm/create.sh`, `build-vm/provision.sh`, `build-vm/verify-pins.sh`, `local-implement.sh`: owner-only)
@@ -6197,7 +6253,7 @@ AC2. Seen on a VM made new by `create.sh`: no DOCKER chain is left and its check
 
 ### 0-400. A hook's loop that gets no input lets the call through
 
-**Track:** Factory – ulepszenia
+**Track:** Factory – bug naprawa
 **Type:** security · **Priority:** Low · **Status:** Open. From the security review of factory PR #37 (2026-12-13,
 non-blocking: older than that change).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
@@ -6225,7 +6281,7 @@ AC3. The hooks' other here-strings are read for the same (`read … <<<`, among 
 
 ### 0-401. The WebFetch guard refuses a subagent of the owner's session
 
-**Track:** Factory – ulepszenia
+**Track:** Factory – bug naprawa
 **Type:** ci · **Priority:** Medium · **Status:** Open. Met in the `/research` of #0-397 (2026-12-13), whose sources it cut off.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** — · **Related:** #0-160, #0-346, #0-397
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/webfetch-allowlist.sh`, maybe `_lib.sh`'s `autopilot_only`, `test-hooks.sh`; here the pin: owner-only)

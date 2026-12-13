@@ -94,8 +94,8 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   exemption, since the gitignored runtime state is out of every diff (#0-235, ADR-0054). git's
   `add`/`rm`/`mv`/`switch` are such exemptions: they act on the working tree the state lives in, and
   `git_path_unsafe` refuses the forms of `add`/`rm`/`mv` it reads as words (since #0-372 also against the protected
-  entries, with `checkout`, `restore` and `mkdir`) until the state leaves it (#0-236, ADR-0055 stage 4). `/review` and `/accept` pre-approve exact commands only (git's `--output`, `--ext-diff`, `--textconv`
-  write or run; a hook for the skills that keep wildcards is #0-167, frozen until ADR-0055 stage 6a), and reviewers
+  entries, with `checkout`, `restore` and `mkdir`) until the state leaves it (#0-236). `/review` and `/accept` pre-approve exact commands only (git's `--output`, `--ext-diff`, `--textconv`
+  write or run; a hook for the skills that keep wildcards is #0-167), and reviewers
   read `.ai/rules/review/` from `refs/remotes/origin/HEAD`, the base branch (the full name: a local branch called
   `origin/HEAD` would win; `origin/main` until #0-372), never from the branch under review (#0-165). The devcontainer's firewall opens hosts by IP for every process
   in it, and binds the agents' commands, not the code they run through Docker (#0-116).
