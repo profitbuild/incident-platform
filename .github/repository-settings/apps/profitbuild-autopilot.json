@@ -1,0 +1,7 @@
+{
+  "slug": "profitbuild-autopilot",
+  "app_id": 6197411,
+  "permissions": { "actions": "read", "contents": "write", "issues": "read", "metadata": "read", "pull_requests": "write" },
+  "events": [],
+  "repository_selection": "selected"
+}

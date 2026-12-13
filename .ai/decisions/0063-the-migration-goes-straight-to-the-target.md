@@ -268,7 +268,8 @@ rewritten):
   closes what a task leaves for the next too, and it is what #0-285 now builds.
 - **A merge commit `main` into the branch instead of a rebase.** It needs D7's "no merge" check loosened and
   leaves a non-linear history. `factory/**` belongs to builder-app alone, so a forced update there gives it
-  nothing.
+  nothing. (Amended by #0-330, 2026-12-13: the autopilot's app writes `factory/**` too, ADR-0034; judged again before
+  the dispatcher resumes.)
 
 ## Consequences
 

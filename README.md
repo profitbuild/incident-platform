@@ -457,15 +457,16 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   owner runs the check (its summary names what it skipped).
 - **Every other branch and every tag is guarded too** (backlog #0-272, ADR-0034 as amended), so that builder-app
   (stage 4.2b), whose Contents write reaches every ref no ruleset covers, writes no branch or tag but `factory/**`
-  (what else Contents write reaches: "Known gaps of the rulesets" below), and only builder-app and the admin write
-  `factory/**`. Five more rulesets, files next to `main`'s:
+  (what else Contents write reaches: "Known gaps of the rulesets" below), and only builder-app, the autopilot's app
+  (#0-330) and the admin write `factory/**`. Five more rulesets, files next to `main`'s:
   - **`branches`:** every branch but `main`, `factory/**` and `renovate/**`; creation, update, deletion and force push
     refused. Its bypass is the role Write, `always`: the owner and the bot account.
   - **`renovate`:** `renovate/**`, the same rules; the role Write and the Renovate app (`Integration` 2740).
   - **`tags`:** update, deletion and force push refused, no bypass at all.
   - **`tag-creation`:** creation, the admin role only.
-  - **`factory`:** `factory/**`, the rules of `branches`; builder-app (`Integration` 5844656) and the admin role, so
-    the owner's merge of a builder pull request still deletes its branch (GitHub deletes it as the one who merged).
+  - **`factory`:** `factory/**`, the rules of `branches`; builder-app (`Integration` 5844656), the autopilot's app
+    `profitbuild-autopilot` (`Integration` 6197411, #0-330) and the admin role, so the owner's merge of an app's pull
+    request still deletes its branch (GitHub deletes it as the one who merged).
 
   A role's bypass covers no app, a probe on `factory` showed (2026-11-19), so an app passes only when named.
   `repository.json` lists the writers (Write or Maintain) as it lists the admins, and the owner's `check` fails on a
@@ -476,6 +477,11 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   difference; CI's token cannot list installations, so CI skips it and says so. Written on 2026-11-20, when Renovate
   turned out to be installed on every repository of the organization, `factory` included, with Contents and Workflows
   write (it had done nothing there); the owner narrowed it to this repository that day.
+- **The autopilot's app, not in use yet** (backlog #0-330, ADR-0034 as amended): `profitbuild-autopilot` holds Contents and
+  Pull requests write and Issues, Actions and Metadata read, no webhook, no event, and is installed on this repository
+  alone (its token listed no other on 2026-12-13). Its key is on the owner's Mac, outside every repository, mode 600. It
+  is to replace the bot's classic PAT in the autopilot's devcontainer with a token that lives an hour; until then the
+  PAT stays there ("Known gaps of the rulesets" below).
 - Actions must be pinned to a full-length commit SHA (`sha_pinning_required`, backlog #0-60): a
   workflow with a tag-pinned `uses:` fails to start, so a tag no longer depends on review alone. It
   was turned on once `main` had no tag-pinned `uses:` left and its run was green (2026-09-29);
@@ -1052,12 +1058,13 @@ planned for 2026-11-19 and postponed by the owner that day).
 
 **Known gaps of the rulesets** (#0-272, ADR-0034 as amended):
 - The bot account (Write) may still create, force-push and delete the owner's branches, which `branches` lets the
-  role Write through, until stage 5's exit.
-- The Renovate app reaches `renovate/**` only; `factory/**` is builder-app's and the admin's.
+  role Write through, and its classic PAT lies in the autopilot's devcontainer, until #0-330 takes both away.
+- The Renovate app reaches `renovate/**` only; `factory/**` is builder-app's, the autopilot's app's and the admin's, and
+  each of the two apps can write the other's branches there.
 - Which repositories an installation holds when it holds a selection is compared by nothing: GitHub lists them only
   to a token of the app, or to a user's token of an app, not to `gh`'s (tried 2026-11-20). `check` sees an installation
   that turns to every repository; builder-app's own list is proven by `check-app` (it reaches this repository alone,
-  and has no installation on `factory`).
+  and has no installation on `factory`); the autopilot's app's is to be checked at every token (#0-330).
 - An app in no bypass is refused on every other branch: Dependabot's security updates (off today, #0-74) would need
   it listed as an `Integration` in `branches`.
 - The rulesets guard branches and tags only, and Contents write reaches more: an app holding it may edit or delete a
@@ -1076,6 +1083,10 @@ planned for 2026-11-19 and postponed by the owner that day).
 - `dispatcher`'s traffic passes the egress chain of `factory`, whose list is wider than it needs (registries, apt,
   Anthropic); a list of its own is #0-274. No list stops a key sent through GitHub itself.
 - Its Pull requests write lets it edit and close any pull request and dismiss reviews on it, not only its own.
+
+**Known gaps of the autopilot's app** (#0-330; its key exists, nothing uses it yet):
+- At rest its key is protected by the Mac's FileVault and its file mode alone.
+- Its Pull requests write reaches any pull request, as builder-app's does.
 
 Layers and their limits: docs/ai-factory.md, "What isolates what".
 
