@@ -8,8 +8,9 @@
 # register the marketplace, does not enable the plugin, or the autopilot's lacks FACTORY_SESSION; when an agent, a
 # skill or a command declares hooks in its frontmatter; when a required guard is gone or narrowed; when an agent with
 # Bash or a file tool has no guard keyed on it, an --agent names no agent, an exception is stale or two definitions
-# share a name; and when a file does not parse or repeats a key. Each case runs on a copy of .claude/ and plugins/ with
-# one change. Needs ruby (with Psych, as on GitHub's runners) and jq.
+# share a name; when an agent other than the verifier has WebFetch, any WebSearch, the verifier more than its two tools,
+# or a definition's tools cannot be read (#0-390); and when a file does not parse or repeats a key. Each case runs on a
+# copy of .claude/ and plugins/ with one change. Needs ruby (with Psych, as on GitHub's runners) and jq.
 # Run: .github/scripts/test-hook-entries.sh   (also run by .github/workflows/factory-guards.yml)
 # ============================================================
 # The cases write YAML and commands as literal text: `$` in single quotes is meant.
@@ -249,5 +250,75 @@ expect 1 "a kind profile-hook.sh is never run for" 'hooks is not a map of Bash o
 fresh; jqi "$PJ" '.hooks.Bash = "guard-maven.sh"'
 expect 1 "a kind that is not a list" 'hooks is not a map of Bash or Edit'
 
+echo "only the verifier reaches the web (ADR-0037; check-web-access.sh's until backlog #0-390)"
+ONLY='probe.md: only the verifier (autopilot:verifier) may have WebFetch'
+for tools in 'Read, WebFetch' 'WebFetch , Read' 'Read, WebFetch(domain:osv.dev)' ' Read,WebFetch '; do
+    fresh; project_agent probe "$tools"
+    expect 1 "a product's agent with tools: ${tools//$'\n'/ / }" "$ONLY"
+done
+fresh; agent_tools probe "Read, WebFetch"; expect 1 "a plugin's agent with WebFetch" "$ONLY"
+fresh; agent_tools probe "Read, WebSearch"; expect 1 "an agent with WebSearch" 'probe.md: no agent may have WebSearch'
+fresh; agent_tools probe -; expect 1 "an agent without tools:" 'probe.md: declares no tools: as one plain line'
+for tools in '[Read, WebFetch]' $'\n  - Read\n  - WebFetch' $'\n- WebFetch' '["Read, WebFetch"]' '[Read, Grep]' 'true' \
+             '"Read, WebFetch"' $'Read,\n  WebFetch' $'>-\n  Read,\n  WebFetch' 'Read # WebFetch' '&a Read'; do
+    fresh; project_agent probe "$tools"
+    expect 1 "tools: in another form than one plain line: ${tools//$'\n'/ / }" 'probe.md: declares no tools: as one plain line'
+done
+# What the parser gives is not the line's text: another parser could take the other one.
+fresh; project_agent probe "Read, WebFetch" '<<: {tools: Read}'
+expect 1 "a merge key over tools:" 'probe.md: declares no tools: as one plain line'
+fresh; project_agent probe - '<<: {tools: Read}'
+expect 1 "tools: in a merge key alone" 'probe.md: declares no tools: as one plain line'
+for break in $'\r' $'\xe2\x80\xa8' $'\xc2\x85'; do
+    fresh; project_agent probe - "# a note${break}tools: Read"
+    expect 1 "tools: after a line break of YAML 1.1 in a comment ($(printf '%s' "$break" | od -An -tx1 | tr -d ' '))" \
+        'probe.md: declares no tools: as one plain line'
+done
+for pair in 'BASH Bash' 'Webfetch WebFetch' 'Websearch WebSearch' 'EDIT Edit' 'Notebookedit NotebookEdit'; do
+    fresh; project_agent probe "Read, ${pair% *}"
+    expect 1 "a tool in another case: ${pair% *}" "probe.md: names the tool ${pair% *}: write ${pair#* }"
+done
+fresh; touch "$root/$AG/.DS_Store"; expect 0 "Finder's .DS_Store beside the agents"
+for tools in 'Read WebFetch' 'Read, webfetch' 'Read, "WebFetch"' 'mcp__x__y WebFetch' 'Bash(x) WebFetch' 'Bash(x) WebFetch(y)' \
+             'Bash(x'; do
+    fresh; project_agent probe "$tools"
+    expect 1 "a tool it cannot read: $tools" 'probe.md: cannot read the tool'
+done
+fresh; project_agent probe "WebFetch$(seq -f ', Tool%g' 1 20000 | tr -d '\n' | tr '0-9' 'a-j')"
+expect 1 "WebFetch first in a list longer than a pipe holds" "$ONLY"
+for tools in 'Read,Grep' 'Read, mcp__docs-1__read_page' 'Read, Skill(a, b)' 'Read,, Grep'; do
+    fresh; project_agent probe "$tools"; expect 0 "a list that is right: $tools"
+done
+fresh; mkdir -p "$root/.claude/agents/sub"; project_agent sub/probe "Read, WebFetch"
+expect 1 "a product's agent in a subdirectory" '.claude/agents/sub: not a plain <name>.md'
+fresh; mkdir -p "$root/$AG/sub"; agent_in "$AG/sub" probe "Read"
+expect 1 "a plugin's agent in a subdirectory (Claude Code names it after it)" 'plugins/autopilot/agents/sub: not a plain <name>.md'
+fresh; mkdir -p "$root/.claude/agents/.hidden"; project_agent .hidden/probe "Read, WebFetch"
+expect 1 "a dot directory" '.claude/agents/.hidden: not a plain <name>.md'
+fresh; project_agent .probe "Read, WebFetch"; expect 1 "a dot file" '.claude/agents/.probe.md: not a plain <name>.md'
+fresh; mkdir -p "$root/elsewhere"; agent_in elsewhere probe "Read, WebFetch"
+ln -s ../../elsewhere/probe.md "$root/.claude/agents/probe.md"
+expect 1 "a link to a file" '.claude/agents/probe.md: not a plain <name>.md'
+fresh; mkdir -p "$root/elsewhere"; agent_in elsewhere probe "Read, WebFetch"; ln -s ../../elsewhere "$root/.claude/agents/linked"
+expect 1 "a link to a directory" '.claude/agents/linked: not a plain <name>.md'
+fresh; printf -- '---\nname: probe\ndescription: "never closed\ntools: Read\n---\n\nBody.\n' > "$root/$AG/probe.md"
+expect 1 "a frontmatter that does not parse (Claude Code drops its tools:)" 'probe.md: the frontmatter is not YAML'
+fresh; printf -- 'Text.\n---\nname: probe\ndescription: d\ntools: Read\n---\n' > "$root/$AG/probe.md"
+expect 1 "text before the frontmatter" 'probe.md: no frontmatter between two --- lines'
+for key in '"tools": Read, WebFetch' 'tools : Read, WebFetch' $'? tools\n: Read, WebFetch'; do
+    fresh; project_agent probe Read "$key"
+    expect 1 "a second tools key: ${key//$'\n'/ / }" 'probe.md: the frontmatter repeats the key(s) tools'
+done
+fresh; printf -- '---\nname: probe\ndescription: helps --- a lot\ntools: Read\n---\n\nBody.\n' > "$root/$AG/probe.md"
+expect 1 "--- inside the frontmatter" 'probe.md: holds --- or a ... line inside its frontmatter'
+fresh; project_agent probe Read $'...\ntools: Read, WebFetch'
+expect 1 "a second document after a ... line" 'probe.md: holds --- or a ... line inside its frontmatter'
+fresh; agent_tools verifier "Read, WebFetch, Bash"
+expect 1 "the verifier with Bash" 'the verifier may have only Read and WebFetch, not: Bash'
+fresh; agent_tools verifier "Read, WebFetch, WebSearch"; expect 1 "the verifier with WebSearch" 'no agent may have WebSearch'
+fresh; sed 's/^name: verifier$/name: checker/' "$SRC/$AG/verifier.md" > "$root/$AG/verifier.md"
+expect 1 "no agent of the verifier's name" 'has no agent autopilot:verifier'
+fresh; project_agent verifier "Read"
+expect 1 "a product's own verifier beside the plugin's" "the verifier is the plugin's agent (autopilot:verifier), not a project's"
 if [ "$failures" -gt 0 ]; then echo "$failures hook entry test(s) failed"; exit 1; fi
 echo "All hook entry tests passed."

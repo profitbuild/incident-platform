@@ -641,8 +641,9 @@ security boundary, so every rule that matters is also enforced outside the model
   **Weaker than before, knowingly (WebFetch)**: WebFetch used to be absent from
   autopilot sessions; now a hook decides who uses it, and the autopilot's allow rules (by host, as Claude Code's
   rules match) would let any agent reach those six hosts if the hook failed open. Its tests and Factory
-  guards' `check-web-access.sh` (only the verifier has WebFetch, every agent declares its tools, both settings
-  run the hook, the hosts are allowed and open in the firewall) are what hold it; a URL path to an allowed
+  guards' `check-hook-entries.rb` (only the verifier has WebFetch, every agent declares its tools, in a frontmatter
+  that parses) and `check-web-access.sh` (the plugin runs the hook, the hosts are allowed and open in the firewall) are
+  what hold it; a URL path to an allowed
   host is still a channel, for the little the verifier can read.
 - **Review rules for the factory itself** (backlog #0-161): a change to a path of the Owner-only list is
   judged by the security and architecture reviewers also against `plugins/autopilot/rules/review/factory.md` — `FAC-S` (no

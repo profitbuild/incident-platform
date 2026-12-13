@@ -28,7 +28,13 @@
 #      matcher covering them; an agent whose `tools:` names no tool holds them all. The exceptions are UNGUARDED's, each
 #      with its reason; an exception for no agent, or for an agent that has its guards, is stale, and so is an `--agent`
 #      naming no agent. The plugin's agents (plugins/autopilot/agents/) are `autopilot:<name>`, as Claude Code gives
-#      their agent_type, a product's own (.claude/agents/) their bare name (backlog #0-347). No two share a name.
+#      their agent_type, a product's own (.claude/agents/) their bare name (backlog #0-347). No two share a name;
+#   6. every agent declares its tools, each a plain name (`Read`, `Bash(git log:*)`, `mcp__server__tool`), and only the
+#      verifier has WebFetch, with Read and nothing else, and none WebSearch (ADR-0037). It was check-web-access.sh's, a
+#      second reading of the same files as text, until backlog #0-390: it passed a list in another form, a frontmatter
+#      that does not parse, a second `"tools":` and an agent in a subdirectory. An agent has one form here, narrower than
+#      Claude Code's, so that no check reads another than it does: a plain file <name>.md of agents/ itself, `tools:` one
+#      line whose text is the value the parser gives, and neither `---` nor a `...` line inside the frontmatter.
 # The YAML and JSON are parsed, not matched as text: a file that does not parse, a frontmatter that does not close, a
 # hooks block of another shape and a key repeated in one map fail the check (which one Claude Code keeps is not
 # documented, review round 2 of #0-162).
@@ -61,7 +67,8 @@ COMMAND = %r{\A"\$\{CLAUDE_PLUGIN_ROOT\}"/hooks/([A-Za-z0-9_-]+\.sh)(?: #{ARG})*
 # The guards hooks.json must run (#0-164 AC4), with the tools their matcher must cover, and isolation-probe.sh, which
 # guards nothing but records the fact the isolation check reads (#0-252). The one list of them; hooks.json is what it
 # checks. The guards of the autopilot's own session among them return in the owner's (autopilot_only, _lib.sh).
-# webfetch-allowlist.sh is not here: check-web-access.sh holds its wiring (one list per control, FAC-A01).
+# webfetch-allowlist.sh is not here: check-web-access.sh holds its wiring (one list per control, FAC-A01); which agent
+# holds WebFetch is rule 6's.
 # profile-hook.sh runs the configured profile's guards (Maven's skips, Flyway's migrations: backlog #0-346 AC5, they
 # were guard-tests.sh's and guard-migrations.sh's here), once per kind of call, its one argument.
 REQUIRED = [
@@ -91,7 +98,14 @@ UNGUARDED = {
   'autopilot:shipper' => 'pushes the run\'s branch and opens its pull request; bounded like the implementer, and guard-git-push.sh ' \
                '(the run\'s own branch only)'
 }.freeze
-# Every agent definition read, for rule 6: {name:, where:, tools: [names] or nil (no `tools:`, every tool)}.
+# Rule 6: a tool as `tools:` may write it, an optional (specifier) after its name.
+TOOL = /\A(?:[A-Z][A-Za-z]*|mcp__[A-Za-z0-9_-]+)(?:\([^()]*\))?\z/.freeze
+VERIFIER = 'autopilot:verifier'
+VERIFIER_TOOLS = %w[Read WebFetch].freeze
+# The tools a rule here looks for: one written in another case would pass it unseen.
+JUDGED_TOOLS = (%w[Bash WebSearch] + WRITE_TOOLS + VERIFIER_TOOLS).freeze
+# Every agent definition read, for rules 5 and 6: {name:, where:, tools: [names] or nil (no `tools:`, every tool),
+# unread: [entries that are not a TOOL]}.
 @agents = []
 
 # Every hook entry of hooks.json, for rules 4 and 5: {where:, event:, tools: [matcher's tools], hook:, args: [words]}.
@@ -327,22 +341,42 @@ def check_markdown(file, agent = nil)
   end
   return if agent.nil?
 
+  # Claude Code 2.1.346 holds a pattern that ends a frontmatter at any `---`, not only at a line of its own; whether it
+  # reads agents by it is not known, so one inside is refused: the fields after it could be lost, `tools:` with them.
+  # A `...` line ends a YAML document, and what follows it is not read above.
+  fail!("#{where}: holds --- or a ... line inside its frontmatter") if text.include?('---') || text.match?(/^\.\.\./)
+
   # A tool is named by what precedes a specifier (`Bash(git:*)` is Bash, review round 1 of #0-186), and `tools:` that
-  # names none (absent, empty, blank) is read as every tool.
+  # names none (absent, empty, blank) is every tool. So is one that is not a line `tools: <text>` whose text is the parsed
+  # value: a list, quotes, a second line, a merge key (`<<: {tools: Read}`) or a line break only YAML 1.1 knows make the
+  # two differ, and another parser could take the other one (the review of #0-390, round 3).
   tools = front['tools']
-  tools = tools.scan(/(?:[^,(]|\([^)]*\))+/) if tools.is_a?(String)
-  tools = tools.is_a?(Array) ? tools.map { |t| t.to_s.sub(/\(.*\z/m, '').strip }.reject(&:empty?) : []
-  @agents << { name: agent + (front['name'] || File.basename(file, '.md')).to_s, where: where, tools: tools.empty? ? nil : tools }
+  entries = tools.is_a?(String) && tools == text[/^tools: (.+)$/, 1]&.strip ? tools.scan(/(?:[^,(]|\([^)]*\))+/).map(&:strip).reject(&:empty?) : []
+  tools = entries.map { |t| t.sub(/\(.*\z/m, '').strip }
+  @agents << { name: agent + (front['name'] || File.basename(file, '.md')).to_s, where: where, tools: tools.empty? ? nil : tools,
+               unread: entries.grep_v(TOOL) }
 rescue SystemCallError => e
   fail!("cannot read #{where}: #{e.message}")
 end
 
 claude = File.join(ROOT, '.claude')
 # The plugin's agents (backlog #0-347), and the product's own, if it has any (none here since 4b.1).
-plugin_agents = Dir.glob(File.join(PLUGIN, 'agents', '**', '*.md')).sort
+# Claude Code also reads subdirectories (and names a plugin's agent after its own, `autopilot:<subdirectory>:<name>`);
+# whether it reads dot entries and links is not documented. None is used, so each is refused instead of read (rule 6).
+def agent_files(dir)
+  return [] unless Dir.exist?(dir)
+
+  # Finder's .DS_Store is passed over, as beside the plugin's components above.
+  (Dir.children(dir) - %w[.DS_Store]).sort.map { |name| File.join(dir, name) }.select do |path|
+    plain = File.basename(path) =~ /\A[A-Za-z0-9][A-Za-z0-9_-]*\.md\z/ && File.file?(path) && !File.symlink?(path)
+    fail!("#{path.sub("#{ROOT}/", '')}: not a plain <name>.md: an agent is a file of agents/ itself, no subdirectory, link or dot name") unless plain
+    plain
+  end
+end
+plugin_agents = agent_files(File.join(PLUGIN, 'agents'))
 fail!('plugins/autopilot/agents has no agent definition') if plugin_agents.empty?
 plugin_agents.each { |file| check_markdown(file, 'autopilot:') }
-Dir.glob(File.join(claude, 'agents', '**', '*.md')).sort.each { |file| check_markdown(file, '') }
+agent_files(File.join(claude, 'agents')).each { |file| check_markdown(file, '') }
 # The plugin's skills (backlog #0-347, step 4b.2) and the product's own (the owner's, `myship` and `research`).
 plugin_skills = Dir.glob(File.join(PLUGIN, 'skills', '**', 'SKILL.md')).sort
 fail!('plugins/autopilot/skills has no skill') if plugin_skills.empty?
@@ -428,10 +462,35 @@ UNGUARDED.each_key do |name|
   fail!("UNGUARDED (check-hook-entries.rb) names #{name}, which is no agent of plugins/autopilot/agents/ (as autopilot:<name>) or .claude/agents/: a stale exception")
 end
 
+# 6. Only the verifier reaches the web.
+@agents.each do |a|
+  if a[:tools].nil?
+    fail!("#{a[:where]}: declares no tools: as one plain line (tools: Read, Grep; an agent without it gets every tool, WebFetch included)")
+    next
+  end
+  a[:unread].each do |t|
+    fail!("#{a[:where]}: cannot read the tool #{t.inspect} of its tools: write plain names with commas (Read, Grep)")
+  end
+  a[:tools].each do |t|
+    name = JUDGED_TOOLS.find { |known| known.casecmp?(t) }
+    fail!("#{a[:where]}: names the tool #{t}: write #{name}, the name the checks look for") if name && name != t
+  end
+  fail!("#{a[:where]}: no agent may have WebSearch") if a[:tools].include?('WebSearch')
+  if a[:name] == VERIFIER
+    extra = a[:tools] - VERIFIER_TOOLS
+    fail!("#{a[:where]}: the verifier may have only #{VERIFIER_TOOLS.join(' and ')}, not: #{extra.join(', ')}") unless extra.empty?
+  elsif a[:tools].include?('WebFetch')
+    fail!("#{a[:where]}: only the verifier (#{VERIFIER}) may have WebFetch")
+  end
+  fail!("#{a[:where]}: the verifier is the plugin's agent (#{VERIFIER}), not a project's") if a[:name] == 'verifier'
+end
+fail!("plugins/autopilot/agents/ has no agent #{VERIFIER}") unless @agents.any? { |a| a[:name] == VERIFIER }
+
 if @failures > 0
   puts "#{@failures} hook entry problem(s)"
   exit 1
 end
 puts "Hook entries: all #{total} of the plugin's hooks.json block when their hook fails, each a hook of the fail-closed table; " \
      "no settings file or frontmatter carries hooks, the plugin is registered and enabled, the #{REQUIRED.size} required guards are wired, " \
-     "and #{guarded} agent(s) with Bash or a file tool have their guards keyed on them (#{UNGUARDED.size} autopilot stage(s) excepted)."
+     "and #{guarded} agent(s) with Bash or a file tool have their guards keyed on them (#{UNGUARDED.size} autopilot stage(s) excepted); " \
+     'only the verifier has WebFetch, none WebSearch.'

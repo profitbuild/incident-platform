@@ -70,7 +70,7 @@ ROOT = File.expand_path(args[0] || '.')
 # them by their definition's name; Claude Code gives their calls the agent_type `autopilot:<name>` (spike 4b.0), and
 # the hooks run below get that. Only the plugin's: a product's own agent in .claude/agents/ is not one the autopilot's
 # workflows start (they call `${AGENT_PLUGIN}:<agent>` alone), so no autopilot session runs its commands; its guard
-# and its tools are still checked, by check-hook-entries.rb and check-web-access.sh (review round 1 of #0-347).
+# and its tools are still checked, by check-hook-entries.rb (review round 1 of #0-347).
 AGENTS_DIR = File.join(ROOT, 'plugins', 'autopilot', 'agents')
 AGENT_TYPE_PREFIX = 'autopilot:'
 SETTINGS = %w[settings.json settings.autopilot.json].map { |f| File.join(ROOT, '.claude', f) }.freeze

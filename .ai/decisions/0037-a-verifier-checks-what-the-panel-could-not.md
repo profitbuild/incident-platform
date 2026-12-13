@@ -75,7 +75,9 @@ first, for a safety check (`data-usage.md`), and the page's content to a model c
   its claims anew, so an accepted id may not come back: the acceptance then stops the item once more instead of
   passing it (fails closed; review round 3). `record.verification` reaches the PR ("Unverified
   claims", `ship-record`). `/review` runs the same stage after its panel (Step 5).
-- **A structural check** (`.github/scripts/check-web-access.sh`, in Factory guards) keeps the wiring: every
+- **A structural check** (`.github/scripts/check-web-access.sh`, in Factory guards; which agent holds which tool is
+  `check-hook-entries.rb`'s since backlog #0-390, which parses the definitions and accepts one form of them, narrower
+  than Claude Code's: a plain `<name>.md` of `agents/` itself, its `tools:` one plain line) keeps the wiring: every
   agent declares `tools:`; only the verifier has WebFetch, none WebSearch; the verifier has only Read and
   WebFetch, its read scope on a Read hook, and its definition names exactly the hook's prefixes; both settings
   run the hook in their mode and the session-level read scope; the autopilot allows only the list's
