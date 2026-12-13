@@ -224,6 +224,7 @@ resolvable.
 | 0-351 | The plugin is made in profitbuild/factory (its PRs #32 to #35: the move, its hook tests in its CI, the product's calibration file, neutral references) and this product runs a copy pinned by `.factory/plugin.pin`, held by Factory guards to a state of factory's main (`check-plugin-pin.sh`) and to that commit's tree (`autopilot-vendor --check`); details in [the section](#0-351-the-plugin-is-not-in-profitbuildfactory) | PR #801 |
 | 0-391 | The autopilot's session switches a branch only to `main`: `git switch *` and `git checkout -b *`, which could check out an older commit's `plugins/` and its guards, became one exact allow rule (profitbuild/factory#36, the pin moved to it); details in [the section](#0-391-a-new-branch-from-an-old-commit-swaps-the-live-plugins-hooks) | PR #804 |
 | 0-390 | `test-hooks.sh` no longer fails at times: `profile-hook.sh` gives each profile hook its call by a here-string, not a pipe whose break refused it (profitbuild/factory#37, the pin moved to it); which agent holds which tool is rule 6 of `check-hook-entries.rb`, parsed, where `check-web-access.sh` could miss an agent's WebFetch; details in [the section](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | PR #808 |
+| 0-332 | The autopilot is the factory's target, a plugin for any product (ADR-0070): the decision, the plan and its steps #0-344 to #0-351, run here and in a second repository; the `react` profile is #0-333; details in [the section](#0-332-the-autopilot-is-written-for-this-repository-alone) | PR #742 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7230,3 +7231,42 @@ before the cause was known too; the 300 KB case is what would fail again.
 **Acceptance criteria (draft).**
 AC1. The failing case is found (its output kept when the script fails in the parallel step) and its cause named.
 AC2. Fixed at the cause, not retried: twenty runs of the parallel step pass in a row, recorded.
+
+---
+
+### 0-332. The autopilot is written for this repository alone
+
+**Track:** Factory – migracja kompromisowa
+**Type:** design · **Priority:** Medium · **Status:** Done, PR #742 (2026-12-04) and its steps
+#0-344 to #0-351; closed 2026-12-13, its criteria read one by one (below). From ADR-0066 (2026-11-30), decided by
+ADR-0070: `.ai/context/migration/plugin.md` step 1.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
+**Touches:** factory (`.ai/decisions/0070`, `.ai/decisions/0063` and `0066` status lines, `.ai/context/migration/plugin.md`, `interim.md`, `migration.md`), BACKLOG.md
+
+**Problem.** The old path's agents, gate (`./mvnw verify`), path gate and review rules are this repository's. The
+owner's next product, with a frontend, would need a copy of all of it, and the owner wants one factory, complete for
+production work and attachable to any Java and React project, the dispatcher only later.
+
+**Approach (decided 2026-12-04, ADR-0070, after `/research 0-332` and a spike).** The session runner becomes the
+Claude Code plugin `autopilot` (`autopilot:*` agents), the factory's target runner; built first in `plugins/autopilot/`
+here, then moved to `profitbuild/factory/plugins/autopilot/` (never that repository's root, the dispatcher's plugin),
+pinned apart from the dispatcher. One `.factory/autopilot.json` per product; `adapter.json` stays only for the paused
+dispatcher. Profiles `spring-boot` and `react`. This item is step 1 (the decision, the plan, the items); the steps are
+#0-344 to #0-351 and #0-333, recorded in `plugin.md`.
+
+**Acceptance criteria.**
+AC1. The decision (where the runner lives, what moves to `factory`) is an ADR: ADR-0070, which amends ADR-0063 D1 and
+     ADR-0066 points 5 and 6.
+AC2. `.ai/context/migration/plugin.md` holds the steps, one item each, with the spike's record; `interim.md` and
+     `migration.md` point to it.
+AC3. A run on incident-platform takes its gate and path checks from its configuration and its agents from the plugin
+     (#0-344 to #0-348), and the same plugin runs one item of a second repository (#0-350), recorded.
+
+**Closed (2026-12-13).**
+- AC1: ADR-0070 is Accepted; the status lines of ADR-0063 (D1) and ADR-0066 (points 5 and 6) name it.
+- AC2: `plugin.md` has the steps, one item each, and the spike's record (step 1); `interim.md` and
+  `migration.md` ("Where we are") point to it.
+- AC3: here, the runs recorded in `plugin.md` after each step, the last #0-379's (PR #788), with the configuration and
+  the gate's profile (#0-344, #0-345) and the plugin's agents (#0-347); in a second repository, the fixture
+  `lukaszplawiak/autopilot-fixture-spring`, run `20261209-172937`, its PR #2 merged (#0-350).
+- Left to its own item: the `react` profile, step 7 (#0-333), which no criterion here asks for.
