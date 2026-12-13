@@ -4,8 +4,9 @@
   and by #0-237 (the admins list is also the owner's identity, below), and by #0-272 (2026-11-19: the rulesets of every other
   branch and of the tags, the writers list; "Amendment (#0-272)" below; its second pull request, 2026-11-20: the ruleset
   `factory` and the organization's app installations as files). Title changed by that amendment: it named one
-  ruleset guarding `main`.
-- **Backlog:** #0-113 (follow-ups #0-153, #0-154; amended by #0-272)
+  ruleset guarding `main`. Amended by #0-330 (2026-12-13: the autopilot's own app writes `factory/**` too;
+  "Amendment (#0-330)" below).
+- **Backlog:** #0-113 (follow-ups #0-153, #0-154; amended by #0-272, #0-330)
 - **Date:** 2026-10-18
 - **Author:** human (owner chose one ruleset, every CI job as a required check, and that only their own account may bypass it, at merge; written up by Claude Code in the owner's session)
 - **Reversible:** yes
@@ -201,9 +202,9 @@ applied by the same script:
 | `renovate` | `renovate/**` | the same | the role Write, the Renovate app (`Integration` 2740) |
 | `tags` | every tag | update, deletion, non_fast_forward | none |
 | `tag-creation` | every tag | creation | the admin role |
-| `factory` | `factory/**` (from #0-272's second pull request) | creation, update, deletion, non_fast_forward | builder-app (`Integration` 5844656), the admin role |
+| `factory` | `factory/**` (from #0-272's second pull request) | creation, update, deletion, non_fast_forward | builder-app (`Integration` 5844656), the admin role; since #0-330 the autopilot's app too (`Integration` 6197411) |
 
-- `factory/**` is builder-app's: it creates, rebases and deletes its own branches. Their pull requests to `main`
+- `factory/**` is builder-app's (and, since 2026-12-13, the autopilot's app's: "Amendment (#0-330)"): it creates, rebases and deletes its own branches. Their pull requests to `main`
   meet `main`'s ruleset like any other. Under these four rulesets the confinement holds one way only: builder-app
   writes no branch or tag but `factory/**` (Contents write also reaches releases and `repository_dispatch`, which no
   ruleset guards: README "Known gaps of the rulesets"), yet every actor with Contents write (the bot account, Renovate, a later app) may
@@ -251,3 +252,38 @@ applied by the same script:
   `app_id` no file under `apps/` holds fails `check` from the files alone, CI's run included (review round 1 of the
   second pull request: a wrong id would hand the ruleset's refs to another app, and GitHub would hold what was
   applied).
+
+## Amendment (#0-330, 2026-12-13): the autopilot's own app
+
+**Why.** The autopilot pushes and opens pull requests with the bot account's classic PAT, kept in the devcontainer where
+code an agent runs can read it (#0-116). A stolen one works until it expires, weeks later, and the bot's role Write
+passes `branches`, so it reaches the owner's working branches. A GitHub App's token lives an hour, and an app passes
+only the rulesets that name it.
+
+**Decision** (the owner): the GitHub App `profitbuild-autopilot` (`apps/profitbuild-autopilot.json`), installed on this
+repository alone, with Contents and Pull requests write and Issues, Actions and Metadata read. The ruleset `factory`
+names it beside builder-app, so it writes `factory/**` and no other branch or tag.
+
+**Not builder-app, as #0-330 first proposed.** Its token cannot read issues, and GitHub does not say so. Asked on
+2026-12-13 with each app's token and with the owner's login, while #795 was open under `autopilot-stop`:
+
+| Question | builder-app's token | `profitbuild-autopilot`'s | The owner's login |
+|---|---|---|---|
+| `gh issue list --label autopilot-stop` (the preflight's) | none, exit 0 | #795 | #795 |
+| REST, the open issues, with the label or without | no issue, HTTP 200 | #795 found | #795 found |
+| issue #795 by its number | #795 | #795 | #795 |
+
+REST's answer names what it needs in `X-Accepted-GitHub-Permissions: issues=read`, and leaves the issues out all the
+same, with no error; the pull requests, which that endpoint lists too, stay in. The preflight would have started a run past the stop. Issues read on builder-app would stop the paused dispatcher, whose
+token check asks for exactly three permissions (`factory`'s `checked-token.mjs`), until a new version of it is on the VM.
+
+**Also rejected:** a fine-grained PAT of the bot. GitHub gives none to an outside collaborator, so the bot would have to
+join the organization; it would live as long as it is set to, and still pass `branches` as the role Write.
+
+**Consequences.**
+- The two apps can write each other's branches under `factory/**`. Accepted while the dispatcher is paused; a namespace
+  for each is judged again if it resumes, and before any auto-merge (`.ai/context/migration.md`, point 5 there).
+- The autopilot's branches move to `factory/<item>-<slug>` for every type of item; until #0-330's later pull requests
+  do that, the app pushes nothing and the bot's PAT stays in use.
+- **An empty answer from an app's token proves nothing.** A read that decides whether to go on has to show it can see
+  what it looks for (#0-330 AC4), and a probe of a token compares its answers with the owner's login, not exit codes.

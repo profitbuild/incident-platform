@@ -267,7 +267,9 @@ a leaked builder-app key yields at most a PR that waits. Before auto-merge is sw
    `merge-base..head` diff, and the owner's approval and the human gate are never carried.
 4. **"Low risk" is decided by GitHub** (a ruleset or a required check over the changed paths), never by the
    dispatcher's word. CODEOWNERS still takes the owner for the Owner-only paths.
-5. **builder-app writes only `factory/**`**, and tags are the admin's (#0-272's rulesets).
+5. **builder-app writes only `factory/**`**, and tags are the admin's (#0-272's rulesets). Since #0-330 the autopilot's app
+   writes there too, with a token in its devcontainer, so each can rewrite the other's branches: a namespace for each is
+   decided before the dispatcher resumes or anything merges by itself.
 6. **The approval that lets a pull request merge is one no app can give** by holding Pull requests write: a code
    owner's review or a ruleset's required reviewer. An app's approval counts as a required review (#0-272's probe P2),
    so with one plain approval builder-app could approve the bot's or Renovate's pull requests.
