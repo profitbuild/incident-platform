@@ -164,7 +164,7 @@ item after each of its steps; phase 3's items are done in the plugin's form only
 |---|---|---|
 | 10 | #0-236 | the run's state out of the working tree (reopened in its PR) |
 | 11 | #0-316 | a lean `CLAUDE.md`: every agent call reads it, and on a subscription each read draws on the limits |
-| 12 | #0-212 | each commit says which run and agent wrote it (whether it needs #0-204's run id, `/ready` decides) |
+| 12 | #0-212 | each commit says which run and agent wrote it: taken in by #0-396 (2026-12-13, open), which does not wait for #0-204 (the lock holds the run id) |
 | 13 | #0-330 | builder-app's token instead of the bot's classic PAT |
 | 14 | #0-331 | the queue in GitHub Issues: a bug from the phone, with no pull request |
 | 15 | #0-263 | a bug fix's test is run on the code before the fix |
