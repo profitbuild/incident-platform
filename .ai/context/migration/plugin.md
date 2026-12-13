@@ -92,7 +92,7 @@ settled again at its analysis.
 | Package | Items | Importance | Complexity | What for | After |
 |---|---|---|---|---|---|
 | | **0. Tidy** | | | | |
-| 0 | #0-332 | useful | ~low | read its criteria, which look met, and close it | — |
+| 0 | #0-332 | useful | ~low | its criteria read and met, closed 2026-12-13 | — |
 | | **1. Foundation** | | | | |
 | 1 | #0-393 | critical | high | the plugin's tests run in `profitbuild/factory`, so every later fix is tested before it merges | — |
 | 2 | #0-401, #0-400 | important | low | the WebFetch guard lets the owner's agents read; a hook with no input refuses | 1 |

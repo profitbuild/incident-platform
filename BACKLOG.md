@@ -196,7 +196,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-325](#0-325-incident-platform-nothing-stops-a-new-tolowercase-or-touppercase-without-a-locale) | incident-platform: nothing stops a new `toLowerCase()` or `toUpperCase()` without a locale | ci | Low | Open |
 | [0-330](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | The autopilot pushes and opens pull requests with the bot's classic PAT | security | Medium | Open |
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
-| [0-332](#0-332-the-autopilot-is-written-for-this-repository-alone) | The autopilot is written for this repository alone | design | Medium | Open |
 | [0-333](#0-333-the-autopilot-has-no-gate-and-no-review-rules-for-a-frontend) | The autopilot has no gate and no review rules for a frontend | design | Medium | Open |
 | [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Medium | Open |
 | [0-335](#0-335-backlogsh-silently-drops-a-wrapped-touches-line) | `_backlog.sh` silently drops a wrapped `**Touches:**` line | ci | Medium | Open |
@@ -4864,33 +4863,6 @@ AC1. An issue the owner labels `ready` (with the fields `/ready` writes) is pick
      and a `ready` label set by anyone else is ignored (tests with a fake `gh`).
 AC2. A bug issue labelled `priority:high` takes #0-329's lane.
 AC3. Whose labels count, and how the open items move from `BACKLOG.md` to Issues, are decided in an ADR.
-
-### 0-332. The autopilot is written for this repository alone
-
-**Track:** Factory – migracja kompromisowa
-**Type:** design · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; decided 2026-12-04 by ADR-0070:
-`.ai/context/migration/plugin.md` step 1).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
-**Touches:** factory (`.ai/decisions/0070`, `.ai/decisions/0063` and `0066` status lines, `.ai/context/migration/plugin.md`, `interim.md`, `migration.md`), BACKLOG.md
-
-**Problem.** The old path's agents, gate (`./mvnw verify`), path gate and review rules are this repository's. The
-owner's next product, with a frontend, would need a copy of all of it, and the owner wants one factory, complete for
-production work and attachable to any Java and React project, the dispatcher only later.
-
-**Approach (decided 2026-12-04, ADR-0070, after `/research 0-332` and a spike).** The session runner becomes the
-Claude Code plugin `autopilot` (`autopilot:*` agents), the factory's target runner; built first in `plugins/autopilot/`
-here, then moved to `profitbuild/factory/plugins/autopilot/` (never that repository's root, the dispatcher's plugin),
-pinned apart from the dispatcher. One `.factory/autopilot.json` per product; `adapter.json` stays only for the paused
-dispatcher. Profiles `spring-boot` and `react`. This item is step 1 (the decision, the plan, the items); the steps are
-#0-344 to #0-351 and #0-333, recorded in `plugin.md`.
-
-**Acceptance criteria.**
-AC1. The decision (where the runner lives, what moves to `factory`) is an ADR: ADR-0070, which amends ADR-0063 D1 and
-     ADR-0066 points 5 and 6.
-AC2. `.ai/context/migration/plugin.md` holds the steps, one item each, with the spike's record; `interim.md` and
-     `migration.md` point to it.
-AC3. A run on incident-platform takes its gate and path checks from its configuration and its agents from the plugin
-     (#0-344 to #0-348), and the same plugin runs one item of a second repository (#0-350), recorded.
 
 ### 0-333. The autopilot has no gate and no review rules for a frontend
 
