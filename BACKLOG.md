@@ -245,7 +245,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Low | Open (deferred) |
-| [0-393](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | The plugin's tests run here, not in profitbuild/factory | ci | Medium | Open |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 | [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
 | [0-396](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | A commit does not say why, nor name its item in a form code can read | ci | Medium | Open |
@@ -5906,56 +5905,6 @@ AC5. With no copy in the tree to swap, what rests on one is looked at again: the
      `git switch main` rule (#0-391, ADR-0054 amended; #0-236's reason stays) and `resume-item.sh`'s comparison of
      `plugins/` (#0-398).
 AC6. (moved to #0-393 AC5, 2026-12-13) `autopilot-vendor`'s header.
-
----
-
-### 0-393. The plugin's tests run here, not in profitbuild/factory
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the `/research` of #0-351 step 8b (2026-12-12, the owner:
-as recommended, option D: the tests stay here in 8b).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-351 · **Follow-up of:** #0-351
-**Touches:** factory (`profitbuild/factory`: `.github/workflows/ci.yml` (the owner's), the plugin's test scripts,
-`plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/README.md`, its dev container; here:
-`.github/scripts/test-*.sh` and `check-*.rb` of the plugin, `.github/workflows/factory-guards.yml`: owner-only)
-
-**Problem.** Since step 8 the plugin is made in `profitbuild/factory`, but only `hooks/test-hooks.sh` runs in its CI
-(factory PR #33). About thirty scripts that test the plugin's code live in this repository's `.github/scripts/`
-(`test-hook-entries.sh`, `test-run-tests.sh`, `test-autopilot-settings.sh`, `test-autopilot-vendor.sh`,
-`test-preflight.sh`, `check-agent-commands.rb`, `check-plugin-neutral.rb`, …) and run here, on the pinned copy, at the
-pin's move: a change of the plugin is tested only once a product moves its pin to it, after its pull request in
-`profitbuild/factory` merged. Most of them read this product's files (`.factory/`, `.ai/rules/`, the settings), as
-`test-hooks.sh` did before #0-351 AC7.
-
-**Step 1 done (2026-12-13, the `/research` of this item, the owner: as recommended, option A, then the structure's checks
-as step 2).** The plugin's fifteen shell tests and the workflow's are in its `tests/`, run by `factory`'s CI on the
-runner's git and on 2.43 (AC1 but the three Ruby checks, AC2); AC4, AC5 and AC6 are done. What was moved, measured and
-left is in `.ai/context/migration/plugin.md`.
-
-**Step 2 done (2026-12-13 and 14, its `/autopilot:research`, the owner: as recommended, option A).** The three checks of the
-plugin's structure and their cases are in its `checks/`, run by `factory`'s CI on a pinned Ruby (AC1), and the neutrality
-check reads the README and the manifest, where only a reference to this backlog in one exact form and a profile's name pass
-(AC3, which AC4's references would otherwise break). The comments of `test-preflight.sh` and the sentence of
-`rules/review/factory.md` that step 1 left are corrected. What was moved, measured and left is in
-`.ai/context/migration/plugin.md`; what `check-agent-commands.rb` still takes from this product is #0-333's last paragraph.
-
-**Acceptance criteria (draft).**
-AC1. Each test of the plugin's own code runs in `profitbuild/factory`'s CI, building the product it needs in its
-     fixture (as `test-hooks.sh` since #0-351 AC7); what checks this product against the plugin stays here.
-AC2. The plugin's tests also run on git 2.43, the autopilot's (Ubuntu noble's), as `Test (git 2.43)` does for the
-     dispatcher (the review of factory PR #33, architecture).
-AC3. `check-plugin-neutral.rb` (or its successor in factory) also reads the plugin's `README.md` and
-     `.claude-plugin/plugin.json`, and their mentions of incident-platform become general (the review of #0-351 8b,
-     architecture: the core names the product it was made in, the check reads neither file).
-AC4. What 8b left of the reviews of factory PRs #32 and #33 (the independent review of #0-351 8b: recorded nowhere
-     else): factory's `ci.yml` header names the hook tests; `test-hooks.sh`'s header names factory's CI, not this
-     repository's `factory-guards.yml`; the plugin's README's `backlog #0-N` references say whose backlog; factory's
-     dev container has `python3`, so `test-hooks.sh` runs there.
-AC5. (#0-392 AC6, moved here 2026-12-13) `autopilot-vendor`'s header no longer says the marketplace install "waits for
-     step 8 and #0-372 AC6" (the independent review of #0-351 8b): it names #0-392, deferred.
-AC6. The comments of #0-207's check (`factory-guards.yml`, `test-agent-commands.sh`) no longer say that Claude Code refuses
-     an absolute path whatever a rule says: on 2.1.328 it runs one its rule names (the spike of #0-392). The check keeps
-     refusing the form, as this factory's own rule: such a command holds on one machine only.
 
 ---
 

@@ -225,6 +225,7 @@ resolvable.
 | 0-391 | The autopilot's session switches a branch only to `main`: `git switch *` and `git checkout -b *`, which could check out an older commit's `plugins/` and its guards, became one exact allow rule (profitbuild/factory#36, the pin moved to it); details in [the section](#0-391-a-new-branch-from-an-old-commit-swaps-the-live-plugins-hooks) | PR #804 |
 | 0-390 | `test-hooks.sh` no longer fails at times: `profile-hook.sh` gives each profile hook its call by a here-string, not a pipe whose break refused it (profitbuild/factory#37, the pin moved to it); which agent holds which tool is rule 6 of `check-hook-entries.rb`, parsed, where `check-web-access.sh` could miss an agent's WebFetch; details in [the section](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | PR #808 |
 | 0-332 | The autopilot is the factory's target, a plugin for any product (ADR-0070): the decision, the plan and its steps #0-344 to #0-351, run here and in a second repository; the `react` profile is #0-333; details in [the section](#0-332-the-autopilot-is-written-for-this-repository-alone) | PR #742 |
+| 0-393 | The plugin's tests and the checks of its structure run in `profitbuild/factory`'s CI, on a made-up product, before a change of the plugin merges (its PRs #39 to #42 and #45, the pin moved to them); this product runs from the pinned copy only what reads its own files; details in [the section](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | PR #812, PR #817 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7270,3 +7271,53 @@ AC3. A run on incident-platform takes its gate and path checks from its configur
   the gate's profile (#0-344, #0-345) and the plugin's agents (#0-347); in a second repository, the fixture
   `lukaszplawiak/autopilot-fixture-spring`, run `20261209-172937`, its PR #2 merged (#0-350).
 - Left to its own item: the `react` profile, step 7 (#0-333), which no criterion here asks for.
+
+---
+
+### 0-393. The plugin's tests run here, not in profitbuild/factory
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #812 (step 1, 2026-12-13) and PR #817 (step 2, 2026-12-14). From the `/research` of #0-351 step 8b (2026-12-12, the owner:
+as recommended, option D: the tests stay here in 8b).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-351 · **Follow-up of:** #0-351
+**Touches:** factory (`profitbuild/factory`: `.github/workflows/ci.yml` (the owner's), the plugin's test scripts,
+`plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/README.md`, its dev container; here:
+`.github/scripts/test-*.sh` and `check-*.rb` of the plugin, `.github/workflows/factory-guards.yml`: owner-only)
+
+**Problem.** Since step 8 the plugin is made in `profitbuild/factory`, but only `hooks/test-hooks.sh` runs in its CI
+(factory PR #33). About thirty scripts that test the plugin's code live in this repository's `.github/scripts/`
+(`test-hook-entries.sh`, `test-run-tests.sh`, `test-autopilot-settings.sh`, `test-autopilot-vendor.sh`,
+`test-preflight.sh`, `check-agent-commands.rb`, `check-plugin-neutral.rb`, …) and run here, on the pinned copy, at the
+pin's move: a change of the plugin is tested only once a product moves its pin to it, after its pull request in
+`profitbuild/factory` merged. Most of them read this product's files (`.factory/`, `.ai/rules/`, the settings), as
+`test-hooks.sh` did before #0-351 AC7.
+
+**Step 1 done (2026-12-13, the `/research` of this item, the owner: as recommended, option A, then the structure's checks
+as step 2).** The plugin's fifteen shell tests and the workflow's are in its `tests/`, run by `factory`'s CI on the
+runner's git and on 2.43 (AC1 but the three Ruby checks, AC2); AC4, AC5 and AC6 are done. What was moved, measured and
+left is in `.ai/context/migration/plugin.md`.
+
+**Step 2 done (2026-12-13 and 14, its `/autopilot:research`, the owner: as recommended, option A).** The three checks of the
+plugin's structure and their cases are in its `checks/`, run by `factory`'s CI on a pinned Ruby (AC1), and the neutrality
+check reads the README and the manifest, where only a reference to this backlog in one exact form and a profile's name pass
+(AC3, which AC4's references would otherwise break). The comments of `test-preflight.sh` and the sentence of
+`rules/review/factory.md` that step 1 left are corrected. What was moved, measured and left is in
+`.ai/context/migration/plugin.md`; what `check-agent-commands.rb` still takes from this product is #0-333's last paragraph.
+
+**Acceptance criteria (draft).**
+AC1. Each test of the plugin's own code runs in `profitbuild/factory`'s CI, building the product it needs in its
+     fixture (as `test-hooks.sh` since #0-351 AC7); what checks this product against the plugin stays here.
+AC2. The plugin's tests also run on git 2.43, the autopilot's (Ubuntu noble's), as `Test (git 2.43)` does for the
+     dispatcher (the review of factory PR #33, architecture).
+AC3. `check-plugin-neutral.rb` (or its successor in factory) also reads the plugin's `README.md` and
+     `.claude-plugin/plugin.json`, and their mentions of incident-platform become general (the review of #0-351 8b,
+     architecture: the core names the product it was made in, the check reads neither file).
+AC4. What 8b left of the reviews of factory PRs #32 and #33 (the independent review of #0-351 8b: recorded nowhere
+     else): factory's `ci.yml` header names the hook tests; `test-hooks.sh`'s header names factory's CI, not this
+     repository's `factory-guards.yml`; the plugin's README's `backlog #0-N` references say whose backlog; factory's
+     dev container has `python3`, so `test-hooks.sh` runs there.
+AC5. (#0-392 AC6, moved here 2026-12-13) `autopilot-vendor`'s header no longer says the marketplace install "waits for
+     step 8 and #0-372 AC6" (the independent review of #0-351 8b): it names #0-392, deferred.
+AC6. The comments of #0-207's check (`factory-guards.yml`, `test-agent-commands.sh`) no longer say that Claude Code refuses
+     an absolute path whatever a rule says: on 2.1.328 it runs one its rule names (the spike of #0-392). The check keeps
+     refusing the form, as this factory's own rule: such a command holds on one machine only.

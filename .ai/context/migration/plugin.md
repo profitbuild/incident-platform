@@ -94,7 +94,7 @@ settled again at its analysis.
 | | **0. Tidy** | | | | |
 | 0 | #0-332 | useful | ~low | its criteria read and met, closed 2026-12-13 | — |
 | | **1. Foundation** | | | | |
-| 1 | #0-393 | critical | high | the plugin's tests run in `profitbuild/factory`, so every later fix is tested before it merges | — |
+| 1 | #0-393 | critical | high | the plugin's tests run in `profitbuild/factory`, so every later fix is tested before it merges; closed 2026-12-14 | — |
 | 2 | #0-401, #0-400 | important | low | the WebFetch guard lets the owner's agents read; a hook with no input refuses | 1 |
 | | **2. Faults in a run** | | | | |
 | 3 | #0-362, #0-370, #0-385 | critical | low | a fix after the tests passes the path gate again; a broken verifier stops the run; an incomplete verdict is an error | 1 |
