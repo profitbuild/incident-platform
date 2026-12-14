@@ -77,8 +77,12 @@ fresh() {
         script_body "$s" > "$dir/product/.github/scripts/$s"
         copy "$s" > "$dir/factory/.github/scripts/$s"
     done
+    put product .github/actions/setup-ruby/action.yml '# The original setup-ruby.' 'name: Set up Ruby' 'description: r'
+    put factory .github/actions/setup-ruby/action.yml '# The copy of setup-ruby, other words.' 'name: Set up Ruby' 'description: r'
     put product .node-version 24.22.1
     put factory .node-version 24.22.1
+    put product .ruby-version 4.0.9
+    put factory .ruby-version 4.0.9
     for t in product factory; do
         put "$t" .devcontainer/claude-code.pin '# The pin.' 'CLAUDE_CODE_VERSION=2.1.328'
         put "$t" .devcontainer/install-claude-code.sh '#!/usr/bin/env bash' 'echo install'
@@ -147,6 +151,13 @@ fresh; replace product .github/actions/setup-node/action.yml 'description: x' 'd
 expect "setup-node changed here beyond its comments" 1 "::error::factory's .github/actions/setup-node/action.yml differs from this repository's (sha256 " .github/actions/setup-node/action.yml
 fresh; put product .github/zizmor.yml 'rules:' '  self-repository:' '    disable: false'
 expect "zizmor.yml changed here beyond its comments" 1 "::error::factory's .github/zizmor.yml differs from this repository's (sha256 " .github/zizmor.yml
+fresh; replace product .github/actions/setup-ruby/action.yml 'description: r' 'description: s'
+expect "setup-ruby changed here beyond its comments (#0-393)" 1 "::error::factory's .github/actions/setup-ruby/action.yml differs from this repository's (sha256" \
+    .github/actions/setup-ruby/action.yml
+fresh; put product .ruby-version 4.0.10
+expect ".ruby-version bumped here (#0-393)" 1 "::error::factory's .ruby-version is 4.0.9, this repository's 4.0.10" .ruby-version
+fresh; rm "$dir/factory/.ruby-version"
+expect "factory without a .ruby-version" 0 "::warning::factory's .ruby-version is missing, this repository's 4.0.9"
 fresh; put product .node-version 24.22.2
 expect ".node-version bumped here" 1 "::error::factory's .node-version is 24.22.1, this repository's 24.22.2" .node-version
 fresh; put product .devcontainer/claude-code.pin '# The pin.' 'CLAUDE_CODE_VERSION=2.1.330'

@@ -245,7 +245,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Low | Open (deferred) |
-| [0-393](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | The plugin's tests run here, not in profitbuild/factory | ci | Medium | Open |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 | [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
 | [0-396](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | A commit does not say why, nor name its item in a form code can read | ci | Medium | Open |
@@ -2182,7 +2181,7 @@ review found the first version of the hook passable
 **Touches:** factory (plugins/autopilot/hooks/ (a session-level Bash guard, `_lib.sh`), plugins/autopilot/hooks/readonly-bash.sh,
 plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/guard-factory-scripts.sh, scripts/factory/local-review.sh,
 plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.autopilot.json,
-.claude/skills/myship/SKILL.md, .github/scripts/check-hook-entries.rb, .github/scripts/test-hook-entries.sh),
+.claude/skills/myship/SKILL.md, plugins/autopilot/checks/check-hook-entries.rb, plugins/autopilot/checks/test-hook-entries.sh),
 .ai/rules/review/factory.md (owner, FAC-S03), .ai/decisions/, docs (README.md "Infrastructure Hardening",
 .ai/context/security.md, docs/ai-factory.md)
 
@@ -2616,7 +2615,7 @@ AC2. A check (Factory guard or `test-hooks.sh`) derives the list from the deny r
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-396 (2026-12-13, its AC7 and AC8); was Open (reopened for the interim path by ADR-0066, 2026-11-30: row 12 of `.ai/context/migration/interim.md`, done on the old path meanwhile; was carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
 #0-203 shipped the attribution trailer and the architect's commit form).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-204 (the run id in the record)
-**Touches:** ci (the commit guard of each committing agent and its twin in both settings files, `plugins/autopilot/hooks/test-hooks.sh`, `.github/scripts/check-hook-entries.rb` if the guard is new, a Factory guards check of the trailers on a factory PR's commits), docs (docs/ai-factory.md).
+**Touches:** ci (the commit guard of each committing agent and its twin in both settings files, `plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/checks/check-hook-entries.rb` if the guard is new, a Factory guards check of the trailers on a factory PR's commits), docs (docs/ai-factory.md).
 
 **Migration (ADR-0063, 2026-11-21):** step M2.4; built by #0-302 (the dispatcher's commits carry the trailers) and closed with it. Paused with the migration (ADR-0066): done on the old path meanwhile, in the simplest way that works there.
 
@@ -4916,6 +4915,18 @@ reports counts with their totals ("0 broken of 212 elements across 15 viewports"
 too small, console errors; and a contact sheet of the screenshots a reviewer looks at
 (`skills/100x/references/shots.md`, `references/must-not-break.md` kind `screen-sizes`).
 
+**Also (the reviews of factory PR #42, #0-393 step 2, 2026-12-13): `plugins/autopilot/checks/check-agent-commands.rb` fits a
+Maven product whose base branch is `main`.** A product runs it on itself, from a pinned copy it may not edit, so before a
+second profile, or a product with another base branch:
+- its exemption of `Bash(./mvnw *)` is the stack's, so it belongs to the profile: where no rule holds it, it fails as stale;
+- `agents/shipper.md` says that `main` stands for the base branch, but the check matches its listed `git switch main`
+  literally, while the settings are generated with the configuration's branch, so any other fails. The check could put the
+  base branch in place of `main` in the forms that name the base;
+- a product's own allow rule (`.claude/settings.json`, `.factory/settings.extra.json`) has no place for its reason:
+  `SAFE_PREFIXES` and `EXEMPT_RULES` are in the copy. No mechanism until a product has such a rule;
+- the cases for another base branch change two allow rules with `sed`: they should generate the settings, as `make_product`
+  of `tests/_product.sh` does.
+
 ---
 
 ### 0-334. A shipped `needs-decision` PR cannot be resumed by the autopilot
@@ -5193,7 +5204,7 @@ AC3. A branch that moved after the approval still goes through the panel, and a 
 **Track:** Factory – migracja kompromisowa
 **Type:** tech-debt · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (architecture, ARC-02; the owner, 2026-12-04: to the backlog).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`plugins/autopilot/hooks/profile-hook.sh`, `plugins/autopilot/scripts/_config.sh` `profile_load`, `plugins/autopilot/schemas/profile.schema.json`, `.github/scripts/check-hook-entries.rb`, `plugins/autopilot/hooks/test-hooks.sh`, `.github/scripts/test-hook-entries.sh`)
+**Touches:** factory (`plugins/autopilot/hooks/profile-hook.sh`, `plugins/autopilot/scripts/_config.sh` `profile_load`, `plugins/autopilot/schemas/profile.schema.json`, `plugins/autopilot/checks/check-hook-entries.rb`, `plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/checks/test-hook-entries.sh`)
 
 **Problem.** `profile-hook.sh` finds the profile's directory and checks its `profile.json` itself, which `_config.sh`'s
 `profile_load` already does (it needs `FACTORY_SCRIPTS_DIR`, which a hook does not set). The rule for a profile hook's
@@ -5474,7 +5485,7 @@ AC3. ADR-0037's amendment names the distinction.
 
 **Type:** ci · **Priority:** Low · **Status:** Open. From the review of #0-347 step 4b.2 (PR #764; architecture, rule gap, rounds 1 and 2).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`.github/scripts/check-agent-commands.rb`, `.github/scripts/test-agent-commands.sh`: owner-only)
+**Touches:** factory (`plugins/autopilot/checks/check-agent-commands.rb`, `plugins/autopilot/checks/test-agent-commands.sh`: owner-only)
 
 **Problem.** `check-agent-commands.rb` holds every `Bash(...)` allow rule of the two settings files, and of the
 `allowed-tools` of every skill an autopilot agent preloads, to a prefix of `SAFE_PREFIXES` (each with why it removes
@@ -5894,54 +5905,6 @@ AC5. With no copy in the tree to swap, what rests on one is looked at again: the
      `git switch main` rule (#0-391, ADR-0054 amended; #0-236's reason stays) and `resume-item.sh`'s comparison of
      `plugins/` (#0-398).
 AC6. (moved to #0-393 AC5, 2026-12-13) `autopilot-vendor`'s header.
-
----
-
-### 0-393. The plugin's tests run here, not in profitbuild/factory
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the `/research` of #0-351 step 8b (2026-12-12, the owner:
-as recommended, option D: the tests stay here in 8b).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-351 · **Follow-up of:** #0-351
-**Touches:** factory (`profitbuild/factory`: `.github/workflows/ci.yml` (the owner's), the plugin's test scripts,
-`plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/README.md`, its dev container; here:
-`.github/scripts/test-*.sh` and `check-*.rb` of the plugin, `.github/workflows/factory-guards.yml`: owner-only)
-
-**Problem.** Since step 8 the plugin is made in `profitbuild/factory`, but only `hooks/test-hooks.sh` runs in its CI
-(factory PR #33). About thirty scripts that test the plugin's code live in this repository's `.github/scripts/`
-(`test-hook-entries.sh`, `test-run-tests.sh`, `test-autopilot-settings.sh`, `test-autopilot-vendor.sh`,
-`test-preflight.sh`, `check-agent-commands.rb`, `check-plugin-neutral.rb`, …) and run here, on the pinned copy, at the
-pin's move: a change of the plugin is tested only once a product moves its pin to it, after its pull request in
-`profitbuild/factory` merged. Most of them read this product's files (`.factory/`, `.ai/rules/`, the settings), as
-`test-hooks.sh` did before #0-351 AC7.
-
-**Step 1 done (2026-12-13, the `/research` of this item, the owner: as recommended, option A, then the structure's checks
-as step 2).** The plugin's fifteen shell tests and the workflow's are in its `tests/`, run by `factory`'s CI on the
-runner's git and on 2.43 (AC1 but the three Ruby checks, AC2); AC4, AC5 and AC6 are done. What was moved, measured and
-left is in `.ai/context/migration/plugin.md`. **Open, step 2:** `check-agent-commands.rb`, `check-plugin-neutral.rb` and the
-plugin's half of `check-hook-entries.rb` in `factory`'s CI, with a pinned Ruby there, and AC3. On a made-up product the
-first two pass as they are; the third fails only on this product's marketplace name, a constant in it.
-With it: the comments of the plugin's `test-preflight.sh` that say the timeouts come from "this repository's own
-settings" (they come from the plugin's core settings, through the made-up product; the independent review of step 1), and `rules/review/factory.md`'s "Other checks of these
-paths", which says that the product's Factory guards runs the factory scripts' tests.
-
-**Acceptance criteria (draft).**
-AC1. Each test of the plugin's own code runs in `profitbuild/factory`'s CI, building the product it needs in its
-     fixture (as `test-hooks.sh` since #0-351 AC7); what checks this product against the plugin stays here.
-AC2. The plugin's tests also run on git 2.43, the autopilot's (Ubuntu noble's), as `Test (git 2.43)` does for the
-     dispatcher (the review of factory PR #33, architecture).
-AC3. `check-plugin-neutral.rb` (or its successor in factory) also reads the plugin's `README.md` and
-     `.claude-plugin/plugin.json`, and their mentions of incident-platform become general (the review of #0-351 8b,
-     architecture: the core names the product it was made in, the check reads neither file).
-AC4. What 8b left of the reviews of factory PRs #32 and #33 (the independent review of #0-351 8b: recorded nowhere
-     else): factory's `ci.yml` header names the hook tests; `test-hooks.sh`'s header names factory's CI, not this
-     repository's `factory-guards.yml`; the plugin's README's `backlog #0-N` references say whose backlog; factory's
-     dev container has `python3`, so `test-hooks.sh` runs there.
-AC5. (#0-392 AC6, moved here 2026-12-13) `autopilot-vendor`'s header no longer says the marketplace install "waits for
-     step 8 and #0-372 AC6" (the independent review of #0-351 8b): it names #0-392, deferred.
-AC6. The comments of #0-207's check (`factory-guards.yml`, `test-agent-commands.sh`) no longer say that Claude Code refuses
-     an absolute path whatever a rule says: on 2.1.328 it runs one its rule names (the spike of #0-392). The check keeps
-     refusing the form, as this factory's own rule: such a command holds on one machine only.
 
 ---
 

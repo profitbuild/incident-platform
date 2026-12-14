@@ -414,8 +414,8 @@ spike first (run on 2026-12-13: it works and fails open, so the owner deferred i
 - **The secret scan (AC6)** stays the product's script, with its copy in `profitbuild/factory` (#0-268); its warning
   no longer names the marker bare, and its test scans the script itself.
 - **Not here:** the install from the marketplace, which takes the copy out of the tree (#0-392, deferred 2026-12-13;
-  #0-391's gap was closed without it, PR #804), and the plugin's other tests in `profitbuild/factory`'s CI (#0-393: done 2026-12-13
-  but for the checks of its structure, which still run here, on the copy, at every pin's move).
+  #0-391's gap was closed without it, PR #804), and the plugin's other tests in `profitbuild/factory`'s CI (#0-393: done 2026-12-13,
+  the checks of its structure with them: below).
 
 ## Amendment (backlog #0-397, 2026-12-13): the owner's research and ship skills are the plugin's
 
@@ -430,3 +430,24 @@ Decision 4 left the owner's own skills, `myship` and `research`, to the product.
   configuration, its rules, `CLAUDE.md`, its backlog and its devcontainer.
 - **Not chosen:** a copy in each product; a script that commits and opens the pull request (the text of both is the
   model's); the owner's `~/.claude/skills/` (no version, no review, not in the devcontainer).
+
+## Amendment (backlog #0-393, 2026-12-13): the checks of the plugin's structure are the plugin's
+
+The plugin's tests moved to where it is made, and then the three checks of its structure, to `plugins/autopilot/checks/`:
+- **`check-hook-entries.rb` and `check-agent-commands.rb`** read a product's root: `profitbuild/factory`'s CI gives them a
+  made-up product, a product's CI itself. One script, two places, as `test-run-tests.sh` is. The marketplace's name, a
+  constant before, is read from the product's manifest, and both settings files must use it.
+- **`check-plugin-neutral.rb`** runs only in factory: the made-up product has this one's module names, and the words of
+  its domain are in the check. It reads the plugin's README and manifest too, where a reference to this backlog, in one
+  exact form, and a profile's name are allowed.
+- **Weaker, knowingly:** one pull request in factory can change a check and what it checks. That was true here before it
+  moved; what holds it is the code owner's review there. And the neutrality check reads the made-up product's list of
+  modules, kept by hand, and its one profile's words, no longer this product's own configuration: a module this product adds
+  later can be named in the plugin's text and pass in both CIs, until it is added to `tests/_product.sh` (the review of
+  factory PR #42).
+- **Not chosen:** copies kept in factory (about a thousand lines twice, each change two pull requests); moving only the two
+  that needed no change, which leaves out the one that holds the guards.
+- **Left for a second profile (#0-333):** `check-agent-commands.rb` exempts `Bash(./mvnw *)` by name, and fails as stale
+  where no rule holds it, so a product of another stack needs that exemption to be its profile's. The check reads the base
+  branch from the configuration, but the shipper's definition says `git switch main`, so a product with another base branch
+  fails it until the definition does not.

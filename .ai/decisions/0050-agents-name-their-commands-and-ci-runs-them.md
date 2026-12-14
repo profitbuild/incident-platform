@@ -79,3 +79,8 @@ The precedent for a check that keeps the agents' definitions and the settings co
   runs every hook on every event, so no case repeats it. Considered and not done: skipping the tests on a push that
   changes none of their inputs too. With the narrowed cases a push costs about a minute, and the push is the one
   backstop for an input missing from the selector's list, which a pull request would skip untested.
+
+- **Amended (backlog #0-393, 2026-12-13): the check is the plugin's.** `check-agent-commands.rb` and its cases are in
+  `plugins/autopilot/checks/`. `profitbuild/factory`'s CI runs the cases on every event, and the check with every hook on a
+  made-up product; Factory guards runs the check on this repository, as before. The selector of #0-241,
+  `run-agent-command-tests.sh`, is gone: the cases take about half a minute, in a job a product's pull request does not run.

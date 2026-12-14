@@ -94,7 +94,7 @@ settled again at its analysis.
 | | **0. Tidy** | | | | |
 | 0 | #0-332 | useful | ~low | its criteria read and met, closed 2026-12-13 | — |
 | | **1. Foundation** | | | | |
-| 1 | #0-393 | critical | high | the plugin's tests run in `profitbuild/factory`, so every later fix is tested before it merges | — |
+| 1 | #0-393 | critical | high | the plugin's tests run in `profitbuild/factory`, so every later fix is tested before it merges; closed 2026-12-14 | — |
 | 2 | #0-401, #0-400 | important | low | the WebFetch guard lets the owner's agents read; a hook with no input refuses | 1 |
 | | **2. Faults in a run** | | | | |
 | 3 | #0-362, #0-370, #0-385 | critical | low | a fix after the tests passes the path gate again; a broken verifier stops the run; an incomplete verdict is an error | 1 |
@@ -800,7 +800,7 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
   step of the required `Test` (41 s, 990 cases), merged as `cdbe1cdc` (AC1). Code by the app's session in the
   container, from a patch made on the host; the workflow by the owner on the host's clone (factory's CONTRIBUTING).
 - **Why:** the plugin's source, marketplace and CI where it is made, before this product pins it.
-- **Not done, and where:** the plugin's other tests, still run here (#0-393).
+- **Not done, and where:** the plugin's other tests (#0-393, done 2026-12-13: below).
 
 **8b (2026-12-12):**
 - **Done:** factory PR #34 (merged as `d41de7ec`) and #35 (`af33d40b`, its six backlog references made neutral: this
@@ -835,9 +835,29 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
   `check-factory-guards.sh`, which run here.
 - **The pin** names the merge of factory's pull request that runs `tests/run.sh` in its CI (`ci.yml`), not the one that
   moved the files: at that one the moved tests had run in neither CI (the review of factory PR #39, round 1).
-- **Not done, and where:** step 2, the checks of the plugin's structure (`check-hook-entries.rb`, which holds this
-  product's marketplace and settings too, `check-agent-commands.rb`, `check-plugin-neutral.rb`) and AC3. They need Ruby in
-  `factory`'s CI.
+- **Left for step 2:** the checks of the plugin's structure and AC3: they needed Ruby in `factory`'s CI.
+
+**Step 2 (2026-12-13), the checks of its structure:**
+- **Done:** `check-hook-entries.rb`, `check-agent-commands.rb`, `check-plugin-neutral.rb`, their helper and their cases moved to
+  the plugin's `checks/`, and `checks/run.sh` runs every case file, the first case of each on the whole made-up product.
+  `factory`'s CI runs it in `Test`, on a pinned Ruby (copies of `.ruby-version` and `setup-ruby`, compared from here).
+  Factory guards runs the first two on this product, from the pinned copy. Gone here: their cases, the selector of #0-241
+  with its test, and the one exemption of `test-scripts-exempt.txt`.
+- **Changed on the way:** the marketplace's name is read from the product's manifest (it was this product's, a constant);
+  the two checks that failed with an exception where no locale is set read UTF-8; the neutrality check reads the README
+  and the manifest (AC3), where AC4's references, in one exact form, and a profile's name pass.
+- **Measured:** nine ways to break the plugin (a hook without `onFailure`, a reviewer with the web, a pipe in a command
+  list, `rm` allowed, a domain word in a script, the product's name in the README, a skill with WebFetch, an unknown
+  directory, the cases deleted) each fail `checks/run.sh`; about half a minute on ten processors.
+- **Claude Code's own `claude plugin validate`** (2.1.346) is no substitute: it passed a hook without `onFailure: "block"`,
+  most guards removed, a reviewer with the web and a frontmatter that is no YAML.
+- **After the review of factory PR #42:** a check without its cases fails `checks/run.sh`; one runner behind both `run.sh`;
+  one way to print a finding; the base branch and the secret scan's place read from the product's configuration.
+- **After the independent review:** a case of `test-agent-commands.sh` changed a skill of this product that the made-up one
+  has not, so its setup failed and the case passed testing nothing: it writes the skill itself now, and a setup that fails
+  fails the file. The runner and the rule that a check has a file of cases have cases (`tests/test-runners.sh`).
+- **Not done, and where (#0-333, its last paragraph):** what `check-agent-commands.rb` still takes from this product: the
+  exemption of `./mvnw`, the shipper's `main`, no place for a product's own allow rules.
 
 ## After step 8: the install from a marketplace (#0-392), deferred
 

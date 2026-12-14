@@ -105,3 +105,7 @@ frontmatter" above describe the layout before that change. That a plugin's `hook
 shown by ADR-0070's spike 4a.0 (Claude Code 2.1.336, recorded in `.ai/context/migration/plugin.md`): a missing
 script blocked the call there, as in the settings. It rests on the same pinned Claude Code (ADR-0065), and the live run
 of #0-346 shows it in the autopilot's session.
+
+**Amended by #0-393 (2026-12-13):** `check-hook-entries.rb` and its cases are the autopilot plugin's,
+`plugins/autopilot/checks/`. Factory guards runs the check here, from the pinned copy; its cases run in
+`profitbuild/factory`'s CI. The decision is unchanged.

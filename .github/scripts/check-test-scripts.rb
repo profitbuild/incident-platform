@@ -4,8 +4,8 @@
 # the scripts that exist: a new test script nobody wires in, or one dropped from a list while a step is edited, passed
 # every check untested, its green local run saying nothing about CI (the architecture review's ruleGap of #0-339).
 #
-# A test script is `.github/scripts/test-*.{sh,rb,mjs}`. The autopilot plugin's (plugins/autopilot/hooks/test-hooks.sh and
-# tests/) are not read here since backlog #0-393: profitbuild/factory's CI runs them on every change of the plugin, and
+# A test script is `.github/scripts/test-*.{sh,rb,mjs}`. The autopilot plugin's (plugins/autopilot/hooks/test-hooks.sh,
+# tests/ and checks/) are not read here since backlog #0-393: profitbuild/factory's CI runs them on every change of the plugin, and
 # .factory/plugin.pin names a commit of its main. Each must be run by a `run:`
 # block of a workflow or a composite action, as RunBlocks.runs_script? reads "run" (the rule check-rule-claims.rb
 # applies to an "Enforced by" script: named outside a comment, not echoed, not `|| true`), or be named in
@@ -33,7 +33,7 @@ ROOT = File.expand_path(ARGV[0] || '.')
 EXEMPT = '.github/scripts/test-scripts-exempt.txt'
 PATTERNS = ['.github/scripts/test-*.sh', '.github/scripts/test-*.rb', '.github/scripts/test-*.mjs'].freeze
 # A test script's path as a step names it (`./` or `$GITHUB_WORKSPACE/` in front of it changes nothing).
-NAMED = %r{(?<![\w.-])(\.github/scripts/test-[\w.-]+\.(?:sh|rb|mjs)|plugins/autopilot/(?:hooks|tests)/test-[\w.-]+\.(?:sh|mjs))(?![\w.-])}.freeze
+NAMED = %r{(?<![\w.-])(\.github/scripts/test-[\w.-]+\.(?:sh|rb|mjs)|plugins/autopilot/(?:hooks|tests|checks)/test-[\w.-]+\.(?:sh|mjs))(?![\w.-])}.freeze
 
 failures = 0
 fail_with = lambda do |msg, file = nil|
@@ -43,7 +43,7 @@ end
 
 scripts = PATTERNS.flat_map { |p| Dir.glob(File.join(ROOT, p)) }.map { |f| f.sub("#{ROOT}/", '') }.sort.uniq
 fail_with.call("no test script found under #{ROOT}: the patterns or the root are wrong") if scripts.empty?
-plugin_tests = Dir.glob(File.join(ROOT, 'plugins/autopilot/{hooks,tests}/test-*')).map { |f| f.sub("#{ROOT}/", '') }
+plugin_tests = Dir.glob(File.join(ROOT, 'plugins/autopilot/{hooks,tests,checks}/test-*')).map { |f| f.sub("#{ROOT}/", '') }
 (scripts + plugin_tests).sort.group_by { |s| File.basename(s) }.each do |base, paths|
   next if paths.size < 2
   fail_with.call("#{paths.join(' and ')} share the name #{base}: a step names a test script by its file name, so " \

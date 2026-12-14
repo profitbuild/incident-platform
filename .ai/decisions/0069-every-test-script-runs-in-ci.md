@@ -60,6 +60,8 @@ them all on every change of the plugin (`tests/run.sh`, which finds them by name
 of its `main`. A step here that names one of them must still name a file that exists, and no
 test script here may have the name of one of them, since a step names a script by its file name. Two run here as well, each given
 something of this repository's: `test-changed-paths.sh` (`GUARDS_CHECK`) and `test-run-tests.sh` (`FACTORY_CHECKOUT`).
+The cases of the plugin's checks (`plugins/autopilot/checks/`) followed the same day, run by `checks/run.sh`; with them went
+the one exemption, `test-agent-commands.sh`'s.
 **The limit:** `check-plugin-pin.sh` proves that the pinned commit is on that `main`, not that its CI passed. The `Test`
 jobs are required checks there, so only the owner's bypass merges past a red one. A step here that reads the commit's
 result was considered and not taken (the owner, 2026-12-13): it would double that required check, and ask GitHub on every

@@ -14,8 +14,7 @@
 # that every hook entry blocks the call when its hook fails (backlog #0-162); and the tests of ci-local.sh's step
 # runner, the owner's local run of this job and of lint-workflows (backlog #0-166); and that the
 # review rule files' labels, words and the seeded patterns' rule ids are true (backlog #0-184), and the tests of the
-# owner's scan of a seed run's transcripts (backlog #0-179). The tests of the agent command check run only when a
-# pull request changes one of their inputs, or on any other event (backlog #0-241, run-agent-command-tests.sh). And
+# owner's scan of a seed run's transcripts (backlog #0-179). And
 # that the build VM's copy of the devcontainer's allow-list equals it both ways (backlog #0-116, check-allowlists.sh),
 # and the tests of the limits of factory's slice that provision.sh derives (backlog #0-315, ADR-0057 as amended).
 # And the tests of the devcontainer's Claude Code installer (backlog #0-249, ADR-0065).
@@ -83,12 +82,6 @@ jobs:
       # (other jobs): repository-settings.rb refuses a job no ruleset requires and a required job that needs another,
       # so each shard would be a new required check of main's ruleset. A new heavy test script goes on this list. Of
       # the scripts here:
-      # - run-agent-command-tests.sh, backlog #0-241: this job's longest step (265 s of ~7 min), so a pull request that
-      #   changes none of its inputs skips it; the inputs, and why it fails closed, are in run-agent-command-tests.sh.
-      #   The check itself, on the repository as it is, runs on every event below ("Agent commands run in an autopilot
-      #   session"). Backlog #0-338: it had grown to 360 s of ~10 min; each case now runs the hooks only for the agents
-      #   its expected failure needs (check-agent-commands.rb --hooks-for). A push to main still runs it, the backstop
-      #   for an input missing from the selector's list.
       # - test-secret-scan-local.sh, test-pre-commit.sh, test-pre-push.sh, test-install-git-hooks.sh: the secret scan
       #   before the push (backlog #0-156, ADR-0075): the betterleaks it runs and its version, the pre-commit and
       #   pre-push hooks, and how they are turned on (a host's installer, the devcontainer's fixed hooks directory),
@@ -99,10 +92,8 @@ jobs:
           .github/scripts/run-parallel.sh
           .github/scripts/test-protected-paths.sh
           .github/scripts/test-check-plugin-pin.sh
-          .github/scripts/run-agent-command-tests.sh
           .github/scripts/test-web-access.sh
           .github/scripts/test-rule-claims.sh
-          .github/scripts/test-hook-entries.sh
           .github/scripts/test-secret-scan-local.sh
           .github/scripts/test-pre-commit.sh
           .github/scripts/test-pre-push.sh
@@ -203,9 +194,6 @@ jobs:
       - name: Escape marker check tests
         run: .github/scripts/test-escape-markers.sh
 
-      - name: Agent command test selector tests
-        run: .github/scripts/test-run-agent-command-tests.sh
-
       # Backlog #0-116 (ADR-0057): the build VM's copy of the devcontainer's allow-list must equal it both ways, or a
       # host added to or removed from init-firewall.sh alone passes CI and the running VM disagrees; create.sh runs
       # the same check.
@@ -256,11 +244,13 @@ jobs:
 
       # A hook that cannot start or times out lets the call through unless its entry says `onFailure: "block"`:
       # every entry of both settings files and of the agents' frontmatter must, and must run a hook of the
-      # fail-closed table of test-hooks.sh (backlog #0-162, ADR-0039).
+      # fail-closed table of test-hooks.sh (backlog #0-162, ADR-0039). The check and its cases are the plugin's since
+      # #0-393 step 2, and profitbuild/factory's CI runs both; here it reads what is this product's: its settings files,
+      # its marketplace, its own agents, skills and commands, beside the copy's hooks.json.
       - name: Hook entries block when their hook fails
         run: |
           set -euo pipefail
-          ruby .github/scripts/check-hook-entries.rb
+          ruby plugins/autopilot/checks/check-hook-entries.rb
 
       # Every command form the picker, the implementers, the shipper and the defect-seeder are told to run passes their
       # hooks and an allow rule of settings.autopilot.json, and is none of the forms Claude Code refuses whatever a
@@ -270,19 +260,11 @@ jobs:
       # And no allow rule runs a program that can remove a path it does not name, but the exemptions it lists with
       # their reasons (./mvnw, #0-116; plugins/autopilot/scripts/; git's commands on the working tree, #0-236), so the gitignored
       # runtime state (.ai/runs/LOCK, the factory-ops marks) stays out of reach of `rm -rf .ai/runs` (#0-235, ADR-0054).
+      # The plugin's check too (#0-393 step 2), here on this product's two settings files.
       - name: Agent commands run in an autopilot session
         run: |
           set -euo pipefail
-          ruby .github/scripts/check-agent-commands.rb
-
-      # The plugin's agents, skills, workflows and core rules (4c.2) name none of this product's modules (.factory/autopilot.json), stack
-      # or domain: what they said lives in CLAUDE.md "Commands" and the configuration (backlog #0-348, step 4c.1); the
-      # stack's forms stay allowed in an agent's command list, which the step above checks.
-      - name: The plugin names no product
-        run: |
-          set -euo pipefail
-          .github/scripts/test-check-plugin-neutral.sh
-          ruby .github/scripts/check-plugin-neutral.rb
+          ruby plugins/autopilot/checks/check-agent-commands.rb
 
       # A line with `**Escaped from:** <stage>` but no `**Fixes:** #0-<digits>` would vanish from both audits
       # (backlog #0-128); the pattern is plugins/autopilot/scripts/_marker.sh, the one audit-data.sh reads.

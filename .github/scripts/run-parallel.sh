@@ -12,7 +12,7 @@
 # ruleset requires, and a required job that `needs:` another (it reports "skipped" when that one fails, which
 # passes), so shards would each be a new required check of main's ruleset, for the same time saved.
 #
-# Each script runs with the environment as it is (run-agent-command-tests.sh reads GITHUB_EVENT_*), its output to a
+# Each script runs with the environment as it is, its output to a
 # file of its own; once all have ended, each is printed in the order given, in a `::group::` whose title says its time
 # and result, then a table of them, then, for each script that failed, what it said went wrong: each of its own
 # `::error` lines with the 3 lines after it (a test's message often goes on below it, with the reason), or its last 10

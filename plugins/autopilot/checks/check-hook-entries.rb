@@ -1,7 +1,7 @@
 # ============================================================
 # Every hook entry of the factory blocks the call when its hook fails (backlog #0-162 PR 2, ADR-0039), in the one place
 # the hooks are wired since backlog #0-346: the autopilot plugin's plugins/autopilot/hooks/hooks.json, loaded in every
-# session of this repository through the directory marketplace of .claude/settings.json (ADR-0070; ADR-0041 amended:
+# session of a product through the directory marketplace of its .claude/settings.json (ADR-0070; ADR-0041 amended:
 # one layer, keyed on agent_type, in place of each agent's frontmatter and its session-level twin).
 #
 # Claude Code runs a call after a hook that exits other than 0 or 2, one that cannot start (missing, not
@@ -13,7 +13,8 @@
 #      `asyncRewake`), its command `"${CLAUDE_PLUGIN_ROOT}"/hooks/<name>.sh [arguments without shell syntax]`, an
 #      executable file there with a row in test-hooks.sh's FAILS_CLOSED table;
 #   2. neither settings file carries a `hooks` block (a hook outside the plugin) or `disableAllHooks`; settings.json
-#      registers the marketplace `incident-platform` (a directory source, ./plugins) and enables `autopilot` from it,
+#      registers the marketplace of plugins/.claude-plugin/marketplace.json, under the name that manifest gives itself (the
+#      product's own: a constant of this check until backlog #0-393), a directory source, ./plugins, and enables `autopilot` from it,
 #      and settings.autopilot.json registers it too and sets FACTORY_SESSION=autopilot, the marker the guards of the
 #      autopilot's own session read (spike 4a.2.0: enabledPlugins is read from the project's settings only, a
 #      registration from a --settings file as well);
@@ -42,16 +43,20 @@
 # hooks block of another shape and a key repeated in one map fail the check (which one Claude Code keeps is not
 # documented, review round 2 of #0-162).
 #
-# What it does not see: whether a guard's arguments are the right scope for its agent (a reviewer's to judge), and a
+# What it does not see: whether Claude Code accepts the marketplace's name (it may keep some for itself; the check asks
+# only that the manifest and both settings files agree, so a new product sees in its first session that the plugin loads),
+# whether a guard's arguments are the right scope for its agent (a reviewer's to judge), and a
 # hook a session gets from elsewhere (the user's own settings, another plugin). Of rules 3 and 7: a skill or a command
 # under a linked or a hidden directory, or in a `.claude/` below the root; and of rule 7, another way out than WebFetch
 # (`Bash(curl *)`): a reviewer's to judge, as the owner's skills have no list of what they may pre-approve.
-# Usage: ruby check-hook-entries.rb [<repository root>] (Factory guards, after test-hook-entries.sh).
+# Usage: ruby check-hook-entries.rb [<a product's root>]. profitbuild/factory's CI runs it on a made-up product, after
+# test-hook-entries.sh (checks/run.sh); a product runs it on itself, for its settings, agents and skills.
 # Runs on the Ruby of .ruby-version (ADR-0040).
 # ============================================================
 require 'json'
 require 'shellwords'
 require 'yaml'
+require_relative 'annotation'
 
 # Every file is read as UTF-8, whatever the locale: without one (a bare container) Ruby reads US-ASCII and a
 # non-ASCII character in test-hooks.sh would end the check in an exception, not a finding.
@@ -60,7 +65,6 @@ ROOT = File.expand_path(ARGV[0] || '.')
 PLUGIN = File.join(ROOT, 'plugins', 'autopilot')
 HOOKS_DIR = File.join(PLUGIN, 'hooks')
 HOOKS_JSON = File.join(HOOKS_DIR, 'hooks.json')
-MARKETPLACE = 'incident-platform'
 # The arguments take no shell syntax (`;`, `|`, `&`, `$`, backticks, parentheses, redirections, double quotes, a
 # newline): `guard-tests.sh || true` is a hook that never fails, and `x.sh; other` runs a second command. A `*`
 # only inside single quotes: unquoted, the shell expands it against the session's directory when the hook runs,
@@ -118,7 +122,7 @@ JUDGED_TOOLS = (%w[Bash WebSearch] + WRITE_TOOLS + VERIFIER_TOOLS).freeze
 
 @failures = 0
 def fail!(msg)
-  puts "::error::#{msg}"
+  puts Annotation.error(msg)
   @failures += 1
 end
 
@@ -247,7 +251,24 @@ if plugin_hooks
   end
 end
 
-# 2. The settings: no hook of their own, the plugin registered and enabled, the autopilot's marker.
+# The marketplace says where the plugin, and so every guard, loads from: exactly one plugin, autopilot at ./autopilot,
+# and no other field on it (an inline `hooks`, or another source, would load commands no check here sees; review round
+# 1 of #0-346). Its name is the product's, and both settings files must use it (below).
+marketplace = nil
+manifest = read_json('plugins/.claude-plugin/marketplace.json')
+if manifest
+  name = manifest['name']
+  if name.is_a?(String) && name.match?(/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/) then marketplace = name
+  else fail!("plugins/.claude-plugin/marketplace.json names the marketplace #{name.inspect}: a name in lower case with hyphens, the product's own")
+  end
+  entries = manifest['plugins']
+  ok = entries.is_a?(Array) && entries.size == 1 && entries[0].is_a?(Hash) &&
+       (entries[0].keys - %w[name source description]).empty? && entries[0]['name'] == 'autopilot' && entries[0]['source'] == './autopilot'
+  fail!('plugins/.claude-plugin/marketplace.json is not a marketplace listing only autopilot at ./autopilot (fields: name, source, description)') unless ok
+end
+
+# 2. The settings: no hook of their own, the plugin registered and enabled, the autopilot's marker. Without a name to
+# look for, the manifest has failed above, and only the registration is left unread.
 want_source = { 'source' => 'directory', 'path' => './plugins' }
 %w[settings.json settings.autopilot.json].each do |name|
   where = ".claude/#{name}"
@@ -256,26 +277,18 @@ want_source = { 'source' => 'directory', 'path' => './plugins' }
 
   fail!("#{where} sets disableAllHooks: every hook, and every guard with it, would be off") if settings.key?('disableAllHooks')
   fail!("#{where} carries hooks: since backlog #0-346 every hook is the plugin's (plugins/autopilot/hooks/hooks.json)") if settings.key?('hooks')
-  source = settings.dig('extraKnownMarketplaces', MARKETPLACE, 'source')
-  fail!("#{where} does not register the marketplace #{MARKETPLACE} as #{want_source.to_json}") unless source == want_source
+  next unless marketplace
+
+  source = settings.dig('extraKnownMarketplaces', marketplace, 'source')
+  fail!("#{where} does not register the marketplace #{marketplace} as #{want_source.to_json}") unless source == want_source
 end
 shared = read_json('.claude/settings.json')
-if shared && shared.dig('enabledPlugins', "autopilot@#{MARKETPLACE}") != true
-  fail!(".claude/settings.json does not enable autopilot@#{MARKETPLACE}: no session would load the plugin's guards")
+if shared && marketplace && shared.dig('enabledPlugins', "autopilot@#{marketplace}") != true
+  fail!(".claude/settings.json does not enable autopilot@#{marketplace}: no session would load the plugin's guards")
 end
 autopilot = read_json('.claude/settings.autopilot.json')
 if autopilot && autopilot.dig('env', 'FACTORY_SESSION') != 'autopilot'
   fail!('.claude/settings.autopilot.json does not set env.FACTORY_SESSION=autopilot: the guards of the autopilot\'s session would read it as the owner\'s')
-end
-# The marketplace says where the plugin, and so every guard, loads from: exactly one plugin, autopilot at ./autopilot,
-# and no other field on it (an inline `hooks`, or another source, would load commands no check here sees; review round
-# 1 of #0-346).
-manifest = read_json('plugins/.claude-plugin/marketplace.json')
-if manifest
-  entries = manifest['plugins']
-  ok = manifest['name'] == MARKETPLACE && entries.is_a?(Array) && entries.size == 1 && entries[0].is_a?(Hash) &&
-       (entries[0].keys - %w[name source description]).empty? && entries[0]['name'] == 'autopilot' && entries[0]['source'] == './autopilot'
-  fail!("plugins/.claude-plugin/marketplace.json is not the marketplace #{MARKETPLACE} listing only autopilot at ./autopilot (fields: name, source, description)") unless ok
 end
 # The plugin's own manifest and root decide what else it loads: a `hooks`, `mcpServers`, `agents`, `commands`, ... field
 # of plugin.json, or a default component directory or file at its root (commands/, agents/, skills/, .mcp.json,
@@ -291,8 +304,8 @@ end
 # entries, so it shadows no command), where a session's permission rules still apply to it.
 PLUGIN_FIELDS = %w[name version description].freeze
 # README.md since step 5b: how a product runs a pinned copy (#0-349); Claude Code loads no README. tests/ since #0-393:
-# the plugin's own tests, no component's name.
-PLUGIN_ROOT_ENTRIES = %w[.claude-plugin README.md agents bin hooks profiles rules schemas scripts settings skills tests workflows].freeze
+# the plugin's own tests, and checks/ since its step 2: these checks; neither is a component's name.
+PLUGIN_ROOT_ENTRIES = %w[.claude-plugin README.md agents bin checks hooks profiles rules schemas scripts settings skills tests workflows].freeze
 plugin = read_json('plugins/autopilot/.claude-plugin/plugin.json')
 if plugin
   extra = plugin.keys - PLUGIN_FIELDS

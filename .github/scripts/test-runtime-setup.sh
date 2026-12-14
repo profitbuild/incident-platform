@@ -126,6 +126,10 @@ node_plugin_test() {   # the plugin's tests, where the script that runs Node wen
     put plugins/autopilot/tests/test-g.sh '#!/bin/sh' 'node "$(dirname "$0")/check.mjs"'
     job '      - name: Gate' '        run: X="$PWD" plugins/autopilot/tests/test-g.sh'
 }
+ruby_plugin_checks() {   # profitbuild/factory's step (#0-393 step 2), which check-factory-copies.rb reads with this check
+    put plugins/autopilot/checks/run.sh '#!/bin/sh' 'for tool in git ruby; do command -v "$tool"; done'
+    job '      - name: Checks' '        run: plugins/autopilot/checks/run.sh'
+}
 node_upstream_in_workflow() {
     job '      - name: Node' '        uses: actions/setup-node@0000000000000000000000000000000000000000 # v7' \
         '      - name: Test' '        run: node .github/scripts/test-it.mjs'
@@ -160,6 +164,7 @@ MSG="step 'Tests' runs Ruby \(\.github/scripts/test-it\.sh \(it runs .ruby.\)\)"
 MSG="step 'Tests' runs Ruby \(\.github/scripts/test-it\.sh" case_ fail "a script called as ./.github/..." script_dot_slash
 MSG="step 'Check' runs Ruby \(.\.rb.\)" case_ fail "a .rb file without the ruby command" rb_file_only
 MSG="step 'Hook' runs Ruby \(plugins/autopilot/hooks/h\.sh" case_ fail "a hook script that runs Ruby" hook_script
+MSG="step 'Checks' runs Ruby \(plugins/autopilot/checks/run\.sh" case_ fail "the plugin's checks, which run Ruby" ruby_plugin_checks
 MSG="job b: step 'Check' runs Ruby" case_ fail "the setup of another job" other_job
 MSG="step 'Ruby' uses ruby/setup-ruby: set Ruby up through \./\.github/actions/setup-ruby only" \
     case_ fail "ruby/setup-ruby in a workflow" upstream_in_workflow

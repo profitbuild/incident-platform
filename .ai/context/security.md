@@ -86,7 +86,8 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   frontmatter hooks, which a plugin's agent ignores: ADR-0041 as amended), the guards of the autopilot's own session
   returning in the owner's (`autopilot_only`: `FACTORY_SESSION=autopilot` or `dontAsk`), and every hook refusing a
   plugin that is not this repository's (`plugin_root_checked`: a marketplace's name is the user's, so another clone's
-  registration would load its hooks). `check-hook-entries.rb` checks the wiring (#0-164, ADR-0041); the preflight
+  registration would load its hooks). `check-hook-entries.rb` checks the wiring (#0-164, ADR-0041; the plugin's own
+  `checks/` since #0-393); the preflight
   refuses a session whose plugin hooks no hook saw (the one that installs the plugin may run without them). Every command
   form an agent with Bash is told to run is in a marked list of its definition, and `check-agent-commands.rb` runs
   each through the hooks and both settings files' rules (#0-207, ADR-0050); it also holds every Bash allow rule (and a

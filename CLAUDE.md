@@ -59,9 +59,11 @@ ruby .github/scripts/check-shell.rb "$(command -v shellcheck)"; ruby .github/scr
 # The autopilot plugin's own tests (its hooks, scripts and workflow, against a product they make up): profitbuild/factory's
 # CI runs them on every change of the plugin, so CI here does not (backlog #0-393); needs git, jq, python3 and node
 plugins/autopilot/tests/run.sh
-# The plugin's agents, skills, workflows and core rules name none of this product's modules, stack or domain (#0-348), on the
-# Ruby of .ruby-version (or through ci-local.sh --job factory-guards --step "The plugin names no product")
-.github/scripts/test-check-plugin-neutral.sh; ruby .github/scripts/check-plugin-neutral.rb
+# The checks of the plugin's structure, on the Ruby of .ruby-version (backlog #0-393 step 2): its hooks' wiring and every
+# agent's guard, and its agents' commands, against this product's settings, as Factory guards runs them; their own cases,
+# and that the plugin's text names no product (#0-348), run in profitbuild/factory's CI (checks/run.sh)
+ruby plugins/autopilot/checks/check-hook-entries.rb; ruby plugins/autopilot/checks/check-agent-commands.rb
+plugins/autopilot/checks/run.sh
 # Secrets in the commits a branch adds, the way CI's secret-scan job does (backlog #0-109, ADR-0036): betterleaks at the
 # BETTERLEAKS_VERSION in ci.yml (another version is refused); a line that holds no secret takes `gitleaks:allow: <reason>`
 .github/scripts/secret-scan-local.sh "$(git merge-base origin/main HEAD)" HEAD
