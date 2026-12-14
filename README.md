@@ -331,8 +331,8 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   composite action's `run:` block, unless the line says why it is not one (`# not-a-download: <why>`, today the
   smoke test's health probe). It catches the honest mistake, not a determined one (another program, a script the
   step calls), which the owner's review of `.github/` still has to see. The runtimes are pinned too: Java 21 and
-  Python 3.13 by their setup actions, and since #0-166 Ruby (ADR-0040): the nine `.github/scripts/*.rb` checks (and
-  `run-blocks.rb`, the library three of them load) run on the version in `.ruby-version`, set up by
+  Python 3.13 by their setup actions, and since #0-166 Ruby (ADR-0040): every Ruby check, in
+  `.github/scripts/` and the autopilot plugin's in `plugins/autopilot/checks/`, runs on the version in `.ruby-version`, set up by
   `.github/actions/setup-ruby` (`ruby/setup-ruby`, pinned by SHA; Renovate bumps both), no longer on the runner's own
   Ruby, whose json gem once made a check pass a repeated key that it failed locally (PR #517). Since #0-163 Node too (ADR-0043): the
   JavaScript that lint-workflows runs (`factory`'s checks of the adapter and of the test gate's answers; the
@@ -502,11 +502,15 @@ security boundary, so every rule that matters is also enforced outside the model
   byte (`autopilot-vendor --check`); both run from the base's copy of the script. A change of the plugin is reviewed in `profitbuild/factory` (its code owner, its CI), then here with the
   pin's move. The plugin's own tests run there, on every change
   (`plugins/autopilot/tests/run.sh`, on the runner's git and on 2.43, #0-393), not here but for two, each given something of
-  this repository's (`test-changed-paths.sh`, `test-run-tests.sh`). Not covered: the checks of the
-  plugin's structure (`check-hook-entries.rb`, `check-agent-commands.rb`, `check-plugin-neutral.rb`) run only here, at
-  the pin's move (#0-393, step 2); nothing here checks that the pinned commit's CI passed there: its `Test` jobs are
+  this repository's (`test-changed-paths.sh`, `test-run-tests.sh`). The checks of the plugin's
+  structure are its own too (`plugins/autopilot/checks/`, #0-393): factory's CI runs them, with their cases, on a made-up
+  product, and Factory guards runs here the two that read this product's settings, `check-hook-entries.rb` and
+  `check-agent-commands.rb`, from the pinned copy, so one pull request there could weaken a check with what it checks: the
+  code owner's review holds that, as it did here. Not covered: nothing here checks that the pinned commit's CI passed there: its `Test` jobs are
   required checks of that `main`, so only the owner's bypass (`--admin`) merges past a red one, and whoever moves the pin
-  reads that commit's result first; and the copy is in the working tree, which a session could change before CI sees it (#0-392; #0-391 closed the branch
+  reads that commit's result first; the check that the plugin's text names no product (`check-plugin-neutral.rb`) runs only
+  in factory, against the made-up product's list of modules, so a module added here later is not looked for until that
+  list has it; and the copy is in the working tree, which a session could change before CI sees it (#0-392; #0-391 closed the branch
   switches that could check out an older copy).
 
 - **Human-owned paths**, one list: `.ai/rules/protected-paths.md` (backlog #0-122) — `.ai/rules/`, `.ai/plan/`
@@ -850,7 +854,7 @@ security boundary, so every rule that matters is also enforced outside the model
   Its CI scans every commit a pull request or a push adds for secrets (`Secret Scan`, this repository's job and
   scripts, a required check; #0-268). Lint Workflows here keeps `factory`'s copies equal to their originals
   (`check-factory-copies.rb`, #0-268): its tool pins and actions' SHAs, the copied scripts, `setup-node`,
-  `zizmor.yml`, `.node-version`, the denies, builder-app's permissions (#0-272) and its devcontainer's Claude Code
+  `zizmor.yml`, `.node-version`, `setup-ruby` and `.ruby-version` (#0-393), the denies, builder-app's permissions (#0-272) and its devcontainer's Claude Code
   (`claude-code.pin`, `install-claude-code.sh` and the signing key, byte for byte with the installer's mode, a key only
   `factory` holds a finding: #0-311), both ways, against a fresh clone of
   `factory@main`; this repository
@@ -1682,8 +1686,8 @@ ADR-0033). Then actionlint, with shellcheck for every workflow `run:` block, on 
 how they call the local actions in `.github/actions/`, one `::error` annotation per finding (backlog #0-146,
 ADR-0032); shellcheck, the same binary, on every tracked `.sh` file and the composite actions' steps, every severity
 (backlog #0-149, `check-shell.rb`); no download in a `run:` block outside `install-pinned-tool.sh` (backlog #0-149,
-`check-downloads.rb`); `factory`'s copies of the pins, the actions' SHAs, the scripts, `setup-node`, `zizmor.yml`,
-`.node-version` and the denies equal to their originals here, against a fresh clone of `factory@main`, failing a pull
+`check-downloads.rb`); `factory`'s copies of the pins, the actions' SHAs, the scripts, `setup-node`, `setup-ruby`, `zizmor.yml`,
+`.node-version`, `.ruby-version` and the denies equal to their originals here, against a fresh clone of `factory@main`, failing a pull
 request that changes a compared file on a difference it brings and `main` lacks, warning otherwise (backlog #0-268,
 ADR-0061, `check-factory-copies.rb`); each
 checker's own cases run first; and zizmor's security audit of the same files and the

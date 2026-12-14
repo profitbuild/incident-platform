@@ -1,13 +1,14 @@
 # ============================================================
 # The autopilot plugin's text names no product (backlog #0-348, step 4c.1 of .ai/context/migration/plugin.md).
 #
-# The plugin (plugins/autopilot/, ADR-0070) is made in profitbuild/factory since backlog #0-351; this product runs a
-# pinned copy of it, which this check reads, and so do other products (step 6, #0-350). Its agents, skills and workflows told every product about this one: its modules
+# The plugin (plugins/autopilot/, ADR-0070) is made in profitbuild/factory since backlog #0-351, and products run pinned
+# copies of it. Its agents, skills and workflows told every product about the one it was first made in: its modules
 # (`incident-service`), its stack (`./mvnw`, Flyway, JaCoCo) and its domain (tenants, Kafka). What they named now lives
 # where the product keeps it: the domain and the stack in the product's CLAUDE.md "Commands" (read as `factory`'s
 # plugin reads it, #0-299), the base branch and the labels in .factory/autopilot.json, passed to the shipper by the
 # workflow. This refuses, in plugins/autopilot/{agents,skills,workflows,rules,hooks,scripts,bin,settings,schemas}/
-# (rules/ since step 4c.2; the code since #0-372 part b), a line that names
+# (rules/ since step 4c.2; the code since #0-372 part b), README.md and .claude-plugin/plugin.json (since #0-393), a line
+# that names
 #   - a module of the product: every `modules` entry of .factory/autopilot.json (a name without a hyphen, `shared`,
 #     only as a path, `shared/`, or in backticks, since it is also an English word);
 #   - the stack of the configured profile (its profile.json's `stackWords`, #0-372 AC5);
@@ -20,25 +21,35 @@
 #     check-agent-commands.rb does not read) is refused itself (an independent review of #0-348);
 #   - the hosts the product's configuration lets the verifier fetch (`verifierDomains`: `repo1.maven.org/maven2/`, …),
 #     each host with its configured path prefix taken out before the line is read; the rest of the URL is read
-#     (#0-372 b1).
+#     (#0-372 b1);
+#   - in README.md and plugin.json alone, which a reader meets before any product (#0-393 AC3, AC4): a reference to the
+#     backlog the plugin's items are in, exactly `incident-platform backlog #0-<n>` on one line, and the name of a profile
+#     the plugin has (a directory of profiles/), which the README tells a product to choose.
 # History is not exempt: `backlog #…`, `ADR-…` and `.ai/` paths stay because they are none of these names, but a
 # sentence of history that names a module or the stack is refused like any other (D3 keeps the references, not the
 # names).
 # Since #0-372 part b also the plugin's hooks, scripts, generator, core settings and schemas (DIRS); not its profiles (a
 # profile is the stack's on purpose), and not its tests, whose fixtures are a product's: test-hooks.sh (EXCEPT) and
-# tests/ (#0-393).
+# tests/ (#0-393), nor checks/, where DOMAIN below is.
 #
-# Run from the repository root (CI: Factory guards, after its cases in test-check-plugin-neutral.sh), or with the root
-# as the only argument. Runs on the Ruby of .ruby-version (ADR-0040).
+# Usage: ruby check-plugin-neutral.rb [<a product's root>]. profitbuild/factory's CI runs it, where the plugin is made, on
+# the made-up product of tests/_product.sh, after its cases (checks/run.sh); a product need not, its copy being the one
+# that passed there. Runs on the Ruby of .ruby-version (ADR-0040).
 # ============================================================
 require 'json'
-require_relative 'run-blocks'
+
+# Whatever the locale: without one (a bare container) Ruby reads US-ASCII, and the first other character of the plugin's
+# text ended the check in an exception, not a finding (backlog #0-393).
+Encoding.default_external = Encoding::UTF_8
+
+require_relative 'annotation'
 
 ROOT = File.expand_path(ARGV[0] || '.')
 # The plugin's text and its code since #0-372 part b (AC3): its hooks, scripts, generator, core settings and schemas.
 # Not its profiles, which are the stack's on purpose, and not the whole of test-hooks.sh, whose fixtures are a product's
 # calls (EXCEPT, named: by file, so its comments too).
 DIRS = %w[agents skills workflows rules hooks scripts bin settings schemas].freeze
+FRONT = %w[plugins/autopilot/README.md plugins/autopilot/.claude-plugin/plugin.json].freeze
 EXCEPT = %w[plugins/autopilot/hooks/test-hooks.sh].freeze
 require_relative 'command-list'
 # The markers' one home (backlog #0-372 AC5), shared with check-agent-commands.rb.
@@ -50,7 +61,7 @@ STOP = CommandList::STOP
 # wrapped in (?-i:...); inside a word too (`-Dmaven.test.skip`, `springframework`), the whole word reported. The
 # verifier's hosts are taken out first (above). A build flag is `-D` and a letter not after a word character, a hyphen
 # or an opening parenthesis, so a file name such as `BACKLOG(-DONE)` is no flag and `-DSkipTests` still is (#0-372 b1).
-# This product's domain: what its code and rules are about, which another product's agents must not be told. Not
+# The first product's domain: what its code and rules are about, which another product's agents must not be told. Not
 # `alert`: an English word the plugin may use for its own sense ("alert the owner").
 DOMAIN = [/\w*tenan(?:t|cy)\w*/i, /[\w-]*incident[\w-]*/i, /\bkafka\b/i, /\bshedlock\b/i, /\bgemini\b/i,
           /\bescalations?\b/i, /\bpostmortems?\b/i, /\bon-?call\b/i, /\bslack\b/i,
@@ -108,6 +119,11 @@ end.freeze
 HOSTS = Array(config['verifierDomains']).map(&:to_s).reject(&:empty?)
                                         .map { |d| /(https?:\/\/)?#{Regexp.escape(d)}/ }.freeze
 
+# What only FRONT may say (above). The reference ends at its number: `backlog #0-12x` is none.
+PROFILES = Dir.glob(File.join(ROOT, 'plugins', 'autopilot', 'profiles', '*')).select { |d| File.directory?(d) }
+              .map { |d| /(?<![\w-])#{Regexp.escape(File.basename(d))}(?![\w-])/ }.freeze
+FRONT_ALLOWED = [/(?<![\w-])incident-platform backlog #0-\d+(?![\w-])/, *PROFILES].freeze
+
 # Hidden files and directories too (`hooks/.env.sh`, `hooks/.lib/`): a hook or script may source one (the independent
 # review of #0-372 b1).
 files = DIRS.flat_map { |d| Dir.glob(File.join(ROOT, 'plugins', 'autopilot', d, '**', '*'), File::FNM_DOTMATCH) }
@@ -125,6 +141,14 @@ end
 if stack.nil?
   puts Annotation.error("no stack words for #{config['profile'].inspect}, the profile #{config_file} names: add them " \
                         "as `stackWords` to #{profile_file} (backlog #0-348, #0-372 AC5)")
+  exit 1
+end
+
+# Read, not looked for: a plugin without one is another fault than a neutral plugin.
+FRONT.each do |rel|
+  next files << File.join(ROOT, rel) if File.file?(File.join(ROOT, rel))
+
+  puts Annotation.error("no #{rel}: the plugin's README and manifest are read too (backlog #0-348, #0-393)")
   exit 1
 end
 
@@ -157,6 +181,7 @@ files.each do |path|
       open_line = nil
     end
     HOSTS.each { |re| text = text.gsub(re, '') }
+    FRONT_ALLOWED.each { |re| text = text.gsub(re, '') } if FRONT.include?(rel)
     MODULE_RES.each do |re|
       found = text[re] or next
       fail!(rel, line, "names the product's module #{found.inspect}: the plugin's text names none; an example uses a " \
@@ -180,7 +205,7 @@ files.each do |path|
 end
 
 if $errors.zero?
-  puts "the plugin's agents, skills, workflows, core rules and code name no module, stack or domain of this product (#{files.size} files)"
+  puts "the plugin's agents, skills, workflows, core rules, code and README name no module, stack or domain of a product (#{files.size} files)"
 else
   exit 1
 end

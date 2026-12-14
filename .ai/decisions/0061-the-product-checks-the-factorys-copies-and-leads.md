@@ -165,3 +165,6 @@ and the dispatcher's, are in `profitbuild/factory` and read one file, `plugins/a
 `check-gate-answers.mjs` moved too: `factory`'s CI holds the gate's answers to the dispatcher of the same commit, and the
 step here, unchanged in what it compares (#0-280), runs the pinned plugin's files against the `factoryVersion` the VM
 runs, which is pinned apart from the plugin.
+
+Step 2 of #0-393, the same day: `factory` runs the plugin's Ruby checks, so it has copies of `.ruby-version` (compared as
+`.node-version` is) and of the `setup-ruby` action (compared without its comments, as `setup-node` is).

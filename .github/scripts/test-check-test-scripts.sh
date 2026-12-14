@@ -127,6 +127,9 @@ expect fail "a test script with the name of a plugin's test a step runs" \
     ".github/scripts/test-p.sh and plugins/autopilot/tests/test-p.sh share the name test-p.sh"
 rm "$R/.github/scripts/test-p.sh"; : > "$R/.github/scripts/test-hooks.sh"
 expect fail "... and with the name of one in the plugin's hooks/" "share the name test-hooks.sh"
+rm "$R/.github/scripts/test-hooks.sh"; mkdir "$R/plugins/autopilot/checks"
+: > "$R/plugins/autopilot/checks/test-c.sh"; : > "$R/.github/scripts/test-c.sh"
+expect fail "... and of one in its checks/" "share the name test-c.sh"
 
 repo no-scripts; workflow ci.yml 'true'
 rm "$R/.github/scripts/test-a.sh" "$R/.github/scripts/test-z.sh"

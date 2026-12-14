@@ -94,3 +94,7 @@ through `./mvnw` is outside all of this: it can write `plugins/` or run git itse
 option of `git switch` and compares the trees was the alternative: more code for forms no agent runs. The exemption of
 `git switch main` keeps its #0-236 reason. The full fix is the plugin out of the working tree (#0-392,
 deferred by the owner on 2026-12-13 after its spike: the install fails open; ADR-0070).
+
+**Amended by #0-393 (2026-12-13):** `check-agent-commands.rb`, rule 4 with it, and its cases are the autopilot plugin's,
+`plugins/autopilot/checks/`. Factory guards runs the check here, from the pinned copy, on this product's settings files;
+its cases run in `profitbuild/factory`'s CI. The decision is unchanged.

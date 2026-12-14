@@ -5,8 +5,8 @@
 #   ruby .github/scripts/check-factory-copies.rb <factory checkout> [--changed <file> --baseline <dir>]
 #                                                [--shellcheck <binary>]
 #
-# `factory` copies this repository's CI tool pins, its actions' SHAs, three scripts, its setup-node
-# action and zizmor.yml, .node-version and the owner session's denies; `factory`
+# `factory` copies this repository's CI tool pins, its actions' SHAs, three scripts, its setup-node and
+# setup-ruby actions (the second since #0-393) and zizmor.yml, .node-version, .ruby-version and the owner session's denies; `factory`
 # names no product (ADR-0060 D5), so the check comparing the two lives here (ADR-0061). Renovate and
 # check-pinned-tools.sh run here alone, so a bump here leaves `factory` on the old value with no signal (the drift of
 # #0-122) unless this fails. It compares, run from this
@@ -16,8 +16,8 @@
 #   2. actions: every `uses: <owner>/<repo>@<sha>` in `factory` is a SHA this repository uses for that action;
 #   3. copies: each file of COPIES equals its original once its notice is removed (a paragraph starting
 #      NOTICE_START, ending at the next bare `#` line; a copy without it is a finding), and every file of `factory`
-#      that carries the notice is in COPIES (the list both ways); setup-node's action.yml and zizmor.yml equal their
-#      originals once comments are removed (their comments name each repository's items); .node-version byte for byte;
+#      that carries the notice is in COPIES (the list both ways); both actions' action.yml and zizmor.yml equal their
+#      originals once comments are removed (their comments name each repository's items); .node-version and .ruby-version byte for byte;
 #      and the devcontainer's Claude Code, byte for byte with its mode (backlog #0-311 AC3, ADR-0061 point 2 as
 #      amended, ADR-0065): BYTE_COPIES, and
 #      the files of BYTE_DIRS both ways, so a key `factory` trusts and this repository does not is a finding;
@@ -64,8 +64,10 @@ COMPARED_FILES = %w[
   .github/scripts/secret-scan.sh
   .github/scripts/test-secret-scan.sh
   .github/actions/setup-node/action.yml
+  .github/actions/setup-ruby/action.yml
   .github/zizmor.yml
   .node-version
+  .ruby-version
   .claude/settings.json
   .github/repository-settings/apps/profitbuild-builder.json
 ].freeze
@@ -86,7 +88,7 @@ COPIES = %w[
   .github/scripts/test-secret-scan.sh
 ].freeze
 # Copies whose comments differ on purpose: compared once comment lines and blank lines are removed.
-COMMENT_COPIES = %w[.github/actions/setup-node/action.yml .github/zizmor.yml].freeze
+COMMENT_COPIES = %w[.github/actions/setup-node/action.yml .github/actions/setup-ruby/action.yml .github/zizmor.yml].freeze
 REQUIRED_PINS = %w[ACTIONLINT SHELLCHECK ZIZMOR BETTERLEAKS].flat_map { |t| ["#{t}_VERSION", "#{t}_SHA256"] }.freeze
 # Denies of this repository that `factory` may lack: they name what it does not have (repository-settings.rb, this
 # repository's docker/ files). Named one by one, so a new deny here is required there until it is added to this list
@@ -319,9 +321,11 @@ def compare(product)
       found << "factory's #{rel}/#{name} differs from this repository's (#{digest(original)} here)"
     end
   end
-  ours = read(product, '.node-version').to_s.strip
-  theirs = read(FACTORY, '.node-version').to_s.strip
-  found << "factory's .node-version is #{theirs}, this repository's #{ours}" if ours != theirs
+  %w[.node-version .ruby-version].each do |rel|
+    ours = read(product, rel).to_s.strip
+    theirs = read(FACTORY, rel).to_s.strip
+    found << "factory's #{rel} is #{theirs.empty? ? 'missing' : theirs}, this repository's #{ours}" if ours != theirs
+  end
 
   all = denies(product)
   actual = denies(FACTORY)

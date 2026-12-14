@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests .github/scripts/check-hook-entries.rb (backlog #0-162 PR 2; since #0-346 the plugin's hooks.json): it passes on
-# the repository's own files, and fails, with the message the case names, when an entry of
+# Tests check-hook-entries.rb (backlog #0-162 PR 2; since #0-346 the plugin's hooks.json): it passes on
+# the plugin's own files in a made-up product (tests/_product.sh, #0-393), and fails, with the message the case names, when an entry of
 # plugins/autopilot/hooks/hooks.json loses `onFailure: "block"` (or has another value), runs in the background, is not
 # a command hook, runs something other than an executable hook of the plugin with plain arguments, or a hook without a
 # row in the fail-closed table of test-hooks.sh; when a settings file carries hooks or disableAllHooks, does not
@@ -11,21 +11,23 @@
 # share a name; when an agent other than the verifier has WebFetch, any WebSearch, the verifier more than its two tools,
 # or a definition's tools cannot be read (#0-390); when a skill or a command pre-approves WebFetch (#0-397); and when a file does not parse or repeats a key. Each case runs on a
 # copy of .claude/ and plugins/ with one change. Needs ruby (with Psych, as on GitHub's runners) and jq.
-# Run: .github/scripts/test-hook-entries.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/checks/test-hook-entries.sh   (checks/run.sh runs it in profitbuild/factory's CI)
 # ============================================================
 # The cases write YAML and commands as literal text: `$` in single quotes is meant.
 # shellcheck disable=SC2016
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
-CHECK=${CHECK:-$SRC/.github/scripts/check-hook-entries.rb}
+CHECK=${CHECK:-$(cd "$(dirname "$0")" && pwd)/check-hook-entries.rb}
+# shellcheck source=../tests/_product.sh
+. "$(dirname "$0")/../tests/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+SRC="$WORK/product"; make_product "$SRC" || exit 1
 failures=0
 n=0
 root=""
 
-# fresh — a copy of the repository's .claude/ and the plugin's manifests, agents and hooks (modes kept) in a new case root.
+# fresh — a copy of the product's .claude/ and the plugin's manifests, agents and hooks (modes kept) in a new case root.
 fresh() {
     n=$((n+1)); root="$WORK/case$n"
     mkdir -p "$root/plugins/autopilot" && cp -Rp "$SRC/.claude" "$root/"
@@ -67,8 +69,13 @@ agent_in() {
 # key_agent <hook and its option, as in hooks.json> <agent> — adds the agent to that entry's --agent list.
 key_agent() { jqi "$HJ" "(.hooks.PreToolUse[].hooks[] | select(.command | contains(\"$1\")) | .command) |= sub(\"--agent \"; \"--agent $2,\")"; }
 
-echo "the repository's own entries"
-fresh; expect 0 "every entry of the repository blocks" "block when their hook fails"
+# A case whose setup fails would run the check on an unchanged copy, and one that expects exit 0 would pass testing nothing:
+# so a command that fails between the cases fails this file (the independent review of incident-platform #0-393 step 2).
+trap 'echo "::error::line $LINENO: the setup of a case failed"; failures=$((failures+1))' ERR
+
+echo "the plugin's own entries"
+# The whole product, not fresh's copy of the parts the cases change: a directory of the plugin nobody named is found here.
+root=$SRC; expect 0 "every entry of the plugin blocks" "block when their hook fails"
 
 echo "the plugin's hooks.json"
 fresh; jqi "$HJ" 'del(.hooks.PreToolUse[0].hooks[0].onFailure)'
@@ -124,15 +131,28 @@ expect 1 "settings.json: a hooks block (a hook outside the plugin)" '.claude/set
 fresh; jqi .claude/settings.autopilot.json '.hooks = {PreToolUse: []}'
 expect 1 "settings.autopilot.json: a hooks block" '.claude/settings.autopilot.json carries hooks'
 fresh; jqi .claude/settings.json 'del(.extraKnownMarketplaces)'
-expect 1 "settings.json: the marketplace not registered" '.claude/settings.json does not register the marketplace incident-platform'
-fresh; jqi .claude/settings.autopilot.json '.extraKnownMarketplaces["incident-platform"].source.path = "./other"'
+expect 1 "settings.json: the marketplace not registered" '.claude/settings.json does not register the marketplace test-product'
+fresh; jqi .claude/settings.autopilot.json '.extraKnownMarketplaces["test-product"].source.path = "./other"'
 expect 1 "settings.autopilot.json: the marketplace at another path" '.claude/settings.autopilot.json does not register the marketplace'
-fresh; jqi .claude/settings.json '.enabledPlugins["autopilot@incident-platform"] = false'
-expect 1 "settings.json: the plugin not enabled" 'does not enable autopilot@incident-platform'
+fresh; jqi .claude/settings.json '.enabledPlugins["autopilot@test-product"] = false'
+expect 1 "settings.json: the plugin not enabled" 'does not enable autopilot@test-product'
 fresh; jqi .claude/settings.autopilot.json 'del(.env.FACTORY_SESSION)'
 expect 1 "settings.autopilot.json: no FACTORY_SESSION" 'does not set env.FACTORY_SESSION=autopilot'
 fresh; jqi plugins/.claude-plugin/marketplace.json '.name = "local"'
-expect 1 "the marketplace under another name" 'is not the marketplace incident-platform'
+expect 1 "the marketplace renamed, the settings not" '.claude/settings.json does not register the marketplace local as'
+fresh; jqi plugins/.claude-plugin/marketplace.json '.name = "local"'
+jqi .claude/settings.json '.extraKnownMarketplaces.local = .extraKnownMarketplaces["test-product"] | .enabledPlugins["autopilot@local"] = true'
+expect 1 "the marketplace renamed, the autopilot's settings not" '.claude/settings.autopilot.json does not register the marketplace local as'
+jqi .claude/settings.autopilot.json '.extraKnownMarketplaces.local = .extraKnownMarketplaces["test-product"]'
+expect 0 "the marketplace renamed in all three (#0-393: its name is the product's, no constant of the check)"
+jqi .claude/settings.json 'del(.enabledPlugins["autopilot@local"])'
+expect 1 "the plugin enabled under the old name alone" 'does not enable autopilot@local'
+for name in '""' null '"My Product"' '"a/b"' '["test-product"]'; do
+    fresh; jqi plugins/.claude-plugin/marketplace.json ".name = $name"
+    expect 1 "a marketplace named $name" 'names the marketplace'
+done
+fresh; rm "$root/plugins/.claude-plugin/marketplace.json"
+expect 1 "no marketplace manifest" 'cannot read plugins/.claude-plugin/marketplace.json'
 fresh; jqi plugins/.claude-plugin/marketplace.json '.plugins[0].hooks = {PreToolUse: []}'
 expect 1 "the marketplace entry carrying inline hooks (review round 1, sec-3a71)" 'listing only autopilot at ./autopilot'
 fresh; jqi plugins/.claude-plugin/marketplace.json '.plugins += [{name: "autopilot", source: "./elsewhere"}]'

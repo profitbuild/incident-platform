@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests .github/scripts/check-agent-commands.rb (backlog #0-207 AC4): it passes on the repository's own definitions,
+# Tests check-agent-commands.rb (backlog #0-207 AC4): it passes on the plugin's own definitions in a made-up product
+# (tests/_product.sh, #0-393), every hook run,
 # and fails, with the message the case names, when a definition's command list holds a form Claude Code refuses
 # whatever the rules say (a recursive cp, git -C, a pipe, a glob, ..) or this factory refuses itself (an absolute path,
 # which holds on one machine only: the spike of #0-392), one no allow rule matches,
@@ -12,22 +13,24 @@
 # holds a shell operator, or an EXEMPT_RULES entry is stale.
 # Each case runs on a copy of .claude/ with one change.
 # Needs ruby, jq and git.
-# Run: .github/scripts/test-agent-commands.sh   (in Factory guards through run-agent-command-tests.sh, which skips it on
-# a pull request that changes none of its inputs, backlog #0-241: a new input of these cases goes on its list)
+# Run: plugins/autopilot/checks/test-agent-commands.sh   (checks/run.sh runs it in profitbuild/factory's CI, on every
+# event: it has no list of inputs to skip it by, as run-agent-command-tests.sh, backlog #0-241, had in the first product)
 # ============================================================
 # The cases write Markdown list lines as literal text: a backtick in single quotes is meant.
 # shellcheck disable=SC2016
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
-CHECK=${CHECK:-$SRC/.github/scripts/check-agent-commands.rb}
+CHECK=${CHECK:-$(cd "$(dirname "$0")" && pwd)/check-agent-commands.rb}
+# shellcheck source=../tests/_product.sh
+. "$(dirname "$0")/../tests/_product.sh" || exit 1
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
+SRC="$WORK/product"; make_product "$SRC" || exit 1
 failures=0
 n=0
 root=""
 
-# fresh — a copy of the repository's .claude/ and the plugin's agents and hooks (modes kept) in a new case root, in $root.
+# fresh — a copy of the product's .claude/ and the plugin's agents and hooks (modes kept) in a new case root, in $root.
 fresh() {
     n=$((n+1)); root="$WORK/case$n"
     mkdir -p "$root/plugins/autopilot" && cp -Rp "$SRC/.claude" "$root/"
@@ -44,8 +47,7 @@ fresh() {
 # --hooks-for gets (backlog #0-338): the agents whose hooks the case's expected failure needs, `all` for every hook
 # (no flag), and `none` when left out — every rule but the hooks still covers every form, and the hooks are 770
 # processes a run. A case that expects a hook's refusal and names no agent gets exit 0 and fails loudly; the
-# repository's own hooks run whole in the step after these tests ("Agent commands run in an autopilot session", on
-# every event), so no case here runs them all. Each case has its own root, which nothing changes after expect, so the
+# first case runs them all. Each case has its own root, which nothing changes after expect, so the
 # cases run in parallel: one run of the check took seconds with every hook for every listed form (fewer since
 # --hooks-for), and run one after another the cases took three minutes of Factory guards (#0-207, review round 1).
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
@@ -58,7 +60,8 @@ expect() {
     while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do sleep 0.2; done
     # ${flag[@]+…}: an empty array under `set -u` is an unbound variable to bash 3.2 (macOS), which ci-local's and the
     # owner's runs may use.
-    ( ruby "$CHECK" "$root" ${flag[@]+"${flag[@]}"} >"$root.out" 2>&1; echo "$?" >"$root.rc" ) &
+    # LC_ALL=C: Ruby then reads US-ASCII unless told otherwise, as in a bare container, and the definitions hold more.
+    ( LC_ALL=C LANG=C ruby "$CHECK" "$root" ${flag[@]+"${flag[@]}"} >"$root.out" 2>&1; echo "$?" >"$root.rc" ) &
 }
 report() {
     local i want name text out rc
@@ -82,11 +85,14 @@ listed() {
       File.write(f, s)'
 }
 
+# A case whose setup fails would run the check on an unchanged copy, and one that expects exit 0 would pass testing nothing:
+# so a command that fails between the cases fails this file (the independent review of incident-platform #0-393 step 2).
+trap 'echo "::error::line $LINENO: the setup of a case failed"; failures=$((failures+1))' ERR
+
 echo "check-agent-commands (backlog #0-207 AC4)"
-fresh
-# none, not all (backlog #0-338): the step after these tests, "Agent commands run in an autopilot session", runs every
-# hook on the repository on every event, so this case checks the rest and leaves the hooks to it.
-expect 0 "the repository's own definitions pass"
+# The whole product, not fresh's copy of the parts the cases change.
+root="$WORK/whole"; cp -Rp "$SRC" "$root"
+expect 0 "the plugin's own definitions pass, every hook run" "pass their hooks and an allow rule" all
 listed picker '- `cp -r .ai/work/_template .ai/work/0-25`'
 expect 1 "a recursive cp (the third case)"          "a recursive cp"
 listed picker '- `mkdir -p /workspace/.ai/work/0-25`'
@@ -224,9 +230,9 @@ fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/\A---\n/, "---\nallowed-tools: Read Bash(rm -rf *)\n") or abort; File.write(f, s)' \
     "$root/plugins/autopilot/skills/ship-record/SKILL.md"
 expect 1 "a preloaded skill's allowed-tools"        "ship-record/SKILL.md (allowed-tools, preloaded by shipper): the allow rule Bash(rm -rf *)"
-fresh
-ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/^allowed-tools:.*$/, "allowed-tools: Bash(rm -rf *)") or abort; File.write(f, s)' \
-    "$root/.claude/skills/myship/SKILL.md"
+# The product's own skill, written here: the made-up product has none, and the case changed a file that was not there.
+fresh; mkdir -p "$root/.claude/skills/ship"
+printf -- '---\nname: ship\ndescription: the product owner'"'"'s\nallowed-tools: Bash(rm -rf *)\n---\n\nBody.\n' >"$root/.claude/skills/ship/SKILL.md"
 expect 0 "a skill no autopilot agent preloads is not read"
 fresh
 ruby -e 'f = ARGV[0]; s = File.read(f, encoding: "UTF-8"); s.sub!(/\A---\n/, "---\nallowed-tools:\n  - Read\n  - Bash(find .ai/runs -delete)\n") or abort; File.write(f, s)' \
@@ -238,6 +244,26 @@ AGENT_FILE="$root/plugins/autopilot/agents/shipper.md" ruby -e '
   s.sub!("  - ship-record\n", "  - ship-record\n  - no-such-skill\n") or abort "no skills in #{f}"
   File.write(f, s)'
 expect 1 "a preloaded skill that does not exist"    "shipper preloads the skill no-such-skill"
+
+# The product's own values (the review of factory PR #42): its base branch, and a secret scan outside .github/.
+develop() {
+    fresh
+    jq '.baseBranch = "develop"' "$SRC/.factory/autopilot.json" >"$root/.factory/autopilot.json"
+    sed 's/Bash(git switch main)/Bash(git switch develop)/; s/Bash(git fetch origin main)/Bash(git fetch origin develop)/' \
+        "$SRC/.claude/settings.autopilot.json" >"$root/.claude/settings.autopilot.json"
+}
+develop; sed 's/git switch main/git switch develop/' "$SRC/plugins/autopilot/agents/shipper.md" >"$root/plugins/autopilot/agents/shipper.md"
+expect 0 "another base branch: the generated rules that name it pass"
+develop
+expect 1 "another base branch, a definition that still says main" "shipper.md (shipper): git switch main: no allow rule"
+fresh; jq '.baseBranch = "develop"' "$SRC/.factory/autopilot.json" >"$root/.factory/autopilot.json"
+expect 1 "a switch to a branch that is not the base" "the allow rule Bash(git switch main): it runs git switch main"
+fresh; jq 'del(.baseBranch)' "$SRC/.factory/autopilot.json" >"$root/.factory/autopilot.json"
+expect 1 "a configuration without a base branch" "names no baseBranch"
+fresh; rm "$root/.factory/autopilot.json"
+expect 1 "no configuration" "cannot read .factory/autopilot.json"
+fresh; jq '.secretScan.command = "tools/scan.sh"' "$SRC/.factory/autopilot.json" >"$root/.factory/autopilot.json"
+expect 0 "a secret scan outside .github/: the push is checked, no exception" "Hooks run for shipper only" shipper
 
 # --hooks-for (backlog #0-338): the filter narrows rule 3 only, a name with no list fails, and the summary says it.
 fresh
@@ -255,8 +281,9 @@ expect 1 "--hooks-for none still runs the allow rules on every form" "no allow r
 
 # Its arguments (review round 1 of #0-338): a flag without a value, a value that is a flag, an argument too many.
 for args in "--hooks-for" "--hooks-for --hooks-for" "--hooks-for picker extra" "--hooks-for ,"; do
+    rc=0
     # shellcheck disable=SC2086 # the words of $args are the arguments, split on purpose
-    out=$(ruby "$CHECK" "$SRC" $args 2>&1); rc=$?
+    out=$(ruby "$CHECK" "$SRC" $args 2>&1) || rc=$?
     if [ "$rc" -ne 0 ] && grep -qE 'needs <agent>|unknown arguments|names no agent' <<<"$out"; then echo "  ok: refused: $args"
     else echo "::error::refused: $args: exit $rc ($out)"; failures=$((failures+1)); fi
 done

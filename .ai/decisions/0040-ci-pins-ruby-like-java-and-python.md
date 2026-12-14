@@ -89,3 +89,9 @@ could only copy versions by hand.
   gate, the version is what makes it CI's Ruby, and it holds no secret (the tree reaches it as a tar of the files
   git does not ignore, never as a mount: review round 1 of PR 2). Pinning the digest, with Renovate bumping it,
   is the step up if it ever runs anything that decides (owner, 2026-10-25).
+
+- **Amended (backlog #0-393, 2026-12-13): `profitbuild/factory` pins the same Ruby.** The autopilot plugin's checks, three
+  of the Ruby scripts here, moved to the plugin and run in its CI, through a copy of `.ruby-version` and `setup-ruby` that
+  `check-factory-copies.rb` holds equal to these. `ruby/setup-ruby` is no action of GitHub's own, the only ones that
+  repository allowed: the owner added `ruby/setup-ruby@*` to its list (the SHA is still required). Not taken: the
+  runner's Ruby, for this ADR's own reason; a rewrite in Node, which has no YAML parser built in.
