@@ -226,6 +226,9 @@ resolvable.
 | 0-390 | `test-hooks.sh` no longer fails at times: `profile-hook.sh` gives each profile hook its call by a here-string, not a pipe whose break refused it (profitbuild/factory#37, the pin moved to it); which agent holds which tool is rule 6 of `check-hook-entries.rb`, parsed, where `check-web-access.sh` could miss an agent's WebFetch; details in [the section](#0-390-test-hookssh-fails-at-times-in-factory-guards-parallel-step) | PR #808 |
 | 0-332 | The autopilot is the factory's target, a plugin for any product (ADR-0070): the decision, the plan and its steps #0-344 to #0-351, run here and in a second repository; the `react` profile is #0-333; details in [the section](#0-332-the-autopilot-is-written-for-this-repository-alone) | PR #742 |
 | 0-393 | The plugin's tests and the checks of its structure run in `profitbuild/factory`'s CI, on a made-up product, before a change of the plugin merges (its PRs #39 to #42 and #45, the pin moved to them); this product runs from the pinned copy only what reads its own files; details in [the section](#0-393-the-plugins-tests-run-here-not-in-profitbuildfactory) | PR #812, PR #817 |
+| 0-362 | A commit is judged by the path gate before every build, a fix of a red test and the acceptance fix included, and the panel, the verifier and the next round get the commit the gate tested; a migration or k8s reviewer a later fix brings in joins once (profitbuild/factory#44, the pin moved to it); details in [the section](#0-362-the-path-gate-does-not-see-the-commits-of-a-fix-tests-round-before-the-panel) | PR #818 |
+| 0-370 | A verifier that answers none of its claims stops the item instead of shipping them all as the owner's decision; ADR-0037 amended (profitbuild/factory#44); details in [the section](#0-370-a-verifier-that-answers-no-claim-ships-every-claim-as-a-decision-instead-of-stopping) | PR #818 |
+| 0-385 | A verdict without `round`, `outOfScope`, `ruleGap` or `unverified` is a schema error the reviewer corrects, in both workflows (profitbuild/factory#44); details in [the section](#0-385-a-reviewers-verdict-may-omit-outofscope-rulegap-unverified-and-round) | PR #818 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7321,3 +7324,88 @@ AC5. (#0-392 AC6, moved here 2026-12-13) `autopilot-vendor`'s header no longer s
 AC6. The comments of #0-207's check (`factory-guards.yml`, `test-agent-commands.sh`) no longer say that Claude Code refuses
      an absolute path whatever a rule says: on 2.1.328 it runs one its rule names (the spike of #0-392). The check keeps
      refusing the form, as this factory's own rule: such a command holds on one machine only.
+
+---
+
+### 0-362. The path gate does not see the commits of a fix-tests round before the panel
+
+**Track:** Factory – bug naprawa
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #818 (2026-12-15). Found with #0-156 (2026-12-04), not caused by it.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js` or its move under `plugins/autopilot/`, #0-347; `plugins/autopilot/tests/test-autopilot-workflow.mjs`: owner-only)
+
+**Problem.** In each review round `backlog-autopilot.js` runs the path gate (`changed-paths.sh`) first and the test
+gate after it. When the gate is `fixable`, the implementer commits a fix (`Mode: fix-tests`) and the gate runs again,
+but the path gate does not: a fix-tests commit that touches a protected path, a migration or the build configuration
+reaches the panel unseen by that round's path gate (the next round's, or CI's Factory guards on the PR, sees it). And
+the round's `head` (`pg.paths.head`, which becomes `lastHead`, the panel's `previousSha` next round and the HEAD the
+verifier is given) is the HEAD before the fix, not the one the gate tested.
+
+**Approach (to decide).** When the gate's `head` is not the path gate's, run the path gate again on it before the
+panel, and stop when the branch moved after the gate; the same after an acceptance fix. Written and tested once on
+#0-156's branch (for a fold that rewrote commits), dropped with that fold: the change and its cases are small.
+
+**Acceptance criteria (draft).**
+AC1. A fix-tests commit that touches a protected path stops the item NEEDS_HUMAN before the panel (a case of
+     `test-autopilot-workflow.mjs`).
+AC2. The panel, the verifier and the next round read the HEAD the gate tested.
+AC3. (added 2026-12-14, the owner) A dimension the profile names only after a later fix (`migration`, `k8s`) joins the
+     panel once and judges the whole change: the same gap, as they were chosen in round 1 only.
+
+**Done (2026-12-14, the `/autopilot:research` of package 3, the owner: as recommended; profitbuild/factory#44).** Otherwise
+than the approach: the path gate runs before every build, not only once the HEAD moved, so a fix-tests commit is judged
+before the gate runs its code; the same after an acceptance fix. The workflow compares the commit tested with the one
+judged, and the second `changed-paths.sh` after the build is gone, since `run-tests.sh` itself stops when its build moved
+HEAD or a tracked file. A joining reviewer is told round 1; its verdict is recorded under the panel's round. Left to
+#0-376: a dimension that has approved does not see a later fix in its own area. Tested against a fake `agent()`; no real
+run on this code yet.
+
+---
+
+### 0-370. A verifier that answers no claim ships every claim as a decision instead of stopping
+
+**Track:** Factory – bug naprawa
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #818 (2026-12-15). From review round 3 of #0-367 (architecture, non-blocking FAC-A02).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js` `verifyClaims`, `plugins/autopilot/tests/test-autopilot-workflow.mjs`, ADR-0037: owner-only)
+
+**Problem.** `verifyClaims` counts a claim the verifier left without an answer (or answered without a source and a
+quote) as `unverifiable`, which is fail-closed. Before #0-367 that stopped the item, so a verifier that answered
+nothing, a valid `{"items": []}` included, showed up as a stop. Since #0-367 an unverifiable claim ships as the PR's
+`needs-decision`: a verifier broken the same way on every run (a changed definition, a read scope that refuses the
+artifact) now turns every claim of every run into a decision, never auto-merged but never seen as the verifier's
+failure either, only as PR bodies full of unsettled claims.
+
+**Approach (to decide).** Tell "the verifier answered and could not settle" from "the verifier did not answer": a
+verification with claims in which no claim has an answer of its own (every item filled in by the fail-closed default)
+stops the item as `verifier gave no answer` does, so the breaker counts it.
+
+**Acceptance criteria (draft).**
+AC1. A run whose verifier returns `{"items": []}` for one or more claims stops the item with a reason that names the verifier, in both verifier stages, with a test each.
+AC2. A run whose verifier answers at least one claim and leaves another without an answer still ships the unanswered one as the decision (#0-367), with a test.
+AC3. ADR-0037's amendment names the distinction.
+
+**Done (2026-12-14, profitbuild/factory#44).** Narrower than the approach's "has an answer of its own": an answer without
+its source and quote is an answer, so only a verifier that answers no claim at all stops the item.
+
+---
+
+### 0-385. A reviewer's verdict may omit `outOfScope`, `ruleGap`, `unverified` and `round`
+
+**Track:** Factory – bug naprawa
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #818 (2026-12-15). From the reviewers' audit of 2026-12-08 (R-2026-12-08-07).
+
+**Problem.** `plugins/autopilot/workflows/backlog-autopilot.js`'s VERDICT schema (and `seed-bugs.js`'s) makes these keys
+optional, so an omitted key passes and the audit cannot tell "checked, none" from "step skipped" (performance 6 of 15
+verdicts, docs 3, this cycle).
+
+**Approach.** List `round`, `outOfScope`, `ruleGap` and `unverified` in the schema's `required`, matching
+`plugins/autopilot/rules/review/_common.md`'s verdict JSON, so an omitted key is a schema error the agent retries, not a
+silent gap.
+
+**Acceptance criteria (draft).**
+AC1. A verdict without one of the four keys fails validation in `plugins/autopilot/tests/test-autopilot-workflow.mjs`.
+AC2. An empty array still passes.
+
+**Done (2026-12-14, profitbuild/factory#44).** In both workflows. `seed-bugs.js` does not require `resolved` and
+`upheldDisputes`, which answer an earlier round: a seed run has one.
