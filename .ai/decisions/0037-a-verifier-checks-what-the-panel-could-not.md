@@ -1,7 +1,7 @@
 # ADR-0037: A verifier agent checks what the review panel could not, with WebFetch from an allow-list that a session-level hook enforces (backlog #0-160)
 
 - **Status:** Accepted (2026-10-24); amended 2026-12-05 by backlog #0-367 (an unverifiable claim no longer stops the
-  item, see "Amendment" at the end)
+  item, see "Amendment" at the end) and 2026-12-14 by #0-370 (a verifier that answers no claim does)
 - **Backlog:** #0-160 (part C; part D, the test gate's artifact, shipped in PR #513)
 - **Date:** 2026-10-23
 - **Author:** human (owner chose the hook (E2), the allow-list and the split into two PRs; written up by Claude Code in the owner's session)
@@ -138,3 +138,15 @@ What stays: `refuted` blocks as a finding, the verifier's sources and read scope
 false claim the owner does not check reaches `main` if merged; the decision at the top of the PR is what stands
 against it. Fewer claims left unsettled is #0-355 (a dependency's code and docs), #0-364 (the secret scan in the gate's
 artifact), #0-368 (rendered k8s manifests in the artifact) and #0-369 (a claim the panel cannot ground becomes a test).
+
+## Amendment (2026-12-14, backlog #0-370; the owner)
+
+A verifier that **answers none** of the claims it was given stops the item, as one that gives no answer at all does, and
+the circuit breaker counts it. Why: since the amendment above, every claim left without an answer shipped as the owner's
+decision, so a verifier broken the same way on every run (a changed definition, a read scope that refuses the artifact)
+showed only as pull requests full of unsettled claims. What stays: one answer is enough to go on; a claim left without one,
+or answered `verified` or `refuted` without its source and quote, is `unverifiable` and ships as the decision. So a
+verifier that answers without sources is not seen as broken. After an acceptance fix the same holds.
+
+The commit the verifier is given is the one the test gate tested (backlog #0-362); until then, after a fix of a red test,
+it was the commit before that fix.

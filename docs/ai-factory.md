@@ -13,22 +13,25 @@ next-item.sh (code: ready follow-up → ready High bug → approved queue .ai/pl
   → architect (plan, predicted modules, the rules the implementer must have in front of it)
   → implementer (Opus; implementer-light on Sonnet for Complexity: low)
   → self-check: rule files the diff calls for, from which the plan listed no rule → implementer reads and checks them
-  → path gate (plugins/autopilot/scripts/changed-paths.sh)                                human-owned path, applied migration, POM supply chain,
+  → path gate (plugins/autopilot/scripts/changed-paths.sh), before every build (#0-362)     human-owned path, applied migration, POM supply chain,
                                                                                  build config, deleted/disabled tests, ready flag,
                                                                                  CLAUDE.md outside its blocks → BLOCKED
-  → test gate (plugins/autopilot/scripts/run-tests.sh: ./mvnw verify of HEAD, clean tree)  fixable → implementer (≤2) · env failure → BLOCKED
+  → test gate (plugins/autopilot/scripts/run-tests.sh: ./mvnw verify of HEAD, clean tree)  fixable → implementer (≤2) → path gate again · env failure → BLOCKED
        pass → artifact .ai/runs/<item>/gate-r<round>-<attempt>.json (HEAD, tests and JaCoCo per module, dependency:tree)
        for the reviewers and the acceptance reviewer; an unreadable report → BLOCKED (#0-160)
   → review panel, in parallel: general · architecture · security · performance · docs (+ migration, k8s when touched)
        invalid verdict → BLOCKED (fail closed) · NEEDS_HUMAN → BLOCKED · upheld dispute → BLOCKED
-       blocking → implementer → test gate → the reviewers that blocked + security + general, on the delta
+       every verdict holds all its lists and its round, or the reviewer is asked to correct it (#0-385)
+       blocking → implementer → path gate → test gate → the reviewers that blocked + security + general, on the delta;
+       migration or k8s, when a fix brings it in, joins once and judges the whole change (#0-362)
        (≤3 rounds) · same findings again → BLOCKED
   → verifier (when the panel approves and left claims unverified; #0-160, ADR-0037)
        gets only the claims, the commit and the gate's artifact, never the diff · reads only the gate's files ·
        WebFetch only https under OSV, GitHub advisories, Maven Central, Tomcat/Spring security pages, no query
        refuted → a blocking finding, back to the implementer (last round → BLOCKED) · unverifiable → the run goes
-       on and ships a ready PR labelled `needs-decision`, the claims on top, never auto-merged (#0-367) · every verdict in the PR
-  → acceptance-reviewer        REJECT → one fix → tests → one delta round → acceptance again · NEEDS_HUMAN → BLOCKED (risk-high: shipped labelled `needs-decision`, the question on top, #0-227)
+       on and ships a ready PR labelled `needs-decision`, the claims on top, never auto-merged (#0-367) ·
+       no claim answered at all → BLOCKED, the verifier is broken (#0-370) · every verdict in the PR
+  → acceptance-reviewer        REJECT → one fix → path gate → tests → one delta round → acceptance again · NEEDS_HUMAN → BLOCKED (risk-high: shipped labelled `needs-decision`, the question on top, #0-227)
   → shipper (outside the loop) PR with the full review record · item moved to BACKLOG-DONE.md · auto-merge only outside shadow mode
   → CI + Factory guards + CODEOWNERS on the PR · Main guard: red main → autopilot-stop issue
 ```

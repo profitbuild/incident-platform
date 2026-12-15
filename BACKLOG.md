@@ -5292,6 +5292,16 @@ panel, and stop when the branch moved after the gate; the same after an acceptan
 AC1. A fix-tests commit that touches a protected path stops the item NEEDS_HUMAN before the panel (a case of
      `test-autopilot-workflow.mjs`).
 AC2. The panel, the verifier and the next round read the HEAD the gate tested.
+AC3. (added 2026-12-14, the owner) A dimension the profile names only after a later fix (`migration`, `k8s`) joins the
+     panel once and judges the whole change: the same gap, as they were chosen in round 1 only.
+
+**Done (2026-12-14, the `/autopilot:research` of package 3, the owner: as recommended; profitbuild/factory#44).** Otherwise
+than the approach: the path gate runs before every build, not only once the HEAD moved, so a fix-tests commit is judged
+before the gate runs its code; the same after an acceptance fix. The workflow compares the commit tested with the one
+judged, and the second `changed-paths.sh` after the build is gone, since `run-tests.sh` itself stops when its build moved
+HEAD or a tracked file. A joining reviewer is told round 1; its verdict is recorded under the panel's round. Left to
+#0-376: a dimension that has approved does not see a later fix in its own area. Tested against a fake `agent()`; no real
+run on this code yet.
 
 ---
 
@@ -5481,6 +5491,9 @@ AC1. A run whose verifier returns `{"items": []}` for one or more claims stops t
 AC2. A run whose verifier answers at least one claim and leaves another without an answer still ships the unanswered one as the decision (#0-367), with a test.
 AC3. ADR-0037's amendment names the distinction.
 
+**Done (2026-12-14, profitbuild/factory#44).** Narrower than the approach's "has an answer of its own": an answer without
+its source and quote is an answer, so only a verifier that answers no claim at all stops the item.
+
 ### 0-371. A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason
 
 **Type:** ci · **Priority:** Low · **Status:** Open. From the review of #0-347 step 4b.2 (PR #764; architecture, rule gap, rounds 1 and 2).
@@ -5638,6 +5651,11 @@ Seen first on the factory (#0-348 4c.1: three panel rounds passed what a second 
 builds products unattended, nobody looks again before the owner. The second session's edge was not a fresh context
 (every subagent has one) but its task and what it could run.
 
+**Also (the reviews of profitbuild/factory#44, 2026-12-14).** A dimension that has approved is asked again only when the
+verifier refutes a claim it raised, or after an acceptance fix; so a second migration that a review fix adds is read by
+security, general and the reviewers that blocked, not by `migration`. Settle here whether the challenger covers it or the
+dimension is asked again.
+
 **Approach (to decide).** One more agent after the panel approves and before acceptance, `autopilot:review-challenger`:
 a fresh context, the whole diff, the item's acceptance criteria and the gate's artifact (the product's test results), a
 brief to find what the panel missed; read-only; its model chosen in its definition (Opus by default, Fable to measure);
@@ -5767,6 +5785,9 @@ silent gap.
 **Acceptance criteria (draft).**
 AC1. A verdict without one of the four keys fails validation in `plugins/autopilot/tests/test-autopilot-workflow.mjs`.
 AC2. An empty array still passes.
+
+**Done (2026-12-14, profitbuild/factory#44).** In both workflows. `seed-bugs.js` does not require `resolved` and
+`upheldDisputes`, which answer an earlier round: a seed run has one.
 
 ---
 

@@ -96,7 +96,7 @@ agent's `git commit --no-verify`/`-n`: the factory was built for git hooks, and 
 - A text that names the marker writes it with its reason (`gitleaks:allow: <reason>`) or builds it at run time, as
   `test-secret-scan.sh` does.
 - Left open: the two test keys copied across auth-service's tests, the root cause of both incidents (#0-361); the path
-  gate reads the HEAD before a fix-tests round's commits (#0-362, found here, not caused by it); forms of
+  gate reads the HEAD before a fix-tests round's commits (#0-362, found here, not caused by it; fixed 2026-12-14); forms of
   `--no-verify` `guard-tests.sh` does not read (#0-363); the scan's script read from the working tree, not the base,
   and its result missing from the gate's artifact (#0-364).
 - Amends ADR-0036's consequences: "Stopping it before the push ... is #0-156" is this ADR, and "The comment's reason
