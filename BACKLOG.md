@@ -223,14 +223,12 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
 | [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
-| [0-362](#0-362-the-path-gate-does-not-see-the-commits-of-a-fix-tests-round-before-the-panel) | The path gate does not see the commits of a fix-tests round before the panel | ci | Medium | Open |
 | [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Blocked (superseded, #0-396) |
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Blocked (superseded, #0-395) |
 | [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
 | [0-368](#0-368-the-gate-does-not-render-the-k8s-manifests-a-change-touches-so-claims-about-them-go-unsettled) | The gate does not render the k8s manifests a change touches, so claims about them go unsettled | ci | Medium | Open |
 | [0-369](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | A reviewer can leave a claim no source settles, where a test would | ci | Medium | Open |
-| [0-370](#0-370-a-verifier-that-answers-no-claim-ships-every-claim-as-a-decision-instead-of-stopping) | A verifier that answers no claim ships every claim as a decision instead of stopping | ci | Medium | Open |
 | [0-371](#0-371-a-safe_prefixes-entry-that-no-allow-rule-uses-stays-as-a-stale-reason) | A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason | ci | Low | Open |
 | [0-373](#0-373-factorymd-has-no-rule-for-an-agents-instruction-in-an-agent-editable-file-or-a-hooks-copy-of-a-configured-value) | `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value | ci | Medium | Open |
 | [0-374](#0-374-the-review-panel-does-not-try-to-get-past-a-new-check-nor-compare-a-moved-rule-with-its-source) | The review panel does not try to get past a new check, nor compare a moved rule with its source | ci | Medium | Open |
@@ -240,7 +238,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-382](#0-382-auth-services-slackworkspace-javadoc-names-the-wrong-reason-for-its-version) | auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version` | docs | Low | Open |
 | [0-383](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | Items of some size reach the autopilot without an architectural direction the owner saw | ci | Medium | Open |
 | [0-384](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | The migration reviewer is not put on the panel for a relation, enum or removed-field entity change | bug | Medium | Open |
-| [0-385](#0-385-a-reviewers-verdict-may-omit-outofscope-rulegap-unverified-and-round) | A reviewer's verdict may omit `outOfScope`, `ruleGap`, `unverified` and `round` | ci | Low | Open |
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
@@ -5270,31 +5267,6 @@ AC2. The owner's session is unchanged: it runs the working tree's plugin, as for
 
 ---
 
-### 0-362. The path gate does not see the commits of a fix-tests round before the panel
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open. Found with #0-156 (2026-12-04), not caused by it.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`.claude/workflows/backlog-autopilot.js` or its move under `plugins/autopilot/`, #0-347; `plugins/autopilot/tests/test-autopilot-workflow.mjs`: owner-only)
-
-**Problem.** In each review round `backlog-autopilot.js` runs the path gate (`changed-paths.sh`) first and the test
-gate after it. When the gate is `fixable`, the implementer commits a fix (`Mode: fix-tests`) and the gate runs again,
-but the path gate does not: a fix-tests commit that touches a protected path, a migration or the build configuration
-reaches the panel unseen by that round's path gate (the next round's, or CI's Factory guards on the PR, sees it). And
-the round's `head` (`pg.paths.head`, which becomes `lastHead`, the panel's `previousSha` next round and the HEAD the
-verifier is given) is the HEAD before the fix, not the one the gate tested.
-
-**Approach (to decide).** When the gate's `head` is not the path gate's, run the path gate again on it before the
-panel, and stop when the branch moved after the gate; the same after an acceptance fix. Written and tested once on
-#0-156's branch (for a fold that rewrote commits), dropped with that fold: the change and its cases are small.
-
-**Acceptance criteria (draft).**
-AC1. A fix-tests commit that touches a protected path stops the item NEEDS_HUMAN before the panel (a case of
-     `test-autopilot-workflow.mjs`).
-AC2. The panel, the verifier and the next round read the HEAD the gate tested.
-
----
-
 ### 0-363. An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read
 
 **Type:** security · **Priority:** Medium · **Status:** Blocked — superseded by #0-396 (2026-12-13, its AC5 and AC6); was Open. From
@@ -5458,29 +5430,6 @@ AC2. A replay of #0-361's round 1 under the rule leaves `ver-e9fab8e2` as a test
 
 ---
 
-### 0-370. A verifier that answers no claim ships every claim as a decision instead of stopping
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From review round 3 of #0-367 (architecture, non-blocking FAC-A02).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`.claude/workflows/backlog-autopilot.js` `verifyClaims`, `plugins/autopilot/tests/test-autopilot-workflow.mjs`, ADR-0037: owner-only)
-
-**Problem.** `verifyClaims` counts a claim the verifier left without an answer (or answered without a source and a
-quote) as `unverifiable`, which is fail-closed. Before #0-367 that stopped the item, so a verifier that answered
-nothing, a valid `{"items": []}` included, showed up as a stop. Since #0-367 an unverifiable claim ships as the PR's
-`needs-decision`: a verifier broken the same way on every run (a changed definition, a read scope that refuses the
-artifact) now turns every claim of every run into a decision, never auto-merged but never seen as the verifier's
-failure either, only as PR bodies full of unsettled claims.
-
-**Approach (to decide).** Tell "the verifier answered and could not settle" from "the verifier did not answer": a
-verification with claims in which no claim has an answer of its own (every item filled in by the fail-closed default)
-stops the item as `verifier gave no answer` does, so the breaker counts it.
-
-**Acceptance criteria (draft).**
-AC1. A run whose verifier returns `{"items": []}` for one or more claims stops the item with a reason that names the verifier, in both verifier stages, with a test each.
-AC2. A run whose verifier answers at least one claim and leaves another without an answer still ships the unanswered one as the decision (#0-367), with a test.
-AC3. ADR-0037's amendment names the distinction.
-
 ### 0-371. A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason
 
 **Type:** ci · **Priority:** Low · **Status:** Open. From the review of #0-347 step 4b.2 (PR #764; architecture, rule gap, rounds 1 and 2).
@@ -5638,6 +5587,11 @@ Seen first on the factory (#0-348 4c.1: three panel rounds passed what a second 
 builds products unattended, nobody looks again before the owner. The second session's edge was not a fresh context
 (every subagent has one) but its task and what it could run.
 
+**Also (the reviews of profitbuild/factory#44, 2026-12-14).** A dimension that has approved is asked again only when the
+verifier refutes a claim it raised, or after an acceptance fix; so a second migration that a review fix adds is read by
+security, general and the reviewers that blocked, not by `migration`. Settle here whether the challenger covers it or the
+dimension is asked again.
+
 **Approach (to decide).** One more agent after the panel approves and before acceptance, `autopilot:review-challenger`:
 a fresh context, the whole diff, the item's acceptance criteria and the gate's artifact (the product's test results), a
 brief to find what the panel missed; read-only; its model chosen in its definition (Opus by default, Fable to measure);
@@ -5748,25 +5702,6 @@ AC1. `test-changed-paths.sh` has a case per new annotation and one for a removed
 `migration` in `dimensions`.
 AC2. A diff with no mapping annotation on a `+`/`-` line still gives no `migration`.
 AC3. `.ai/rules/review/migration.md` unchanged (MIG-03 already covers it).
-
----
-
-### 0-385. A reviewer's verdict may omit `outOfScope`, `ruleGap`, `unverified` and `round`
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-07).
-
-**Problem.** `plugins/autopilot/workflows/backlog-autopilot.js`'s VERDICT schema (and `seed-bugs.js`'s) makes these keys
-optional, so an omitted key passes and the audit cannot tell "checked, none" from "step skipped" (performance 6 of 15
-verdicts, docs 3, this cycle).
-
-**Approach.** List `round`, `outOfScope`, `ruleGap` and `unverified` in the schema's `required`, matching
-`plugins/autopilot/rules/review/_common.md`'s verdict JSON, so an omitted key is a schema error the agent retries, not a
-silent gap.
-
-**Acceptance criteria (draft).**
-AC1. A verdict without one of the four keys fails validation in `plugins/autopilot/tests/test-autopilot-workflow.mjs`.
-AC2. An empty array still passes.
 
 ---
 

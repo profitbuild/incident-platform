@@ -518,10 +518,10 @@ security boundary, so every rule that matters is also enforced outside the model
   `AGENTS.md`, the gates' own files (`plugins/autopilot/scripts/`, `scripts/factory-admin/`, `.devcontainer/`, `.factory/`, and
   the factory's plugin `plugins/autopilot/`, backlog #0-344) and the build configuration (`.mvn/`, `mvnw`, `mvnw.cmd`); `CLAUDE.md` outside its `agent-editable` blocks. They are
   denied to autopilot sessions for the file tools (`.claude/settings.autopilot.json`), guarded heuristically
-  for the shell (`plugins/autopilot/hooks/guard-protected-bash.sh`), stop an item before review when committed
-  (`plugins/autopilot/scripts/changed-paths.sh`, which reads the list from the base commit and refuses to run without
-  it), and need the owner's review on a PR (`.github/CODEOWNERS`, effective once the protection rule
-  requires it). Factory scripts run only while identical to `main`, the plugin's `plugins/autopilot/` too since #0-345 (`guard-factory-scripts.sh`). The shell
+  for the shell (`plugins/autopilot/hooks/guard-protected-bash.sh`), stop an item when committed, before its build and
+  its review (`plugins/autopilot/scripts/changed-paths.sh`, which reads the list from the base commit and refuses to run
+  without it; before every build since #0-362: a commit that fixed a red test was built unjudged until then), and need
+  the owner's review on a PR (`.github/CODEOWNERS`, effective once the protection rule requires it). Factory scripts run only while identical to `main`, the plugin's `plugins/autopilot/` too since #0-345 (`guard-factory-scripts.sh`). The shell
   guard's `git grep` and label checks, and the reviewers' `git grep` check in `readonly-bash.sh`, refuse the
   command when the check itself fails (backlog #0-130), and so do the guards' other checks since #0-132: they match
   with bash's own regex over the whole command (`finds` in `_lib.sh`), so a grep that fails or is missing, or a
@@ -654,7 +654,8 @@ security boundary, so every rule that matters is also enforced outside the model
   `needs-decision`, the claims quoted first under "Decision needed", and the workflow never merges it (`merge` needs none
   unsettled). **Weaker than before, knowingly**: before, such a claim stopped the item as a draft until the owner accepted
   it by its id; now a false one the owner merges unchecked reaches `main`. The label, the decision at the top of the PR
-  and the merge condition are what hold it; #0-355, #0-364, #0-368 and #0-369 shrink what goes unsettled.
+  and the merge condition are what hold it; #0-355, #0-364, #0-368 and #0-369 shrink what goes unsettled. A verifier that
+  answers none of its claims is broken, not undecided, and stops the item (backlog #0-370).
   **Weaker than before, knowingly (WebFetch)**: WebFetch used to be absent from
   autopilot sessions; now a hook decides who uses it, and the autopilot's allow rules (by host, as Claude Code's
   rules match) would let any agent reach those six hosts if the hook failed open. Its tests and Factory

@@ -97,7 +97,7 @@ settled again at its analysis.
 | 1 | #0-393 | critical | high | the plugin's tests run in `profitbuild/factory`, so every later fix is tested before it merges; closed 2026-12-14 | — |
 | 2 | #0-401, #0-400 | important | low | the WebFetch guard lets the owner's agents read; a hook with no input refuses | 1 |
 | | **2. Faults in a run** | | | | |
-| 3 | #0-362, #0-370, #0-385 | critical | low | a fix after the tests passes the path gate again; a broken verifier stops the run; an incomplete verdict is an error | 1 |
+| 3 | #0-362, #0-370, #0-385 | critical | low | a fix after the tests passes the path gate again; a broken verifier stops the run; an incomplete verdict is an error; closed 2026-12-15 | 1 |
 | 4 | #0-335, #0-201 | critical | low | a wrapped or wrong `Touches` is refused, not cut | 1 |
 | 4a | #0-402, #0-403 | important | medium | one queue for the owner and the autopilot, and `/autopilot:backlog`, which shows it and what can start; then this table moves to `.ai/plan/queue.md` | 4 |
 | 5 | #0-384 | critical | ~low | the migration reviewer also gets relations, enums and removed fields | 1 |
