@@ -40,29 +40,54 @@
   "workspaceFolder": "/workspace",
   "mounts": [
     "source=incident-platform-claude,target=/home/dev/.claude,type=volume",
-    "source=incident-platform-gh,target=/home/dev/.config/gh,type=volume",
+    // The hour token of the app `profitbuild-autopilot` (backlog #0-330, ADR-0034 amended), read-only: the host's
+    // dev-token.mjs (factory's dispatcher/bin, `--app autopilot --watch`) writes `token` there and nothing else, and git
+    // and gh here read it at every call (the Dockerfile's helper and wrapper). The directory must exist before the
+    // container starts (dev-token.mjs creates it). Never the key's directory, ~/.config/profitbuild-autopilot, which
+    // dev-token.mjs refuses to write into and check-autopilot-config.sh refuses here; and only at /run/factory-token, the
+    // one path the session's deny rule and the shell guard name (they stop an agent's plain read of it, not a quoted or
+    // globbed path, #0-211, nor code the agents run: README "Known gaps of the autopilot's app"). No gh login is kept: the volume
+    // incident-platform-gh, which held the bot's classic token, is no longer mounted.
+    "source=${localEnv:HOME}/.local/state/profitbuild-autopilot,target=/run/factory-token,type=bind,readonly",
     "source=incident-platform-m2,target=/home/dev/.m2,type=volume"
   ],
   "containerEnv": {
-    // Every commit made in this container is the machine account's (#0-113), whoever types it: the
+    // Every commit made in this container is the autopilot app's bot user's (#0-113, #0-330), whoever types it: the
     // variables win over any user.name/user.email, including a .gitconfig an IDE copies in from the host,
-    // and a rebuild keeps them. The address is the account's GitHub noreply one, so no real mailbox
-    // reaches the public history. Pushing as the bot is gh's login (a token in the gh volume).
-    "GIT_AUTHOR_NAME": "lukaszplawiakbot",
-    "GIT_AUTHOR_EMAIL": "340222835+lukaszplawiakbot@users.noreply.github.com",
-    "GIT_COMMITTER_NAME": "lukaszplawiakbot",
-    "GIT_COMMITTER_EMAIL": "340222835+lukaszplawiakbot@users.noreply.github.com",
+    // and a rebuild keeps them. The address is its GitHub noreply one, <user id>+<login>, so no real mailbox
+    // reaches the public history; the user id is GitHub's for `profitbuild-autopilot[bot]`
+    // (`gh api users/profitbuild-autopilot%5Bbot%5D`). Pushing as it is the app's token (mounts above).
+    "GIT_AUTHOR_NAME": "profitbuild-autopilot[bot]",
+    "GIT_AUTHOR_EMAIL": "368603003+profitbuild-autopilot[bot]@users.noreply.github.com",
+    "GIT_COMMITTER_NAME": "profitbuild-autopilot[bot]",
+    "GIT_COMMITTER_EMAIL": "368603003+profitbuild-autopilot[bot]@users.noreply.github.com",
+    // git reads no ~/.gitconfig here (#0-330, review round 2): an IDE's git credential helper written there (VS Code's
+    // asks the host's, the owner's login) would get the app's token at every `store` after a push, which the system
+    // helper's `quit=1` does not stop. The identity above, the helper, safe.directory and the hooks are the image's
+    // system config and these variables, so nothing is lost.
+    "GIT_CONFIG_GLOBAL": "/dev/null",
     // The autopilot's preflight refuses to start without these two (backlog #0-194, ADR-0052): the first says the
     // session inherited this container's environment, the second is the login gh and the GIT_* names above must
     // be, so that a run on the host, under the owner's identity, stops before its first agent.
     "FACTORY_DEVCONTAINER": "1",
-    "FACTORY_BOT_LOGIN": "lukaszplawiakbot",
+    "FACTORY_BOT_LOGIN": "profitbuild-autopilot[bot]",
     "TESTCONTAINERS_HOST_OVERRIDE": "host.docker.internal",
     "TESTCONTAINERS_RYUK_DISABLED": "false",
     "OLLAMA_URL": "http://host.docker.internal:11434",
     "FACTORY_BASE_REF": "origin/main",
     "FACTORY_NTFY_TOPIC": "${localEnv:FACTORY_NTFY_TOPIC}",
     "FACTORY_NTFY_SERVER": "${localEnv:FACTORY_NTFY_SERVER}"
+  },
+  // No channel of an IDE to the host's logins in the processes it starts here (#0-330, its independent review): VS
+  // Code's terminals get an askpass program and an IPC handle that ask the host's git login (the owner's), and a
+  // forwarded SSH agent. Blanked here, as factory's devcontainer blanks the agent; whether VS Code's git extension sets
+  // the first two again in its own terminals is not verified, so the boundary is starting the autopilot's session with
+  // `devcontainer exec` (docs/ai-factory.md, Setup 1), which forwards none of them.
+  "remoteEnv": {
+    "GIT_ASKPASS": "",
+    "VSCODE_GIT_ASKPASS_MAIN": "",
+    "VSCODE_GIT_IPC_HANDLE": "",
+    "SSH_AUTH_SOCK": ""
   },
   // No arguments: sudo allows none, and the ntfy host comes from the image (build.args above, backlog #0-283).
   "postStartCommand": "sudo /usr/local/bin/init-firewall.sh",

@@ -127,7 +127,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-202](#0-202-the-owner-and-the-bot-share-one-working-tree) | The owner and the bot share one working tree | design | Low | Open |
 | [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
-| [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Low | Open |
+| [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Medium | Open |
 | [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Blocked (superseded, #0-396) |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, #0-395) |
@@ -252,6 +252,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-401](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | The WebFetch guard refuses a subagent of the owner's session | ci | Medium | Open |
 | [0-402](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | The queue refuses the owner's items, so their order is kept in a second place | ci | Medium | Open |
 | [0-403](#0-403-nothing-shows-the-queue-its-progress-and-what-can-start-now) | Nothing shows the queue, its progress and what can start now | ci | Medium | Open |
+| [0-404](#0-404-the-shipper-holds-the-products-type-to-commit-type-table-as-prose) | The shipper holds the product's Type to commit-type table as prose | tech-debt | Medium | Open |
+| [0-405](#0-405-the-fixture-product-cannot-run-the-autopilot-on-an-app-token) | The fixture product cannot run the autopilot on an app token | ci | Low | Open |
 
 ---
 
@@ -1802,6 +1804,10 @@ outside the allow-list, directly or through any container it can start.
 AC2. The Testcontainers tests still run in the autopilot's test gate (B, C), or the gate's reduced scope
 is documented and CI covers the rest (A).
 AC3. `docs/ai-factory.md` and README "Infrastructure Hardening" describe the boundary as it is.
+AC4. Since #0-330 the autopilot app's hour token is mounted at `/run/factory-token`, readable by any code run as `dev`
+     (a branch's tests included), which the agents' deny rule and guard do not bind (review round 3 of #0-330's third
+     pull request, security, its rule gap): the chosen option says whether the test gate runs where the token is
+     mounted, and `factory.md` names a secret mounted into the container as readable by the code the agents run.
 
 ---
 
@@ -2582,7 +2588,7 @@ ADR-0048 why. Whether the positive controls should agree on `isNotEqualTo(401)` 
 ### 0-211. Two lists of secret paths, and nothing keeps them equal
 
 **Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Low · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 6c, ADR-0055, 2026-11-13. From the security reviewer's rule gap in review round 1 of #0-207
+**Type:** ci · **Priority:** Medium (raised 2026-12-15: since #0-330 the lists guard the app's hour token, `/run/factory-token`) · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 6c, ADR-0055, 2026-11-13. From the security reviewer's rule gap in review round 1 of #0-207
 (2026-11-06).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json,
@@ -2606,6 +2612,17 @@ AC1. The regex names every path the Read deny rules of both settings files name,
      out; `test-hooks.sh` has a refused case for each added path.
 AC2. A check (Factory guard or `test-hooks.sh`) derives the list from the deny rules and fails when the regex misses
      one, so the next added secret cannot drift.
+AC3. The regex is matched on the command's words after shell quote removal, as the guards that read words do
+     (`shell_words`): today `cat /run/fac""tory-token/token`, or `gh pr create --body-file` and `git commit -F` with such a
+     path, pass it, and the shipper may run both (review round 1 of #0-330's third pull request, security, finding 1, and
+     its rule gap), nor a glob (`cat /run/fac*/token`, round 3); `test-hooks.sh` has a refused case for a quoted and a
+     globbed secret path.
+     The plugin's README (item 10) then says what the guard stops, as the product's README does since #0-330.
+AC4. The guard also refuses the commands that print a mounted token without naming its path: `gh auth token`,
+     `gh auth status --show-token`, `git credential fill`, the app token's helper called directly. Today the session's
+     settings keep them away (`Bash(gh auth *)` denied, `git credential` allowed to no agent), and nothing records that
+     a wider allow rule would open them (the independent review of #0-330's third pull request, finding 3). Now in the plugin
+     (`plugins/autopilot/settings/core.json` and `hooks/guard-protected-bash.sh`, in `profitbuild/factory`).
 
 ### 0-212. A factory commit does not say which run and which agent wrote it
 
@@ -3007,7 +3024,7 @@ each case is a test of the check.
 ### 0-234. A refused second factory-ops call leaves no record the audit reads
 
 **Track:** Factory – pomiary i audyt
-**Type:** ci · **Priority:** Low · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. From the architecture review (FAC-A03) of #0-169 (2026-11-13).
+**Type:** ci · **Priority:** Medium (raised 2026-12-15: since #0-330 the lists guard the app's hour token, `/run/factory-token`) · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. From the architecture review (FAC-A03) of #0-169 (2026-11-13).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-169
 **Touches:** factory (plugins/autopilot/hooks/factory-ops-bash.sh, plugins/autopilot/hooks/test-hooks.sh, plugins/autopilot/scripts/audit-data.sh,
 .claude/agents/audit-pipeline.md)
@@ -4815,7 +4832,9 @@ AC2. The plugin's version is pinned the way the root POM pins its other plugins,
 
 **Track:** Factory – ulepszenia
 **Type:** security · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 3 of
-`.ai/context/migration/interim.md`); part 1 of 3 done, the app and its ruleset (2026-12-13).
+`.ai/context/migration/interim.md`); the three pull requests are done: the app and its ruleset (PR #813, 2026-12-13),
+`factory` PR #43 (merged as `1ef82b41`, 2026-12-15) and the pin with the devcontainer (2026-12-15). Left: AC2's run on
+the new token, and AC5 a week after it.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (`.github/repository-settings/`, `.devcontainer/`, `.factory/autopilot.json`, `.factory/plugin.pin`,
 `.github/scripts/check-factory-copies.rb` and its test, and in `profitbuild/factory` `dispatcher/bin/dev-token.mjs`, `plugins/autopilot/scripts/preflight.sh`,
@@ -5485,6 +5504,21 @@ AC3. Each rule names how it is held ("Enforced by" a check, or "Backed by" revie
 AC4. `factory.md` has a rule for a new GitHub App or a new bypass actor of a ruleset: the fewest permissions and refs that
      do the work, and where its key lies and what it can still reach listed in README "Infrastructure Hardening" (the
      security review of #0-330, its rule gap, 2026-12-13).
+AC5. `factory.md` names ADR-0034's rule that an empty answer from an app's token proves nothing (#0-330), and the
+     preflight's read of the base branch's CI follows it: it shows it can see the workflow's runs (e.g. counts them on
+     any branch) before it takes "none" for "no run yet" (review round 4 of `factory` PR #43, architecture, ARC-05).
+AC6. `factory.md` has a rule that a script of `factory`'s kept in a product, made after it rather than copied byte for
+     byte, is compared by a check (`check-factory-copies.rb`) or named as a hand copy where it lives: the product's
+     `.devcontainer/gh-app-token.sh` and `git-credential-app-token.sh` are such copies (review round 1 of #0-330's third
+     pull request, architecture, its rule gap). The two lists of secret paths kept in the plugin are #0-211's.
+AC7. `factory.md` says that a check over host paths (the product's devcontainer mounts: `check-autopilot-config.sh` rule
+     6) holds them to an allow list of exact texts, not a list of refused forms: a deny list of paths was got past by
+     `..`, a variable, letter case, `/.`, `//`, upper-case keys and an unread `workspaceMount` in the reviews of
+     #0-330's third pull request (round 2, security, its rule gap; the independent review). And such a check reads
+     every key of `devcontainer.json` that reaches the host or the container, as an allow list of keys:
+     `privileged`, `capAdd`, `securityOpt`, `initializeCommand` (it runs on the host), `features`, `build.context`,
+     `${localEnv:…}` in `containerEnv` and `build.args`; `check-autopilot-config.sh` rule 6 reads only the mounts,
+     `workspaceMount` and `runArgs` (round 4, security, finding 2 and its rule gap).
 
 ---
 
@@ -6300,3 +6334,46 @@ AC5. It fails loudly: GitHub not answering shows "in progress: unknown", never a
      is an error that names it.
 AC6. The script reads the backlog through `_backlog.sh` only, writes nothing, and names no product. A test covers AC1 to AC5
      on a made-up queue.
+
+---
+
+### 0-404. The shipper holds the product's Type to commit-type table as prose
+
+**Track:** Factory – ulepszenia
+**Type:** tech-debt · **Priority:** Medium · **Status:** Open. From review round 4 of `factory` PR #43 (architecture, ARC-02; owner, 2026-12-15).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-330
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/agents/shipper.md`, `plugins/autopilot/scripts/_config.sh`, `plugins/autopilot/schemas/autopilot.schema.json`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/scripts/preflight.sh`, their tests; here the pin, `.factory/autopilot.json`: owner-only)
+
+**Problem.** Since #0-330 every item's branch is `factory/…`, so the prefix no longer tells the commit's type, and
+`shipper.md` maps the item's **Type:** to it in prose (`bug` and `security` → `fix`, `tech-debt` → `refactor`, …). That
+table is this product's Types in a plugin that names no product, and nothing checks it: a product whose Types have
+other names (`enhancement`, `chore`) gets a pull request title that is not a Conventional Commit, silently.
+
+**Acceptance criteria (draft).**
+AC1. The product's configuration holds the map from a Type to a Conventional type, checked by `_config.sh` (every Type of
+     `branchPrefixes` has one, each a Conventional type), and the workflow hands the item's to the shipper, as it hands the
+     labels and the base branch; `shipper.md` names no Type.
+AC2. A test: an item of a Type the map lacks is refused before it starts, not shipped under a made-up type.
+AC3. In the same `factory` pull request, the review's notes of PR #43: `preflight.sh`'s header names its refusal of a
+     login `gh` keeps beside the app's token; its comment citing "review round 1 of factory PR #43" cites the backlog
+     item instead; `shipper.md`'s example branch is `factory/0-25-…`, not `fix/0-25-…`.
+
+---
+
+### 0-405. The fixture product cannot run the autopilot on an app token
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. Found while planning #0-330's third pull request (owner, 2026-12-15).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-330, #0-389
+**Touches:** factory (the fixture repository `autopilot-fixture-spring`, `.ai/context/migration/plugin.md`: owner-only)
+
+**Problem.** Since #0-330 the plugin's preflight runs only on a GitHub App's installation token that reaches the
+product's repository alone. The fixture product of step 6 (`autopilot-fixture-spring`, on the owner's personal account)
+has no app: its devcontainer still logs `gh` in with a PAT, so its next run is refused at the preflight.
+
+**Acceptance criteria (draft).**
+AC1. The fixture runs the autopilot on an app's token: its own app on its account, or the fixture moved under
+     `profitbuild` (#0-389) with an installation there, minted by `dev-token.mjs` with its options.
+AC2. Its devcontainer mounts the token as this product's does, and keeps no `gh` login; one run on it is recorded in
+     `plugin.md`.
+

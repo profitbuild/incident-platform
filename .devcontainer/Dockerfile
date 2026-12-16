@@ -134,20 +134,26 @@ COPY githooks/ /usr/local/share/githooks/
 RUN chown -R root:root /usr/local/share/githooks \
     && chmod 0755 /usr/local/share/githooks /usr/local/share/githooks/pre-commit /usr/local/share/githooks/pre-push \
     && git config --system core.hooksPath /usr/local/share/githooks
-# git push uses gh's login (the machine account's token, in the gh volume): the credential helper
-# `gh auth setup-git` would write, but in the system config, as `setup-git` writes ~/.gitconfig, which a
-# rebuild loses while the gh login survives (seen 2026-10-09: push then asked for a password). The empty
-# entry clears any helper configured before it. It holds no secret: without a gh login, a push fails.
+# git and gh use the hour token of the app `profitbuild-autopilot` (backlog #0-330, ADR-0034 amended), which the host
+# writes to the directory devcontainer.json mounts read-only at /run/factory-token: no login is stored here. gh through
+# the wrapper /usr/local/bin/gh, ahead of /usr/bin/gh on PATH; git through the helper, set in the system config so a
+# rebuild keeps it. The empty entry clears any helper configured before it; the helper answers `quit=1` without a
+# token, so none configured after it (an IDE's, in ~/.gitconfig) is asked either. Both read the file at every call, so a
+# token the host renews is the next call's. They hold no secret. The dispatcher's task container is built from this
+# image too and mounts no token: there gh and git reach GitHub with nothing, as before (task.json).
+COPY --chmod=0755 gh-app-token.sh /usr/local/bin/gh
+COPY --chmod=0755 git-credential-app-token.sh /usr/local/bin/git-credential-app-token
 RUN git config --system --add credential.https://github.com.helper '' \
-    && git config --system --add credential.https://github.com.helper '!/usr/bin/gh auth git-credential'
+    && git config --system --add credential.https://github.com.helper /usr/local/bin/git-credential-app-token
 
 USER ${USERNAME}
 WORKDIR /home/${USERNAME}
 
 # The mount points of the named volumes (devcontainer.json), created here as `dev`: Docker gives a new
 # volume the owner of the directory it is mounted over, and one the image does not have is root's. Without
-# this, ~/.m2 and ~/.config/gh were root-owned: Maven could not write its cache, gh could not store the login.
-RUN mkdir -p /home/${USERNAME}/.m2 /home/${USERNAME}/.config/gh /home/${USERNAME}/.claude
+# this, ~/.m2 was root-owned and Maven could not write its cache. ~/.config/gh is no volume since backlog #0-330 (no gh
+# login is kept), and gh makes it on its first call.
+RUN mkdir -p /home/${USERNAME}/.m2 /home/${USERNAME}/.claude
 
 # Claude Code updates nothing in the container: DISABLE_AUTOUPDATER stops the background check only, and
 # `claude update` or `claude install` would still lay a newer version out under ~/.local; DISABLE_UPDATES blocks every

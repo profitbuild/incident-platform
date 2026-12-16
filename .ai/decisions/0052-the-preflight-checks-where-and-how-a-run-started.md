@@ -34,6 +34,10 @@ The preflight refuses, naming the missing signal, when:
 2. **not the bot**: `FACTORY_BOT_LOGIN` (`containerEnv`, next to the `GIT_*` it names) is unset, or `GIT_AUTHOR_NAME`,
    `GIT_COMMITTER_NAME` or `gh api user`'s login differs from it, or `GIT_AUTHOR_EMAIL` or `GIT_COMMITTER_EMAIL` is
    not its noreply address (`<id>+<login>@users.noreply.github.com`). GitHub attributes a commit by its email.
+   **Amended by #0-330 (2026-12-15):** the bot is the app `profitbuild-autopilot`'s, `profitbuild-autopilot[bot]`; its
+   login is read through GraphQL's `viewer`, since an app's token has no `user`, and the token must be an
+   installation's that reaches this repository alone, with no login `gh` keeps beside it (ADR-0034, "Amendment
+   (#0-330)").
 3. **no firewall**: `curl https://example.com` (the host of `init-firewall.sh`'s self-test) exits with anything but
    6, 7 or 28 ("could not resolve", "refused", "timed out"), or curl is missing. Any other exit, a TLS error after a
    connection included, refuses.

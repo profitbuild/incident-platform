@@ -165,7 +165,7 @@ item after each of its steps; phase 3's items are done in the plugin's form only
 | 10 | #0-236 | the run's state out of the working tree (reopened by the owner on 2026-12-13, before its PR) |
 | 11 | #0-316 | a lean `CLAUDE.md`: every agent call reads it, and on a subscription each read draws on the limits |
 | 12 | #0-212 | each commit says which run and agent wrote it: taken in by #0-396 (2026-12-13, open), which does not wait for #0-204 (the lock holds the run id) |
-| 13 | #0-330 | an app's token that lives an hour instead of the bot's classic PAT (its own app, not builder-app: 2026-12-13) |
+| 13 | #0-330 | an app's token that lives an hour instead of the bot's classic PAT (its own app, not builder-app: 2026-12-13); in use since 2026-12-15, AC2's run and AC5 left |
 | 14 | #0-331 | the queue in GitHub Issues: a bug from the phone, with no pull request |
 | 15 | #0-263 | a bug fix's test is run on the code before the fix |
 | 16 | #0-264 | a green PR is not merged on a base that moved under it |
