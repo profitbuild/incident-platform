@@ -254,6 +254,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-403](#0-403-nothing-shows-the-queue-its-progress-and-what-can-start-now) | Nothing shows the queue, its progress and what can start now | ci | Medium | Open |
 | [0-404](#0-404-the-shipper-holds-the-products-type-to-commit-type-table-as-prose) | The shipper holds the product's Type to commit-type table as prose | tech-debt | Medium | Open |
 | [0-405](#0-405-the-fixture-product-cannot-run-the-autopilot-on-an-app-token) | The fixture product cannot run the autopilot on an app token | ci | Low | Open |
+| [0-406](#0-406-a--inside-touches-cuts-it-so-a-protected-path-after-it-is-not-seen-before-the-start) | A ` · ` inside Touches cuts it, so a protected path after it is not seen before the start | security | Medium | Open |
 
 ---
 
@@ -2442,16 +2443,21 @@ derives the modules with `gsub("\\([^)]*\\)"; "")` (`:70`), which does not nest,
 say so in `.ai/rules/planning.md`, or make the module split nest-aware; the first is needed in any case.
 
 **Acceptance criteria (draft).**
-AC1. Factory guards fails a PR whose `BACKLOG.md` has an item with an `**Autopilot:**` line and an unknown module in
-     its `**Touches:**`, whether or not `.ai/plan/queue.md` exists or lists it; a case in `test-queue.sh` (or its own
-     test) shows it.
+AC1. Factory guards fails a PR whose `BACKLOG.md` has a `ready` item with an unknown module in its `**Touches:**`,
+     whether or not `.ai/plan/queue.md` exists or lists it; a case in `test-queue.sh` (or its own test) shows it.
+     (Narrowed at the implementation, 2026-12-17, the owner's decision after `/autopilot:research`: from every item
+     with an `**Autopilot:**` line to the `ready` ones, the only ones a run can start; a `proposed` or human-only
+     item's Touches is checked when `/autopilot:ready` marks it ready.)
 AC2. A Touches line with a parenthesis inside a module's parentheses is either read correctly or refused with an
-     error naming the item; a test shows which.
+     error naming the item; a test shows which. (Done both ways: nested parentheses are read correctly, and
+     parentheses that do not balance are refused with an error naming the item.)
 AC3. `next-item.sh` refuses an item whose Touches holds an unknown module on every path it picks by (manual, follow-up,
      high bug), as `check-queue.sh` does for a queued row; `test-queue.sh` shows it with #0-360's Touches line as readied
      in PR #766 (impact after `;`, outside the parentheses). (R-2026-12-08-pipeline-01)
 AC4. `ready.md` point 11 says the impact goes inside a module's parentheses or into the criteria, never as free text
-     after the modules, and the PR's scope line prints the modules the measurement used. (R-2026-12-08-pipeline-01)
+     after the modules, and the PR's scope line prints the modules the measurement used. (R-2026-12-08-pipeline-01;
+     its second half held already: the run record's scope gives `touches`, the modules the measurement used,
+     `scopeOf` in `backlog-autopilot.js`.)
 
 ### 0-202. The owner and the bot share one working tree
 
@@ -4999,10 +5005,16 @@ than read as a shorter value. Or read the continuation into the value; failing i
 format the skills ask for.
 
 **Acceptance criteria (draft).**
-AC1. An item whose `**Touches:**` or `**Autopilot:**` line continues on the next line is reported invalid by
-     `check-queue.sh`, naming the item and the field.
+AC1. An item whose `**Touches:**` or `**Autopilot:**` line continues on the next line is read whole: the value runs
+     until a blank line, a heading or another `**Field:**` line (a Risk, Complexity, Depends on or Follow-up of line
+     continues the Autopilot line), and the `**Type:**` line is read alone, as `start-item.sh` reads its Status.
+     (Changed at the implementation, 2026-12-17: the owner chose reading the continuation over refusing it, after
+     `/autopilot:research`; the draft asked `check-queue.sh` to report it invalid.)
 AC2. An owner-only path on such a continuation can no longer reach the autopilot as writable.
 AC3. `plugins/autopilot/tests/test-queue.sh` shows both, and a one-line value still passes.
+AC4. A wrapped Autopilot line keeps its Depends on (the item waits for a dependency written on the continuation), and
+     another field's line written under Touches is read into Touches and refused as an unknown module, never dropped
+     (added at the implementation, review rounds 1 and 3 of profitbuild/factory#46).
 
 ---
 
@@ -5568,6 +5580,14 @@ and in prose, and each named in the change) belongs here too.
 AC5. FAC-S01 says how the rule of two applies to a subagent a skill starts in the owner's session, with no guard of
      the plugin: whether the owner's own change lifts its first part (text someone else controls), as ADR-0076 decides
      for `/autopilot:challenge` (the security review of #0-377, its rule gap).
+
+**A fourth case (#0-335, #0-201, profitbuild/factory#46).** A parser behind a gate that decides whether an item may
+start (`_backlog.sh`, read by `check-queue.sh` and `next-item.sh`) is a check in AC1's sense: it took four review
+rounds, and the fix of round 2's findings opened a new hole (a field line joined to Touches with ` · ` cut it, dropping
+a protected path or a Depends on), found in round 3 only because two reviewers tried inputs against the parser by
+hand, and fixed in a fourth commit with its own case. AC1's rule
+names such a parser too: each odd form it reads (a wrapped line, another field's line under a field, a separator inside
+a value) falls on the refusing side, with a case in its test.
 
 ---
 
@@ -6377,3 +6397,30 @@ AC1. The fixture runs the autopilot on an app's token: its own app on its accoun
 AC2. Its devcontainer mounts the token as this product's does, and keeps no `gh` login; one run on it is recorded in
      `plugin.md`.
 
+---
+
+### 0-406. A ` · ` inside Touches cuts it, so a protected path after it is not seen before the start
+
+**Track:** Factory – bug naprawa
+**Type:** security · **Priority:** Medium · **Status:** Open. From the security review of #0-335 and #0-201's pin move
+(round 1, 2026-12-17: non-blocking, and its rule gap).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-335, #0-201, #0-374
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/tests/test-queue.sh`,
+`plugins/autopilot/rules/review/factory.md`; here: `.factory/plugin.pin` and the pinned copy: owner-only)
+
+**Problem.** `_backlog.sh`'s `field()` ends a field's value at the first ` · `, the separator of the Autopilot line's
+fields, and `backlog_json` reads Touches through it too. A ` · ` inside the text of a Touches line or of its
+continuation drops everything after it: `**Touches:** incident-service · .github/workflows/ci.yml` reads as
+`incident-service`, a known module with no protected path, so `check-queue.sh` and `next-item.sh` let the item start
+and only the implementer's protected-path guard stops it. #0-335 made the joined continuation lines safe (a field line
+under Touches is joined with a space, not with ` · `), but not a ` · ` written in the value. No Touches line of
+`BACKLOG.md` holds one today (2026-12-17), so the hole is latent.
+
+**Acceptance criteria (draft).**
+AC1. A ` · ` inside an item's Touches (its first line or a continuation) falls on the refusing side: Touches is read to
+     the end of its joined lines, or the separator is a `touchesErrors` entry that names the item.
+AC2. `test-queue.sh` shows it: a protected path after a ` · ` in Touches refuses the item in `check-queue.sh` and in
+     `next-item.sh`, and a Touches without one still passes.
+AC3. `factory.md` holds the security review's rule gap as a FAC-S rule (or #0-374 AC1 names it): a parser behind a
+     pre-start gate that drops part of a gated field is a finding.
+AC4. This product moves its pin to the merge of AC1-AC3's `factory` pull request.

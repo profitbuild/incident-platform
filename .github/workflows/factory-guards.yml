@@ -299,8 +299,9 @@ jobs:
           .github/scripts/test-check-autopilot-config.sh
           .github/scripts/check-autopilot-config.sh
 
-      # The approved order of work (.ai/plan/queue.md) must stay consistent with the backlog: a PR that
-      # removes or changes an item the queue relies on fails here, not in the next autopilot run.
+      # The approved order of work (.ai/plan/queue.md) must stay consistent with the backlog, and every `ready`
+      # item's Touches must name known modules with balanced parentheses, queue or no queue (backlog #0-201): a PR
+      # that breaks either fails here, not in the next autopilot run, which it would stop.
       - name: Execution queue is consistent
         run: plugins/autopilot/scripts/check-queue.sh
 
