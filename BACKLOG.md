@@ -123,7 +123,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-188](#0-188-a-logged-exceptions-message-reaches-the-log-as-the-library-wrote-it) | A logged exception's message reaches the log as the library wrote it | security | Medium | Open |
 | [0-190](#0-190-a-failed-seed-bugs-run-leaves-the-tree-on-its-branch-once-the-seeder-has-edited) | A failed `/seed-bugs` run leaves the tree on its branch once the seeder has edited | ci | Low | Open |
 | [0-193](#0-193-four-forked-security-chains-do-not-add-apikeyauthfilter-as-sec-12-says-they-do) | Four forked security chains do not add `ApiKeyAuthFilter`, as SEC-12 says they do | security | Medium | Open |
-| [0-201](#0-201-a-ready-items-touches-line-is-validated-only-once-it-is-queued) | A `ready` item's Touches line is validated only once it is queued | ci | Medium | Open |
 | [0-202](#0-202-the-owner-and-the-bot-share-one-working-tree) | The owner and the bot share one working tree | design | Low | Open |
 | [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
@@ -198,7 +197,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
 | [0-333](#0-333-the-autopilot-has-no-gate-and-no-review-rules-for-a-frontend) | The autopilot has no gate and no review rules for a frontend | design | Medium | Open |
 | [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Medium | Open |
-| [0-335](#0-335-backlogsh-silently-drops-a-wrapped-touches-line) | `_backlog.sh` silently drops a wrapped `**Touches:**` line | ci | Medium | Open |
 | [0-324](#0-324-incident-platform-validation-errors-redact-secrets-by-a-list-of-name-fragments-not-tied-to-the-dtos) | incident-platform: validation errors redact secrets by a list of name fragments, not tied to the DTOs | security | Low | Open |
 | [0-134](#0-134-diff-cover-is-installed-by-version-without-hashes) | `diff-cover` is installed by version, without hashes | ci | Low | Open |
 | [0-135](#0-135-kubectl-in-ci-is-downloaded-unverified) | kubectl in CI is downloaded unverified | ci | Low | Open |
@@ -2420,44 +2418,6 @@ already does (only a service that accepts keys adds it). #0-191's tests show the
 
 **Touches:** shared (security, with A; then `.ai/context/architecture.md` too), `.ai/rules/review/security.md`
 (owner), CLAUDE.md "Invariants" (owner).
-
-### 0-201. A `ready` item's Touches line is validated only once it is queued
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 7, ADR-0055, 2026-11-13. Found by `/plan-backlog` on 2026-11-02 (owner: record it in the
-queue PR).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** ci (plugins/autopilot/scripts/_backlog.sh, plugins/autopilot/scripts/check-queue.sh, plugins/autopilot/scripts/next-item.sh, plugins/autopilot/rules/ready.md, plugins/autopilot/tests/test-queue.sh, .github/workflows/factory-guards.yml), root (BACKLOG.md)
-
-**Problem.** PR #578 (`/ready #0-199`) gave #0-199 a Touches line with a parenthesis inside a module's parentheses
-(`root (…, .ai/decisions/0048-….md (Status line), …)`). Factory guards passed it: its "Execution queue is consistent"
-step (`factory-guards.yml:159`) runs `check-queue.sh`, which checks Touches only for the items the queue lists, and
-`main` had no `.ai/plan/queue.md`. The next `/plan-backlog` queued #0-199 and `check-queue.sh` failed: `_backlog.sh`
-derives the modules with `gsub("\\([^)]*\\)"; "")` (`:70`), which does not nest, so the first `)` ended the group and
-`.ai/decisions/README.md` and `BACKLOG.md)` were read as modules. A `ready` item is picked without a queue too
-(`next-item.sh`, by priority), with a wrong module list for its scope measurement. Stage that let it in: `ready`
-(the ready-checker drafts Touches, nothing checks them before the PR merges).
-
-**Approach (to decide).** Either check the Touches of every item with an `**Autopilot:**` line in Factory guards
-(the same unknown-module rule as `check-queue.sh`, queue or no queue), or forbid nested parentheses in Touches and
-say so in `.ai/rules/planning.md`, or make the module split nest-aware; the first is needed in any case.
-
-**Acceptance criteria (draft).**
-AC1. Factory guards fails a PR whose `BACKLOG.md` has a `ready` item with an unknown module in its `**Touches:**`,
-     whether or not `.ai/plan/queue.md` exists or lists it; a case in `test-queue.sh` (or its own test) shows it.
-     (Narrowed at the implementation, 2026-12-17, the owner's decision after `/autopilot:research`: from every item
-     with an `**Autopilot:**` line to the `ready` ones, the only ones a run can start; a `proposed` or human-only
-     item's Touches is checked when `/autopilot:ready` marks it ready.)
-AC2. A Touches line with a parenthesis inside a module's parentheses is either read correctly or refused with an
-     error naming the item; a test shows which. (Done both ways: nested parentheses are read correctly, and
-     parentheses that do not balance are refused with an error naming the item.)
-AC3. `next-item.sh` refuses an item whose Touches holds an unknown module on every path it picks by (manual, follow-up,
-     high bug), as `check-queue.sh` does for a queued row; `test-queue.sh` shows it with #0-360's Touches line as readied
-     in PR #766 (impact after `;`, outside the parentheses). (R-2026-12-08-pipeline-01)
-AC4. `ready.md` point 11 says the impact goes inside a module's parentheses or into the criteria, never as free text
-     after the modules, and the PR's scope line prints the modules the measurement used. (R-2026-12-08-pipeline-01;
-     its second half held already: the run record's scope gives `touches`, the modules the measurement used,
-     `scopeOf` in `backlog-autopilot.js`.)
 
 ### 0-202. The owner and the bot share one working tree
 
@@ -4980,41 +4940,6 @@ AC1. `/backlog-autopilot #0-N <branch>` with the owner's answer resumes a shippe
      onto that PR, acceptance runs again, and the label goes when acceptance accepts.
 AC2. The answer is the owner's only (it comes from the owner's command, or from a comment whose author is checked).
 AC3. Tests in the workflow's and the scripts' tests show it; docs and ADR-0051 say it.
-
----
-
-### 0-335. `_backlog.sh` silently drops a wrapped `**Touches:**` line
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the review of the skills' handoff to `/myship`
-(architecture, round 1, 2026-12-03).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** factory (plugins/autopilot/scripts/_backlog.sh, plugins/autopilot/tests/test-queue.sh: owner-only)
-
-**Problem.** `_backlog.sh` (`:86`) takes an item's `**Touches:**` from the one line that starts with it; a value wrapped
-onto the next line is dropped without a word. From what is left it derives `modules` (the scope measured) and
-`protected` (the owner-only paths the item names, which keep it from the autopilot: `check-queue.sh`, the picker). So
-a wrapped line can hide an owner-only path from that gate, and the item would look like one the autopilot may write.
-It happened on 2026-12-03: `/ready` wrapped #0-229's and #0-133's lines; #0-229's failed `check-queue.sh` (an unknown
-module), #0-133's silently lost postmortem-service. #726 joined those two lines, and the `/ready` skill now asks for
-one line, but nothing checks it. The `**Autopilot:**` line (Risk, Depends on) is read the same way.
-
-**Approach.** Fail closed: a line right after `**Touches:**` or `**Autopilot:**` that continues it (not blank, not a
-new `**Field:**` or paragraph) makes the item invalid, reported by `check-queue.sh` and refused by the picker, rather
-than read as a shorter value. Or read the continuation into the value; failing is simpler and keeps the one-line
-format the skills ask for.
-
-**Acceptance criteria (draft).**
-AC1. An item whose `**Touches:**` or `**Autopilot:**` line continues on the next line is read whole: the value runs
-     until a blank line, a heading or another `**Field:**` line (a Risk, Complexity, Depends on or Follow-up of line
-     continues the Autopilot line), and the `**Type:**` line is read alone, as `start-item.sh` reads its Status.
-     (Changed at the implementation, 2026-12-17: the owner chose reading the continuation over refusing it, after
-     `/autopilot:research`; the draft asked `check-queue.sh` to report it invalid.)
-AC2. An owner-only path on such a continuation can no longer reach the autopilot as writable.
-AC3. `plugins/autopilot/tests/test-queue.sh` shows both, and a one-line value still passes.
-AC4. A wrapped Autopilot line keeps its Depends on (the item waits for a dependency written on the continuation), and
-     another field's line written under Touches is read into Touches and refused as an unknown module, never dropped
-     (added at the implementation, review rounds 1 and 3 of profitbuild/factory#46).
 
 ---
 
