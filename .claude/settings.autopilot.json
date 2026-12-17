@@ -56,6 +56,7 @@
     ],
     "deny": [
       "Read(~/.config/gh/**)",
+      "Read(//run/factory-token/**)",
       "Read(~/.claude/.credentials.json)",
       "Read(~/.claude.json)",
       "Read(~/.ssh/**)",
@@ -130,7 +131,7 @@
     "FACTORY_PROTECTED_RE": "((^|^/|[^</]|[^<]/)\\.ai/rules(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.ai/plan(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/audit/decisions\\.md|(^|^/|[^</]|[^<]/)\\.claude(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.github(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)architecture-tests(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|AGENTS\\.md|(^|^/|[^</]|[^<]/)scripts/factory-admin(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.devcontainer(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.factory(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)plugins(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.githooks(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.mvn(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|mvnw\\.cmd|\\.ruby-version|\\.node-version|(^|^/|[^</]|[^<]/)\\.git(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/runs/LOCK|\\.ai/runs/state\\.json|(^|^/|[^</]|[^<]/)\\.ai/runs/ops-calls(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.ai/runs/isolation(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/runs/plugin-hooks-live|\\.ai/STOP)",
     "FACTORY_PROTECTED_RUN_RE": "(mvnw)",
     "FACTORY_PROTECTED_ENTRIES": ".ai/rules/:.ai/plan/:.ai/audit/decisions.md:.claude/:.github/:architecture-tests/:AGENTS.md:scripts/factory-admin/:.devcontainer/:.factory/:plugins/:.githooks/:.mvn/:mvnw:mvnw.cmd:.ruby-version:.node-version:.git/:.ai/runs/LOCK:.ai/runs/state.json:.ai/runs/ops-calls/:.ai/runs/isolation/:.ai/runs/plugin-hooks-live:.ai/STOP",
-    "FACTORY_SETTINGS_SHA256": "1042e23af0680c14133258f63aba1340cb06e1c32f5f14ed7b683e41a7adef0d"
+    "FACTORY_SETTINGS_SHA256": "c69bc2fa99f51d944c77a797ab9915636f69635cfd3f1ac8ac6a3c5f07e7ca39"
   },
   "extraKnownMarketplaces": {
     "incident-platform": {

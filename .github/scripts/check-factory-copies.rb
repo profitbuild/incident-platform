@@ -24,10 +24,11 @@
 #   4. denies: `factory`'s .claude/settings.json denies every deny here but those of OPTIONAL_DENIES, and nothing
 #      that this repository does not deny (AC4). An optional deny names what `factory` has no use for; present there
 #      it is no finding, so `factory` may add one without a false alarm.
-#   5. builder-app's permissions (backlog #0-272, G2): two files of one control, held equal both ways: the
-#      `permissions` of APP_FILE here say what GitHub's installation must hold (repository-settings.rb compares them
-#      with it), `factory`'s PERMISSIONS_FILE what its token code asks for and checks every token against. As for
-#      every comparison here this repository leads (ADR-0061): a pull request that changes APP_FILE fails until
+#   5. the apps' permissions (backlog #0-272, G2; the autopilot's app since #0-330 AC6): for each app of APPS, two
+#      files of one control, held equal both ways: the `permissions` of its file here say what GitHub's installation
+#      must hold (repository-settings.rb compares them with it), `factory`'s file what its token code asks for and
+#      checks every token against. As for
+#      every comparison here this repository leads (ADR-0061): a pull request that changes an app's file fails until
 #      `factory` matches; a change `factory` starts warns here, and fails there (its test holds the list to a literal).
 #
 # Which side leads (ADR-0061): this repository. On a pull request (--changed lists its files, --baseline is a checkout
@@ -70,6 +71,7 @@ COMPARED_FILES = %w[
   .ruby-version
   .claude/settings.json
   .github/repository-settings/apps/profitbuild-builder.json
+  .github/repository-settings/apps/profitbuild-autopilot.json
 ].freeze
 # Copies of `factory`'s devcontainer, byte for byte, the executable bit included (backlog #0-311 AC3, ADR-0065): its
 # Claude Code is installed from the pin's version, by the script, against the key of BYTE_DIRS. They carry no notice,
@@ -100,8 +102,11 @@ OPTIONAL_DENIES = [
   'Read(./docker/secrets/**)'
 ].freeze
 NOTICE_START = "# A copy of profitbuild/incident-platform's"
-APP_FILE = '.github/repository-settings/apps/profitbuild-builder.json'
-PERMISSIONS_FILE = 'dispatcher/src/github/builder-permissions.json'
+# Each app's file here and the file of `factory` its token code reads (rule 5).
+APPS = {
+  '.github/repository-settings/apps/profitbuild-builder.json' => 'dispatcher/src/github/builder-permissions.json',
+  '.github/repository-settings/apps/profitbuild-autopilot.json' => 'dispatcher/src/github/autopilot-permissions.json'
+}.freeze
 
 def usage!
   warn "usage: #{$PROGRAM_NAME} <factory checkout> [--changed <file> --baseline <dir>] [--shellcheck <binary>]"
@@ -332,16 +337,18 @@ def compare(product)
   ((all - OPTIONAL_DENIES) - actual).each { |d| found << "factory's .claude/settings.json does not deny #{d}" }
   (actual - all).each { |d| found << "factory's .claude/settings.json denies #{d}, which this repository does not" }
 
-  app = json_object(product, APP_FILE)
-  permissions = json_object(FACTORY, PERMISSIONS_FILE)
-  if app.nil? then found << "this repository has no #{APP_FILE}"
-  elsif permissions.nil? then found << "factory has no #{PERMISSIONS_FILE}"
-  else
-    show = ->(h) { JSON.generate(h.to_a.sort.to_h) }
-    ours = app['permissions'].is_a?(Hash) ? app['permissions'] : {}
-    if ours.to_a.sort != permissions.to_a.sort
-      found << "factory's #{PERMISSIONS_FILE} is #{show[permissions]}, the permissions of #{APP_FILE} " \
-               "#{show[ours]}: builder-app's token would ask for what its installation does not hold, or the other way"
+  APPS.each do |app_file, permissions_file|
+    app = json_object(product, app_file)
+    permissions = json_object(FACTORY, permissions_file)
+    if app.nil? then found << "this repository has no #{app_file}"
+    elsif permissions.nil? then found << "factory has no #{permissions_file}"
+    else
+      show = ->(h) { JSON.generate(h.to_a.sort.to_h) }
+      ours = app['permissions'].is_a?(Hash) ? app['permissions'] : {}
+      if ours.to_a.sort != permissions.to_a.sort
+        found << "factory's #{permissions_file} is #{show[permissions]}, the permissions of #{app_file} " \
+                 "#{show[ours]}: #{app['slug']}'s token would ask for what its installation does not hold, or the other way"
+      end
     end
   end
   found

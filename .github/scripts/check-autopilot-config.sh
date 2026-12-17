@@ -13,6 +13,16 @@
 #      held to plugins/autopilot/schemas/profile.schema.json's rules (no JSON Schema validator in a shell: the same rules,
 #      in jq, below): its name is its directory's, it names the four scripts the core runs and each is a file there, and
 #      every review dimension it may add is one the workflow runs a reviewer for (PANEL_ON_DEMAND, read from it).
+#   6. the devcontainer's credentials (backlog #0-330 AC1; ADR-0034, "Amendment (#0-330)"): its mounts, workspaceMount
+#      and runArgs are a list of what may be there, each compared as one exact text, never a list of what may not
+#      (the independent review of #0-330's third pull request found a deny list it could always get past):
+#      workspaceMount is the clone's folder at /workspace; one mount is the app's token directory, read-only, at
+#      /run/factory-token (the path the session's deny rule and the shell guard name); every other mount is a named
+#      volume, with no driver option, never at or above ~/.config/gh, where gh would keep a login, and never the old
+#      PAT's volume, incident-platform-gh, until #0-330 AC5 revokes it; and runArgs are the firewall's two capabilities
+#      and Testcontainers' host name. So no key directory, home directory, clone of the owner's, socket or ~/.ssh is
+#      mounted through those three, however it is spelt. Not read: the file's other keys (privileged, capAdd,
+#      initializeCommand, features, containerEnv; #0-373 AC7). Read with Ruby's JSON, which skips the file's comments.
 #
 #   check-autopilot-config.sh [<repository root>]     (CI: factory-guards, after test-check-autopilot-config.sh)
 # Fails closed: a file it cannot read is a failure.
@@ -75,5 +85,36 @@ if [ -n "${AUTOPILOT_CONFIG:-}" ]; then
     fi
 fi
 
+# 6. The devcontainer's credentials: an allow list, each entry one exact text (see the header).
+# shellcheck disable=SC2016 # a Ruby program: its $ and ${...} are Ruby's and devcontainer.json's, never the shell's
+why=$(ruby -rjson -e '
+    workspace = "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached"
+    token = "source=${localEnv:HOME}/.local/state/profitbuild-autopilot,target=/run/factory-token,type=bind,readonly"
+    volume = %r{\Asource=([a-z0-9][a-z0-9_-]*),target=((/\.?[A-Za-z0-9_][A-Za-z0-9_.-]*)+),type=volume\z}
+    gh = %w[home dev .config gh]
+    # The firewall needs the two capabilities, Testcontainers the host name; any other argument (a mount, a device, a
+    # capability such as SYS_ADMIN, --privileged) is added here first, on purpose.
+    run_args = %w[--cap-add=NET_ADMIN --cap-add=NET_RAW --add-host=host.docker.internal:host-gateway]
+    dc = JSON.parse(File.read(ARGV[0]))
+    puts "workspaceMount is #{dc["workspaceMount"].inspect}, not #{workspace}" unless dc["workspaceMount"] == workspace
+    mounts = dc["mounts"] || []
+    abort "mounts is not a list" unless mounts.is_a?(Array)
+    puts "mounts the token #{mounts.count(token)} times, not once as #{token}" unless mounts.count(token) == 1
+    (mounts - [token]).each do |m|
+      v = m.is_a?(String) && m.match(volume)
+      if !v
+        puts "mounts #{m.inspect}, which is neither the token nor a named volume (source=<name>,target=<path>,type=volume)"
+      elsif v[1] == "incident-platform-gh"
+        puts "mounts the volume incident-platform-gh, which holds the classic PAT of the bot until #0-330 AC5 revokes it"
+      elsif gh.take(v[2].downcase.split("/").reject(&:empty?).length) == v[2].downcase.split("/").reject(&:empty?)
+        puts "mounts a volume at #{v[2]}, at or above ~/.config/gh, where gh would keep a login"
+      end
+    end
+    (dc["runArgs"] || []).each do |a|
+      puts "passes #{a.inspect} in runArgs, which holds only #{run_args.join(" ")}" unless run_args.include?(a)
+    end
+  ' "$ROOT/.devcontainer/devcontainer.json" 2>&1) || why="cannot read .devcontainer/devcontainer.json${why:+: $why}"
+while IFS= read -r r; do [ -n "$r" ] && fail ".devcontainer/devcontainer.json $r (backlog #0-330)"; done <<<"$why"
+
 if [ "$failures" -gt 0 ]; then echo "$failures autopilot configuration problem(s)"; exit 1; fi
-echo "The autopilot's configuration holds: valid, the schema's fields, equal to the adapter's shared fields, its profile in the plugin."
+echo "The autopilot's configuration holds: valid, the schema's fields, equal to the adapter's shared fields, its profile in the plugin, the devcontainer's credentials."

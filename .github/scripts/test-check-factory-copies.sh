@@ -59,6 +59,10 @@ PRODUCT_DENIES='{"permissions":{"deny":["Bash(git push --force *)","Bash(gh pr r
 APP_JSON='{"slug":"profitbuild-builder","app_id":1,"permissions":{"contents":"write","pull_requests":"write"},"events":[],"repository_selection":"selected"}'
 APP=.github/repository-settings/apps/profitbuild-builder.json
 PERMS=dispatcher/src/github/builder-permissions.json
+# And the autopilot's app (backlog #0-330 AC6): the same rule, a second pair.
+AUTO_JSON='{"slug":"profitbuild-autopilot","app_id":2,"permissions":{"contents":"write","issues":"read"},"events":[],"repository_selection":"selected"}'
+AUTO=.github/repository-settings/apps/profitbuild-autopilot.json
+AUTO_PERMS=dispatcher/src/github/autopilot-permissions.json
 
 # fresh: a new case whose trees match; `base` is a copy of the product.
 fresh() {
@@ -93,6 +97,8 @@ fresh() {
     put factory .claude/settings.json '{"permissions":{"deny":["Bash(git push --force *)","Bash(gh pr review *)"]}}'
     put product .github/repository-settings/apps/profitbuild-builder.json "$APP_JSON"
     put factory dispatcher/src/github/builder-permissions.json '{ "pull_requests": "write", "contents": "write" }'
+    put product "$AUTO" "$AUTO_JSON"
+    put factory "$AUTO_PERMS" '{ "issues": "read", "contents": "write" }'
     cp -R "$dir/product" "$dir/base"
 }
 
@@ -233,6 +239,14 @@ expect "a permissions file that does not parse fails" 1 "factory's $PERMS does n
 case "$out" in *"$MARKER"*) echo "::error::the parse error carries the file's text: $out"; failures=$((failures+1)) ;; *) echo "  ok: the parse error of the permissions quotes nothing"; passed=$((passed+1)) ;; esac
 fresh; put factory "$PERMS" '["contents"]'
 expect "a permissions file that is no object fails" 1 "factory's $PERMS is not a JSON object"
+echo "check-factory-copies.rb: the autopilot app's permissions too (backlog #0-330 AC6)"
+fresh; put factory "$AUTO_PERMS" '{ "contents": "write" }'
+expect "factory's autopilot token asks for less than its installation holds: a push warns" 0 \
+    "::warning::factory's $AUTO_PERMS is {\"contents\":\"write\"}, the permissions of $AUTO {\"contents\":\"write\",\"issues\":\"read\"}: profitbuild-autopilot's token"
+fresh; replace product "$AUTO" '"issues":"read"' '"issues":"write"'
+expect "the autopilot's installation changed here, factory behind, fails the PR" 1 "::error::factory's $AUTO_PERMS is" "$AUTO"
+fresh; rm "$dir/factory/$AUTO_PERMS"
+expect "factory without the autopilot's permissions file" 0 "::warning::factory has no $AUTO_PERMS"
 echo "check-factory-copies.rb: the checkout is outside input (SEC-31)"
 fresh; put factory .claude/settings.json "{\"permissions\": $MARKER }"
 expect "a settings file that does not parse fails, on a push too" 1 "factory's .claude/settings.json does not parse (JSON::ParserError)"

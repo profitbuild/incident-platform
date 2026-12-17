@@ -287,3 +287,33 @@ join the organization; it would live as long as it is set to, and still pass `br
   do that, the app pushes nothing and the bot's PAT stays in use.
 - **An empty answer from an app's token proves nothing.** A read that decides whether to go on has to show it can see
   what it looks for (#0-330 AC4), and a probe of a token compares its answers with the owner's login, not exit codes.
+
+**In use since #0-330's third pull request (2026-12-15).** `factory`'s `dev-token.mjs --app autopilot --watch`, on the
+host, mints the hour token with exactly the app's permissions and writes it outside the key's directory; the
+autopilot's devcontainer mounts that directory read-only at `/run/factory-token` and keeps no GitHub login (the volume
+with the bot's PAT is no longer mounted); git and `gh` read the file at every call, through a credential helper and a
+wrapper in the image. The commits and pull requests are `profitbuild-autopilot[bot]`'s, and every item's branch is
+`factory/<item>-<slug>` (`.factory/autopilot.json`). The preflight refuses any other token: a classic PAT gets HTTP 403
+from `installation/repositories` (tried with the bot's on 2026-12-15), so it never counts one repository.
+`check-autopilot-config.sh` (its rule 6) holds the mounts to this as a list of what may reach the container, each one
+exact text: the clone at `/workspace`, the token's directory read-only at that path, named volumes elsewhere than
+`gh`'s login, and `runArgs` of the firewall's capabilities and Testcontainers' host; anything else, however it is spelt,
+fails (a deny list was got past five ways in the reviews of the third pull request).
+- **The probes behind it** (2026-12-13): the app's token answered 27 read questions as the owner's login did; it pushed a
+  `factory/**` branch, was refused a `fix/` branch and a tag, and opened a draft pull request whose CI ran (PR #815).
+  The first, faulty probe of writing (PR #814) pushed as the owner, through the Mac's keychain, a branch, deleted, and
+  the tag `0-330-write-probe` on an empty commit, which stays: the ruleset `tags` lets nobody delete a tag. A probe from
+  the Mac clears git's credential helpers with an empty one and checks `git credential fill` first.
+- **`factory`'s code names this product's app** (its id, installation and repository in `dev-token.mjs`'s `APPS`); a
+  second product passes its own with the tool's options. Accepted for one product: the table moves into the product's
+  configuration when a second one comes (review round 4 of `factory` PR #43).
+- **A renewal revokes the token it replaces**, so a push that read the old one a second before fails; the run stops on
+  it, and when the host stops renewing every git and `gh` call fails within the hour. Both stop a run, never let it go
+  on under another identity (`docs/ai-factory.md` "Setup").
+- **Code an agent runs in the container reads the current token**: a branch's tests run as `dev`, who can read the
+  mount, and the deny rule and the shell guard bind only the agents' own tool calls. Those calls are kept from it by
+  the session's settings, not by the guard: `Bash(gh auth *)` is denied and `git credential` is allowed to no agent,
+  while `gh auth token`, `git credential fill` and the helper itself would print it (#0-211 AC4); code with Docker reaches the
+  shared directory too (#0-116). Either gets an hour, this repository, `factory/**`. The key's directory, the owner's
+  clones and `~/.ssh` are no longer shared (Setup step 1); a VM around the devcontainer (#0-116) takes Docker's reach
+  away, not the tests' (review round 3 of #0-330's third pull request).

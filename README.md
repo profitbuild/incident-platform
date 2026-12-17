@@ -477,11 +477,18 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   difference; CI's token cannot list installations, so CI skips it and says so. Written on 2026-11-20, when Renovate
   turned out to be installed on every repository of the organization, `factory` included, with Contents and Workflows
   write (it had done nothing there); the owner narrowed it to this repository that day.
-- **The autopilot's app, not in use yet** (backlog #0-330, ADR-0034 as amended): `profitbuild-autopilot` holds Contents and
+- **The autopilot's app** (backlog #0-330, ADR-0034 as amended): `profitbuild-autopilot` holds Contents and
   Pull requests write and Issues, Actions and Metadata read, no webhook, no event, and is installed on this repository
-  alone (its token listed no other on 2026-12-13). Its key is on the owner's Mac, outside every repository, mode 600. It
-  is to replace the bot's classic PAT in the autopilot's devcontainer with a token that lives an hour; until then the
-  PAT stays there ("Known gaps of the rulesets" below).
+  alone (its token listed no other on 2026-12-13). Its key is on the owner's Mac, outside every repository and every
+  directory Docker Desktop shares, mode 600. The autopilot's devcontainer holds no stored GitHub login: git and `gh`
+  read the app's hour token, which the host's `dev-token.mjs` renews, from a read-only mount at `/run/factory-token`,
+  which the session's deny rule and the shell guard keep the agents' plain reads from (not a quoted or globbed path, nor
+  code they run: "Known gaps of the autopilot's app" below). The preflight refuses a token that is
+  not an installation's or that reaches a second repository (a classic PAT gets 403 from that question, tried
+  2026-12-15), a login `gh` keeps beside it, and an empty list of stop issues; `check-autopilot-config.sh` holds what
+  reaches the container to a list of exact texts (the clone, the token read-only, named volumes elsewhere than `gh`'s
+  login, the firewall's `runArgs`), so no key, home directory, clone or socket is mounted however it is spelt, and `check-factory-copies.rb` holds the app's permissions equal to
+  what `factory`'s token code asks for. Its branches are `factory/**` only (the ruleset `factory`).
 - Actions must be pinned to a full-length commit SHA (`sha_pinning_required`, backlog #0-60): a
   workflow with a tag-pinned `uses:` fails to start, so a tag no longer depends on review alone. It
   was turned on once `main` had no tag-pinned `uses:` left and its run was green (2026-09-29);
@@ -1016,7 +1023,7 @@ commands but not code they run, as Docker access (needed by Testcontainers) is r
 (#0-116, accepted for shadow mode, required before auto-merge): in the build VM that code is only the unprivileged
 `factory`, with no route past the VM's allow-list or to the Mac (ADR-0057, which closed #0-240 there; a listener a
 root service opens on the VM's ephemeral ports after its creation is reachable, checked only by `create.sh`, #0-242), but it still
-reads what `factory` holds, the devcontainer's volumes with the bot's token and Claude Code's login (ADR-0055 stage 4),
+reads what `factory` holds, the devcontainer's volume with Claude Code's login and the autopilot app's hour token (ADR-0055 stage 4),
 and on the Mac, where the old path (`/autopilot:backlog-autopilot`) runs alone since #0-313 withdrew the VM's rollback
 (ADR-0062 point 5 as amended), all of the above stays as it was: its tests reach the Mac's loopback (#0-240) on
 Docker Desktop's daemon (#0-116) until M4 removes the old path (the dispatcher's plan; ADR-0070 keeps it, as the
@@ -1063,13 +1070,15 @@ planned for 2026-11-19 and postponed by the owner that day).
 
 **Known gaps of the rulesets** (#0-272, ADR-0034 as amended):
 - The bot account (Write) may still create, force-push and delete the owner's branches, which `branches` lets the
-  role Write through, and its classic PAT lies in the autopilot's devcontainer, until #0-330 takes both away.
+  role Write through, until #0-330 AC5 removes its Write and its classic PAT, a week after the autopilot moved to its
+  app (the devcontainer no longer mounts the volume that holds the PAT; Setup step 2 deletes it at the switch, since code
+  with Docker could still mount it by name, #0-116).
 - The Renovate app reaches `renovate/**` only; `factory/**` is builder-app's, the autopilot's app's and the admin's, and
   each of the two apps can write the other's branches there.
 - Which repositories an installation holds when it holds a selection is compared by nothing: GitHub lists them only
   to a token of the app, or to a user's token of an app, not to `gh`'s (tried 2026-11-20). `check` sees an installation
   that turns to every repository; builder-app's own list is proven by `check-app` (it reaches this repository alone,
-  and has no installation on `factory`); the autopilot's app's is to be checked at every token (#0-330).
+  and has no installation on `factory`); the autopilot's app's is checked at every run by the preflight (`installation/repositories`, #0-330).
 - An app in no bypass is refused on every other branch: Dependabot's security updates (off today, #0-74) would need
   it listed as an `Integration` in `branches`.
 - The rulesets guard branches and tags only, and Contents write reaches more: an app holding it may edit or delete a
@@ -1089,9 +1098,24 @@ planned for 2026-11-19 and postponed by the owner that day).
   Anthropic); a list of its own is #0-274. No list stops a key sent through GitHub itself.
 - Its Pull requests write lets it edit and close any pull request and dismiss reviews on it, not only its own.
 
-**Known gaps of the autopilot's app** (#0-330; its key exists, nothing uses it yet):
+**Known gaps of the autopilot's app** (#0-330):
 - At rest its key is protected by the Mac's FileVault and its file mode alone.
 - Its Pull requests write reaches any pull request, as builder-app's does.
+- Code an agent runs in the container reads the current token: a branch's tests under `./mvnw` run as `dev`, who can
+  read `/run/factory-token/token`, and so can `gh auth token` or `git credential fill` there; the deny rule and the shell
+  guard bind only the agents' own tool calls, and of those `gh auth token` and `git credential fill` are kept away by
+  the session's settings alone (`Bash(gh auth *)` denied, `git credential` allowed to no agent; #0-211 AC4). And the token's directory is shared with Docker Desktop, so code with
+  Docker (#0-116) reaches it too. What limits either is the token's own reach: an hour, this repository, `factory/**`.
+  A VM around the devcontainer (#0-116) takes Docker's reach away, not the first (review round 3 of #0-330's third
+  pull request).
+- The shell guard matches a command's text, so a quoted or globbed path gets past it: the shipper may run
+  `gh pr create --body-file` and `git commit -F`, and with `/run/factory"-"token/token` either would put the token in a
+  pull request (#0-211 AC3, review round 4 of #0-330's third pull request).
+- Code the agents run can write `/workspace/.git/config`: a credential helper planted there gets each renewed token on
+  a push's `store`, and runs on the host at the owner's next `git` in the autopilot's clone, as a planted hook does
+  (#0-116; `GIT_CONFIG_GLOBAL=/dev/null` covers only the global config).
+- The preflight's read of the base branch's CI takes an empty answer for "no run yet": that rests on `dev-token.mjs`
+  minting exactly the app's permissions, Actions read among them (#0-373).
 
 Layers and their limits: docs/ai-factory.md, "What isolates what".
 

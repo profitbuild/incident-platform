@@ -107,7 +107,7 @@ settled again at its analysis.
 | 8 | #0-396 (with #0-212, #0-363) | critical | high | the secret scan of a commit cannot be skipped; a commit says why, and which run and agent wrote it | 1 |
 | 9 | #0-397's `ship` | important | medium | `/autopilot:ship` in place of `/myship` | 8 |
 | 10 | #0-236, #0-353 | critical | high | the run's state out of the tree the agents' commands act on | 1 |
-| 11 | #0-330 | critical | medium | a token for one repository in place of the bot's classic PAT | — |
+| 11 | #0-330 | critical | medium | a token for one repository in place of the bot's classic PAT; its three pull requests done 2026-12-15, AC2's run and AC5 left | — |
 | 12 | #0-167, #0-211, #0-225 | important | medium | git's writing options refused; one list of secrets for Read, Bash, Grep and Glob | 9 |
 | 13 | #0-398, #0-359 | important | medium | no session runs on older or changed guards | 1 |
 | 14 | #0-358, #0-355 | important | medium | the verifier has sources for a dependency's code, never a whole host | 1 |
@@ -146,8 +146,11 @@ settled again at its analysis.
   workflow and its tests); 2, 6, 8, 10, 12, 13, 18, 23, 29, 30 (the hooks and their tests). Read from the items'
   `**Touches:**` on 2026-12-13: a package's analysis looks again. The pull requests that move `.factory/plugin.pin` merge one
   at a time.
-- **Left out on purpose:** #0-116, accepted while the owner merges every pull request and required before auto-merge (10
-  and 11 narrow what it can reach, they do not close it); what waits for auto-merge or Issues (#0-153, #0-264, #0-265,
+- **#0-116 right after 11** (the owner, 2026-12-15): the autopilot's devcontainer inside a VM of its own, still on the
+  owner's subscription (the owner signs in to the unmodified Claude Code there, as ADR-0066 reads the terms). Docker
+  Desktop cannot give the tests Docker and keep a shared directory from them: narrowing its file sharing (#0-330,
+  `docs/ai-factory.md` Setup 1) keeps the owner's clones, keys and `~/.ssh` out, not the autopilot's clone and token.
+- **Left out on purpose:** what waits for auto-merge or Issues (#0-153, #0-264, #0-265,
   #0-331); #0-392, deferred; this repository's own CI, rules and tests (#0-112, #0-214, #0-224, #0-230 to #0-232, #0-255,
   #0-256, #0-316, #0-337, #0-371, #0-375); the dispatcher and its VM, with #0-311 and #0-399.
 
@@ -858,6 +861,29 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
   fails the file. The runner and the rule that a check has a file of cases have cases (`tests/test-runners.sh`).
 - **Not done, and where (#0-333, its last paragraph):** what `check-agent-commands.rb` still takes from this product: the
   exemption of `./mvnw`, the shipper's `main`, no place for a product's own allow rules.
+
+## After step 8: the autopilot's own GitHub App (#0-330)
+
+**Three pull requests (2026-12-13 to 2026-12-15):**
+- **Done:** the app `profitbuild-autopilot` and the ruleset `factory` naming it (PR #813); in `factory` (PR #43) its token
+  from `dev-token.mjs --app autopilot`, the preflight's refusals (a token not an installation's or reaching a second
+  repository, a login `gh` keeps, no stop issue visible in any state) and the shipper's type from **Type:**; here the pin
+  at its merge, the devcontainer mounting the token read-only at `/run/factory-token` with no `gh` login, the app's bot
+  as the identity, `factory` as every Type's branch prefix, and two checks: no mount of a key's directory or of `gh`'s
+  login (`check-autopilot-config.sh`), the app's permissions equal on both sides (`check-factory-copies.rb`, AC6).
+- **Why:** the bot's classic PAT lay in the container for 90 days and reached the owner's branches; the app's token lives
+  an hour and pushes `factory/**` alone.
+- **Measured:** the app's token answered 27 read questions as the owner's login did; it pushed a `factory/**` branch and
+  was refused a `fix/` branch and a tag (PR #815); a real classic PAT gets HTTP 403 from `installation/repositories`
+  (2026-12-15), so the preflight refuses it. The first probe of writing pushed as the owner through the Mac's keychain
+  and left the tag `0-330-write-probe` for good (ADR-0034, "Amendment (#0-330)").
+- **Changed on the way:** builder-app was the first choice and was dropped: its token gets an empty list of stop issues
+  and no error. A renewal of the token after the Mac slept came late (one timer of 50 minutes); `--watch` now looks at
+  the clock every minute.
+- **Not done, and where:** AC2, a run on the new token (the next autopilot run, after the owner's Setup steps 1 and 2);
+  AC5, the bot's PAT revoked and its Write removed a week later; the review's notes on `factory` PR #43: #0-404 (the
+  Type to commit-type table as prose, and three small texts), #0-373 AC5 and AC6 (an empty answer of the CI read; a hand copy of `factory`'s
+  scripts), #0-211 (the secret paths kept twice, and matched before quote removal); the fixture product, #0-405; Docker's reach to the token, #0-116.
 
 ## After step 8: the install from a marketplace (#0-392), deferred
 

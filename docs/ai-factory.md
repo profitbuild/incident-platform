@@ -60,7 +60,7 @@ from it.
 | 1 | Use the panel by hand: `/autopilot:review` (same agents and rules as the autopilot; it runs the same test gate on the working tree first) | you trust its findings on your own changes |
 | 1b | Plan the order: `/autopilot:plan-backlog` proposes `.ai/plan/queue.md` (order, Touches, why); you edit and merge it | a queue you agree with is on `main` |
 | 2 | **Shadow mode** (default): `/autopilot:backlog-autopilot` opens PRs, never merges; you merge, and label the bot's PRs from your own account (#0-126) (`human:agree`, `human:fp-<dim>`, `human:missed-<dim>`; optionally `human:introduced-<stage>`) | ~10 PRs, and you agreed with the merge decision in ≥ 9 |
-| 3 | Auto-merge, after #0-116 (code an agent runs must not be able to drop the devcontainer's firewall) and the decision on which paths need the owner's review (#0-153: `.dockerignore`, `.ai/context/`, `.ai/decisions/`); #0-113's bot account and rulesets are in place: set `allow_auto_merge` to `true` in `.github/repository-settings/repository.json`, set `required_approving_review_count` to 0 in `rulesets/main.json`, and remove the shadow-mode `*` line of `.github/CODEOWNERS` (#0-153 decides which paths stay owned; a PR touching none then merges on green checks), and `apply` them (Setup step 3), after checking that the bot's token still has no `workflow` scope (`gh auth status` as the bot: with it, the bot could push a workflow whose token reports a required check, ADR-0034), in the plugin's `plugins/autopilot/settings/core.json` remove `Bash(gh pr merge *)` from `deny` (keep the `--admin` deny) and add `Bash(gh pr merge * --squash --auto)` to `allow`, then run `plugins/autopilot/bin/autopilot-settings`; run with `{"shadow": false}` | — |
+| 3 | Auto-merge, after #0-116 (code an agent runs must not be able to drop the devcontainer's firewall) and the decision on which paths need the owner's review (#0-153: `.dockerignore`, `.ai/context/`, `.ai/decisions/`); #0-113's bot account and rulesets are in place: set `allow_auto_merge` to `true` in `.github/repository-settings/repository.json`, set `required_approving_review_count` to 0 in `rulesets/main.json`, and remove the shadow-mode `*` line of `.github/CODEOWNERS` (#0-153 decides which paths stay owned; a PR touching none then merges on green checks), and `apply` them (Setup step 3), after checking that the autopilot's app still holds no Workflows permission (`.github/repository-settings/apps/profitbuild-autopilot.json`, which `repository-settings.rb check` compares with GitHub: with it, the app could push a workflow whose token reports a required check, ADR-0034), in the plugin's `plugins/autopilot/settings/core.json` remove `Bash(gh pr merge *)` from `deny` (keep the `--admin` deny) and add `Bash(gh pr merge * --squash --auto)` to `allow`, then run `plugins/autopilot/bin/autopilot-settings`; run with `{"shadow": false}` | — |
 | 4 | Audits every 10 items (the preflight stops with "audit due"): `/autopilot:audit` runs both targets — `reviewers` (one analyst per dimension) and `pipeline` (backlog #0-121: every case traced from the stage that introduced it to the one that detected it, with why each stage between let it through) — one report each | acceptance of recommendations stays in 40–80% |
 | 5 | Later: cloud runs; a stage of the pipeline audit gets its own analyst only when the data shows it produces most of the cases. Never: two items at once (#0-114, decided against) | — |
 
@@ -75,44 +75,59 @@ has no item yet: `.ai/context/migration.md`.
 ## Setup (once)
 
 1. **Devcontainer** (`.devcontainer/`). Docker Desktop: give the VM 16–20 GB (the build VM below runs with 12 GiB, a
-   choice ADR-0056 explains), and restrict *Settings →
-   Resources → File sharing* to the directory that holds your projects — the container can reach the
-   host's Docker (Testcontainers needs it), and whoever controls Docker can mount any shared directory.
-   Build it from a clone of its own (e.g. `incident-platform-autopilot` next to your working one), never from the
+   choice ADR-0056 explains). The container can reach the host's Docker (Testcontainers needs it), and whoever
+   controls Docker can mount any directory Docker Desktop shares, the clones you work in included, where a planted git
+   hook would run at your next `git` there with your own login (#0-116; #0-330 narrowed it). So build it from a clone
+   of its own **outside the directory of your other projects** (e.g. `~/autopilot/incident-platform-autopilot`), and
+   restrict *Settings → Resources → File sharing* to that clone's directory and `~/.local/state/profitbuild-autopilot`
+   (the token, step 2): never your home directory, `~/.ssh` or `~/.config`. Never from the
    checkout you work in: the container mounts the folder it was built from, the autopilot switches branches there, and
    its preflight refuses a tree that is dirty or not on `main`, so a session of yours in the same folder would stop
-   it, or be overwritten by it (2026-12-03, `.ai/context/migration/interim.md` phase 0). The logins below live in
-   named volumes, so they follow the container from clone to clone; stop the old clone's container first, as both
-   would share them.
+   it, or be overwritten by it (2026-12-03, `.ai/context/migration/interim.md` phase 0). Claude Code's login lives in
+   a named volume, so it follows the container from clone to clone; stop the old clone's container first, as both
+   would share it. A change of the file sharing restarts Docker: not while another container is in use.
    Without an IDE: `npm i -g @devcontainers/cli`, then `devcontainer up --workspace-folder .` and
    `devcontainer exec --workspace-folder . bash` (`.devcontainer/devcontainer-lock.json` pins the
    docker-outside-of-docker feature by digest). `devcontainer up` prints the container's environment, the ntfy
    topic (step 5) with it, until backlog #0-336: don't paste or share its log; the last lines (`Firewall up: …`, the
    `outcome`) are enough. Always enter with `devcontainer exec`: the container's
-   main process runs as root, so a plain `docker exec` without `-u dev` lands as root. The firewall starts with the container and tests
+   main process runs as root, so a plain `docker exec` without `-u dev` lands as root; and an IDE's terminal there
+   carries a way to the host's own git login (VS Code's askpass and IPC handle: `remoteEnv` blanks them, but VS Code's
+   git extension may set them again in its terminals, #0-330), so start the autopilot's session from `devcontainer exec`, never from it. The firewall starts with the container and tests
    itself; `example.com` must be unreachable, and the start log ends with `Firewall up: … IPv6 closed`
    (or `not present`). If its setup fails, it blocks all traffic and says `FIREWALL SETUP FAILED`.
-2. **Logins inside the container** (stored in named volumes, so a rebuild keeps them): `claude` (your
-   subscription) and the **bot account's** token (#0-113), not yours: `gh auth login --with-token` (paste,
-   Enter, Ctrl-D); `git push` uses that token through the credential helper set in the image (no `gh auth
-   setup-git`, whose setting a rebuild would lose). The token: a fine-grained one cannot name a repository
-   owned by another user's personal account (its "Resource owner" offers only the bot), so it is a
-   **classic** token with the `repo` and `read:org` scopes (`gh` refuses a classic token without
-   `read:org`; the bot belongs to no organisation, so it reads nothing) and **without** `workflow` (GitHub
-   then refuses a push that changes `.github/workflows/`). The bot reaches nothing but this repository, so
-   `repo` reaches no further — keep it that way (a classic token follows every repository the bot is later
-   invited to). Give the token an expiry (90 days) and replace it before then: a classic token does not
-   expire unless told to. The commit identity (the bot and its `…@users.noreply.github.com` address), git's
-   trust of `/workspace` and its credential helper come from `devcontainer.json` and the image: nothing to
-   set by hand, and a rebuild keeps them. On the bot account, *Settings → Emails → Keep my email addresses
-   private* and *Block command line pushes that expose my email* keep a real address out of the history
-   even if a commit gets past these variables. You work in the same container as the bot: a commit you make
-   there is the bot's too. `.claude/settings.local.json` is personal: its allow rules would merge into the
+2. **Logins** (backlog #0-330, ADR-0034 amended): inside the container only `claude` (your subscription), kept in a
+   named volume, so a rebuild keeps it. GitHub is reached with the hour token of the app `profitbuild-autopilot`
+   (installed on this repository alone; `.github/repository-settings/apps/profitbuild-autopilot.json`), minted on the
+   host and never stored in the container: keep its private key in `~/.config/profitbuild-autopilot/app.pem` (mode
+   600), and from a clone of `profitbuild/factory` outside the shared directories (step 1) run
+   `node dispatcher/bin/dev-token.mjs --app autopilot --watch` before the container starts and while it runs. It writes
+   `~/.local/state/profitbuild-autopilot/token` (it refuses a directory that holds the key), checks every token's
+   repository and permissions, and mints a new one 10 minutes before the last expires, looking at the clock at least
+   every minute, so a Mac that slept renews within a minute of waking. `devcontainer.json` mounts that directory
+   read-only at `/run/factory-token`, and git (a credential helper) and `gh` (a wrapper ahead of GitHub's) read the file
+   at every call: nothing to log in to, nothing kept (`gh auth login` would be refused by the preflight, as is a
+   personal token). When the host stops renewing, git and `gh` fail within the hour: a run stops at its next push or
+   GitHub call (the item `blocked … ship`, or `ship-error` once its PR exists; the continuous session's wait
+   `stopped wait-error`), never going on under another identity. A renewal revokes the token it replaces: a push that
+   read the old one a moment before fails the same way (rare: once an hour, for a second). The app's bot, `profitbuild-autopilot[bot]`, is the commits' author and the PRs' opener; the commit
+   identity, its credential helper and git's trust of `/workspace` come from `devcontainer.json` and the image:
+   nothing to set by hand. git reads no `~/.gitconfig` in the container (`GIT_CONFIG_GLOBAL=/dev/null`), so a credential
+   helper an IDE writes there never sees the token. At the switch from the bot's PAT, delete its old volume, which the
+   container no longer mounts but code with Docker could (#0-116): `docker volume rm incident-platform-gh`; the PAT
+   itself is revoked a week later (#0-330 AC5). The app may push only branches under `factory/` (the ruleset `factory`), so every item's
+   branch is `factory/<item>-<slug>` (`.factory/autopilot.json` `branchPrefixes`), and a branch of yours cannot be
+   pushed from this container: ship your own work from the host. You work in the same container as the bot: a commit
+   you make there is the bot's too. `.claude/settings.local.json` is personal: its allow rules would merge into the
    autopilot's `dontAsk` session, so the preflight refuses to start while it exists in the workspace (the
    container mounts the same directory). It is gitignored and never committed; keep it out of the workspace
    (rules you want on the host belong in `~/.claude/settings.json` there, which the container does not
    see).
-3. **GitHub** (#0-113, ADR-0034): the bot as a collaborator with Write (not Admin); the labels listed in
+3. **GitHub** (#0-113, ADR-0034): the app `profitbuild-autopilot` installed on this repository alone, with the
+   permissions of its file in `.github/repository-settings/apps/` (#0-330; `check-factory-copies.rb` holds them equal
+   to what `factory`'s `dev-token.mjs` asks for); one issue labelled `autopilot-stop`, opened and closed once: the
+   preflight refuses while it sees none in any state, since an empty list could also mean a token that may not read
+   issues (#0-330 AC4). Until #0-330 AC5 (a week after the switch) the old bot account keeps its Write; the labels listed in
    #0-113 (created 2026-10-09), and `needs-decision` since #0-227 (`gh label create needs-decision --color D93F0B
    --description "autopilot: acceptance left a question"`: the preflight refuses until it exists). The rest is files in `.github/repository-settings/`, never set in the UI:
    the ruleset `main` (a PR with your approval of its last push: `.github/CODEOWNERS` names you for every path
@@ -430,7 +445,7 @@ subscription. Three apps on the phone, each with one job:
 
   Let priority 5 break through "do not disturb" in the phone's ntfy settings if decisions should reach you at once.
 - **GitHub Mobile, signed in with your own account**, for the merge and the `human:*` labels: both must be yours (the
-  session holds the bot's token and never merges). Its own review request on a `pr-ready` PR comes too; turn it off in
+  session holds the app's token and never merges). Its own review request on a `pr-ready` PR comes too; turn it off in
   GitHub Mobile's settings if one push per PR is enough.
 - **The Claude app, Code tab**, for answers: start the session with `claude --settings .claude/settings.autopilot.json
   --remote-control` (or `/remote-control` in it); from the phone, resume a BLOCKED item (`/autopilot:backlog-autopilot #0-N
@@ -529,7 +544,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
 | Gates on commits (`changed-paths.sh` before review, the test gate's secret scan of the branch, #0-156; CI "Factory guards" on the PR) | the same changes once committed, whatever produced them; a commit holding a secret-shaped string (the gate stops for you) | — the PR is the last and most reliable line |
 | The ruleset of `main` (#0-113, ADR-0034, `.github/repository-settings/`) | a push to `main` without a PR (anyone's), a merge with a red or missing required check, without an approval of the last push, or of a code owner's path without the owner's (anyone's but the owner's) | the owner's token can merge any PR (the admin role's bypass, at merge; Claude Code sessions are denied it); a bypass actor or an admin added in the UI is seen only when the owner runs `repository-settings.rb check` |
 | Devcontainer + firewall | a commit or a push holding a secret-shaped string, anyone's in the container (its git hooks: the image's fixed `core.hooksPath` runs `/workspace`'s `.githooks/pre-commit` and `pre-push` only, with the pinned betterleaks; #0-156, ADR-0075); the agents' own commands: access to your host account, files and credentials; network beyond Anthropic, GitHub, Maven Central and the verifier's advisory hosts (OSV, Tomcat, Spring: open to the whole container, by IP, so also to other sites a CDN serves from those IPs) (IPv4; IPv6 only loopback; a failed setup blocks everything) | **code an agent runs** (a test): Testcontainers needs the host's Docker, and Docker access is root over the devcontainer itself, so such code can drop the firewall, start a container outside it, or read files the agents' tools may not (#0-116, accepted for shadow mode only); data through DNS the resolver forwards; GitHub itself as a channel |
-| Build VM (`factory-build`, Lima, ADR-0056 and ADR-0057; when the autopilot runs there, "Build VM") | the reach of that code to the Mac's files, the VM and the network: the Docker it uses is rootless, so root in any container it starts is the unprivileged `factory` in the VM (no change to the VM's firewall, `/etc` or root's files), and root's `FACTORY-EGRESS` lets every uid from 1000 up (`factory`, its subordinate range) reach only the VM's own resolver, the ports Docker publishes on the VM's address and an allow-list of names (with their subdomains; no private, shared or loopback network), whose addresses the resolver adds as it answers them (#0-247): not the Mac (its loopback services, #0-240), not the VM's network, not a host outside the list, with `--network host` either; the VM mounts nothing of the Mac and holds a clone of its own (#0-202) | what `factory` holds: the devcontainer's volumes with the bot's token and Claude Code's login (stage 4 of ADR-0055); data through DNS, and through any site a shared front end in the list serves (Cloudflare, CloudFront: Docker Hub, download.docker.com, downloads.claude.ai), and the registries that take a push with the pusher's own credentials (Docker Hub, ghcr.io), as for the devcontainer's advisory hosts; a listed name allows its subdomains too; a flaw in the resolver, which holds `CAP_NET_ADMIN`, would reach the chain (ADR-0057) |
+| Build VM (`factory-build`, Lima, ADR-0056 and ADR-0057; when the autopilot runs there, "Build VM") | the reach of that code to the Mac's files, the VM and the network: the Docker it uses is rootless, so root in any container it starts is the unprivileged `factory` in the VM (no change to the VM's firewall, `/etc` or root's files), and root's `FACTORY-EGRESS` lets every uid from 1000 up (`factory`, its subordinate range) reach only the VM's own resolver, the ports Docker publishes on the VM's address and an allow-list of names (with their subdomains; no private, shared or loopback network), whose addresses the resolver adds as it answers them (#0-247): not the Mac (its loopback services, #0-240), not the VM's network, not a host outside the list, with `--network host` either; the VM mounts nothing of the Mac and holds a clone of its own (#0-202) | what `factory` holds: the devcontainer's volume with Claude Code's login and the autopilot app's hour token (stage 4 of ADR-0055); data through DNS, and through any site a shared front end in the list serves (Cloudflare, CloudFront: Docker Hub, download.docker.com, downloads.claude.ai), and the registries that take a push with the pusher's own credentials (Docker Hub, ghcr.io), as for the devcontainer's advisory hosts; a listed name allows its subdomains too; a flaw in the resolver, which holds `CAP_NET_ADMIN`, would reach the chain (ADR-0057) |
 
 ## Measuring the reviewers and the pipeline
 
@@ -696,7 +711,7 @@ file as the local VM (`provision.sh`, taken as cloud-init user-data, ADR-0056), 
 | a hook says "factory scripts were changed on this branch" | `plugins/autopilot/` (the scripts and the profiles) differs from the base commit in `.ai/runs/LOCK` (or `origin/main` without a run) — either the branch touched it (owner's decision) or `main` moved on: merge `main` into the branch (a pushed draft's history is not rewritten). A resume refuses such a branch before the switch since #0-253 (the `could not resume` row below), so this is a run whose tree changed after it started |
 | every run `BLOCKED: test environment failure` | Docker not reachable from the container, or the firewall blocks Maven Central |
 | `permission denied while trying to connect to the docker API` inside the container | the container's main process must run as root (`"containerUser": "root"` in `devcontainer.json`) for the docker-outside-of-docker feature to proxy the socket to `dev`; rebuild with `devcontainer up --workspace-folder . --remove-existing-container` |
-| `mkdir: cannot create directory '/home/dev/.m2/wrapper': Permission denied` (or `gh` cannot store its login) | a volume created before the image made its mount point, so it is root's: remove it if it is empty (`docker volume rm incident-platform-m2` / `incident-platform-gh`) and start the container again; to keep its contents (a Maven cache, a login), give it to `dev` instead: `docker run --rm -v incident-platform-m2:/v alpine chown -R 1000:1000 /v` |
+| `mkdir: cannot create directory '/home/dev/.m2/wrapper': Permission denied` | a volume created before the image made its mount point, so it is root's: remove it if it is empty (`docker volume rm incident-platform-m2`) and start the container again; to keep its contents (a Maven cache), give it to `dev` instead: `docker run --rm -v incident-platform-m2:/v alpine chown -R 1000:1000 /v` |
 | `FIREWALL SETUP FAILED: all traffic is blocked` at container start | a required domain did not resolve or GitHub's IP ranges could not be fetched; the message above it names the cause. Fix it and restart the container (an optional domain only warns) |
 | `BLOCKED: test gate returned no result` | factory-ops ended without `run-tests.sh`'s JSON. Its transcript shows whether the command was moved to the background: it reached the Bash timeout (`BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS`, 30 minutes in the autopilot's settings since #0-250), so a gate that long needs a narrower module set or a higher timeout, an owner's change |
 | a reviewer "returned no valid verdict" | it answered prose instead of JSON; check its transcript; repeated → audit finding |

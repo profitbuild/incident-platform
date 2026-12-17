@@ -22,7 +22,15 @@ fresh() {
     cp "$SRC/plugins/autopilot/schemas/autopilot.schema.json" "$SRC/plugins/autopilot/schemas/profile.schema.json" "$R/plugins/autopilot/schemas/"
     cp -R "$SRC/plugins/autopilot/profiles/spring-boot" "$R/plugins/autopilot/profiles/"
     mkdir -p "$R/plugins/autopilot/workflows" && cp "$SRC/plugins/autopilot/workflows/backlog-autopilot.js" "$R/plugins/autopilot/workflows/"
+    mkdir -p "$R/.devcontainer" && cp "$SRC/.devcontainer/devcontainer.json" "$R/.devcontainer/"
 }
+# mounts <ruby expression on the list m> — changes devcontainer.json's mounts (its comments are lost: it is a copy).
+mounts() {
+    ruby -rjson -e 'f = ARGV[0]; j = JSON.parse(File.read(f)); m = j["mounts"]; j["mounts"] = eval(ARGV[1]); File.write(f, JSON.pretty_generate(j))' \
+        "$R/.devcontainer/devcontainer.json" "$1"
+}
+# shellcheck disable=SC2016 # ${localEnv:HOME} is devcontainer.json's own text, expanded by the devcontainer CLI, not here
+export TOKEN='source=${localEnv:HOME}/.local/state/profitbuild-autopilot,target=/run/factory-token,type=bind,readonly'
 # change <file under the root> <jq program>
 change() { jq "$2" "$R/$1" > "$R/$1.new" && mv "$R/$1.new" "$R/$1"; }
 # expect <pass|fail> <name> [text the output must hold]
@@ -102,6 +110,80 @@ fresh phooks;        change plugins/autopilot/profiles/spring-boot/profile.json 
 expect pass "a profile with hooks (backlog #0-346 AC5)" ""
 fresh pextra;        change plugins/autopilot/profiles/spring-boot/profile.json '.deploy = "x"'
 expect fail "a profile field the schema does not have" "unknown field deploy"
+
+# 6. The devcontainer's credentials (backlog #0-330 AC1): an allow list of exact texts. The cases are the ways past the
+# deny list it replaced (reviews 1 to 3 and the independent review of #0-330's third pull request).
+# runargs <ruby expression on the list a> — changes devcontainer.json's runArgs.
+runargs() {
+    ruby -rjson -e 'f = ARGV[0]; j = JSON.parse(File.read(f)); a = j["runArgs"]; j["runArgs"] = eval(ARGV[1]); File.write(f, JSON.pretty_generate(j))' \
+        "$R/.devcontainer/devcontainer.json" "$1"
+}
+# key <ruby expression> — sets a top-level key of devcontainer.json.
+key() {
+    ruby -rjson -e 'f = ARGV[0]; j = JSON.parse(File.read(f)); j[ARGV[1]] = eval(ARGV[2]); File.write(f, JSON.pretty_generate(j))' \
+        "$R/.devcontainer/devcontainer.json" "$1" "$2"
+}
+NOT_ALLOWED="which is neither the token nor a named volume"
+fresh keydir
+# shellcheck disable=SC2016 # ${localEnv:HOME} is devcontainer.json's own text, expanded by the devcontainer CLI, not here
+mounts 'm + ["source=${localEnv:HOME}/.config/profitbuild-autopilot,target=/run/key,type=bind,readonly"]'
+expect fail "a mount of an app key's directory" "$NOT_ALLOWED"
+fresh homedot
+# shellcheck disable=SC2016 # as above
+mounts 'm + ["source=${localEnv:HOME}/.,target=/h,type=bind,readonly"]'
+expect fail "the home directory spelt with /." "$NOT_ALLOWED"
+fresh slashes;       mounts 'm + ["source=/Users//someone/.config,target=/c,type=bind"]'
+expect fail "a directory spelt with //" "$NOT_ALLOWED"
+fresh projects;      mounts 'm + ["source=/Users/someone/projects,target=/p,type=bind"]'
+expect fail "the owner's clones (a git hook planted there runs at the owner's next git)" "$NOT_ALLOWED"
+fresh socket;        mounts 'm + ["source=/var/run/docker.sock,target=/var/run/docker.sock,type=bind"]'
+expect fail "the host's Docker socket" "$NOT_ALLOWED"
+fresh upperkeys
+# shellcheck disable=SC2016 # as above
+mounts 'm + ["Source=${localEnv:HOME},Target=/h,Type=bind"]'
+expect fail "keys in upper case, which Docker reads" "$NOT_ALLOWED"
+fresh objectform;    mounts 'm + [{"source" => "v", "target" => "/v", "type" => "volume"}]'
+expect fail "the object form of a mount" "$NOT_ALLOWED"
+fresh volopt;        mounts 'm + ["source=v,target=/v,type=volume,volume-opt=device=/Users/x"]'
+expect fail "a volume whose driver options name a host directory" "$NOT_ALLOWED"
+fresh volvar
+# shellcheck disable=SC2016 # ${devcontainerId} is devcontainer.json's own text
+mounts 'm + ["source=cache-${devcontainerId},target=/cache,type=volume"]'
+expect fail "a volume whose name holds a variable" "$NOT_ALLOWED"
+fresh ghlogin;       mounts 'm + ["source=gh-login,target=/home/dev/.config/gh,type=volume"]'
+expect fail "a volume where gh keeps a login (the old bot token)" "where gh would keep a login"
+fresh oldpat;        mounts 'm + ["source=incident-platform-gh,target=/home/dev/old,type=volume"]'
+expect fail "the old PAT's volume anywhere" "holds the classic PAT of the bot"
+fresh ghparent;      mounts 'm + ["source=gh,target=/home/dev/.config,type=volume"]'
+expect fail "a volume above the place gh keeps a login" "where gh would keep a login"
+fresh ghcase;        mounts 'm + ["source=gh,target=/home/dev/.Config/GH,type=volume"]'
+expect fail "a volume at the gh login in other letter case" "where gh would keep a login"
+fresh ghdot;         mounts 'm + ["source=gh,target=/home/dev/.config/./gh,type=volume"]'
+expect fail "a volume target spelt with /./" "$NOT_ALLOWED"
+fresh notoken;       mounts 'm - [ENV["TOKEN"]]'
+expect fail "no token mount" "mounts the token 0 times, not once"
+fresh twotokens;     mounts 'm + [ENV["TOKEN"]]'
+expect fail "the token mounted twice" "mounts the token 2 times, not once"
+fresh writable;      mounts 'm.map { |x| x == ENV["TOKEN"] ? x.sub(",readonly", "") : x }'
+expect fail "a writable token mount" "mounts the token 0 times"
+fresh tokenelse;     mounts 'm.map { |x| x == ENV["TOKEN"] ? x.sub("/run/factory-token", "/run/token") : x }'
+expect fail "the token mounted at another path" "mounts the token 0 times"
+fresh wshome
+# shellcheck disable=SC2016 # as above
+key workspaceMount '"source=${localEnv:HOME},target=/workspace,type=bind"'
+expect fail "a workspaceMount of the home directory" "workspaceMount is"
+fresh runv;          runargs 'a + ["-v", "/Users/someone/.ssh:/ssh"]'
+expect fail "a -v in runArgs" "passes \"-v\" in runArgs"
+fresh volfrom;       runargs 'a + ["--volumes-from=other"]'
+expect fail "a --volumes-from in runArgs" "passes \"--volumes-from=other\" in runArgs"
+fresh runmount;      runargs 'a + ["--mount=type=bind,src=/x,dst=/y"]'
+expect fail "a --mount= in runArgs" "passes \"--mount=type=bind,src=/x,dst=/y\" in runArgs"
+fresh caps;          runargs 'a + ["--cap-add=SYS_ADMIN"]'
+expect fail "another capability" "passes \"--cap-add=SYS_ADMIN\" in runArgs"
+fresh privileged;    runargs 'a + ["--privileged"]'
+expect fail "a privileged container" "passes \"--privileged\" in runArgs"
+fresh nodevcontainer; rm "$R/.devcontainer/devcontainer.json"
+expect fail "no devcontainer.json (fail closed)" "cannot read .devcontainer/devcontainer.json"
 
 if [ "$failures" -gt 0 ]; then echo "$failures check-autopilot-config case(s) failed."; exit 1; fi
 echo "All check-autopilot-config cases passed."
