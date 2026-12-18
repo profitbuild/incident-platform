@@ -314,6 +314,10 @@ fails (a deny list was got past five ways in the reviews of the third pull reque
   mount, and the deny rule and the shell guard bind only the agents' own tool calls. Those calls are kept from it by
   the session's settings, not by the guard: `Bash(gh auth *)` is denied and `git credential` is allowed to no agent,
   while `gh auth token`, `git credential fill` and the helper itself would print it (#0-211 AC4); code with Docker reaches the
-  shared directory too (#0-116). Either gets an hour, this repository, `factory/**`. The key's directory, the owner's
-  clones and `~/.ssh` are no longer shared (Setup step 1); a VM around the devcontainer (#0-116) takes Docker's reach
-  away, not the tests' (review round 3 of #0-330's third pull request).
+  shared directory too (#0-116). Either gets an hour, this repository, `factory/**`. The keys' directories and `~/.ssh` are no
+  longer shared (Setup step 1). Code with Docker reaches far more than the token, though (corrected 2026-12-17: the third
+  pull request said the clones were out of reach): on Docker Desktop it has about what Docker on the Mac has, the
+  shared directories (the working clone's `docker/`, `factory`'s token), the named volumes, the images and running
+  containers and the SSH agent; until #0-116 the owner runs the autopilot only under watch, by the rules of Setup step
+  1 (README "Infrastructure Hardening"). A VM around the devcontainer (#0-116) takes Docker's reach away, not the tests'
+  (review round 3 of #0-330's third pull request).

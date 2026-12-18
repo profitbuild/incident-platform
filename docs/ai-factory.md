@@ -76,16 +76,54 @@ has no item yet: `.ai/context/migration.md`.
 
 1. **Devcontainer** (`.devcontainer/`). Docker Desktop: give the VM 16–20 GB (the build VM below runs with 12 GiB, a
    choice ADR-0056 explains). The container can reach the host's Docker (Testcontainers needs it), and whoever
-   controls Docker can mount any directory Docker Desktop shares, the clones you work in included, where a planted git
-   hook would run at your next `git` there with your own login (#0-116; #0-330 narrowed it). So build it from a clone
-   of its own **outside the directory of your other projects** (e.g. `~/autopilot/incident-platform-autopilot`), and
-   restrict *Settings → Resources → File sharing* to that clone's directory and `~/.local/state/profitbuild-autopilot`
-   (the token, step 2): never your home directory, `~/.ssh` or `~/.config`. Never from the
+   controls Docker has, on Docker Desktop, about what Docker on your Mac has: every directory Docker Desktop shares, every
+   named volume (the Claude Code logins, `factory`'s clone), every image and running container, and the Mac's SSH agent
+   (`/run/host-services/ssh-auth.sock`, which file sharing does not limit). Only the VM of #0-116 takes that away; until
+   then, narrow it and run the autopilot under your eye: one run you start and watch, never a continuous one left
+   alone.
+   - **File sharing** is one list for every container: in *Settings → Resources → File sharing*, remove every entry,
+     the defaults `/Users`, `/Volumes`, `/private`, `/tmp` and `/var/folders` too, and add only the autopilot's clone,
+     the two directories of the clone you work in that `make dev-up`'s compose mounts files from,
+     `<clone>/docker` and `<clone>/k8s/base/infrastructure` (run `make dev-up` from that clone, not a worktree of it),
+     `~/.local/state/profitbuild-autopilot` (the token, step 2) and `~/.local/state/profitbuild-factory-dev`
+     (`factory`'s container's token), plus any other directory a container you started yourself mounts:
+     `docker ps -q | xargs docker inspect --format '{{.Name}} {{range .Mounts}}{{if eq .Type "bind"}}{{.Source}} {{end}}{{end}}'`
+     lists them (run it before the autopilot starts; skip `/var/run/docker.sock`, Docker Desktop's own, and read
+     `/host_mnt/<path>` as `<path>`). Never your home directory, `~/.ssh`, `~/.config` (the apps' keys) or the clone
+     of `factory` that runs `dev-token.mjs`. Applying the list restarts Docker, so not while another container is in
+     use; check it with `make dev-up`, `devcontainer up` and the `docker inspect` above. Should Docker refuse a mount
+     under the two directories, do not share the clone you work in whole (its `.git` would come into reach, and your
+     next `git` there would run what was planted in it): wait for #0-116 instead.
+   - **Before it:** from the root of the clone you work in,
+     `find docker k8s/base/infrastructure -type f -print0 | sort -z | xargs -0 shasum -a 256 > ~/autopilot-before.txt`:
+     every file of the two shared directories, hidden and ignored ones too (`git status` shows neither `docker/.env`
+     nor a `.git` planted below `docker/`); the record goes outside the shared directories.
+   - **While the autopilot runs:** the SSH agent empty (`ssh-add -D`; drop `AddKeysToAgent` from `~/.ssh/config`),
+     `factory`'s `dev-token.mjs --watch` stopped (Ctrl-C revokes its token and deletes the file) and its container
+     stopped, and no other product's autopilot running: each reaches what is shared for the others.
+   - **After it, before anything of yours runs what it could have changed:**
+     - the autopilot's clone is thrown away, not checked: the container writes it, and `git` there (even
+       `git status`, through a `core.fsmonitor` planted in `.git/config`) or `devcontainer up` (its
+       `.devcontainer/`) would run what was planted, on your Mac with your login. Stop its container, then from the
+       parent directory, without entering it (a shell prompt that shows git's state runs `git` there), copy out
+       `.ai/runs/` if you keep its logs, delete it (`rm -rf`) and `git clone` it again; its work is on GitHub, Claude
+       Code's login in a volume;
+     - in the clone you work in, from its root and before you enter either shared directory, open it in an IDE or
+       run `make dev-up`: the same command as before the run, piped to `diff - ~/autopilot-before.txt` instead of
+       written; it prints nothing when nothing changed, and a planted `docker/.git` would run at the first `git`
+       inside `docker/`;
+     - what lives in Docker itself (images, stopped containers, the named volumes: `factory`'s clone, the Claude Code
+       logins, the Maven cache) none of this resets: only Docker Desktop's *Troubleshoot → Clean / Purge data* does, at
+       the cost of those logins and the development database. Until #0-116, purge after a run, or accept that a
+       later container of yours may start from something the run changed.
+
+   Build the container from a clone of its own (e.g.
+   `incident-platform-autopilot` next to your working one), never from the
    checkout you work in: the container mounts the folder it was built from, the autopilot switches branches there, and
    its preflight refuses a tree that is dirty or not on `main`, so a session of yours in the same folder would stop
    it, or be overwritten by it (2026-12-03, `.ai/context/migration/interim.md` phase 0). Claude Code's login lives in
    a named volume, so it follows the container from clone to clone; stop the old clone's container first, as both
-   would share it. A change of the file sharing restarts Docker: not while another container is in use.
+   would share it.
    Without an IDE: `npm i -g @devcontainers/cli`, then `devcontainer up --workspace-folder .` and
    `devcontainer exec --workspace-folder . bash` (`.devcontainer/devcontainer-lock.json` pins the
    docker-outside-of-docker feature by digest). `devcontainer up` prints the container's environment, the ntfy
