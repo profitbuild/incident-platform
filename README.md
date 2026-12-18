@@ -1104,16 +1104,29 @@ planned for 2026-11-19 and postponed by the owner that day).
 - Code an agent runs in the container reads the current token: a branch's tests under `./mvnw` run as `dev`, who can
   read `/run/factory-token/token`, and so can `gh auth token` or `git credential fill` there; the deny rule and the shell
   guard bind only the agents' own tool calls, and of those `gh auth token` and `git credential fill` are kept away by
-  the session's settings alone (`Bash(gh auth *)` denied, `git credential` allowed to no agent; #0-211 AC4). And the token's directory is shared with Docker Desktop, so code with
-  Docker (#0-116) reaches it too. What limits either is the token's own reach: an hour, this repository, `factory/**`.
-  A VM around the devcontainer (#0-116) takes Docker's reach away, not the first (review round 3 of #0-330's third
-  pull request).
+  the session's settings alone (`Bash(gh auth *)` denied, `git credential` allowed to no agent; #0-211 AC4). And the token's directory is shared with Docker
+  Desktop, so code with Docker (#0-116) reaches it too. What limits either is the token's own reach: an hour, this
+  repository, `factory/**`. A VM around the devcontainer (#0-116) takes Docker's reach away, not the first (review
+  round 3 of #0-330's third pull request).
+- Code with Docker in the autopilot's container has, on Docker Desktop, about what Docker on the owner's Mac has, far
+  more than its token: every directory Docker Desktop shares (the working clone's `docker/`, whose files `make dev-up`
+  runs and reads with the owner's full login, and its local secrets; `profitbuild-factory-dev`'s token), every named
+  volume (the Claude Code logins, `factory`'s clone), every image and running container, and the Mac's SSH agent.
+  Until the VM of #0-116 takes that away, `docs/ai-factory.md` Setup 1 narrows it (file sharing holds only what the
+  owner's containers mount, Docker Desktop's defaults removed) and keeps the rest out by rules of the owner's, not
+  checks: the autopilot runs only under the owner's eye, with the SSH agent empty, `factory`'s `--watch` and container
+  stopped and no other product's autopilot running; after a run the autopilot's clone is deleted and cloned again,
+  never checked with `git` (a planted `core.fsmonitor` runs at `git status`), and every file of the working clone's two shared
+  directories is compared by checksum before anything enters them (a `.git` planted there would run at the first
+  `git` inside). What lives in Docker itself (images, stopped containers, named volumes) no such step
+  resets: only purging Docker Desktop's data does, which the owner does after a run or knowingly skips (reviews of #0-330's Setup 1 correction: each round found another path, which is why the list is not
+  kept complete here).
 - The shell guard matches a command's text, so a quoted or globbed path gets past it: the shipper may run
   `gh pr create --body-file` and `git commit -F`, and with `/run/factory"-"token/token` either would put the token in a
   pull request (#0-211 AC3, review round 4 of #0-330's third pull request).
 - Code the agents run can write `/workspace/.git/config`: a credential helper planted there gets each renewed token on
-  a push's `store`, and runs on the host at the owner's next `git` in the autopilot's clone, as a planted hook does
-  (#0-116; `GIT_CONFIG_GLOBAL=/dev/null` covers only the global config).
+  a push's `store`, and runs on the host at the owner's next `git` in the autopilot's clone, as a planted hook does,
+  which is why Setup 1 has the owner delete that clone after a run instead of checking it (#0-116; `GIT_CONFIG_GLOBAL=/dev/null` covers only the global config).
 - The preflight's read of the base branch's CI takes an empty answer for "no run yet": that rests on `dev-token.mjs`
   minting exactly the app's permissions, Actions read among them (#0-373).
 

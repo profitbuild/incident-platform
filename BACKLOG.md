@@ -6342,7 +6342,7 @@ AC6. The script reads the backlog through `_backlog.sh` only, writes nothing, an
 **Track:** Factory – ulepszenia
 **Type:** tech-debt · **Priority:** Medium · **Status:** Open. From review round 4 of `factory` PR #43 (architecture, ARC-02; owner, 2026-12-15).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-330
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/agents/shipper.md`, `plugins/autopilot/scripts/_config.sh`, `plugins/autopilot/schemas/autopilot.schema.json`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/scripts/preflight.sh`, their tests; here the pin, `.factory/autopilot.json`: owner-only)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/agents/shipper.md`, `plugins/autopilot/README.md`, `plugins/autopilot/scripts/_config.sh`, `plugins/autopilot/schemas/autopilot.schema.json`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/scripts/preflight.sh`, their tests; here the pin, `.factory/autopilot.json`: owner-only)
 
 **Problem.** Since #0-330 every item's branch is `factory/…`, so the prefix no longer tells the commit's type, and
 `shipper.md` maps the item's **Type:** to it in prose (`bug` and `security` → `fix`, `tech-debt` → `refactor`, …). That
@@ -6357,6 +6357,10 @@ AC2. A test: an item of a Type the map lacks is refused before it starts, not sh
 AC3. In the same `factory` pull request, the review's notes of PR #43: `preflight.sh`'s header names its refusal of a
      login `gh` keeps beside the app's token; its comment citing "review round 1 of factory PR #43" cites the backlog
      item instead; `shipper.md`'s example branch is `factory/0-25-…`, not `fix/0-25-…`.
+AC4. In the same pull request, the plugin's `README.md` (about line 93) stops saying to share "the projects and the
+     token's directory" with Docker Desktop: it points to the product's setup, which shares only what the owner's
+     containers mount and says what Docker still reaches until a VM (the independent review of #0-330's Setup 1
+     correction, 2026-12-18; the copy here follows at the pin's next move).
 
 ---
 

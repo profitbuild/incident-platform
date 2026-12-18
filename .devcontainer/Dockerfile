@@ -4,7 +4,8 @@
 # browser sessions, other projects), and outbound network (init-firewall.sh: default deny, allow-list).
 # What it does not isolate: the host's Docker is reachable (devcontainer feature docker-outside-of-docker)
 # so Testcontainers can start Postgres/Kafka on it — whoever controls it can start a container that mounts any directory Docker Desktop
-# shares. Restrict Docker Desktop's file sharing to the projects directory (docs/ai-factory.md, Setup).
+# shares. Restrict Docker Desktop's file sharing to what the containers mount, never the home directory, ~/.ssh or
+# ~/.config (docs/ai-factory.md, Setup 1, which says what stays in reach until #0-116).
 # Arch: builds natively on arm64 (Apple silicon) and amd64.
 # It also builds the dispatcher's task container (task.json beside it, backlog #0-282, ADR-0062): a change here, or in
 # init-firewall.sh, changes every task too.
