@@ -149,7 +149,8 @@ settled again at its analysis.
 - **#0-116 right after 11** (the owner, 2026-12-15): the autopilot's devcontainer inside a VM of its own, still on the
   owner's subscription (the owner signs in to the unmodified Claude Code there, as ADR-0066 reads the terms). Docker
   Desktop cannot give the tests Docker and keep a shared directory from them: narrowing its file sharing (#0-330,
-  `docs/ai-factory.md` Setup 1) keeps the owner's clones, keys and `~/.ssh` out, not the autopilot's clone and token.
+  `docs/ai-factory.md` Setup 1) keeps the keys and `~/.ssh` out, not what Docker itself holds (the shared directories,
+  the named volumes, the images, the SSH agent); until #0-116 the autopilot runs only under the owner's watch.
 - **Left out on purpose:** what waits for auto-merge or Issues (#0-153, #0-264, #0-265,
   #0-331); #0-392, deferred; this repository's own CI, rules and tests (#0-112, #0-214, #0-224, #0-230 to #0-232, #0-255,
   #0-256, #0-316, #0-337, #0-371, #0-375); the dispatcher and its VM, with #0-311 and #0-399.
