@@ -123,7 +123,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-188](#0-188-a-logged-exceptions-message-reaches-the-log-as-the-library-wrote-it) | A logged exception's message reaches the log as the library wrote it | security | Medium | Open |
 | [0-190](#0-190-a-failed-seed-bugs-run-leaves-the-tree-on-its-branch-once-the-seeder-has-edited) | A failed `/seed-bugs` run leaves the tree on its branch once the seeder has edited | ci | Low | Open |
 | [0-193](#0-193-four-forked-security-chains-do-not-add-apikeyauthfilter-as-sec-12-says-they-do) | Four forked security chains do not add `ApiKeyAuthFilter`, as SEC-12 says they do | security | Medium | Open |
-| [0-201](#0-201-a-ready-items-touches-line-is-validated-only-once-it-is-queued) | A `ready` item's Touches line is validated only once it is queued | ci | Medium | Open |
 | [0-202](#0-202-the-owner-and-the-bot-share-one-working-tree) | The owner and the bot share one working tree | design | Low | Open |
 | [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
@@ -198,7 +197,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
 | [0-333](#0-333-the-autopilot-has-no-gate-and-no-review-rules-for-a-frontend) | The autopilot has no gate and no review rules for a frontend | design | Medium | Open |
 | [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Medium | Open |
-| [0-335](#0-335-backlogsh-silently-drops-a-wrapped-touches-line) | `_backlog.sh` silently drops a wrapped `**Touches:**` line | ci | Medium | Open |
 | [0-324](#0-324-incident-platform-validation-errors-redact-secrets-by-a-list-of-name-fragments-not-tied-to-the-dtos) | incident-platform: validation errors redact secrets by a list of name fragments, not tied to the DTOs | security | Low | Open |
 | [0-134](#0-134-diff-cover-is-installed-by-version-without-hashes) | `diff-cover` is installed by version, without hashes | ci | Low | Open |
 | [0-135](#0-135-kubectl-in-ci-is-downloaded-unverified) | kubectl in CI is downloaded unverified | ci | Low | Open |
@@ -248,12 +246,13 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
 | [0-398](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | A resumed branch is compared with the base on `plugins/` alone | security | Low | Open |
 | [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
-| [0-400](#0-400-a-hooks-loop-that-gets-no-input-lets-the-call-through) | A hook's loop that gets no input lets the call through | security | Low | Open |
-| [0-401](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | The WebFetch guard refuses a subagent of the owner's session | ci | Medium | Open |
 | [0-402](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | The queue refuses the owner's items, so their order is kept in a second place | ci | Medium | Open |
 | [0-403](#0-403-nothing-shows-the-queue-its-progress-and-what-can-start-now) | Nothing shows the queue, its progress and what can start now | ci | Medium | Open |
 | [0-404](#0-404-the-shipper-holds-the-products-type-to-commit-type-table-as-prose) | The shipper holds the product's Type to commit-type table as prose | tech-debt | Medium | Open |
 | [0-405](#0-405-the-fixture-product-cannot-run-the-autopilot-on-an-app-token) | The fixture product cannot run the autopilot on an app token | ci | Low | Open |
+| [0-406](#0-406-a--inside-touches-cuts-it-so-a-protected-path-after-it-is-not-seen-before-the-start) | A ` · ` inside Touches cuts it, so a protected path after it is not seen before the start | security | Medium | Open |
+| [0-408](#0-408-a-plugin-test-that-checks-an-answer-with-jq--e-passes-when-the-answer-is-empty) | A plugin test that checks an answer with `jq -e` passes when the answer is empty | ci | Medium | Open |
+| [0-409](#0-409-the-webfetch-guards-refusal-names-another-way-out-and-reads-the-sessions-marker-by-itself) | The WebFetch guard's refusal names another way out, and reads the session's marker by itself | security | Low | Open |
 
 ---
 
@@ -2419,39 +2418,6 @@ already does (only a service that accepts keys adds it). #0-191's tests show the
 
 **Touches:** shared (security, with A; then `.ai/context/architecture.md` too), `.ai/rules/review/security.md`
 (owner), CLAUDE.md "Invariants" (owner).
-
-### 0-201. A `ready` item's Touches line is validated only once it is queued
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 7, ADR-0055, 2026-11-13. Found by `/plan-backlog` on 2026-11-02 (owner: record it in the
-queue PR).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** ci (plugins/autopilot/scripts/_backlog.sh, plugins/autopilot/scripts/check-queue.sh, plugins/autopilot/scripts/next-item.sh, plugins/autopilot/rules/ready.md, plugins/autopilot/tests/test-queue.sh, .github/workflows/factory-guards.yml), root (BACKLOG.md)
-
-**Problem.** PR #578 (`/ready #0-199`) gave #0-199 a Touches line with a parenthesis inside a module's parentheses
-(`root (…, .ai/decisions/0048-….md (Status line), …)`). Factory guards passed it: its "Execution queue is consistent"
-step (`factory-guards.yml:159`) runs `check-queue.sh`, which checks Touches only for the items the queue lists, and
-`main` had no `.ai/plan/queue.md`. The next `/plan-backlog` queued #0-199 and `check-queue.sh` failed: `_backlog.sh`
-derives the modules with `gsub("\\([^)]*\\)"; "")` (`:70`), which does not nest, so the first `)` ended the group and
-`.ai/decisions/README.md` and `BACKLOG.md)` were read as modules. A `ready` item is picked without a queue too
-(`next-item.sh`, by priority), with a wrong module list for its scope measurement. Stage that let it in: `ready`
-(the ready-checker drafts Touches, nothing checks them before the PR merges).
-
-**Approach (to decide).** Either check the Touches of every item with an `**Autopilot:**` line in Factory guards
-(the same unknown-module rule as `check-queue.sh`, queue or no queue), or forbid nested parentheses in Touches and
-say so in `.ai/rules/planning.md`, or make the module split nest-aware; the first is needed in any case.
-
-**Acceptance criteria (draft).**
-AC1. Factory guards fails a PR whose `BACKLOG.md` has an item with an `**Autopilot:**` line and an unknown module in
-     its `**Touches:**`, whether or not `.ai/plan/queue.md` exists or lists it; a case in `test-queue.sh` (or its own
-     test) shows it.
-AC2. A Touches line with a parenthesis inside a module's parentheses is either read correctly or refused with an
-     error naming the item; a test shows which.
-AC3. `next-item.sh` refuses an item whose Touches holds an unknown module on every path it picks by (manual, follow-up,
-     high bug), as `check-queue.sh` does for a queued row; `test-queue.sh` shows it with #0-360's Touches line as readied
-     in PR #766 (impact after `;`, outside the parentheses). (R-2026-12-08-pipeline-01)
-AC4. `ready.md` point 11 says the impact goes inside a module's parentheses or into the criteria, never as free text
-     after the modules, and the PR's scope line prints the modules the measurement used. (R-2026-12-08-pipeline-01)
 
 ### 0-202. The owner and the bot share one working tree
 
@@ -4977,35 +4943,6 @@ AC3. Tests in the workflow's and the scripts' tests show it; docs and ADR-0051 s
 
 ---
 
-### 0-335. `_backlog.sh` silently drops a wrapped `**Touches:**` line
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the review of the skills' handoff to `/myship`
-(architecture, round 1, 2026-12-03).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** factory (plugins/autopilot/scripts/_backlog.sh, plugins/autopilot/tests/test-queue.sh: owner-only)
-
-**Problem.** `_backlog.sh` (`:86`) takes an item's `**Touches:**` from the one line that starts with it; a value wrapped
-onto the next line is dropped without a word. From what is left it derives `modules` (the scope measured) and
-`protected` (the owner-only paths the item names, which keep it from the autopilot: `check-queue.sh`, the picker). So
-a wrapped line can hide an owner-only path from that gate, and the item would look like one the autopilot may write.
-It happened on 2026-12-03: `/ready` wrapped #0-229's and #0-133's lines; #0-229's failed `check-queue.sh` (an unknown
-module), #0-133's silently lost postmortem-service. #726 joined those two lines, and the `/ready` skill now asks for
-one line, but nothing checks it. The `**Autopilot:**` line (Risk, Depends on) is read the same way.
-
-**Approach.** Fail closed: a line right after `**Touches:**` or `**Autopilot:**` that continues it (not blank, not a
-new `**Field:**` or paragraph) makes the item invalid, reported by `check-queue.sh` and refused by the picker, rather
-than read as a shorter value. Or read the continuation into the value; failing is simpler and keeps the one-line
-format the skills ask for.
-
-**Acceptance criteria (draft).**
-AC1. An item whose `**Touches:**` or `**Autopilot:**` line continues on the next line is reported invalid by
-     `check-queue.sh`, naming the item and the field.
-AC2. An owner-only path on such a continuation can no longer reach the autopilot as writable.
-AC3. `plugins/autopilot/tests/test-queue.sh` shows both, and a one-line value still passes.
-
----
-
 ### 0-336. `devcontainer up` prints the ntfy topic
 
 **Track:** Factory – ulepszenia
@@ -5568,6 +5505,14 @@ and in prose, and each named in the change) belongs here too.
 AC5. FAC-S01 says how the rule of two applies to a subagent a skill starts in the owner's session, with no guard of
      the plugin: whether the owner's own change lifts its first part (text someone else controls), as ADR-0076 decides
      for `/autopilot:challenge` (the security review of #0-377, its rule gap).
+
+**A fourth case (#0-335, #0-201, profitbuild/factory#46).** A parser behind a gate that decides whether an item may
+start (`_backlog.sh`, read by `check-queue.sh` and `next-item.sh`) is a check in AC1's sense: it took four review
+rounds, and the fix of round 2's findings opened a new hole (a field line joined to Touches with ` · ` cut it, dropping
+a protected path or a Depends on), found in round 3 only because two reviewers tried inputs against the parser by
+hand, and fixed in a fourth commit with its own case. AC1's rule
+names such a parser too: each odd form it reads (a wrapped line, another field's line under a field, a separator inside
+a value) falls on the refusing side, with a case in its test.
 
 ---
 
@@ -6189,59 +6134,6 @@ AC2. Seen on a VM made new by `create.sh`: no DOCKER chain is left and its check
 
 ---
 
-### 0-400. A hook's loop that gets no input lets the call through
-
-**Track:** Factory – bug naprawa
-**Type:** security · **Priority:** Low · **Status:** Open. From the security review of factory PR #37 (2026-12-13,
-non-blocking: older than that change).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/` (`profile-hook.sh`, `_lib.sh`, `test-hooks.sh`), then the pin here: owner-only)
-
-**Problem.** When bash cannot write a here-string (a full disk, no writable temporary directory), `while read …; done
-<<<"$x"` does not run its body and ends in 1; a hook that goes on as if it had run takes "nothing read" for "nothing
-wrong". Seen in bash 5.2 (a read-only file system) and 3.2 on 2026-12-13. Of the six loops of the hooks without a
-check of it, read on that day, three let the call through:
-- `profile-hook.sh`, over the profile's hooks: an `exit 0` follows, so no guard of the profile ran;
-- `_lib.sh`, `git_path_unsafe`, over the command's words: an empty list returns "nothing unsafe";
-- `_lib.sh`, `git_path_unsafe`, over the parts of a command it could not split: a `return 0` follows.
-The other three refuse or have decided before: `webfetch-allowlist.sh` and `write-scope.sh` end in `block`, and
-`guard-git-push.sh` only collects the text of a refusal. Two loops of `_lib.sh` already have `|| return 2`, with the
-reason. It is far from a real run: bash 5 (the devcontainer's) writes a file only for a text longer than a pipe holds,
-so it takes a full disk and, for the two of `_lib.sh`, a command of over 64 KiB.
-
-**Acceptance criteria (draft).**
-AC1. Each of the three refuses the call when its loop got no input (`|| block …`, `|| return 2`), as the two that do.
-AC2. `test-hooks.sh` runs them where no here-string can be written and expects 2, with a case that fails without AC1.
-AC3. The hooks' other here-strings are read for the same (`read … <<<`, among them `_lib.sh`'s of the lock's line), and
-     what is found is fixed or said here.
-
----
-
-### 0-401. The WebFetch guard refuses a subagent of the owner's session
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open. Met in the `/research` of #0-397 (2026-12-13), whose sources it cut off.
-**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** — · **Related:** #0-160, #0-346, #0-397
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/webfetch-allowlist.sh`, maybe `_lib.sh`'s `autopilot_only`, `test-hooks.sh`; here the pin: owner-only)
-
-**Problem.** `webfetch-allowlist.sh` holds the autopilot's session to the verifier and its allow-list, and leaves the
-owner's session and its other agents to Claude Code's own prompts (#0-160). It tells the two apart by `autopilot_only`:
-`FACTORY_SESSION=autopilot`, or a call in `dontAsk` mode. On 2026-12-13 it refused the built-in `web-fetch` agent in the
-owner's session, which was in `auto` mode without `FACTORY_SESSION`. By the hook's code the agent's call must then have
-carried `dontAsk`; its input was not read. The same agent had fetched earlier that day, on the same Claude Code and the
-same hook. The refusal fails on the safe side, but it takes the documentation away from `/research`. Every other guard
-that asks `autopilot_only` would take such an agent for the autopilot's too.
-
-**Acceptance criteria (draft).**
-AC1. First measured: the `permission_mode` and `agent_type` a hook gets from a built-in subagent of a session in `auto`,
-     `default` and `plan` mode, recorded.
-AC2. A subagent of the owner's session fetches under Claude Code's own prompts. An autopilot session that lost
-     `FACTORY_SESSION` stays refused as today (#0-346): if the two cannot be told apart, the guard stays as it is and
-     the reason is recorded here.
-AC3. `test-hooks.sh` has both cases.
-
----
-
 ### 0-402. The queue refuses the owner's items, so their order is kept in a second place
 
 **Track:** Factory – ulepszenia
@@ -6381,3 +6273,82 @@ AC1. The fixture runs the autopilot on an app's token: its own app on its accoun
 AC2. Its devcontainer mounts the token as this product's does, and keeps no `gh` login; one run on it is recorded in
      `plugin.md`.
 
+---
+
+### 0-406. A ` · ` inside Touches cuts it, so a protected path after it is not seen before the start
+
+**Track:** Factory – bug naprawa
+**Type:** security · **Priority:** Medium · **Status:** Open. From the security review of #0-335 and #0-201's pin move
+(round 1, 2026-12-17: non-blocking, and its rule gap).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-335, #0-201, #0-374
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/tests/test-queue.sh`,
+`plugins/autopilot/rules/review/factory.md`; here: `.factory/plugin.pin` and the pinned copy: owner-only)
+
+**Problem.** `_backlog.sh`'s `field()` ends a field's value at the first ` · `, the separator of the Autopilot line's
+fields, and `backlog_json` reads Touches through it too. A ` · ` inside the text of a Touches line or of its
+continuation drops everything after it: `**Touches:** incident-service · .github/workflows/ci.yml` reads as
+`incident-service`, a known module with no protected path, so `check-queue.sh` and `next-item.sh` let the item start
+and only the implementer's protected-path guard stops it. #0-335 made the joined continuation lines safe (a field line
+under Touches is joined with a space, not with ` · `), but not a ` · ` written in the value. No Touches line of
+`BACKLOG.md` holds one today (2026-12-17), so the hole is latent.
+
+**Acceptance criteria (draft).**
+AC1. A ` · ` inside an item's Touches (its first line or a continuation) falls on the refusing side: Touches is read to
+     the end of its joined lines, or the separator is a `touchesErrors` entry that names the item.
+AC2. `test-queue.sh` shows it: a protected path after a ` · ` in Touches refuses the item in `check-queue.sh` and in
+     `next-item.sh`, and a Touches without one still passes.
+AC3. `factory.md` holds the security review's rule gap as a FAC-S rule (or #0-374 AC1 names it): a parser behind a
+     pre-start gate that drops part of a gated field is a finding.
+AC4. This product moves its pin to the merge of AC1-AC3's `factory` pull request.
+
+---
+
+### 0-408. A plugin test that checks an answer with `jq -e` passes when the answer is empty
+
+**Track:** Factory – bug naprawa
+**Type:** ci · **Priority:** Medium · **Status:** Open. Found with #0-407 (2026-12-17).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-407 · **Related:** #0-374
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/tests/`; here: `.factory/plugin.pin` and the pinned copy:
+owner-only)
+
+**Problem.** `jq -e <expr>` exits 0 when it gets no input at all (jq 1.6, 1.7 and 1.8), so a helper that pipes a
+script's captured answer into it passes any expression when the script printed nothing, a crash included. #0-407 hid
+behind it in `test-queue.sh`, whose helper it fixes. The same form is in `test-preflight.sh`, `test-seed-branch.sh`,
+`test-changed-paths.sh`, `test-factory-state.sh`, `test-run-tests.sh` and `test-audit-data.sh` (2026-12-17).
+
+**Acceptance criteria (draft).**
+AC1. Every helper of the plugin's tests that judges an answer with jq fails on an empty answer (`jq -n -e "input | (…)"`,
+     or a check that the answer is not empty).
+AC2. A check of the plugin's (`checks/`) or a case refuses the bare form, so a new test does not bring it back.
+AC3. Each test file still passes after AC1, or the case it uncovers is fixed in the same pull request.
+AC4. (The security review of factory PR #48, non-blocking FAC-S04.) A script reads another's answer the same way:
+     `next-item.sh` checks `check-queue.sh`'s with `jq -e '.valid'`, which an empty answer passes. Not a start today
+     (next-item.sh's own jq then reads no items and prints nothing), but it reads `jq -n -e 'input | .valid'`, and the
+     plugin's other scripts are read for the same form.
+AC5. (The architecture review of factory PR #48, its rule gap.) A check of the plugin's (`checks/`), or a rule of its
+     scripts, keeps a value as large as a whole file (a backlog's items, a diff, a list of pull requests) out of one
+     argument (`jq --argjson`/`--arg`): stdin or `--slurpfile` (#0-407).
+
+### 0-409. The WebFetch guard's refusal names another way out, and reads the session's marker by itself
+
+**Track:** Factory – bug naprawa
+**Type:** security · **Priority:** Low · **Status:** Open. Found by the review of PR #820, round 3 (2026-12-18).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-401
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/webfetch-allowlist.sh`, `hooks/_lib.sh`,
+`hooks/test-hooks.sh`; here: `.factory/plugin.pin` and the pinned copy: owner-only)
+
+**Problem.** Two non-blocking findings on factory PR #47's code (#0-401), as pinned by PR #820:
+1. (Security, FAC-S01.) When an agent other than the verifier fetches outside the autopilot's session, the refusal
+   ends "start the agent again, or search with WebSearch". An agent that reads untrusted text is told of another tool
+   that sends data out. Harmless today (the autopilot's settings deny WebSearch, the owner's session asks for it), but a
+   refusal names no other way out of a guard.
+2. (Architecture, ARC-02.) `webfetch-allowlist.sh:63` compares `FACTORY_SESSION` itself instead of reading it through
+   `_lib.sh`, where `autopilot_only` reads it: a change of the marker is two edits. It decides only the refusal's text,
+   not the guard's answer. `autopilot_only` cannot be called as it is (it exits on the owner's session).
+
+**Acceptance criteria (draft).**
+AC1. The refusal names no other tool; it says to start the agent again (and why), nothing more.
+AC2. The marker is read in one place of `_lib.sh` (a helper that `autopilot_only` and the WebFetch guard both call).
+AC3. `test-hooks.sh` checks the refusal's text in both sessions (the marker set, and dontAsk without it), and that it
+     does not name WebSearch.
+AC4. The pin moves here to the factory commit that does it.

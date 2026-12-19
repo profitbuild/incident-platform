@@ -17,9 +17,11 @@ failures=0
 ok()   { echo "  ok: $1"; }
 fail() { echo "::error::$1"; failures=$((failures+1)); }
 
-# expect_jq <name> <json> <jq expression that must be true>
+# expect_jq <name> <json> <jq expression that must be true>. `input` under -n: an empty answer (a script that crashed
+# and printed nothing) is an error, not a pass; `jq -e` alone exits 0 on no input at all, which let a case pass on a
+# script that failed with "Argument list too long" (incident-platform backlog #0-407).
 expect_jq() {
-    if printf '%s' "$2" | jq -e "$3" >/dev/null 2>&1; then ok "$1"; else fail "$1: '$3' is false for: $(printf '%s' "$2" | head -c 600)"; fi
+    if printf '%s' "$2" | jq -n -e "input | ($3)" >/dev/null 2>&1; then ok "$1"; else fail "$1: '$3' is false for: $(printf '%s' "$2" | head -c 600)"; fi
 }
 
 mkdir -p "$WORK/repo/plugins/autopilot/scripts" "$WORK/repo/.ai/plan" "$WORK/repo/.ai/rules" "$WORK/bin"
@@ -113,7 +115,7 @@ cat > BACKLOG.md <<EOF
 ### 0-10. Ten
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open
-**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Autopilot:** proposed · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** frontend
 
 ### 0-11. Eleven
@@ -172,6 +174,62 @@ AC2. The existing check .github/scripts/check-tenant-status-config.sh still pass
 **Type:** secruity · **Priority:** Low · **Status:** Open
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** oncall-service
+
+### 0-24. Twenty-four
+
+**Type:** bug · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** incident-service (incident.api), ci (the check of
+.github/workflows/ci.yml)
+
+### 0-25. Twenty-five
+
+**Type:** bug · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** root (README.md (the Hardening section), CLAUDE.md), incident-service (incident.api)
+
+### 0-26. Twenty-six
+
+**Type:** bug · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:**
+high · **Complexity:** medium · **Depends on:** #0-4
+**Touches:** incident-service
+
+### 0-29. Twenty-nine
+
+**Type:** bug · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** #0-9,
+	#0-9
+**Touches:** incident-service,
+	ci (.github/workflows/ci.yml)
+
+### 0-30. Thirty
+
+**Type:** bug · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:**
+#0-4, #0-4
+**Touches:** incident-service
+
+### 0-31. Thirty-one
+
+**Type:** bug · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** high ·
+**Complexity:** high · **Depends on:** #0-9
+**Touches:** incident-service
+
+### 0-33. Thirty-three
+
+**Type:** bug · **Priority:** Low · **Status:** Open
+**Autopilot:** ready · **Risk:** high
+**Complexity:** high · **Depends on:** #0-9
+**Touches:** incident-service
+
+### 0-32. Thirty-two
+
+**Type:** bug · **Priority:** Low · **Status:**
+Open
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** incident-service
 EOF
 }
 backlog proposed
@@ -208,6 +266,10 @@ queue() {     # queue <item> ...   (rows in this order)
       n=0; for item in "$@"; do n=$((n+1)); echo "| $n | #$item | because |"; done
       echo '<!-- queue:end -->'; } > .ai/plan/queue.md
 }
+extra_item() {  # extra_item <n> <touches>: a ready item appended to BACKLOG.md (backlog() writes the file anew)
+    printf '\n### 0-%s. Item %s\n\n**Type:** bug · **Priority:** Low · **Status:** Open\n' "$1" "$1" >> BACKLOG.md
+    printf '**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —\n**Touches:** %s\n' "$2" >> BACKLOG.md
+}
 commit() { git add -A >/dev/null && git -c user.email=t@t -c user.name=t commit -q -m "${1:-x}" --allow-empty && git rev-parse HEAD; }
 CQ=plugins/autopilot/scripts/check-queue.sh
 NI=plugins/autopilot/scripts/next-item.sh
@@ -241,6 +303,19 @@ queue 0-16;                                expect_jq "a bare ci in Touches"     
 queue 0-17;                                expect_jq "a directory without its slash" "$($CQ)" '(.valid | not) and (.errors | any(test("#0-17 names plugins in")))'
 queue 0-13 0-14;                           expect_jq "a criterion may refer to .github/; CLAUDE.md blocks are the implementer's" "$($CQ)" '.valid'
 queue 0-4;                                 expect_jq "not-ready is a warning"        "$($CQ)" '.valid and (.warnings | any(test("queue stops at it")))'
+# Touches read whole and split at its top-level commas (backlog #0-335, #0-201).
+queue 0-25;                                expect_jq "nested parentheses: the modules, nothing inside" "$($CQ)" '.valid'
+queue 0-24;                                expect_jq "a wrapped Touches: the path on its second line" "$($CQ)" '(.valid | not) and (.errors | any(test("#0-24 names \\.github in Touches")))'
+rm .ai/plan/queue.md
+extra_item 27 'incident-service (incident.api); no API change, no migration'
+expect_jq "an impact after a semicolon: a ready item refused with no queue" "$($CQ)" \
+    '(.valid | not) and (.present | not) and (.errors | any(test("#0-27: unknown module \"incident-service ; no API change\" in Touches")))'
+backlog proposed; extra_item 28 'incident-service (incident.api, root (CLAUDE.md)'
+expect_jq "parentheses that do not balance: refused" "$($CQ)" '(.valid | not) and (.errors | any(test("#0-28: its parentheses do not balance")))'
+# An Autopilot field written under Touches (review round 3 of #0-335): read into Touches, so refused, never dropped.
+backlog proposed; extra_item 34 'incident-service'; printf '**Depends on:** #0-4\n' >> BACKLOG.md
+expect_jq "a Depends on under Touches is not dropped: the item is refused" "$($CQ)" '(.valid | not) and (.errors | any(test("#0-34: unknown module")))'
+backlog proposed
 printf '| 1 | #0-1 | x |\n' > .ai/plan/queue.md; expect_jq "markers missing"     "$($CQ)" '(.valid | not) and (.errors | any(test("queue:start")))'
 printf '<!-- queue:start -->\n| # | Item | Why here |\n|---|---|---|\n| 1 | soon | x |\n<!-- queue:end -->\n' > .ai/plan/queue.md
 expect_jq "row without an id"              "$($CQ)" '(.valid | not) and (.errors | any(test("no backlog item id")))'
@@ -260,6 +335,19 @@ expect_jq "CLAUDE.md agent-editable: starts"    "$($NI "$base" 0-14)" '.ok and .
 expect_jq "ready but not Open: no start"        "$($NI "$base" 0-18)" '.ok and .item == null and (.reason | test("its status is not Open \\(Status: In progress"))'
 # The branch's prefix comes from the type (backlog #0-195): a type with none is not chosen, not given a guessed prefix.
 expect_jq "a type with no branch prefix: no start" "$($NI "$base" 0-19)" '.ok and .item == null and (.reason | test("its type \\(Type: secruity\\) has no branch prefix"))'
+# A field line goes on to its next lines (backlog #0-335): the protected path and the dependency on them count.
+expect_jq "a wrapped Touches: its protected path stops the start" "$($NI "$base" 0-24)" '.ok and .item == null and (.reason | test("Touches names \\.github"))'
+expect_jq "a wrapped Autopilot line keeps its dependency" "$($NI "$base" 0-26)" '.ok and .item == null and (.reason | test("waits for #0-4"))'
+expect_jq "nested parentheses: starts, with its modules" "$($NI "$base" 0-25)" '.ok and .item == "#0-25" and .modules == ["incident-service", "root"]'
+# Review round 1 of #0-335: a tab, a line that starts with #0-N or with the Autopilot line's own field, a Type line.
+expect_jq "a tab in a continuation: the protected path still counts" "$($NI "$base" 0-29)" '.ok and .item == null and (.reason | test("Touches names \\.github"))'
+expect_jq "a continuation that starts with #0-4 is text, named once" "$($NI "$base" 0-30)" '.ok and .item == null and .reason == "#0-30 cannot start: waits for #0-4"'
+expect_jq "a Complexity on a line of its own continues the Autopilot line" "$($NI "$base" 0-31)" '.ok and .item == "#0-31" and .risk == "high" and .complexity == "high"'
+expect_jq "a field line without its closing dot: the values stay apart" "$($NI "$base" 0-33)" '.ok and .item == "#0-33" and .risk == "high" and .complexity == "high"'
+expect_jq "a Type line is read alone, as start-item.sh reads it" "$($NI "$base" 0-32)" '.ok and .item == null and (.reason | test("its status is not Open \\(Status: none\\)"))'
+extra_item 27 'incident-service (incident.api); no API change'; base=$(commit bad-touches)
+expect_jq "a ready item whose Touches does not read: no start on any path" "$($NI "$base" 0-3)" '(.ok | not) and (.reasons[0] | test("invalid.*#0-27: unknown module"))'
+backlog proposed; base=$(commit noqueue-again)
 queue 0-3 0-1; base=$(commit q)
 expect_jq "first queue row"                     "$($NI "$base")" '.ok and .item == "#0-3" and .source == "queue" and .position == 1'
 queue 0-9 0-3 0-1; base=$(commit q1b)
@@ -305,7 +393,7 @@ expect_jq "gh failure: fail closed"             "$($NI "$base")" '(.ok | not) an
 rm -f "$WORK/gh-fails"
 expect_jq "short sha refused"                   "$($NI "${base:0:12}")" '(.ok | not)'
 expect_jq "malformed item refused"              "$($NI "$base" '0-3;x')" '(.ok | not)'
-echo "#0-3 changed in the working tree" >> BACKLOG.md
+printf '\n#0-3 changed in the working tree\n' >> BACKLOG.md   # a paragraph of its own: on the line under Touches it would continue it (#0-335)
 expect_jq "the working copy is ignored"         "$($NI "$base")" '.ok and .item == "#0-3"'
 git rm -q .ai/rules/protected-paths.md; base=$(commit noprotected)
 expect_jq "no protected-path list: fail closed"  "$($NI "$base" 0-3)" '(.ok | not) and (.reasons[0] | test("protected-paths.md"))'
@@ -328,6 +416,20 @@ printf '{"version":1}\n' > .factory/autopilot.json; base=$(commit cfg-bad)
 expect_jq "an invalid configuration: next-item names why" "$($NI "$base")" \
     '(.ok | not) and (.reasons | any(test("missing field modules")))'
 cp "$WORK/cfg.keep" .factory/autopilot.json; rm -f .ai/plan/queue.md; base=$(commit cfg-back)
+
+echo "a backlog over one argument's limit (incident-platform backlog #0-407)"
+# Linux takes at most 128 KiB in one argument (MAX_ARG_STRLEN); the items of a long BACKLOG.md went to jq as one, and
+# both scripts failed with "Argument list too long" on CI's Linux, not on a Mac. 400 ready items, each with a long
+# Touches, make the items far larger than that; the file's size is checked, so the case cannot shrink unseen.
+backlog proposed   # with "ready", 0-8 is a follow-up and goes before the queue
+long=$(printf 'the incident handling of this item, read whole by the parser %.0s' 1 2 3 4 5 6)
+for n in $(seq 100 499); do extra_item "$n" "incident-service ($long)"; done
+queue 0-3; base=$(commit long-backlog)
+size=$(wc -c < BACKLOG.md | tr -d " ")
+if [ "$size" -gt 196608 ]; then ok "the long BACKLOG.md holds $size bytes"; else fail "the long BACKLOG.md holds only $size bytes"; fi
+expect_jq "a long backlog: check-queue reads it" "$($CQ --ref "$base")" '.valid and .present'
+expect_jq "a long backlog: next-item chooses from it" "$($NI "$base")" '.ok and .item == "#0-3" and .source == "queue"'
+rm -f .ai/plan/queue.md; backlog proposed; base=$(commit long-backlog-back)
 
 echo "the lock rule against its cases (backlog #0-278 AC11)"
 # next-item.sh's own definition (_backlog.sh, LOCKED_BY_JQ) run on every case of the fixture the dispatcher's test reads
