@@ -246,13 +246,13 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
 | [0-398](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | A resumed branch is compared with the base on `plugins/` alone | security | Low | Open |
 | [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
-| [0-400](#0-400-a-hooks-loop-that-gets-no-input-lets-the-call-through) | A hook's loop that gets no input lets the call through | security | Low | Open |
-| [0-401](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | The WebFetch guard refuses a subagent of the owner's session | ci | Medium | Open |
 | [0-402](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | The queue refuses the owner's items, so their order is kept in a second place | ci | Medium | Open |
 | [0-403](#0-403-nothing-shows-the-queue-its-progress-and-what-can-start-now) | Nothing shows the queue, its progress and what can start now | ci | Medium | Open |
 | [0-404](#0-404-the-shipper-holds-the-products-type-to-commit-type-table-as-prose) | The shipper holds the product's Type to commit-type table as prose | tech-debt | Medium | Open |
 | [0-405](#0-405-the-fixture-product-cannot-run-the-autopilot-on-an-app-token) | The fixture product cannot run the autopilot on an app token | ci | Low | Open |
 | [0-406](#0-406-a--inside-touches-cuts-it-so-a-protected-path-after-it-is-not-seen-before-the-start) | A ` · ` inside Touches cuts it, so a protected path after it is not seen before the start | security | Medium | Open |
+| [0-408](#0-408-a-plugin-test-that-checks-an-answer-with-jq--e-passes-when-the-answer-is-empty) | A plugin test that checks an answer with `jq -e` passes when the answer is empty | ci | Medium | Open |
+| [0-409](#0-409-the-webfetch-guards-refusal-names-another-way-out-and-reads-the-sessions-marker-by-itself) | The WebFetch guard's refusal names another way out, and reads the session's marker by itself | security | Low | Open |
 
 ---
 
@@ -6134,59 +6134,6 @@ AC2. Seen on a VM made new by `create.sh`: no DOCKER chain is left and its check
 
 ---
 
-### 0-400. A hook's loop that gets no input lets the call through
-
-**Track:** Factory – bug naprawa
-**Type:** security · **Priority:** Low · **Status:** Open. From the security review of factory PR #37 (2026-12-13,
-non-blocking: older than that change).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/` (`profile-hook.sh`, `_lib.sh`, `test-hooks.sh`), then the pin here: owner-only)
-
-**Problem.** When bash cannot write a here-string (a full disk, no writable temporary directory), `while read …; done
-<<<"$x"` does not run its body and ends in 1; a hook that goes on as if it had run takes "nothing read" for "nothing
-wrong". Seen in bash 5.2 (a read-only file system) and 3.2 on 2026-12-13. Of the six loops of the hooks without a
-check of it, read on that day, three let the call through:
-- `profile-hook.sh`, over the profile's hooks: an `exit 0` follows, so no guard of the profile ran;
-- `_lib.sh`, `git_path_unsafe`, over the command's words: an empty list returns "nothing unsafe";
-- `_lib.sh`, `git_path_unsafe`, over the parts of a command it could not split: a `return 0` follows.
-The other three refuse or have decided before: `webfetch-allowlist.sh` and `write-scope.sh` end in `block`, and
-`guard-git-push.sh` only collects the text of a refusal. Two loops of `_lib.sh` already have `|| return 2`, with the
-reason. It is far from a real run: bash 5 (the devcontainer's) writes a file only for a text longer than a pipe holds,
-so it takes a full disk and, for the two of `_lib.sh`, a command of over 64 KiB.
-
-**Acceptance criteria (draft).**
-AC1. Each of the three refuses the call when its loop got no input (`|| block …`, `|| return 2`), as the two that do.
-AC2. `test-hooks.sh` runs them where no here-string can be written and expects 2, with a case that fails without AC1.
-AC3. The hooks' other here-strings are read for the same (`read … <<<`, among them `_lib.sh`'s of the lock's line), and
-     what is found is fixed or said here.
-
----
-
-### 0-401. The WebFetch guard refuses a subagent of the owner's session
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open. Met in the `/research` of #0-397 (2026-12-13), whose sources it cut off.
-**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** — · **Related:** #0-160, #0-346, #0-397
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/webfetch-allowlist.sh`, maybe `_lib.sh`'s `autopilot_only`, `test-hooks.sh`; here the pin: owner-only)
-
-**Problem.** `webfetch-allowlist.sh` holds the autopilot's session to the verifier and its allow-list, and leaves the
-owner's session and its other agents to Claude Code's own prompts (#0-160). It tells the two apart by `autopilot_only`:
-`FACTORY_SESSION=autopilot`, or a call in `dontAsk` mode. On 2026-12-13 it refused the built-in `web-fetch` agent in the
-owner's session, which was in `auto` mode without `FACTORY_SESSION`. By the hook's code the agent's call must then have
-carried `dontAsk`; its input was not read. The same agent had fetched earlier that day, on the same Claude Code and the
-same hook. The refusal fails on the safe side, but it takes the documentation away from `/research`. Every other guard
-that asks `autopilot_only` would take such an agent for the autopilot's too.
-
-**Acceptance criteria (draft).**
-AC1. First measured: the `permission_mode` and `agent_type` a hook gets from a built-in subagent of a session in `auto`,
-     `default` and `plan` mode, recorded.
-AC2. A subagent of the owner's session fetches under Claude Code's own prompts. An autopilot session that lost
-     `FACTORY_SESSION` stays refused as today (#0-346): if the two cannot be told apart, the guard stays as it is and
-     the reason is recorded here.
-AC3. `test-hooks.sh` has both cases.
-
----
-
 ### 0-402. The queue refuses the owner's items, so their order is kept in a second place
 
 **Track:** Factory – ulepszenia
@@ -6349,3 +6296,55 @@ AC2. `test-queue.sh` shows it: a protected path after a ` · ` in Touches refuse
 AC3. `factory.md` holds the security review's rule gap as a FAC-S rule (or #0-374 AC1 names it): a parser behind a
      pre-start gate that drops part of a gated field is a finding.
 AC4. This product moves its pin to the merge of AC1-AC3's `factory` pull request.
+
+---
+
+### 0-408. A plugin test that checks an answer with `jq -e` passes when the answer is empty
+
+**Track:** Factory – bug naprawa
+**Type:** ci · **Priority:** Medium · **Status:** Open. Found with #0-407 (2026-12-17).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-407 · **Related:** #0-374
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/tests/`; here: `.factory/plugin.pin` and the pinned copy:
+owner-only)
+
+**Problem.** `jq -e <expr>` exits 0 when it gets no input at all (jq 1.6, 1.7 and 1.8), so a helper that pipes a
+script's captured answer into it passes any expression when the script printed nothing, a crash included. #0-407 hid
+behind it in `test-queue.sh`, whose helper it fixes. The same form is in `test-preflight.sh`, `test-seed-branch.sh`,
+`test-changed-paths.sh`, `test-factory-state.sh`, `test-run-tests.sh` and `test-audit-data.sh` (2026-12-17).
+
+**Acceptance criteria (draft).**
+AC1. Every helper of the plugin's tests that judges an answer with jq fails on an empty answer (`jq -n -e "input | (…)"`,
+     or a check that the answer is not empty).
+AC2. A check of the plugin's (`checks/`) or a case refuses the bare form, so a new test does not bring it back.
+AC3. Each test file still passes after AC1, or the case it uncovers is fixed in the same pull request.
+AC4. (The security review of factory PR #48, non-blocking FAC-S04.) A script reads another's answer the same way:
+     `next-item.sh` checks `check-queue.sh`'s with `jq -e '.valid'`, which an empty answer passes. Not a start today
+     (next-item.sh's own jq then reads no items and prints nothing), but it reads `jq -n -e 'input | .valid'`, and the
+     plugin's other scripts are read for the same form.
+AC5. (The architecture review of factory PR #48, its rule gap.) A check of the plugin's (`checks/`), or a rule of its
+     scripts, keeps a value as large as a whole file (a backlog's items, a diff, a list of pull requests) out of one
+     argument (`jq --argjson`/`--arg`): stdin or `--slurpfile` (#0-407).
+
+### 0-409. The WebFetch guard's refusal names another way out, and reads the session's marker by itself
+
+**Track:** Factory – bug naprawa
+**Type:** security · **Priority:** Low · **Status:** Open. Found by the review of PR #820, round 3 (2026-12-18).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-401
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/webfetch-allowlist.sh`, `hooks/_lib.sh`,
+`hooks/test-hooks.sh`; here: `.factory/plugin.pin` and the pinned copy: owner-only)
+
+**Problem.** Two non-blocking findings on factory PR #47's code (#0-401), as pinned by PR #820:
+1. (Security, FAC-S01.) When an agent other than the verifier fetches outside the autopilot's session, the refusal
+   ends "start the agent again, or search with WebSearch". An agent that reads untrusted text is told of another tool
+   that sends data out. Harmless today (the autopilot's settings deny WebSearch, the owner's session asks for it), but a
+   refusal names no other way out of a guard.
+2. (Architecture, ARC-02.) `webfetch-allowlist.sh:63` compares `FACTORY_SESSION` itself instead of reading it through
+   `_lib.sh`, where `autopilot_only` reads it: a change of the marker is two edits. It decides only the refusal's text,
+   not the guard's answer. `autopilot_only` cannot be called as it is (it exits on the owner's session).
+
+**Acceptance criteria (draft).**
+AC1. The refusal names no other tool; it says to start the agent again (and why), nothing more.
+AC2. The marker is read in one place of `_lib.sh` (a helper that `autopilot_only` and the WebFetch guard both call).
+AC3. `test-hooks.sh` checks the refusal's text in both sessions (the marker set, and dontAsk without it), and that it
+     does not name WebSearch.
+AC4. The pin moves here to the factory commit that does it.

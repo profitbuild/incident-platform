@@ -231,6 +231,9 @@ resolvable.
 | 0-385 | A verdict without `round`, `outOfScope`, `ruleGap` or `unverified` is a schema error the reviewer corrects, in both workflows (profitbuild/factory#44); details in [the section](#0-385-a-reviewers-verdict-may-omit-outofscope-rulegap-unverified-and-round) | PR #818 |
 | 0-335 | A wrapped `**Touches:**` or `**Autopilot:**` line is read to the next blank line, heading or field, so a protected path or a Depends on on its second line is no longer dropped, and another field's line under Touches is refused (profitbuild/factory#46, the pin moved to it); details in [the section](#0-335-backlogsh-silently-drops-a-wrapped-touches-line) | PR #820 |
 | 0-201 | Every `ready` item's Touches must name known modules with balanced parentheses, queued or not; one that does not stops every run and fails Factory guards (profitbuild/factory#46); details in [the section](#0-201-a-ready-items-touches-line-is-validated-only-once-it-is-queued) | PR #820 |
+| 0-400 | A hook's loop whose here-string could not be written refuses the call instead of taking "nothing read" for "nothing wrong" (profitbuild/factory#47, the pin moved to it); details in [the section](#0-400-a-hooks-loop-that-gets-no-input-lets-the-call-through) | PR #820 |
+| 0-401 | Measured: a subagent of the owner's session is told from the autopilot, but Claude Code at times starts one in `dontAsk`, which cannot be; the WebFetch guard stays and its refusal says what the owner's agent can do (profitbuild/factory#47); details in [the section](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | PR #820 |
+| 0-407 | `check-queue.sh` and `next-item.sh` pass the backlog's items to jq through stdin, not one argument Linux refuses past 128 KiB, and the queue tests fail on an empty answer (profitbuild/factory#48); details in [the section](#0-407-the-backlogs-items-reach-jq-as-one-argument-which-linux-refuses-past-128-kib) | PR #820 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7486,3 +7489,88 @@ AC4. `ready.md` point 11 says the impact goes inside a module's parentheses or i
      after the modules, and the PR's scope line prints the modules the measurement used. (R-2026-12-08-pipeline-01;
      its second half held already: the run record's scope gives `touches`, the modules the measurement used,
      `scopeOf` in `backlog-autopilot.js`.)
+
+---
+
+### 0-400. A hook's loop that gets no input lets the call through
+
+**Track:** Factory – bug naprawa
+**Type:** security · **Priority:** Low · **Status:** Done, PR #820 (2026-12-18); was Open. From the security review of factory PR #37 (2026-12-13,
+non-blocking: older than that change).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/` (`profile-hook.sh`, `_lib.sh`, `test-hooks.sh`), then the pin here: owner-only)
+
+**Problem.** When bash cannot write a here-string (a full disk, no writable temporary directory), `while read …; done
+<<<"$x"` does not run its body and ends in 1; a hook that goes on as if it had run takes "nothing read" for "nothing
+wrong". Seen in bash 5.2 (a read-only file system) and 3.2 on 2026-12-13. Of the six loops of the hooks without a
+check of it, read on that day, three let the call through:
+- `profile-hook.sh`, over the profile's hooks: an `exit 0` follows, so no guard of the profile ran;
+- `_lib.sh`, `git_path_unsafe`, over the command's words: an empty list returns "nothing unsafe";
+- `_lib.sh`, `git_path_unsafe`, over the parts of a command it could not split: a `return 0` follows.
+The other three refuse or have decided before: `webfetch-allowlist.sh` and `write-scope.sh` end in `block`, and
+`guard-git-push.sh` only collects the text of a refusal. Two loops of `_lib.sh` already have `|| return 2`, with the
+reason. It is far from a real run: bash 5 (the devcontainer's) writes a file only for a text longer than a pipe holds,
+so it takes a full disk and, for the two of `_lib.sh`, a command of over 64 KiB.
+
+**Acceptance criteria (draft).**
+AC1. Each of the three refuses the call when its loop got no input (`|| block …`, `|| return 2`), as the two that do.
+AC2. `test-hooks.sh` runs them where no here-string can be written and expects 2, with a case that fails without AC1.
+AC3. The hooks' other here-strings are read for the same (`read … <<<`, among them `_lib.sh`'s of the lock's line), and
+     what is found is fixed or said here.
+
+**Done (2026-12-18, profitbuild/factory#47, the pin moved to it in PR #820).** The two loops of `git_path_unsafe` and `profile-hook.sh`'s refuse when their here-string could not be written (`|| return 2`, `|| block`), as the two of `_lib.sh` that did. `test-hooks.sh` makes a here-string fail on any system (`ulimit -f 0`, SIGXFSZ ignored, as a full disk does): the new cases fail on the old hooks, 3 of 3, and pass on bash 5.2 and macOS's 3.2 (AC1, AC2). AC3: the hooks' other here-strings were read; each refuses or only collects text.
+
+---
+
+### 0-401. The WebFetch guard refuses a subagent of the owner's session
+
+**Track:** Factory – bug naprawa
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #820 (2026-12-18); was Open. Met in the `/research` of #0-397 (2026-12-13), whose sources it cut off.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** — · **Related:** #0-160, #0-346, #0-397
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/webfetch-allowlist.sh`, maybe `_lib.sh`'s `autopilot_only`, `test-hooks.sh`; here the pin: owner-only)
+
+**Problem.** `webfetch-allowlist.sh` holds the autopilot's session to the verifier and its allow-list, and leaves the
+owner's session and its other agents to Claude Code's own prompts (#0-160). It tells the two apart by `autopilot_only`:
+`FACTORY_SESSION=autopilot`, or a call in `dontAsk` mode. On 2026-12-13 it refused the built-in `web-fetch` agent in the
+owner's session, which was in `auto` mode without `FACTORY_SESSION`. By the hook's code the agent's call must then have
+carried `dontAsk`; its input was not read. The same agent had fetched earlier that day, on the same Claude Code and the
+same hook. The refusal fails on the safe side, but it takes the documentation away from `/research`. Every other guard
+that asks `autopilot_only` would take such an agent for the autopilot's too.
+
+**Acceptance criteria (draft).**
+AC1. First measured: the `permission_mode` and `agent_type` a hook gets from a built-in subagent of a session in `auto`,
+     `default` and `plan` mode, recorded.
+AC2. A subagent of the owner's session fetches under Claude Code's own prompts. An autopilot session that lost
+     `FACTORY_SESSION` stays refused as today (#0-346): if the two cannot be told apart, the guard stays as it is and
+     the reason is recorded here.
+AC3. `test-hooks.sh` has both cases.
+
+**Done (2026-12-18, profitbuild/factory#47, the pin moved to it in PR #820).** AC1, measured: a subagent takes its session's mode (`auto`, `default`), even one that declares its own, so the guard does not take it for the autopilot; but Claude Code now and then starts one in `dontAsk`: 1 of about 1,500 subagents in the owner's sessions, the `web-fetch` agent refused on 2026-12-13 and 14. AC2: that call and an autopilot session that lost `FACTORY_SESSION` cannot be told apart, so the guard stays as it is; its refusal now says, when the marker is not the autopilot's, what the owner's agent can do (start it again, or use WebSearch). AC3: `test-hooks.sh` has both cases.
+
+---
+
+### 0-407. The backlog's items reach jq as one argument, which Linux refuses past 128 KiB
+
+**Track:** Factory – bug naprawa
+**Type:** bug · **Priority:** High · **Status:** Done, PR #820 (2026-12-18); was Open. Found by Factory guards on PR #820 (2026-12-17), the pin's move to
+profitbuild/factory#46.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** — · **Related:** #0-335, #0-201, #0-408
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/check-queue.sh`, `plugins/autopilot/scripts/next-item.sh`,
+`plugins/autopilot/tests/test-queue.sh`; here: `.factory/plugin.pin` and the pinned copy: owner-only)
+
+**Problem.** `check-queue.sh` and `next-item.sh` give jq the items of `BACKLOG.md` as one `--argjson`. Linux holds one
+argument to 128 KiB (`MAX_ARG_STRLEN`); a Mac has no such limit. Since #0-335 reads a wrapped Touches whole, this
+backlog's items are 145 KiB (124 KiB before, already close): both scripts fail with `Argument list too long` on Linux,
+so Factory guards fails ("Execution queue is consistent") and, in the autopilot's Linux container, `next-item.sh` would
+refuse every run. `test-queue.sh` did not see it on a Mac, and on Linux it passed too: its `expect_jq` used `jq -e`,
+which exits 0 when it gets no input, so a script that crashed and printed nothing passed every case (#0-408 for the
+other tests).
+
+**Acceptance criteria (draft).**
+AC1. Both scripts pass the items to jq through stdin or a file, never as one argument.
+AC2. `test-queue.sh` runs both on a backlog larger than 128 KiB of items, asserting its size; on Linux the case fails
+     without AC1 and passes with it.
+AC3. `test-queue.sh`'s `expect_jq` fails on an empty answer.
+AC4. This product's pin moves to the merge of AC1-AC3's `factory` pull request, and Factory guards passes on it.
+
+**Done (2026-12-18, profitbuild/factory#48, the pin moved to it in PR #820).** Both scripts pass the items through stdin (`. as $items`); `test-queue.sh` runs them on a 230 KB backlog (its size asserted), which on Linux fails without the fix (2 of 2) and passes with it, and its `expect_jq` reads the answer with `input` under `-n`, so an empty one fails (AC1-AC3). The first commit of #48 failed factory's `Test`: its comments named the product, which the plugin's scripts may not (#0-348). AC4: this pull request.
