@@ -253,6 +253,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-406](#0-406-a--inside-touches-cuts-it-so-a-protected-path-after-it-is-not-seen-before-the-start) | A ` · ` inside Touches cuts it, so a protected path after it is not seen before the start | security | Medium | Open |
 | [0-408](#0-408-a-plugin-test-that-checks-an-answer-with-jq--e-passes-when-the-answer-is-empty) | A plugin test that checks an answer with `jq -e` passes when the answer is empty | ci | Medium | Open |
 | [0-409](#0-409-the-webfetch-guards-refusal-names-another-way-out-and-reads-the-sessions-marker-by-itself) | The WebFetch guard's refusal names another way out, and reads the session's marker by itself | security | Low | Open |
+| [0-410](#0-410-nothing-checks-the-index-annotations-of-incident--escalation--oncall--and-postmortem-service) | Nothing checks the `@Index` annotations of incident-, escalation-, oncall- and postmortem-service | tech-debt | Low | Open |
 
 ---
 
@@ -642,9 +643,13 @@ incidents are acknowledged in the app.
 
 ### 0-36. Nothing checks entity `@Index` annotations against the real schema
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open
+**Type:** tech-debt · **Priority:** Low · **Status:** Open (narrowed in `/ready` to notification-service, 2026-12-20; the rest is #0-410)
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** notification-service (com.incidentplatform.notification.repository: a new test,
+src/test/java/com/incidentplatform/notification/repository/; com.incidentplatform.notification.domain: the Javadoc of
+`NotificationLog` only; no migration)
 
-**Problem.** Eight entities in six services (`Incident`, `IncidentHistory`, `AuditEvent`, `EscalationTask`,
+**Problem.** Eight entities in five services (`Incident`, `IncidentHistory`, `AuditEvent`, `EscalationTask`,
 `NotificationLog`, `NotificationQueueEntry`, `OncallSchedule`, `Postmortem`) list their indexes in
 `@Table(indexes = ...)`. The Flyway migrations are the real schema. `ddl-auto: validate` does not check indexes,
 so the lists are documentation that nothing verifies. `NotificationLog` drifted twice (V2 dropped its three
@@ -660,6 +665,43 @@ risk, but readers lose the at-a-glance list.
 
 **Approach.** (1), added to each service's existing Postgres integration test, or a small shared test helper
 in `shared`'s test utilities if one fits.
+
+**Narrowed (`/ready`, 2026-12-20).** This item is notification-service only: `NotificationLog`
+(`idx_notification_log_incident_tenant_sent`, created in V2; `idx_notification_log_incident_tenant_type_level_channel`,
+V5) and `NotificationQueueEntry` (`idx_notification_queue_status_created`, V3); no migration from V6 to V10 drops one.
+A new class `NotificationIndexSchemaIntegrationTest` in `notification/repository/`, on the setup of
+`NotificationEscalationSchemaIntegrationTest` (its `JpaSliceConfig`, a `postgres:16-alpine` container, Flyway on the
+real `db/migration`); no helper in `shared`. The service sets no schema of its own (`application.yml`), so the test reads
+`pg_indexes` of the connection's current schema.
+
+**Acceptance criteria.**
+AC1. A Testcontainers test in notification-service (`postgres:16-alpine`, the real `db/migration`) reads `pg_indexes`
+after the migrations and asserts that every `@Index` name on `NotificationLog` and `NotificationQueueEntry` exists.
+AC2. The test reads the names from the two entities' `@Table(indexes = ...)` annotations, not from a copy in the test, and
+asserts that it found exactly three, so an empty list cannot pass.
+AC3. A negative control: the same check, given `idx_notification_log_incident_type_channel` (V2 created it, V5 dropped
+it), reports it missing.
+AC4. `NotificationLog`'s Javadoc no longer says "nothing enforces it yet (backlog #0-36)": it names the new test; no other
+line under `notification-service/src/main` changes.
+AC5. `./mvnw -q verify -pl notification-service -am` passes.
+
+**Owner's check.** After the merge, on a scratch branch, add a V11 to notification-service that drops
+`idx_notification_queue_status_created` and run `./mvnw -q verify -pl notification-service -am`: the new test fails and
+names that index. Delete the scratch branch afterwards.
+
+**Ready check.** `/autopilot:ready #0-36` (2026-12-20), row 2 of the 2026-12-07 queue, narrowed as that row proposes;
+the item for #0-330 AC2 (the first run on the GitHub App's token). The checker: points 2-4 hold (option 1 is the
+Approach; tests only, no migration, API, security control or dependency, no protected path; one module, about 80 lines);
+1, 5, 7, 8, 9 and 11 were missing and are drafted above; 10 does not apply (tech-debt); 6 it could not check (its ADR
+grep was refused), and no ADR rules on `@Index` or on a test that only reads the schema. Impact: notification-service
+tests and one Javadoc; no frontend, API or migration. Its questions, answered by the owner: (a) "six services" is a
+miscount, five (`@Index` is on eight entities in incident, escalation, notification, oncall and postmortem; none in auth
+or ingestion), corrected above; (b) update `NotificationLog`'s Javadoc: yes, AC4, so Touches names `domain` for it;
+(c) a new test class rather than a method in the escalation test: yes; (d) Docker in the autopilot's session: yes (the
+container reaches the host's Docker; #0-229's run used Testcontainers). Decided differently from the checker: its AC4
+(one new item per other service, written by the implementer) is replaced by one item, #0-410, written here, split at its
+own `/ready`. Its premise that `ddl-auto: validate` does not check indexes is not verified against Hibernate's version
+and no criterion rests on it.
 
 ---
 
@@ -6352,3 +6394,16 @@ AC2. The marker is read in one place of `_lib.sh` (a helper that `autopilot_only
 AC3. `test-hooks.sh` checks the refusal's text in both sessions (the marker set, and dontAsk without it), and that it
      does not name WebSearch.
 AC4. The pin moves here to the factory commit that does it.
+
+---
+
+### 0-410. Nothing checks the `@Index` annotations of incident-, escalation-, oncall- and postmortem-service
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Open (split from #0-36 in its `/ready`, 2026-12-20)
+
+**Problem.** #0-36's problem, in the four services it left out: `Incident`, `IncidentHistory` and `AuditEvent`
+(incident-service), `EscalationTask` (escalation-service), `OncallSchedule` (oncall-service) and `Postmortem`
+(postmortem-service) list indexes in `@Table(indexes = ...)` that no test compares with the migrations.
+
+**Approach.** As #0-36 did in notification-service (its test, `NotificationIndexSchemaIntegrationTest`, once merged): one
+Testcontainers test per service that reads `pg_indexes` and the entities' annotations. Split per service at `/ready`.
