@@ -254,6 +254,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-408](#0-408-a-plugin-test-that-checks-an-answer-with-jq--e-passes-when-the-answer-is-empty) | A plugin test that checks an answer with `jq -e` passes when the answer is empty | ci | Medium | Open |
 | [0-409](#0-409-the-webfetch-guards-refusal-names-another-way-out-and-reads-the-sessions-marker-by-itself) | The WebFetch guard's refusal names another way out, and reads the session's marker by itself | security | Low | Open |
 | [0-410](#0-410-nothing-checks-the-index-annotations-of-incident--escalation--oncall--and-postmortem-service) | Nothing checks the `@Index` annotations of incident-, escalation-, oncall- and postmortem-service | tech-debt | Low | Open |
+| [0-411](#0-411-nothing-checks-a-stored-enums-values-against-its-columns-check) | Nothing checks a stored enum's values against its column's `CHECK` | bug | Medium | Open |
+| [0-412](#0-412-the-path-gate-does-not-see-a-file-whose-name-git-quotes) | The path gate does not see a file whose name git quotes | bug | Low | Open |
 
 ---
 
@@ -6370,6 +6372,11 @@ AC4. (The security review of factory PR #48, non-blocking FAC-S04.) A script rea
 AC5. (The architecture review of factory PR #48, its rule gap.) A check of the plugin's (`checks/`), or a rule of its
      scripts, keeps a value as large as a whole file (a backlog's items, a diff, a list of pull requests) out of one
      argument (`jq --argjson`/`--arg`): stdin or `--slurpfile` (#0-407).
+AC6. (Found running the plugin's tests on a Linux without a git identity, 2026-12-20.) `test-audit-data.sh:271` makes its
+     forged commit with `git commit-tree` without `-c user.email=… -c user.name=…`, unlike its neighbours: where git has
+     no identity the commit fails, `git replace` gets an empty name, and "a replace ref cannot make the owner's commit
+     add the bot's marker" passes on a history without the replacement. The setup gives the identity and fails the
+     case when the replace ref is not there.
 
 ### 0-409. The WebFetch guard's refusal names another way out, and reads the session's marker by itself
 
@@ -6407,3 +6414,47 @@ AC4. The pin moves here to the factory commit that does it.
 
 **Approach.** As #0-36 did in notification-service (its test, `NotificationIndexSchemaIntegrationTest`, once merged): one
 Testcontainers test per service that reads `pg_indexes` and the entities' annotations. Split per service at `/ready`.
+
+### 0-411. Nothing checks a stored enum's values against its column's `CHECK`
+
+**Type:** bug · **Priority:** Medium · **Status:** Open (found by the analysis of #0-384, 2026-12-20)
+**Related:** #0-384, #0-36, #0-410
+
+**Problem.** Most columns that store an enum (`@Enumerated(EnumType.STRING)`) carry a `CHECK (… IN (…))` listing its
+values. `ddl-auto: validate` compares tables, columns and types only (Hibernate 6.6's `AbstractSchemaValidator`), so an
+enum value its `CHECK` lacks passes the start and fails every INSERT of it at runtime. It happened: `AuthToken.Type`
+gained `MFA_SESSION` and `MFA_SETUP_REQUIRED` without a migration, and sign-in with MFA failed with a 500 until V18
+(backlog #0-51). Since then `AuthRepositoryIntegrationTest` stores every value of `AuthToken.Type` and of
+`AuthEmailType`; no other enum is tested. #0-384 now puts the migration reviewer on the panel for every enum change, and
+MIG-03 asks it to compare the values: a review, not a test.
+
+**Approach (to decide at `/ready`).** One test per service with a database, on the migrated schema: for each entity
+attribute stored as an enum, every value is accepted by its column's `CHECK` (an INSERT per value, or the constraint's
+definition read from `pg_constraint`). The same setup as #0-36's index test; whether the two share it is decided then.
+A column without a `CHECK` (user_roles.role since V8) is skipped and named.
+
+---
+
+### 0-412. The path gate does not see a file whose name git quotes
+
+**Track:** Factory – bug naprawa
+**Type:** bug · **Priority:** Low · **Status:** Open (found by the security review of profitbuild/factory#49, 2026-12-20)
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-384
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/changed-paths.sh`,
+`plugins/autopilot/profiles/spring-boot/paths.sh`, their tests; here: `.factory/plugin.pin` and the pinned copy:
+owner-only)
+
+**Problem.** `changed-paths.sh` and the profile's `paths.sh` read file names from `git diff --name-only` and
+`git grep -l`, which quote a name with a byte outside ASCII (`core.quotePath`, on by default):
+`"m/src/main/java/n/Za\305\274\303\263\305\202\304\207.java"`. The patterns that end in `\.java$`, `\.sql$` or a
+directory then do not match it, so such a file calls no reviewer (an entity, an enum, a migration) and is in no area
+(tested 2026-12-20). Rare in Java, where a class's name is its file's, but the gate must not depend on it.
+
+**Approach.** Read every list with `-z` (or `-c core.quotePath=false`) in both scripts, the same way; a case per script
+with such a name.
+
+**Acceptance criteria (draft).**
+AC1. A changed entity, enum and migration with a non-ASCII name call the migration reviewer; a changed file with one
+     is in its area.
+AC2. The path lists of `changed-paths.sh` and `paths.sh` are read the same way.
+AC3. The pin moves here to the factory commit that does it.
