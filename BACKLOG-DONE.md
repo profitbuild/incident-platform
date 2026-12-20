@@ -235,6 +235,7 @@ resolvable.
 | 0-401 | Measured: a subagent of the owner's session is told from the autopilot, but Claude Code at times starts one in `dontAsk`, which cannot be; the WebFetch guard stays and its refusal says what the owner's agent can do (profitbuild/factory#47); details in [the section](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | PR #820 |
 | 0-407 | `check-queue.sh` and `next-item.sh` pass the backlog's items to jq through stdin, not one argument Linux refuses past 128 KiB, and the queue tests fail on an empty answer (profitbuild/factory#48); details in [the section](#0-407-the-backlogs-items-reach-jq-as-one-argument-which-linux-refuses-past-128-kib) | PR #820 |
 | 0-384 | The migration reviewer is called for every changed main source file that maps or declares an enum, whatever its changed lines say, and MIG-03 compares an enum's values with its column's `CHECK` (profitbuild/factory#49); details in [the section](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | PR #823 |
+| 0-36 | notification-service's `NotificationIndexSchemaIntegrationTest` reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection (exactly three) and asserts each exists in `pg_indexes` after the real Flyway migrations on `postgres:16-alpine`, with a negative control on an index V5 dropped; `NotificationLog`'s Javadoc names the test; the other services are #0-410; details in [the section](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | PR #pending |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7606,3 +7607,65 @@ kind of change (12, each failing on the old rule); AC2 became "a plain class, an
 reviewer". AC3 did not hold: MIG-03 gained the enum-against-`CHECK` rule, since without it the reviewer had nothing to
 judge an enum change by. Follow-ups: #0-411 (a test of every stored enum against its `CHECK`), #0-412 (a file whose
 name git quotes).
+
+### 0-36. Nothing checks entity `@Index` annotations against the real schema
+
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-20)
+**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** notification-service (com.incidentplatform.notification.repository: a new test,
+src/test/java/com/incidentplatform/notification/repository/; com.incidentplatform.notification.domain: the Javadoc of
+`NotificationLog` only; no migration)
+
+**Problem.** Eight entities in five services (`Incident`, `IncidentHistory`, `AuditEvent`, `EscalationTask`,
+`NotificationLog`, `NotificationQueueEntry`, `OncallSchedule`, `Postmortem`) list their indexes in
+`@Table(indexes = ...)`. The Flyway migrations are the real schema. `ddl-auto: validate` does not check indexes,
+so the lists are documentation that nothing verifies. `NotificationLog` drifted twice (V2 dropped its three
+single-column indexes, V5 replaced one of V2's composites) before backlog #0-9 caught it by reading the code. Some
+lists are also simplified on purpose: JPA cannot express a partial index, so `NotificationQueueEntry` shows
+`(status, created_at)` for a `WHERE status = 'PENDING'` index.
+
+**Options.** (1) A Testcontainers test per service that reads `pg_indexes` after the migrations and asserts every
+`@Index` name on the service's entities exists (names only, since the definitions can't match exactly for
+partial/expression indexes). Each service with Postgres integration tests already boots the migrated schema.
+(2) Drop `@Index` from every entity and treat the migrations as the only documentation. This removes the drift
+risk, but readers lose the at-a-glance list.
+
+**Approach.** (1), added to each service's existing Postgres integration test, or a small shared test helper
+in `shared`'s test utilities if one fits.
+
+**Narrowed (`/ready`, 2026-12-20).** This item is notification-service only: `NotificationLog`
+(`idx_notification_log_incident_tenant_sent`, created in V2; `idx_notification_log_incident_tenant_type_level_channel`,
+V5) and `NotificationQueueEntry` (`idx_notification_queue_status_created`, V3); no migration from V6 to V10 drops one.
+A new class `NotificationIndexSchemaIntegrationTest` in `notification/repository/`, on the setup of
+`NotificationEscalationSchemaIntegrationTest` (its `JpaSliceConfig`, a `postgres:16-alpine` container, Flyway on the
+real `db/migration`); no helper in `shared`. The service sets no schema of its own (`application.yml`), so the test reads
+`pg_indexes` of the connection's current schema.
+
+**Acceptance criteria.**
+AC1. A Testcontainers test in notification-service (`postgres:16-alpine`, the real `db/migration`) reads `pg_indexes`
+after the migrations and asserts that every `@Index` name on `NotificationLog` and `NotificationQueueEntry` exists.
+AC2. The test reads the names from the two entities' `@Table(indexes = ...)` annotations, not from a copy in the test, and
+asserts that it found exactly three, so an empty list cannot pass.
+AC3. A negative control: the same check, given `idx_notification_log_incident_type_channel` (V2 created it, V5 dropped
+it), reports it missing.
+AC4. `NotificationLog`'s Javadoc no longer says "nothing enforces it yet (backlog #0-36)": it names the new test; no other
+line under `notification-service/src/main` changes.
+AC5. `./mvnw -q verify -pl notification-service -am` passes.
+
+**Owner's check.** After the merge, on a scratch branch, add a V11 to notification-service that drops
+`idx_notification_queue_status_created` and run `./mvnw -q verify -pl notification-service -am`: the new test fails and
+names that index. Delete the scratch branch afterwards.
+
+**Ready check.** `/autopilot:ready #0-36` (2026-12-20), row 2 of the 2026-12-07 queue, narrowed as that row proposes;
+the item for #0-330 AC2 (the first run on the GitHub App's token). The checker: points 2-4 hold (option 1 is the
+Approach; tests only, no migration, API, security control or dependency, no protected path; one module, about 80 lines);
+1, 5, 7, 8, 9 and 11 were missing and are drafted above; 10 does not apply (tech-debt); 6 it could not check (its ADR
+grep was refused), and no ADR rules on `@Index` or on a test that only reads the schema. Impact: notification-service
+tests and one Javadoc; no frontend, API or migration. Its questions, answered by the owner: (a) "six services" is a
+miscount, five (`@Index` is on eight entities in incident, escalation, notification, oncall and postmortem; none in auth
+or ingestion), corrected above; (b) update `NotificationLog`'s Javadoc: yes, AC4, so Touches names `domain` for it;
+(c) a new test class rather than a method in the escalation test: yes; (d) Docker in the autopilot's session: yes (the
+container reaches the host's Docker; #0-229's run used Testcontainers). Decided differently from the checker: its AC4
+(one new item per other service, written by the implementer) is replaced by one item, #0-410, written here, split at its
+own `/ready`. Its premise that `ddl-auto: validate` does not check indexes is not verified against Hibernate's version
+and no criterion rests on it.
