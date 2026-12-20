@@ -235,7 +235,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-381](#0-381-the-rest-of-0-379-incident-services-incidentwebsocketcontroller-tests) | The rest of #0-379: incident-service's `IncidentWebSocketController` tests | tech-debt | Low | Open |
 | [0-382](#0-382-auth-services-slackworkspace-javadoc-names-the-wrong-reason-for-its-version) | auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version` | docs | Low | Open |
 | [0-383](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | Items of some size reach the autopilot without an architectural direction the owner saw | ci | Medium | Open |
-| [0-384](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | The migration reviewer is not put on the panel for a relation, enum or removed-field entity change | bug | Medium | Open |
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
@@ -5706,28 +5705,6 @@ cases (3 of 4), which meets #0-121's trigger for a ready-stage analyst; this ite
 
 ---
 
-### 0-384. The migration reviewer is not put on the panel for a relation, enum or removed-field entity change
-
-**Track:** Factory – bug naprawa
-**Type:** bug · **Priority:** Medium · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-01).
-
-**Problem.** `plugins/autopilot/profiles/spring-boot/paths.sh:65` puts `migration` on the panel only for an added line
-with `@Entity|@Table|@Column|@Version`. MIG-03 covers relations too, and a removed mapped field (its `-` line) is never
-matched, although a removed `NOT NULL` field without a DEFAULT fails every INSERT at runtime while `validate` passes.
-
-**Approach (to decide at /ready).** Match added *and* removed lines (`^[+-]`, excluding `+++`/`---`) of `*.java` for the
-JPA mapping annotations: `Entity`, `Table`, `Column`, `Version`, `Id`, `JoinColumn`, `JoinTable`, `ManyToOne`,
-`OneToMany`, `OneToOne`, `ManyToMany`, `Enumerated`, `Lob`, `Embedded`, `Embeddable`, `ElementCollection`, `Convert`.
-Triggers are deliberately broad (`paths.sh:97-98`: a false trigger costs one review).
-
-**Acceptance criteria (draft).**
-AC1. `test-changed-paths.sh` has a case per new annotation and one for a removed `@Column` line, each expecting
-`migration` in `dimensions`.
-AC2. A diff with no mapping annotation on a `+`/`-` line still gives no `migration`.
-AC3. `.ai/rules/review/migration.md` unchanged (MIG-03 already covers it).
-
----
-
 ### 0-386. No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships
 
 **Track:** Factory – pomiary i audyt
@@ -6457,4 +6434,6 @@ with such a name.
 AC1. A changed entity, enum and migration with a non-ASCII name call the migration reviewer; a changed file with one
      is in its area.
 AC2. The path lists of `changed-paths.sh` and `paths.sh` are read the same way.
-AC3. The pin moves here to the factory commit that does it.
+AC3. `paths.sh`'s comment on `git grep`'s exit code says 1 is "no match" (it says "no such file"; the architecture
+     review of PR #823).
+AC4. The pin moves here to the factory commit that does it.
