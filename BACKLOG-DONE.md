@@ -235,7 +235,7 @@ resolvable.
 | 0-401 | Measured: a subagent of the owner's session is told from the autopilot, but Claude Code at times starts one in `dontAsk`, which cannot be; the WebFetch guard stays and its refusal says what the owner's agent can do (profitbuild/factory#47); details in [the section](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | PR #820 |
 | 0-407 | `check-queue.sh` and `next-item.sh` pass the backlog's items to jq through stdin, not one argument Linux refuses past 128 KiB, and the queue tests fail on an empty answer (profitbuild/factory#48); details in [the section](#0-407-the-backlogs-items-reach-jq-as-one-argument-which-linux-refuses-past-128-kib) | PR #820 |
 | 0-384 | The migration reviewer is called for every changed main source file that maps or declares an enum, whatever its changed lines say, and MIG-03 compares an enum's values with its column's `CHECK` (profitbuild/factory#49); details in [the section](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | PR #823 |
-| 0-36 | notification-service's `NotificationIndexSchemaIntegrationTest` reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection (exactly three) and asserts each exists in `pg_indexes` after the real Flyway migrations on `postgres:16-alpine`, with a negative control on an index V5 dropped; `NotificationLog`'s Javadoc names the test; the other services are #0-410; details in [the section](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | PR #pending |
+| 0-36 | notification-service's `NotificationIndexSchemaIntegrationTest` reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection (exactly three) and asserts each exists in `pg_indexes` after the real Flyway migrations on `postgres:16-alpine`, with a negative control on an index V5 dropped; `NotificationLog`'s Javadoc names the test; the other services are #0-410; details in [the section](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | PR #826 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7610,7 +7610,7 @@ name git quotes).
 
 ### 0-36. Nothing checks entity `@Index` annotations against the real schema
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #pending (2026-12-20)
+**Type:** tech-debt · **Priority:** Low · **Status:** Done, PR #826 (2026-12-20)
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** notification-service (com.incidentplatform.notification.repository: a new test,
 src/test/java/com/incidentplatform/notification/repository/; com.incidentplatform.notification.domain: the Javadoc of
