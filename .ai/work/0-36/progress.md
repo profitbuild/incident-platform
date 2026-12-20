@@ -13,3 +13,5 @@ autopilot reads the last `NEXT:` line to resume an interrupted run.
 NEXT: <stage>
 - [start] started by start-item.sh; branch `factory/0-36-notification-index-schema-test`; base `b296b0843906f08a526f39d7a80213b7096e0f41`
 NEXT: architect
+- [architect] plan: new `NotificationIndexSchemaIntegrationTest` (notification/repository, own `JpaSliceConfig` + `postgres:16-alpine` as the four sibling integration tests) reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection from `@Table.indexes()`, asserts exactly 3, and asserts none is missing from `pg_indexes` of `current_schema()`; negative control: the same missing-names helper reports `idx_notification_log_incident_type_channel` (V2, dropped by V5); `NotificationLog` Javadoc lines 26-28 name the test, nothing else in src/main; ADR: none; modules: notification-service; rules: GEN-01, GEN-03, GEN-04, GEN-07, GEN-22, GEN-24, GEN-20, ARC-02, DOC-11, DOC-40
+NEXT: implementer
