@@ -235,6 +235,7 @@ resolvable.
 | 0-401 | Measured: a subagent of the owner's session is told from the autopilot, but Claude Code at times starts one in `dontAsk`, which cannot be; the WebFetch guard stays and its refusal says what the owner's agent can do (profitbuild/factory#47); details in [the section](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | PR #820 |
 | 0-407 | `check-queue.sh` and `next-item.sh` pass the backlog's items to jq through stdin, not one argument Linux refuses past 128 KiB, and the queue tests fail on an empty answer (profitbuild/factory#48); details in [the section](#0-407-the-backlogs-items-reach-jq-as-one-argument-which-linux-refuses-past-128-kib) | PR #820 |
 | 0-384 | The migration reviewer is called for every changed main source file that maps or declares an enum, whatever its changed lines say, and MIG-03 compares an enum's values with its column's `CHECK` (profitbuild/factory#49); details in [the section](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | PR #823 |
+| 0-402 | One queue, `.ai/plan/queue.md`, for the owner's sessions and the autopilot: `human-only` rows are queued and passed over, an optional `Group` column, the table read only as GitHub renders it; the plan "Before a new product" moved into it (profitbuild/factory#50); details in [the section](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | PR #824 |
 | 0-36 | notification-service's `NotificationIndexSchemaIntegrationTest` reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection (exactly three) and asserts each exists in `pg_indexes` after the real Flyway migrations on `postgres:16-alpine`, with a negative control on an index V5 dropped; `NotificationLog`'s Javadoc names the test; the other services are #0-410; details in [the section](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | PR #826 |
 
 Items completed before `BACKLOG.md` existed are not listed.
@@ -7607,6 +7608,88 @@ kind of change (12, each failing on the old rule); AC2 became "a plain class, an
 reviewer". AC3 did not hold: MIG-03 gained the enum-against-`CHECK` rule, since without it the reviewer had nothing to
 judge an enum change by. Follow-ups: #0-411 (a test of every stored enum against its `CHECK`), #0-412 (a file whose
 name git quotes).
+
+---
+
+### 0-402. The queue refuses the owner's items, so their order is kept in a second place
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #824 (2026-12-20); was Open. From the `/research` of the owner's idea of a `/backlog` command
+(2026-12-13); the owner chose its option B: extend `/autopilot:plan-backlog`, no second skill that orders items.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-335, #0-201 · **Related:** #0-291 (the queue in GitHub, M5)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/check-queue.sh`, `plugins/autopilot/scripts/next-item.sh`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/rules/planning.md`, `plugins/autopilot/rules/ready.md`, `plugins/autopilot/agents/planner.md`, `plugins/autopilot/agents/ready-checker.md`, `plugins/autopilot/skills/plan-backlog/SKILL.md`, `plugins/autopilot/tests/test-queue.sh`; here the pin, `.ai/plan/queue.md`, `.ai/plan/README.md`, `BACKLOG.md`, `.ai/context/migration/plugin.md`, `docs/ai-factory.md`, `.ai/decisions/` ADR-0070: owner-only)
+
+**Problem.** `/autopilot:ready` prepares one item and `/autopilot:plan-backlog` proposes the order, but `check-queue.sh`
+refuses a row that is `human-only`, of type `design`, or whose Touches names an owner-only path. On 2026-12-13 120 of the
+129 items with an `**Autopilot:**` line are `human-only`, so the factory's own order went into a table written by hand,
+`.ai/context/migration/plugin.md` "Before a new product", which no script checks. Measured that day on that table:
+- of the 49 "After" links between its packages whose first end is open, 3 are also in an item's `**Depends on:**`;
+- its items' Touches, where one is given, often say `factory (…)`, which `check-queue.sh` refuses as an unknown module;
+- of the 50 items with a Touches line 21 wrap it, and the parser reads the first line only (#0-335);
+- 64% of the pairs of items share a module and 21% a named file (a rough count): modules are too coarse to say which
+  two items would meet in one file.
+
+**Decided with the owner (2026-12-13).**
+- One queue, `.ai/plan/queue.md`, for the owner's sessions and the autopilot, in the factory and in a product.
+- The order comes from the dependencies, then from what matters most. **Touches never decides the order**: it says which
+  items should not be worked on at the same time. It is a forecast, so it warns and blocks nothing.
+- A product's queue holds the next 10 to 15 items; what is further away keeps its priority only. The factory's plan is
+  already ordered and moves whole.
+- An optional `Group` column names rows done as one piece of work: the factory's packages. A product's item is usually one
+  pull request and needs none.
+
+**Acceptance criteria (draft).**
+AC1. `check-queue.sh` accepts a `human-only` row, also of type `design` or with an owner-only path in its Touches. For any
+     other row the three refusals stay. Every dependency not done still has to be queued before its dependant.
+AC2. `next-item.sh` passes over `human-only` rows and never chooses one. An item that depends on one waits until it is done,
+     and the first row that is not `human-only` still stops the queue when it cannot start, as today.
+AC3. `queue.md` takes an optional `Group` column; a queue without it reads as before.
+AC4. Touches names files where the item knows them. `ready.md`, `planning.md`, the ready-checker and the planner ask for
+     it, and one parser gives an item's files to whoever compares two items. A Touches of work in another repository
+     (`factory (…)`) is either a known area or written another way: one form, checked.
+AC5. `planning.md` says what orders the queue and what Touches is for, as decided above, and its "What may be queued" no
+     longer says never `human-only`; the planner follows it. `docs/ai-factory.md` and `.ai/plan/README.md`, which state
+     the old rules, say the new ones.
+AC6. The table of "Before a new product" moves to `queue.md`: each package a group, and every "After" link in the
+     `**Depends on:**` of the package's items, a link that is only the owner's choice too, so that `check-queue.sh` checks
+     the whole order and #0-403 shows it. `plugin.md` keeps the reasons and points there: the order is in one place.
+AC7. Before the move every moved item is `human-only` (on 2026-12-13 #0-190 is `not-ready`, and #0-218, #0-219, #0-384,
+     #0-385 and #0-386 have no `**Autopilot:**` line), and a dependency on an item that is neither done nor moved is settled
+     (#0-322's on #0-313). `check-queue.sh` passes on the new queue: an invalid one starts nothing, a product's items included.
+AC8. The product rows already in `queue.md` follow the factory's groups. `planning.md` and the planner say that a new proposal
+     replaces the product's rows only: the factory's groups stay, their done rows too, until the last of them is done.
+AC9. `test-queue.sh` has the cases of AC1 to AC4, each failing on the old code.
+AC10. ADR-0070 is amended: one queue for the owner's sessions and the autopilot, and why.
+
+**Done (2026-12-20, profitbuild/factory#50 and PR #824).**
+- AC1 to AC3, AC5, AC8, AC9: in the plugin (factory#50, five review rounds and `/autopilot:challenge`):
+  - `check-queue.sh` accepts a `human-only` row of any type and Touches, and still checks its dependencies both ways;
+  - `next-item.sh` passes over a `human-only` row and names it in `skipped`;
+  - `queue.md` reads its columns by the header's names, with an optional `Group`;
+  - `planning.md`, `planner.md` and `ready.md` say the new rules.
+- The reviews found that the scripts could read another table than the one GitHub shows the owner. `check-queue.sh` now
+  refuses each of these:
+  - a header row after the first;
+  - a column named twice;
+  - a row of another cell count;
+  - an escaped pipe;
+  - a line between the markers that is not a table row;
+  - an Item cell that is not exactly the id.
+- AC6, **changed with the owner**:
+  - "Before a new product" moved to `.ai/plan/queue.md`, each package a `Group`; #0-413 is package 4b.
+  - The "After" links stay as the order of the rows and in the "Why here" cells, not as `**Depends on:**`: every one
+    points to an earlier package, and the autopilot passes over these `human-only` rows whatever they depend on.
+  - Only a `**Depends on:**` holds the autopilot back behind an owner's item (`planning.md`).
+  - #0-212 moved from package 8 to 17, after #0-204, its dependency.
+  - #0-322 is not queued: it waits for the paused #0-313.
+- AC7:
+  - #0-190, #0-218, #0-219 and #0-386 are `human-only`;
+  - #0-384 and #0-385 were done before the move;
+  - `check-queue.sh` passes on the new queue.
+- AC4 (Touches as files, one parser for an item's files) **moved to #0-403**, its only user.
+- AC10: ADR-0070 amended.
+
+---
 
 ### 0-36. Nothing checks entity `@Index` annotations against the real schema
 

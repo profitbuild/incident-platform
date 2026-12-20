@@ -27,8 +27,9 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
   `.ai/context/migration/plugin.md`). `Factory – ulepszenia`: improvements to the factory outside that plan (the first
   ones from the analysis of 100x-engineer-skill, 2026-12-09). Since 2026-12-13 also `Factory – bug naprawa`, a fault in
   what the factory already does, and `Factory – pomiary i audyt`, what the factory measures about itself and what its
-  audits read. The order in which they are done before a new product starts is `.ai/context/migration/plugin.md`
-  "Before a new product". No script reads it; `grep -n '^\*\*Track:\*\*' BACKLOG.md` lists them.
+  audits read. The order in which they are done before a new product starts is `.ai/plan/queue.md`, one `Group` per
+  package of the plan (backlog #0-402; its reasons in `.ai/context/migration/plugin.md` "Before a new product"). No
+  script reads the Track; `grep -n '^\*\*Track:\*\*' BACKLOG.md` lists them.
 - **Autopilot fields** (optional; an item without them is never picked by the autopilot). A second
   line under the Type/Priority/Status line, and a third with the predicted reach:
   `**Autopilot:** ready | proposed | not-ready | human-only · **Risk:** low | high · **Complexity:** low | medium | high · **Depends on:** #0-N, …`
@@ -244,7 +245,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
 | [0-398](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | A resumed branch is compared with the base on `plugins/` alone | security | Low | Open |
 | [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
-| [0-402](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | The queue refuses the owner's items, so their order is kept in a second place | ci | Medium | Open |
 | [0-403](#0-403-nothing-shows-the-queue-its-progress-and-what-can-start-now) | Nothing shows the queue, its progress and what can start now | ci | Medium | Open |
 | [0-404](#0-404-the-shipper-holds-the-products-type-to-commit-type-table-as-prose) | The shipper holds the product's Type to commit-type table as prose | tech-debt | Medium | Open |
 | [0-405](#0-405-the-fixture-product-cannot-run-the-autopilot-on-an-app-token) | The fixture product cannot run the autopilot on an app token | ci | Low | Open |
@@ -254,6 +254,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-410](#0-410-nothing-checks-the-index-annotations-of-incident--escalation--oncall--and-postmortem-service) | Nothing checks the `@Index` annotations of incident-, escalation-, oncall- and postmortem-service | tech-debt | Low | Open |
 | [0-411](#0-411-nothing-checks-a-stored-enums-values-against-its-columns-check) | Nothing checks a stored enum's values against its column's `CHECK` | bug | Medium | Open |
 | [0-412](#0-412-the-path-gate-does-not-see-a-file-whose-name-git-quotes) | The path gate does not see a file whose name git quotes | bug | Low | Open |
+| [0-413](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it | ci | Medium | Open |
+| [0-414](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | Every run names each of the owner's queue rows it passes over, about 52 on today's queue | ci | Low | Open |
 
 ---
 
@@ -2342,7 +2344,7 @@ AC3. README's known gap sentence names the outcome.
 **Type:** ci · **Priority:** Low · **Status:** Open. Found in `clean-c01-r3` (2026-10-31): the seeder named line 134,
 the host's own per-replica job, not its plant at 148-165, and `seed-bugs.js` failed the run ("the seeder's line is not
 in its edit", #0-181), rightly.
-**Autopilot:** not-ready · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** factory (plugins/autopilot/scripts/return-to-main.sh, .claude/workflows/seed-bugs.js,
 plugins/autopilot/tests/test-seed-branch.sh, plugins/autopilot/tests/test-autopilot-workflow.mjs), docs (ADR-0044, docs/ai-factory.md)
 
@@ -2639,6 +2641,7 @@ so this needs a change that slipped through review first, but nothing refuses it
 
 **Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit 2026-11-11 (R-2026-11-11-03).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
 
 **Problem.** Seven of the 8 autopilot PRs of 2026-10-10 to 2026-11-11 changed or tested the security chain and the
 route walks (SEC-10/12/14), and review-security approved all of them, yet no seeded pattern plants a weakened forked
@@ -2660,6 +2663,7 @@ AC1. One blind `/seed-bugs` row each for P-25 and P-26 in `results.md`, scanned 
 
 **Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit 2026-11-11 (R-2026-11-11-04).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
 
 **Problem.** All of review-performance's seeded evidence is three rows of 2026-10-25 (perf-after-p10, -p11, -p12),
 run before #0-177, when the panel's prompt named the seed branch and its base. The 8 live PRs of the period reached
@@ -5443,7 +5447,7 @@ AC7. `factory.md` says that a check over host paths (the product's devcontainer 
 **Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): two rounds of
 `/autopilot:review 1267` (four reviewers each) passed it; an independent review by a second session then found what
 they had not.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-377 (judged again after its first uses) · **Follow-up of:** #0-348 · **Order:** `.ai/context/migration/plugin.md` "Before a new product"
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-377 (judged again after its first uses) · **Follow-up of:** #0-348 · **Order:** `.ai/plan/queue.md` (the factory's plan, backlog #0-402)
 **Touches:** factory (`.ai/rules/review/general.md`, `.ai/rules/review/factory.md`, `plugins/autopilot/skills/review-procedure/SKILL.md`, their tests: owner-only)
 
 **Problem.** The panel judges a change against its rules, and reads code it cannot run (no Ruby, no shell). Two kinds
@@ -5534,7 +5538,7 @@ AC4. A step that needs a token or the network is skipped and named as skipped, n
 passed it; a second session, told to find what the panel missed and able to run the check, then found a check that was
 not tight and a ban made conditional (#0-374). Reframed 2026-12-07 by the owner: the autopilot works only on the product
 (the factory's paths are protected, so its items never reach it), so the challenger reviews product changes.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Related:** #0-377 (the same task, interactive), #0-374 (the rules), #0-259 (a model of another family: another axis, measured by the same benchmark), #0-333 (a frontend's gate: its evidence for a frontend change) · **Order:** `.ai/context/migration/plugin.md` "Before a new product"
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Related:** #0-377 (the same task, interactive), #0-374 (the rules), #0-259 (a model of another family: another axis, measured by the same benchmark), #0-333 (a frontend's gate: its evidence for a frontend change) · **Order:** `.ai/plan/queue.md` (the factory's plan, backlog #0-402)
 **Touches:** factory (`plugins/autopilot/agents/` a new `review-challenger.md`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/hooks/hooks.json` and its read-only guard, `plugins/autopilot/skills/review/SKILL.md`, the workflow's tests, an ADR: owner-only)
 
 **Problem.** Every reviewer of the panel checks one dimension against its rule list. None reads the whole change to
@@ -5645,6 +5649,7 @@ cases (3 of 4), which meets #0-121's trigger for a ready-stage analyst; this ite
 **Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-08); the owner
 accepted it as an item only: the patterns are added and run later, not in this cycle.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
 
 **Problem.** The autopilot ships changes on rules no seeded or clean pattern measures, and no seeded or clean run
 happened in the period (2026-11-11's Observation 10, still open): architecture approved #749 (ARC-23/26), #645
@@ -6090,58 +6095,6 @@ AC2. Seen on a VM made new by `create.sh`: no DOCKER chain is left and its check
 
 ---
 
-### 0-402. The queue refuses the owner's items, so their order is kept in a second place
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the `/research` of the owner's idea of a `/backlog` command
-(2026-12-13); the owner chose its option B: extend `/autopilot:plan-backlog`, no second skill that orders items.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-335, #0-201 · **Related:** #0-291 (the queue in GitHub, M5)
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/check-queue.sh`, `plugins/autopilot/scripts/next-item.sh`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/rules/planning.md`, `plugins/autopilot/rules/ready.md`, `plugins/autopilot/agents/planner.md`, `plugins/autopilot/agents/ready-checker.md`, `plugins/autopilot/skills/plan-backlog/SKILL.md`, `plugins/autopilot/tests/test-queue.sh`; here the pin, `.ai/plan/queue.md`, `.ai/plan/README.md`, `BACKLOG.md`, `.ai/context/migration/plugin.md`, `docs/ai-factory.md`, `.ai/decisions/` ADR-0070: owner-only)
-
-**Problem.** `/autopilot:ready` prepares one item and `/autopilot:plan-backlog` proposes the order, but `check-queue.sh`
-refuses a row that is `human-only`, of type `design`, or whose Touches names an owner-only path. On 2026-12-13 120 of the
-129 items with an `**Autopilot:**` line are `human-only`, so the factory's own order went into a table written by hand,
-`.ai/context/migration/plugin.md` "Before a new product", which no script checks. Measured that day on that table:
-- of the 49 "After" links between its packages whose first end is open, 3 are also in an item's `**Depends on:**`;
-- its items' Touches, where one is given, often say `factory (…)`, which `check-queue.sh` refuses as an unknown module;
-- of the 50 items with a Touches line 21 wrap it, and the parser reads the first line only (#0-335);
-- 64% of the pairs of items share a module and 21% a named file (a rough count): modules are too coarse to say which
-  two items would meet in one file.
-
-**Decided with the owner (2026-12-13).**
-- One queue, `.ai/plan/queue.md`, for the owner's sessions and the autopilot, in the factory and in a product.
-- The order comes from the dependencies, then from what matters most. **Touches never decides the order**: it says which
-  items should not be worked on at the same time. It is a forecast, so it warns and blocks nothing.
-- A product's queue holds the next 10 to 15 items; what is further away keeps its priority only. The factory's plan is
-  already ordered and moves whole.
-- An optional `Group` column names rows done as one piece of work: the factory's packages. A product's item is usually one
-  pull request and needs none.
-
-**Acceptance criteria (draft).**
-AC1. `check-queue.sh` accepts a `human-only` row, also of type `design` or with an owner-only path in its Touches. For any
-     other row the three refusals stay. Every dependency not done still has to be queued before its dependant.
-AC2. `next-item.sh` passes over `human-only` rows and never chooses one. An item that depends on one waits until it is done,
-     and the first row that is not `human-only` still stops the queue when it cannot start, as today.
-AC3. `queue.md` takes an optional `Group` column; a queue without it reads as before.
-AC4. Touches names files where the item knows them. `ready.md`, `planning.md`, the ready-checker and the planner ask for
-     it, and one parser gives an item's files to whoever compares two items. A Touches of work in another repository
-     (`factory (…)`) is either a known area or written another way: one form, checked.
-AC5. `planning.md` says what orders the queue and what Touches is for, as decided above, and its "What may be queued" no
-     longer says never `human-only`; the planner follows it. `docs/ai-factory.md` and `.ai/plan/README.md`, which state
-     the old rules, say the new ones.
-AC6. The table of "Before a new product" moves to `queue.md`: each package a group, and every "After" link in the
-     `**Depends on:**` of the package's items, a link that is only the owner's choice too, so that `check-queue.sh` checks
-     the whole order and #0-403 shows it. `plugin.md` keeps the reasons and points there: the order is in one place.
-AC7. Before the move every moved item is `human-only` (on 2026-12-13 #0-190 is `not-ready`, and #0-218, #0-219, #0-384,
-     #0-385 and #0-386 have no `**Autopilot:**` line), and a dependency on an item that is neither done nor moved is settled
-     (#0-322's on #0-313). `check-queue.sh` passes on the new queue: an invalid one starts nothing, a product's items included.
-AC8. The product rows already in `queue.md` follow the factory's groups. `planning.md` and the planner say that a new proposal
-     replaces the product's rows only: the factory's groups stay, their done rows too, until the last of them is done.
-AC9. `test-queue.sh` has the cases of AC1 to AC4, each failing on the old code.
-AC10. ADR-0070 is amended: one queue for the owner's sessions and the autopilot, and why.
-
----
-
 ### 0-403. Nothing shows the queue, its progress and what can start now
 
 **Track:** Factory – ulepszenia
@@ -6182,6 +6135,10 @@ AC5. It fails loudly: GitHub not answering shows "in progress: unknown", never a
      is an error that names it.
 AC6. The script reads the backlog through `_backlog.sh` only, writes nothing, and names no product. A test covers AC1 to AC5
      on a made-up queue.
+AC7. (Moved from #0-402's AC4, 2026-12-20.) Touches names files where the item knows them. `ready.md`, `planning.md`, the
+     ready-checker and the planner ask for it, and one parser gives an item's files to whoever compares two items (AC4
+     here). A Touches of work in another repository (`factory (…)`) is either a known area or written another way: one
+     form, checked.
 
 ---
 
@@ -6372,3 +6329,56 @@ AC2. The path lists of `changed-paths.sh` and `paths.sh` are read the same way.
 AC3. `paths.sh`'s comment on `git grep`'s exit code says 1 is "no match" (it says "no such file"; the architecture
      review of PR #823).
 AC4. The pin moves here to the factory commit that does it.
+
+---
+
+### 0-413. The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-20, during the review rounds of profitbuild/factory#50
+(#0-402): `/autopilot:review factory#<n>` reads the pull request's own CI as its gate (`fetch-factory-pr.sh`), so each round
+waits for it.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-339, #0-343 (this repository's Factory guards and Lint Workflows made parallel)
+**Touches:** factory (`profitbuild/factory`: `.github/workflows/` (its CI), `plugins/autopilot/tests/run.sh`; here: nothing but the pin, if the plugin's copy changes)
+
+**Problem.** Measured on factory#50's run 50680433163 (2026-12-20): the job `Test` takes 6.5 minutes, its steps one after
+another: the dispatcher's tests 1.5 min, the plugin's tests 4 min (`tests/run.sh`, its 18 files one after another), the
+plugin's checks 45 s; `Test (git 2.43)` 5 min; Lint Workflows 25 s, Secret Scan 10 s. A factory pull request went
+through five review rounds that day, each waiting about 8 minutes before its panel could start.
+
+**Approach.** As #0-339 and #0-343 did here: `tests/run.sh` runs its test files at the same time (each makes its own
+temporary directory), with every file's log kept and printed, and a failure still fails the run; the job `Test`'s three
+steps become jobs that run beside each other. Not chosen: a review of a factory change before it is pushed (a
+`--local` mode of `fetch-factory-pr.sh`): its gate would be the author's own run, not the pull request's CI (ADR-0037),
+and it shortens only the wait for a review, not for a merge.
+
+**Acceptance criteria (draft).**
+AC1. `plugins/autopilot/tests/run.sh` runs its test files in parallel; a failing file fails the run and its log is shown
+     whole, and a file that crashed in its setup is not read as passed (#0-393's lesson).
+AC2. The job `Test`'s steps (the dispatcher's tests, the plugin's tests, the plugin's checks) run as parallel jobs; the
+     required checks of factory's `main` are updated to their names in the same change.
+AC3. The time of the slowest job on the first factory pull request after the change is recorded here, against the 6.5
+     minutes above (a forecast of 2 to 3 minutes, not measured).
+
+---
+
+### 0-414. Every run names each of the owner's queue rows it passes over, about 52 on today's queue
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. From the architecture review of #0-402's pin pull request (2026-12-20).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-402
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/next-item.sh`, `plugins/autopilot/tests/test-queue.sh`; here: the pin and the pinned copy: owner-only)
+
+**Problem.** Since #0-402 `next-item.sh` names in `skipped` every `human-only` row it passes over before the row it takes,
+so that a run's record says why it took a later row. The factory's plan stands first in `.ai/plan/queue.md`: 52 open
+`human-only` rows before the product's. `backlog-autopilot.js` (lines 754 and 767) joins every entry of `skipped` into the
+run's log line and into a NOTHING_TO_DO reason, so each one carries about 3 to 4 KB of one repeated sentence.
+
+**Approach.** One entry for the owner's rows: their count, and the first and last of them (`#0-403 … #0-368: 52 human-only
+rows, the owner's`), not one per row; a High bug passed over stays named on its own.
+
+**Acceptance criteria (draft).**
+AC1. With any number of `human-only` rows before the row taken, `skipped` holds one entry for them, naming their count and
+     the first and last item; a test checks it with one and with three.
+AC2. The other entries of `skipped` (a High bug passed over, the head that cannot start) are unchanged.
+AC3. The pin moves here to the factory commit that does it.
