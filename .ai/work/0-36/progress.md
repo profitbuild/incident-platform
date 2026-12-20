@@ -18,3 +18,4 @@ NEXT: implementer
 - [implementer r0] one commit; 4 files; tests: NotificationIndexSchemaIntegrationTest (2 pass; verify of notification-service passed)
 - [implementer rules] GEN-01: reportsAnIndexTheMigrationsDropped | GEN-03: hasSize(3), containsExactly | GEN-04: Testcontainers postgres:16-alpine, real migrations | GEN-07: containsExactlyInAnyOrder, set lookup | GEN-22: notification/repository | GEN-24: only NotificationLog Javadoc | GEN-20: class Javadoc cites #0-36, why names only | ARC-02: sibling slice setup, no shared helper | DOC-11: NotificationLog Javadoc names the test | DOC-40: comments say why only
 NEXT: tests
+- [implementer self-check] .ai/rules/review/migration.md: MIG-01..MIG-09 checked; no migration added or changed, NotificationLog change is Javadoc only (no @Column/@Table/@Version/enum change), the test only reads the migrated schema — nothing to fix
