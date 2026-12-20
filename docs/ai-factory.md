@@ -6,7 +6,7 @@ The map of files and who may write them is in `.ai/README.md`; this document is 
 ## In one picture
 
 ```
-next-item.sh (code: ready follow-up → ready High bug → approved queue .ai/plan/queue.md, strictly in order → priority) → picker
+next-item.sh (code: ready follow-up → ready High bug → approved queue .ai/plan/queue.md, strictly in order, passing over the owner's human-only rows → priority) → picker
   (checks the item, names the branch's slug; its prefix is the item's Type, from next-item.sh)
   → start-item.sh (code: the branch from the base commit, .ai/work/<item> from the template, the status, one commit)
     (on resume: resume-item.sh switches to the owner's branch before the picker, which only reads)
@@ -427,9 +427,11 @@ anything moves.
 2. a `ready` **bug of Priority `High`**, the first in the table's order that can start — a bug you found while
    testing goes before the queue: `/autopilot:ready` it with Priority `High` and merge that, and the next run takes it
    (ADR-0066 point 3, backlog #0-329). Only a bug and only High: anything else waits for its queue row;
-3. the **approved queue**, strictly in order: its first row that is not done, if it can start (ready,
-   its status Open, dependencies done, no open PR or branch). If it cannot, nothing starts — in shadow mode the autopilot
-   waits for your merge of the previous item, so every item is built on code you have reviewed;
+3. the **approved queue**, strictly in order: its first row that is neither done nor `human-only`, if it can start
+   (ready, its status Open, dependencies done, no open PR or branch). If it cannot, nothing starts — in shadow mode the
+   autopilot waits for your merge of the previous item, so every item is built on code you have reviewed. The queue is
+   also your own: a `human-only` row is your work, which the autopilot passes over (named in its log) and never starts;
+   only a `**Depends on:**` holds it back until such an item is done, not the order of the rows (backlog #0-402);
 4. without a queue file, `ready` items by **priority**.
 
 A High bug does not wait for that merge: a `/autopilot:backlog-autopilot` started while a queue row's PR is open takes a ready
@@ -439,8 +441,8 @@ bug that cannot start (a dependency open, a branch or PR holding it) is passed o
 in the reason of a run that starts nothing.
 
 An item whose `**Touches:**` names a path of `.ai/rules/protected-paths.md` (the one list of what no
-agent writes) never starts, whatever its Risk, and `check-queue.sh` refuses to queue it: it could only end
-BLOCKED at the implementer, as #0-42 did (backlog #0-122). Make it `human-only` or split it
+agent writes) never starts, whatever its Risk, and `check-queue.sh` refuses to queue it unless it is `human-only`: it
+could only end BLOCKED at the implementer, as #0-42 did (backlog #0-122). Make it `human-only` or split it
 (`plugins/autopilot/rules/ready.md` point 3). A bare `ci` in Touches counts as protected: name the path in the
 parentheses. The autopilot's deny rules, its shell-write hook and CODEOWNERS keep literal copies of that
 list; the "Factory guards" check fails when one stops covering it.
@@ -516,8 +518,11 @@ frontend gate and review rules (#0-333).
 `/autopilot:plan-backlog` (interactive, in your normal session) asks the `planner` agent for a queue: the items in
 order, a `**Touches:**` line per item (modules and packages it will change, found in the code), the
 reasoning per item, and what was left out and why. `plugins/autopilot/scripts/check-queue.sh` rejects an
-inconsistent proposal (a dependency queued after its dependant, a human-only or design item, an unknown
-module); the skill shows you the table, applies your
+inconsistent proposal (a dependency queued after its dependant; a design item, a protected path or an unknown module
+in a row the autopilot may take; a table the scripts would read otherwise than GitHub shows it: a second header, an
+escaped pipe, a cell count off, an Item cell that is not the id alone); `human-only` rows, your own work, may be
+queued, and an optional `Group` column keeps a plan of yours whole until its last row is done (backlog #0-402); the
+skill shows you the table, applies your
 changes, and commits it on a `plan/<date>` branch. **Your merge is the approval**; the queue is
 human-owned like `.ai/rules/` (CODEOWNERS, denied to the autopilot), and CI re-checks it on every PR.
 Rules: `plugins/autopilot/rules/planning.md`.

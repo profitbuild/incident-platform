@@ -10,7 +10,8 @@
   stack's words in the profile (below); amended by #0-372 part b2 (2026-12-12): the shell guard reads a path write as
   words (below); amended by #0-351 (2026-12-12): step 8, the plugin's source in `profitbuild/factory` and a pinned
   copy here (below); amended by #0-397 (2026-12-13): the owner's
-  research skill is the plugin's, the ship skill follows (below)
+  research skill is the plugin's, the ship skill follows (below); amended by #0-402 (2026-12-20): one queue for the
+  owner's sessions and the autopilot (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -451,3 +452,39 @@ The plugin's tests moved to where it is made, and then the three checks of its s
   where no rule holds it, so a product of another stack needs that exemption to be its profile's. The check reads the base
   branch from the configuration, but the shipper's definition says `git switch main`, so a product with another base branch
   fails it until the definition does not.
+
+## Amendment (backlog #0-402, 2026-12-20): one queue for the owner's sessions and the autopilot
+
+`check-queue.sh` refused a `human-only` row, and 120 of the 129 items with an `**Autopilot:**` line were `human-only` on
+2026-12-13, so the factory's own order lived in a table written by hand (`migration/plugin.md` "Before a new product"),
+which no script checked. Decided with the owner (2026-12-13, its research's option B; profitbuild/factory#50):
+- **One queue, `.ai/plan/queue.md`, in a product and in the factory.**
+  - A `human-only` row is the owner's work, of any type and Touches. The checks that keep the autopilot within bounds
+    (type `design`, a protected path, a Touches it can read) hold for every other row.
+  - Every row's dependencies are checked both ways.
+  - `next-item.sh` passes over a `human-only` row, names it in its `skipped`, and never starts one. An item named by
+    hand still goes through `why()`, which wants `ready`.
+- **Only a `**Depends on:**` makes the autopilot wait for an owner's item.** The order of the rows does not, since the
+  autopilot passes over the owner's rows. The order comes from the dependencies, then from what matters most. Touches is
+  a forecast that orders nothing and blocks nothing.
+- **An optional `Group` column names the rows of one plan.** A new proposal keeps a group, its done rows too, until its
+  last row is done. The planner's own rows come after the groups. That a proposal keeps them is the planner's rule and
+  the owner's merge of the proposal: `check-queue.sh` checks only that a group's rows stand together, as it cannot know
+  which groups the last queue had.
+- **The table is read only as GitHub shows it to the owner who approves it.** Five review rounds and an independent
+  review found that the scripts could read another item, or another order, than the rendered table. `check-queue.sh`
+  refuses each of these, and `next-item.sh` starts nothing on a queue it refuses:
+  - a header row after the first;
+  - a column named twice;
+  - a row of another cell count;
+  - a line between the markers holding an escaped pipe, or one that is not a table row;
+  - an Item cell that is not exactly the id.
+- **Weaker, knowingly:** a `human-only` row's Touches is not checked. No autopilot runs on it, and an item of work in
+  another repository names that repository there. Nothing warns when a row the autopilot takes touches what an owner's
+  item does: a `**Depends on:**` is the way to keep it off.
+- **Not chosen:**
+  - a second command that orders items;
+  - the plan's "After" links as `**Depends on:**` lines: every one points to an earlier package, so the order of the rows
+    keeps it. The owner chose this at the move (2026-12-20), and a real dependency is still written as one;
+  - Touches as files, which is #0-403's, its only user.
+

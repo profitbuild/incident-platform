@@ -1,6 +1,9 @@
 # .ai/plan
 
-The order in which the autopilot works through `BACKLOG.md`.
+The order in which the owner's sessions and the autopilot work through `BACKLOG.md`: one queue for both (backlog #0-402).
+Rows the owner works on are `human-only`; the autopilot passes over them, and only a `**Depends on:**` makes it wait for
+one. An optional `Group` column names the rows of one plan (the factory's packages), kept whole until its last row is
+done.
 
 - `queue.md` — the approved execution queue. Proposed by the `planner` agent through `/plan-backlog`,
   approved by the owner by merging that PR; human-owned (CODEOWNERS, and the autopilot's settings deny
@@ -11,5 +14,5 @@ The order in which the autopilot works through `BACKLOG.md`.
 
 Which item runs next is computed by `plugins/autopilot/scripts/next-item.sh` from the files on `main`: first a
 `ready` follow-up whose parent is done, then a `ready` bug of Priority `High` (backlog #0-329: a bug found while
-testing does not wait for the queue), then the first queue row that is not done — strictly in order:
-when that row cannot start, nothing starts. One item at a time.
+testing does not wait for the queue), then the first queue row that is neither done nor `human-only` — strictly in
+order: when that row cannot start, nothing starts. One item at a time.
