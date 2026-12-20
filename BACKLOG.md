@@ -644,7 +644,7 @@ incidents are acknowledged in the app.
 
 ### 0-36. Nothing checks entity `@Index` annotations against the real schema
 
-**Type:** tech-debt · **Priority:** Low · **Status:** Open (narrowed in `/ready` to notification-service, 2026-12-20; the rest is #0-410)
+**Type:** tech-debt · **Priority:** Low · **Status:** In progress — autopilot run 20261220-230810 (narrowed in `/ready` to notification-service, 2026-12-20; the rest is #0-410)
 **Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
 **Touches:** notification-service (com.incidentplatform.notification.repository: a new test,
 src/test/java/com/incidentplatform/notification/repository/; com.incidentplatform.notification.domain: the Javadoc of
