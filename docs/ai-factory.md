@@ -106,8 +106,11 @@ has no item yet: `.ai/context/migration.md`.
        `git status`, through a `core.fsmonitor` planted in `.git/config`) or `devcontainer up` (its
        `.devcontainer/`) would run what was planted, on your Mac with your login. Stop its container, then from the
        parent directory, without entering it (a shell prompt that shows git's state runs `git` there), copy out
-       `.ai/runs/` if you keep its logs, delete it (`rm -rf`) and `git clone` it again; its work is on GitHub, Claude
-       Code's login in a volume;
+       `.ai/runs/` if you keep its logs, empty it and clone into the same directory, which stays:
+       `find incident-platform-autopilot -mindepth 1 -delete && git clone https://github.com/profitbuild/incident-platform.git incident-platform-autopilot`
+       (the clone's name as yours; `git clone` takes an empty directory). Never delete the directory itself: Docker
+       Desktop's share stays on the deleted one, and the next container's `/workspace` is empty until Docker restarts
+       (the first run on the app's token, 2026-12-20, #0-330). Its work is on GitHub, Claude Code's login in a volume;
      - in the clone you work in, from its root and before you enter either shared directory, open it in an IDE or
        run `make dev-up`: the same command as before the run, piped to `diff - ~/autopilot-before.txt` instead of
        written; it prints nothing when nothing changed, and a planted `docker/.git` would run at the first `git`
