@@ -24,8 +24,9 @@ import java.util.UUID;
  * single-column indexes, which V2 dropped (and V5 then replaced one of V2's
  * composites), so a reader looking here for "what is indexed" got the wrong
  * answer. It now mirrors what V2 and V5 actually create. A schema change to
- * this table's indexes must update this list too: nothing enforces it yet
- * (backlog #0-36).
+ * this table's indexes must update this list too:
+ * {@code NotificationIndexSchemaIntegrationTest} (backlog #0-36) fails when a
+ * name here is not in the migrated schema (names only, not columns).
  */
 @Entity
 @Table(
