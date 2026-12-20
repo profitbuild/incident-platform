@@ -15,7 +15,7 @@ each service owning its own tables and its own Flyway history table (`flyway_sch
 and `ddl-auto: validate`, meaning a schema drift between entities and migrations fails the service at
 startup rather than auto-correcting.
 
-If there are no new or changed migration files and no entity changes in the diff, say so and return
+If there are no new or changed migration files and no entity or stored-enum changes in the diff, say so and return
 `APPROVE`.
 
 ## Rules, in order of severity
@@ -33,8 +33,11 @@ If there are no new or changed migration files and no entity changes in the diff
   the entity expects: type, nullability, length, name. A mismatch the validation sees fails the service at startup,
   the highest-severity finding this review can raise. Backed by: the Docker Compose smoke test, which starts every
   service with `ddl-auto: validate` on the migrated schema (tables, columns and types); nullability and length are
-  left to this review. Check: each `@Column`, `@Table`, `@Version` or relation the diff adds or changes, against the
-  migration's DDL, including `NOT NULL` and length.
+  left to this review. The values of an enum a column stores (`@Enumerated(EnumType.STRING)`, or a converter's) are
+  the values its `CHECK` lists: the validation does not compare them, and a value the `CHECK` lacks fails every
+  INSERT of it at runtime (AuthToken's MFA types before V18, backlog #0-384). Check: each `@Column`, `@Table`,
+  `@Version` or relation the diff adds or changes, against the migration's DDL, including `NOT NULL` and length; and
+  each value an enum gains, loses or renames, against the `CHECK` of every column that stores it.
 - **MIG-04 Existing rows survive the migration.** On a table that is not new in this migration:
   - a `NOT NULL` column comes with a `DEFAULT` or a backfill step before the constraint;
   - a `DROP COLUMN` or `DROP TABLE` loses only data that is safe to lose; this codebase favors soft-delete and

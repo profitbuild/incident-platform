@@ -234,6 +234,7 @@ resolvable.
 | 0-400 | A hook's loop whose here-string could not be written refuses the call instead of taking "nothing read" for "nothing wrong" (profitbuild/factory#47, the pin moved to it); details in [the section](#0-400-a-hooks-loop-that-gets-no-input-lets-the-call-through) | PR #820 |
 | 0-401 | Measured: a subagent of the owner's session is told from the autopilot, but Claude Code at times starts one in `dontAsk`, which cannot be; the WebFetch guard stays and its refusal says what the owner's agent can do (profitbuild/factory#47); details in [the section](#0-401-the-webfetch-guard-refuses-a-subagent-of-the-owners-session) | PR #820 |
 | 0-407 | `check-queue.sh` and `next-item.sh` pass the backlog's items to jq through stdin, not one argument Linux refuses past 128 KiB, and the queue tests fail on an empty answer (profitbuild/factory#48); details in [the section](#0-407-the-backlogs-items-reach-jq-as-one-argument-which-linux-refuses-past-128-kib) | PR #820 |
+| 0-384 | The migration reviewer is called for every changed main source file that maps or declares an enum, whatever its changed lines say, and MIG-03 compares an enum's values with its column's `CHECK` (profitbuild/factory#49); details in [the section](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | PR #823 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7574,3 +7575,34 @@ AC3. `test-queue.sh`'s `expect_jq` fails on an empty answer.
 AC4. This product's pin moves to the merge of AC1-AC3's `factory` pull request, and Factory guards passes on it.
 
 **Done (2026-12-18, profitbuild/factory#48, the pin moved to it in PR #820).** Both scripts pass the items through stdin (`. as $items`); `test-queue.sh` runs them on a 230 KB backlog (its size asserted), which on Linux fails without the fix (2 of 2) and passes with it, and its `expect_jq` reads the answer with `input` under `-n`, so an empty one fails (AC1-AC3). The first commit of #48 failed factory's `Test`: its comments named the product, which the plugin's scripts may not (#0-348). AC4: this pull request.
+
+### 0-384. The migration reviewer is not put on the panel for a relation, enum or removed-field entity change
+
+**Track:** Factory – bug naprawa
+**Type:** bug · **Priority:** Medium · **Status:** Done, PR #823 (2026-12-20); was Open. From the reviewers' audit of 2026-12-08 (R-2026-12-08-01).
+
+**Problem.** `plugins/autopilot/profiles/spring-boot/paths.sh:65` puts `migration` on the panel only for an added line
+with `@Entity|@Table|@Column|@Version`. MIG-03 covers relations too, and a removed mapped field (its `-` line) is never
+matched, although a removed `NOT NULL` field without a DEFAULT fails every INSERT at runtime while `validate` passes.
+
+**Approach (to decide at /ready).** Match added *and* removed lines (`^[+-]`, excluding `+++`/`---`) of `*.java` for the
+JPA mapping annotations: `Entity`, `Table`, `Column`, `Version`, `Id`, `JoinColumn`, `JoinTable`, `ManyToOne`,
+`OneToMany`, `OneToOne`, `ManyToMany`, `Enumerated`, `Lob`, `Embedded`, `Embeddable`, `ElementCollection`, `Convert`.
+Triggers are deliberately broad (`paths.sh:97-98`: a false trigger costs one review).
+
+**Acceptance criteria (draft).**
+AC1. `test-changed-paths.sh` has a case per new annotation and one for a removed `@Column` line, each expecting
+`migration` in `dimensions`.
+AC2. A diff with no mapping annotation on a `+`/`-` line still gives no `migration`.
+AC3. `.ai/rules/review/migration.md` unchanged (MIG-03 already covers it).
+
+**Done (2026-12-20, profitbuild/factory#49, the pin moved to it in PR #823).** Not the approach above: a list of
+annotations on the changed lines still misses a field's changed type or name (its annotation stands on the line above),
+an attribute inside a multi-line `@Column`, and a value added to an enum, which is how `AuthToken`'s MFA types reached
+production without a migration (V18). `paths.sh` now calls the migration reviewer for every changed main source file
+that maps (`@Entity`, `@Embeddable`, `@MappedSuperclass`, `@Converter`) or declares an enum, at the merge base or the
+head, whatever its changed lines say: on the 799 merged pull requests, 103 calls instead of 78. AC1 became a case per
+kind of change (12, each failing on the old rule); AC2 became "a plain class, and an entity under `src/test`, call no
+reviewer". AC3 did not hold: MIG-03 gained the enum-against-`CHECK` rule, since without it the reviewer had nothing to
+judge an enum change by. Follow-ups: #0-411 (a test of every stored enum against its `CHECK`), #0-412 (a file whose
+name git quotes).
