@@ -1,33 +1,26 @@
-# Handoff: <item id>
+# Handoff: 0-36
 
 Facts only. No reasoning about why the change is good: reviewers judge it themselves. Updated by the
 implementer after every round.
 
 ## Changed
-- <file / endpoint / topic / migration / config key>: <what changed>
+- notification-service/src/test/java/com/incidentplatform/notification/repository/NotificationIndexSchemaIntegrationTest.java: new; reads the @Index names of NotificationLog and NotificationQueueEntry by reflection, asserts exactly 3, asserts each is in pg_indexes after the real migrations on postgres:16-alpine; negative control with the index V5 dropped.
+- notification-service/src/main/java/com/incidentplatform/notification/domain/NotificationLog.java: class Javadoc only; names the new test in place of "nothing enforces it yet".
 
 ## How to verify
-- `./mvnw test -pl <module> -Dtest=<Class>` — <what it shows>
+- `./mvnw -q test -pl notification-service -am -Dtest=NotificationIndexSchemaIntegrationTest` - the two tests.
+- `./mvnw -q verify -pl notification-service -am` - the module gate.
 
 ## Tests changed and why
-- (only if an existing test changed) <test>: <the acceptance criterion or requirement that changed it>
+- none
 
 ## Deliberately out of scope
-- <thing>: <backlog item or reason>
+- Other services' @Index checks and a shared helper: backlog #0-410.
 
 ## Noticed, not touched
-- <defect elsewhere>: <file:line> — proposed backlog item: <one line>
+- none
 
 ## Follow-up needed
-<!-- Work this item showed is needed but is not part of it (plugins/autopilot/rules/planning.md, "Follow-ups"); at most 3.
-     The shipper turns each entry into a backlog item with **Autopilot:** proposed. Delete this comment
-     and leave the section empty when there is none. -->
-### <title, as a backlog item title>
-- Why: <what is missing and what fails or stays incomplete without it, 1–2 lines>
-- Touches: <module (packages), …>
-- Risk: <low|high> · Complexity: <low|medium|high>
-- Draft criteria:
-  - AC1. <observable, checkable by a test>
 
 ## Disputed
-- <finding id>: <reason, citing code or a rule>
+- none

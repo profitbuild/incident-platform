@@ -1,11 +1,11 @@
-# Proofs: <item id>
-
-Each acceptance criterion and the evidence that shows it (`plugins/autopilot/rules/acceptance.md`). No pasted logs and
-no secrets: the full output is in `.ai/runs/<item>/` (gitignored), named here.
+# Proofs: 0-36
 
 | Criterion | Evidence | Kind |
 |---|---|---|
-| AC1 | `<Class>#<method>` asserts <outcome> | test |
-| AC2 | `.github/scripts/check-<x>.sh` fails without the change (its test case: `<name>`) | CI check |
+| AC1 | `NotificationIndexSchemaIntegrationTest#everyEntityIndexExistsAfterMigrations` asserts missingFrom(declared) is empty | test |
+| AC2 | same test: names read from `@Table.indexes()`, `hasSize(3)` | test |
+| AC3 | `NotificationIndexSchemaIntegrationTest#reportsAnIndexTheMigrationsDropped` | test |
+| AC4 | diff of notification-service/src/main is NotificationLog's Javadoc only | diff |
+| AC5 | `./mvnw -q verify -pl notification-service -am` | test gate |
 
-Test run: `./mvnw verify -pl <modules>` — PASS, <n> tests, log `.ai/runs/<item>/tests-r<round>.log`.
+Test run: `./mvnw -q verify -pl notification-service -am` - PASS; the gate's own log is under `.ai/runs/0-36/`.
