@@ -6,88 +6,86 @@
 | 1 | 4a | #0-402 | one queue for the owner's sessions and the autopilot; closed by this pull request |
 | 2 | 4a | #0-403 | `/autopilot:backlog`: shows the queue and what can start; after 4 (#0-335) |
 | 3 | 4b | #0-413 | the factory's CI in parallel: every later factory pull request waits less for its review |
-| 4 | 6 | #0-356 | a resume: accepted claims stay accepted; after 3 |
-| 5 | 6 | #0-334 | a `needs-decision` can be answered; after 3 |
-| 6 | 7 | #0-226 | the scope the audit reads is recorded right; after 3 |
-| 7 | 7 | #0-228 | the scope the audit reads is recorded right; after 3 |
-| 8 | 8 | #0-396 | the secret scan of a commit cannot be skipped; after 1 |
-| 9 | 8 | #0-363 | with #0-396 |
-| 10 | 9 | #0-397 | its `ship`: `/autopilot:ship` in place of `/myship`; after 8 |
-| 11 | 10 | #0-236 | the run's state out of the tree the agents' commands act on; after 1 |
-| 12 | 10 | #0-353 | with #0-236 |
-| 13 | 11 | #0-330 | a token for one repository; AC2's run and AC5 left; #0-116 right after it |
-| 14 | 12 | #0-167 | git's writing options refused; after 9 |
-| 15 | 12 | #0-211 | one list of secrets for Read, Bash, Grep and Glob; after 9 |
-| 16 | 12 | #0-225 | with #0-211 |
-| 17 | 13 | #0-398 | no session runs on older or changed guards; after 1 |
-| 18 | 13 | #0-359 | with #0-398 |
-| 19 | 14 | #0-358 | the verifier has sources for a dependency's code; after 1 |
-| 20 | 14 | #0-355 | never a whole host |
-| 21 | 15 | #0-336 | the ntfy topic stays out of the logs |
-| 22 | 16 | #0-366 | `/autopilot:review` of someone else's branch misses no file that steers the session |
-| 23 | 17 | #0-204 | tokens, model and time per agent call; after 3, 8, 10 |
-| 24 | 17 | #0-212 | a commit says why, and which run and agent wrote it: needs the run id of #0-204 (moved from package 8, its Depends on) |
-| 25 | 18 | #0-171 | failed measurements and refusals leave a record; after 10 |
-| 26 | 18 | #0-190 | recommendation ids are unique; after 10 |
-| 27 | 18 | #0-221 | after 10 |
-| 28 | 18 | #0-234 | after 10 |
-| 29 | 19 | #0-178 | a defect the panel missed becomes a seeded pattern; after 18 |
-| 30 | 20 | #0-218 | catches and false alarms of the dimensions not measured yet; after 18, 19 |
-| 31 | 20 | #0-219 | after 18, 19 |
-| 32 | 20 | #0-386 | after 18, 19 |
-| 33 | 21 | #0-383 | the owner confirms the architecture before a run; after 4 |
-| 34 | 21 | #0-257 | an old handoff is not a fact |
-| 35 | 22 | #0-374 | the panel's rules for new checks and moved rules |
-| 36 | 22 | #0-373 | first what `/autopilot:challenge` already covers |
-| 37 | 23 | #0-376 | a reviewer tries to get past the change; after 3, 20, 22 |
-| 38 | 23 | #0-369 | a claim about behaviour becomes a test |
-| 39 | 24 | #0-263 | a fix's test must fail on the old code; after 1 |
-| 40 | 25 | #0-260 | a dispute needs evidence; after 17, 20 |
-| 41 | 26 | #0-259 | defects only a reviewer of another model catches; after 17, 20 |
-| 42 | 27 | #0-365 | host and container on one Claude Code version |
-| 43 | 27 | #0-312 | a bump in one command (#0-322, the signal of a newer one, waits for the paused #0-313: not queued) |
-| 44 | 28 | #0-394 | a product's place for the core rules' calibration |
-| 45 | 29 | #0-357 | one way to load a profile; after 1 |
-| 46 | 30 | #0-395 | `autopilot-init`: a product starts with one command; after 1, 8-11, 15, 17, 27, 28 |
-| 47 | 30 | #0-364 | with #0-395 |
-| 48 | 30 | #0-217 | with #0-395 |
-| 49 | 31 | #0-258 | a dry run shows a fault of the environment; after 3, 10 |
-| 50 | 32 | #0-388 | the autopilot against a plain session; after 17, 30 |
-| 51 | 33 | #0-333 | the `react` profile; after 23, 29, 30 |
-| 52 | 34 | #0-387 | the Gradle profile, only if the new product builds with Gradle; after 29, 30 |
-| 53 | 35 | #0-368 | the k8s manifests rendered by the gate, only if it deploys to Kubernetes; after 10, 14 |
-| 54 | | #0-379 | product: the rest of #0-378; not ready, the queue's rows of 2026-12-07 follow the factory's plan |
-| 55 | | #0-36 | product: entity `@Index` names against the schema (notification-service) |
-| 56 | | #0-6 | product: incident-service's two `TODO`s |
-| 57 | | #0-17 | product: one rule and its promtool test in `docker/` |
-| 58 | | #0-4 | product: escalation-service with a migration |
-| 59 | | #0-105 | product: notification-service, an option still to pick |
+| 4 | 6 | #0-415 | an unverifiable claim is first settled by a test or a dependency's sources, then shipped; after 3 |
+| 5 | 7 | #0-226 | the scope the audit reads is recorded right; after 3 |
+| 6 | 7 | #0-228 | the scope the audit reads is recorded right; after 3 |
+| 7 | 8 | #0-396 | the secret scan of a commit cannot be skipped; after 1 |
+| 8 | 8 | #0-363 | with #0-396 |
+| 9 | 9 | #0-397 | its `ship`: `/autopilot:ship` in place of `/myship`; after 8 |
+| 10 | 10 | #0-236 | the run's state out of the tree the agents' commands act on; after 1 |
+| 11 | 10 | #0-353 | with #0-236 |
+| 12 | 11 | #0-330 | a token for one repository; AC2's run and AC5 left; #0-116 right after it |
+| 13 | 12 | #0-167 | git's writing options refused; after 9 |
+| 14 | 12 | #0-211 | one list of secrets for Read, Bash, Grep and Glob; after 9 |
+| 15 | 12 | #0-225 | with #0-211 |
+| 16 | 13 | #0-398 | no session runs on older or changed guards; after 1 |
+| 17 | 13 | #0-359 | with #0-398 |
+| 18 | 14 | #0-358 | never a whole host; after 1 |
+| 19 | 14 | #0-355 | the verifier has web sources for what is not code (a dependency's code is #0-415's) |
+| 20 | 15 | #0-336 | the ntfy topic stays out of the logs |
+| 21 | 16 | #0-366 | `/autopilot:review` of someone else's branch misses no file that steers the session |
+| 22 | 17 | #0-204 | tokens, model and time per agent call; after 3, 8, 10 |
+| 23 | 17 | #0-212 | a commit says why, and which run and agent wrote it: needs the run id of #0-204 (moved from package 8, its Depends on) |
+| 24 | 18 | #0-171 | failed measurements and refusals leave a record; after 10 |
+| 25 | 18 | #0-190 | recommendation ids are unique; after 10 |
+| 26 | 18 | #0-221 | after 10 |
+| 27 | 18 | #0-234 | after 10 |
+| 28 | 19 | #0-178 | a defect the panel missed becomes a seeded pattern; after 18 |
+| 29 | 20 | #0-218 | catches and false alarms of the dimensions not measured yet; after 18, 19 |
+| 30 | 20 | #0-219 | after 18, 19 |
+| 31 | 20 | #0-386 | after 18, 19 |
+| 32 | 21 | #0-383 | the owner confirms the architecture before a run; after 4 |
+| 33 | 21 | #0-257 | an old handoff is not a fact |
+| 34 | 22 | #0-374 | the panel's rules for new checks and moved rules |
+| 35 | 22 | #0-373 | first what `/autopilot:challenge` already covers |
+| 36 | 23 | #0-376 | a reviewer tries to get past the change; after 3, 20, 22 |
+| 37 | 24 | #0-263 | a fix's test must fail on the old code; after 1 |
+| 38 | 25 | #0-260 | a dispute needs evidence; after 17, 20 |
+| 39 | 26 | #0-259 | defects only a reviewer of another model catches; after 17, 20 |
+| 40 | 27 | #0-365 | host and container on one Claude Code version |
+| 41 | 27 | #0-312 | a bump in one command (#0-322, the signal of a newer one, waits for the paused #0-313: not queued) |
+| 42 | 28 | #0-394 | a product's place for the core rules' calibration |
+| 43 | 29 | #0-357 | one way to load a profile; after 1 |
+| 44 | 30 | #0-395 | `autopilot-init`: a product starts with one command; after 1, 8-11, 15, 17, 27, 28 |
+| 45 | 30 | #0-364 | with #0-395 |
+| 46 | 30 | #0-217 | with #0-395 |
+| 47 | 31 | #0-258 | a dry run shows a fault of the environment; after 3, 10 |
+| 48 | 32 | #0-388 | the autopilot against a plain session; after 17, 30 |
+| 49 | 33 | #0-333 | the `react` profile; after 23, 29, 30 |
+| 50 | 34 | #0-387 | the Gradle profile, only if the new product builds with Gradle; after 29, 30 |
+| 51 | 35 | #0-368 | the k8s manifests rendered by the gate, only if it deploys to Kubernetes; after 10, 14 |
+| 52 | | #0-379 | product: the rest of #0-378; not ready, the queue's rows of 2026-12-07 follow the factory's plan |
+| 53 | | #0-36 | product: entity `@Index` names against the schema (notification-service) |
+| 54 | | #0-6 | product: incident-service's two `TODO`s |
+| 55 | | #0-17 | product: one rule and its promtool test in `docker/` |
+| 56 | | #0-4 | product: escalation-service with a migration |
+| 57 | | #0-105 | product: notification-service, an option still to pick |
 <!-- queue:end -->
 
 One queue for the owner's sessions and the autopilot (backlog #0-402, ADR-0070 amended 2026-12-20).
-- **Rows 1–53, the groups 4a to 35:** the factory's plan "Before a new product", moved here from
+- **Rows 1–51, the groups 4a to 35:** the factory's plan "Before a new product", moved here from
   `.ai/context/migration/plugin.md`, which keeps its reasons. Every one of these rows is `human-only`: the owner's work,
   which the autopilot passes over. Each package of the plan is a `Group`, kept whole until its last row is done. #0-413
   is package 4b. An "After" of the plan is the order of the rows, named in "Why here", and no `**Depends on:**`: only a
   real dependency is written as one (#0-212's on #0-204, so #0-212 moved from package 8 to 17).
-- **Rows 54–59:** the product's rows of the queue of 2026-12-07, after the factory's groups. The autopilot takes them;
+- **Rows 52–57:** the product's rows of the queue of 2026-12-07, after the factory's groups. The autopilot takes them;
   their texts below are from that day (#0-36 has since been readied, PR #822). Every one without an `**Autopilot:**`
   line warns, and the autopilot stops at it until `/autopilot:ready`.
 
 ## Items
 
-### Rows 1–53: the factory's plan
+### Rows 1–51: the factory's plan
 Importance and complexity per package, as the plan gave them (`~` an estimate); the reasons for the order are in
 `.ai/context/migration/plugin.md` "Before a new product".
 - 4a #0-402, #0-403: important, medium. 4b #0-413: important, low.
-- 6 #0-356, #0-334: important, medium. 7 #0-226, #0-228: important, low.
+- 6 #0-415: important, medium. 7 #0-226, #0-228: important, low.
 - 8 #0-396, #0-363: critical, high. 9 #0-397's `ship`: important, medium. 10 #0-236, #0-353: critical, high.
 - 11 #0-330: critical, medium (#0-116 right after it). 12 #0-167, #0-211, #0-225: important, medium.
 - 13 #0-398, #0-359: important, medium. 14 #0-358, #0-355: important, medium. 15 #0-336: useful, low.
   16 #0-366: useful, low.
 - 17 #0-204, #0-212: critical, medium. 18 #0-171, #0-190, #0-221, #0-234: important, low. 19 #0-178: important,
   medium. 20 #0-218, #0-219, #0-386: important, ~medium.
-- 21 #0-383, #0-257: critical, ~medium. 22 #0-374, #0-373: important, medium. 23 #0-376, #0-369: important, medium.
+- 21 #0-383, #0-257: critical, ~medium. 22 #0-374, #0-373: important, medium. 23 #0-376: important, medium.
   24 #0-263: important, medium. 25 #0-260: useful, low. 26 #0-259: useful, medium.
 - 27 #0-365, #0-312: important, medium.
 - 28 #0-394: important, medium. 29 #0-357: useful, low. 30 #0-395, #0-364, #0-217: critical, high. 31 #0-258:
@@ -95,7 +93,7 @@ Importance and complexity per package, as the plan gave them (`~` an estimate); 
   Gradle product. 35 #0-368: useful, medium, only for a product on Kubernetes.
 
 
-### 54. #0-379 — The rest of #0-378: incident-service's WebSocket controller, notification-service's `SlackMessageTs.Key` and a stale comment
+### 52. #0-379 — The rest of #0-378: incident-service's WebSocket controller, notification-service's `SlackMessageTs.Key` and a stale comment
 Three unrelated leftovers of the coverage list of #0-246. Proposed for `/ready`: narrow it to notification-service's
 `SlackMessageTs.Key` (`notification/domain/SlackMessageTs.java:62-93`: `equals`/`hashCode` of the embedded id, 0/8
 branches), a unit test only, no production code, as #0-246 and #0-378 were narrowed; the WebSocket controller and the
@@ -107,7 +105,7 @@ says so itself; the comment is to be fixed "when `SlackWorkspace` is next change
 · First: the smallest item open, one class, tests only, the same shape as the two plugin live tests that passed (#0-246,
 #0-378), so a failure points at the plugin, not the item.
 
-### 55. #0-36 — Nothing checks entity `@Index` annotations against the real schema
+### 53. #0-36 — Nothing checks entity `@Index` annotations against the real schema
 A Testcontainers test reading `pg_indexes` after the migrations and asserting every `@Index` name of the entities
 exists. Proposed for `/ready`: notification-service only (`NotificationLog`, the entity that drifted twice, and
 `NotificationQueueEntry`; their three names are created in V2, V3 and V5), added to or next to the existing Postgres
@@ -118,7 +116,7 @@ com.incidentplatform.notification.domain). API: none. Migration: none.
 · Risk low / Complexity low (Docker needed for Testcontainers, as #0-229's run had it).
 · Second: same module as #0-379, small, a guard (an index renamed or dropped by a later migration then fails the build).
 
-### 56. #0-6 — Untracked `TODO`s need a backlog reference
+### 54. #0-6 — Untracked `TODO`s need a backlog reference
 Checked against the code: of the item's list, auth-service's and ingestion-service's `TODO`s now cite an item
 (#0-31, #0-48, #0-95). Left: escalation-service's `EscalationScheduler.java:353` (#0-4 replaces it), incident-service's
 `IncidentKafkaConsumer.java:73` (per-severity topics) and `IncidentCommandService.java:552` (domain events), and
@@ -131,7 +129,7 @@ src/test), root (BACKLOG.md, if new items). API: none. Migration: none.
 · Risk low / Complexity low.
 · Third: one module, comments and one test; a different module than #0-379 and #0-36, so the live tests cover a second service.
 
-### 57. #0-17 — Alert on `service_client_fallback_total{reason="auth"}`
+### 55. #0-17 — Alert on `service_client_fallback_total{reason="auth"}`
 A `scope: platform` rule in `docker/prometheus.rules.yml` on `service_client_fallback_total{reason="auth"}` (a 401/403
 from a peer is a misconfiguration, not an outage) and its case in `docker/prometheus.rules.test.yml`, checked by CI's
 existing `promtool test rules` step (Validate Monitoring Config). Not in it: the `operation` tag (a `shared` change), and
@@ -142,7 +140,7 @@ no `amtool` route case (ci.yml, protected; the route follows from the labels, as
 evidence is CI's. A live test of that path on purpose, after three on the Maven path; if the owner wants step 5's
 tests on modules only, drop this row or move it after #0-105.
 
-### 58. #0-4 — Escalation event is published at-most-once
+### 56. #0-4 — Escalation event is published at-most-once
 `EscalationScheduler` marks the task `ESCALATED` and only then sends `IncidentEscalatedEvent`; a crash in between loses
 the escalation's notification (`TODO` at `EscalationScheduler.java:353`). An outbox for the event, as
 incident-service's `IncidentEventOutbox` (ADR-0014 names #0-4).
@@ -153,7 +151,7 @@ API: none (the event's payload is unchanged). Migration: V10 in escalation-servi
 · Fifth: the first of the larger items, Medium priority, the failure the platform exists to prevent. It also removes
 escalation-service's `TODO` of #0-6.
 
-### 59. #0-105 — The email channel's worst-case send is not checked against the scheduler lock
+### 57. #0-105 — The email channel's worst-case send is not checked against the scheduler lock
 `EmailNotificationChannel` declares no `worstCaseSendTime()` (only Slack does, `SlackNotificationChannel.java:67`), so
 `NotificationScheduler`'s start-up check (`:144`) leaves SMTP to the fixed 30 s margin. Either derive it from the
 `spring.mail` timeouts or bound the send with a hard deadline: `/ready` picks the option.
@@ -194,8 +192,7 @@ com.incidentplatform.notification.scheduler; src/test). API: none. Migration: no
 - #0-322: waits for the paused #0-313 (package 27 of the factory's plan): queued once its narrowing drops that
   dependency.
 - Every other open `human-only` item: the owner's, not planned yet; what the factory's plan leaves out on purpose is in
-  `.ai/context/migration/plugin.md` "Before a new product". #0-356 is a High bug, but human-only, so the High-bug lane
-  does not take it.
+  `.ai/context/migration/plugin.md` "Before a new product".
 
 ## Changes to BACKLOG.md in this proposal
 - #0-190 (was `not-ready`), #0-218, #0-219 and #0-386 (no `**Autopilot:**` line): `human-only`, so that every row of the

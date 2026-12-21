@@ -197,7 +197,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-330](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | The autopilot pushes and opens pull requests with the bot's classic PAT | security | Medium | Open |
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
 | [0-333](#0-333-the-autopilot-has-no-gate-and-no-review-rules-for-a-frontend) | The autopilot has no gate and no review rules for a frontend | design | Medium | Open |
-| [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Medium | Open |
+| [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Low | Open |
 | [0-324](#0-324-incident-platform-validation-errors-redact-secrets-by-a-list-of-name-fragments-not-tied-to-the-dtos) | incident-platform: validation errors redact secrets by a list of name fragments, not tied to the DTOs | security | Low | Open |
 | [0-134](#0-134-diff-cover-is-installed-by-version-without-hashes) | `diff-cover` is installed by version, without hashes | ci | Low | Open |
 | [0-135](#0-135-kubectl-in-ci-is-downloaded-unverified) | kubectl in CI is downloaded unverified | ci | Low | Open |
@@ -257,6 +257,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-412](#0-412-the-path-gate-does-not-see-a-file-whose-name-git-quotes) | The path gate does not see a file whose name git quotes | bug | Low | Open |
 | [0-413](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it | ci | Medium | Open |
 | [0-414](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | Every run names each of the owner's queue rows it passes over, about 52 on today's queue | ci | Low | Open |
+| [0-415](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | An unverifiable claim reaches the owner without anyone trying to settle it | ci | Medium | Open |
 
 ---
 
@@ -4961,12 +4962,14 @@ second profile, or a product with another base branch:
 ### 0-334. A shipped `needs-decision` PR cannot be resumed by the autopilot
 
 **Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the review of #0-227 (architecture, round 1, 2026-12-02;
-the owner asked for it as its own item).
+**Type:** ci · **Priority:** Low · **Status:** Open, deferred (the owner, 2026-12-21, the analysis of package 6): one
+`needs-decision` PR so far (#767, merged unchanged), and pushing a change by hand settles one. It comes back when a
+third such PR needs a change, or when a new product starts, whichever comes first. From the review of #0-227
+(architecture, round 1, 2026-12-02; the owner asked for it as its own item).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-227
-**Touches:** factory (plugins/autopilot/scripts/resume-item.sh, .claude/workflows/backlog-autopilot.js, .claude/agents/shipper.md,
-.claude/skills/ship-record/SKILL.md, plugins/autopilot/hooks/_lib.sh's removable labels, their tests under .github/scripts/ and
-plugins/autopilot/hooks/: owner-only), docs (docs/ai-factory.md, ADR-0051)
+**Touches:** factory (in `profitbuild/factory`: plugins/autopilot/scripts/resume-item.sh, plugins/autopilot/workflows/backlog-autopilot.js,
+plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md, plugins/autopilot/hooks/_lib.sh's removable labels,
+their tests under plugins/autopilot/tests/ and plugins/autopilot/hooks/; `.factory/plugin.pin` here: owner-only), docs (docs/ai-factory.md, ADR-0051)
 
 **Problem.** Since #0-227 a risk-high item whose acceptance answers `NEEDS_HUMAN` ships as a ready PR labelled
 `needs-decision`, with the question on top. The owner can merge it or push a change by hand, but not answer it through
@@ -5107,8 +5110,10 @@ AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and 
 
 **Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the live test of #0-346 step 4a.2a (#0-86, 2026-12-04, the owner).
+Option B (a dependency's sources from the local repository, no network) moved to #0-415 (the owner, 2026-12-21): what
+is left here is A, the web sources, for what is not code (reference docs).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346 (step 4a.2b: the verifier's domains are `.factory/autopilot.json`'s, read from the base)
-**Touches:** factory (`.factory/autopilot.json` `verifierDomains`, `.claude/settings.autopilot.json` `WebFetch(domain:…)`, `.devcontainer/init-firewall.sh` `ALLOWED_DOMAINS`, `.claude/agents/verifier.md`, possibly `plugins/autopilot/profiles/spring-boot/` and `plugins/autopilot/scripts/run-tests.sh` for option B: owner-only), docs (ADR-0037 amended or a new ADR, `docs/ai-factory.md`), root (README.md "Infrastructure Hardening")
+**Touches:** factory (`.factory/autopilot.json` `verifierDomains`, `.claude/settings.autopilot.json` `WebFetch(domain:…)`, `.devcontainer/init-firewall.sh` `ALLOWED_DOMAINS`, `.claude/agents/verifier.md`: owner-only; option B's files are #0-415's), docs (ADR-0037 amended or a new ADR, `docs/ai-factory.md`), root (README.md "Infrastructure Hardening")
 
 **Problem.** #0-86 stopped BLOCKED twice (draft PR #753) on four claims about Spring Boot's own code
 (`AutoConfigurationExcludeFilter`, `TestTypeExcludeFilter`, `AnnotatedClassFinder` and what a test did on main's code):
@@ -5153,8 +5158,7 @@ AC2. Every new source is version-pinned (a tag, a version path, or the resolved 
 AC3. A new web prefix is in `verifierDomains`, the settings' `WebFetch(domain:…)` and the firewall, and
      `check-web-access.sh` passes; no prefix lets anyone but the vendor write under it (no issues, pull requests,
      comments, gists or user content), and the README "Infrastructure Hardening" names each new egress.
-AC4. With option B: the sources reach `.ai/runs/` by a script of the gate, never by an agent, and `read-scope.sh`'s
-     verifier scope names them; `test-hooks.sh` shows the verifier still reads nothing else.
+AC4. (Moved to #0-415 AC3 with option B, 2026-12-21.)
 
 ---
 
@@ -6447,3 +6451,60 @@ AC1. With any number of `human-only` rows before the row taken, `skipped` holds 
      the first and last item; a test checks it with one and with three.
 AC2. The other entries of `skipped` (a High bug passed over, the head that cannot start) are unchanged.
 AC3. The pin moves here to the factory commit that does it.
+
+---
+
+### 0-415. An unverifiable claim reaches the owner without anyone trying to settle it
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the analysis of package 6 (#0-356, #0-334; the owner,
+2026-12-21). It takes over #0-356 (whose stop #0-367 removed), #0-355's option B and #0-369 (a claim about the change's
+own behaviour becomes a test: one round for both, review round 1 of this reshaping, ARC-02).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (in `profitbuild/factory`: `plugins/autopilot/workflows/backlog-autopilot.js`,
+`plugins/autopilot/agents/implementer.md` and `implementer-light.md`, `plugins/autopilot/agents/verifier.md`,
+`plugins/autopilot/profiles/spring-boot/` (a script of the gate that copies sources), `plugins/autopilot/hooks/read-scope.sh`,
+`plugins/autopilot/skills/ship-record/SKILL.md`, their tests under `plugins/autopilot/tests/` and `plugins/autopilot/hooks/`;
+`.factory/plugin.pin` here: owner-only), docs (`docs/ai-factory.md`, ADR-0037 amended)
+
+**Problem.** Since #0-367 a claim the verifier answers `unverifiable` no longer stops the run: it goes on to acceptance
+and ships a ready PR labelled `needs-decision`, the claim quoted first. Nobody tries to settle it before: the implementer
+never gets it, acceptance does not see it, and the owner settles it alone at review. Every such claim so far was about
+how a dependency's code behaves (#0-86: three about Spring Boot's classes; #767: Spring Boot's listener order), and the
+owner settled each with a test or the dependency's code (`javap`, a real start); #767's own tests already showed it.
+The verifier has no source for that (#0-355): it reads the gate's artifact and six advisory hosts.
+
+**Decided (the owner, 2026-12-21).** Before the run ships a claim as a decision, the implementer tries to settle it,
+with no new network: by a test that shows the claimed behaviour, or by the dependency's own sources, which the gate
+copies from the local Maven repository into `.ai/runs/` (#0-355's option B), where the verifier reads them. An agent with
+web search is not part of it: a page or a search result is anyone's text, so it could at most add evidence for the
+owner, never settle a claim; it comes only if this round settles too few (to measure on the runs).
+
+**Open for its analysis** (review round 2 of this reshaping, architecture; questions, not decisions):
+- whether the round counts toward the review's limit of three rounds, and what the dimensions judge in it (the delta
+  only, under the round-3 rule?);
+- who decides that a test settles a claim: the verifier reads only the gate's files, not the branch's test code, so it
+  is the dimension that raised the claim dropping it from `unverified` on the re-run;
+- a missing or malformed answer of the implementer's call, or a throw, ships the claims as `needs-decision`, never as
+  settled (fail closed);
+- whether checking a jar's checksum against Maven Central is new network for the gate, or the host Maven already uses
+  behind the container's firewall.
+
+**Acceptance criteria (draft).**
+AC1. When the verifier answers `unverifiable` on an approved round, the run gives those claims to the implementer once
+     (a mode of its own, at most one round), then runs the gate, the dimensions that raised them and the verifier again;
+     only a claim still `unverifiable` reaches the PR's decision (a test of the workflow with a fake agent()).
+AC2. The implementer settles a claim only by a test the gate runs, or leaves it; it never rewrites a claim, and a claim
+     it leaves is shipped as today (#0-367).
+AC3. The gate copies the sources of the classes a claim names from the resolved version's `-sources.jar` into
+     `.ai/runs/` by a script, never an agent, and only a jar whose checksum equals Maven Central's for that version (the
+     branch's own build could have written the local one); `read-scope.sh`'s verifier scope names them, and
+     `test-hooks.sh` shows the verifier still reads nothing else.
+AC4. The PR's record (`ship-record`) says, for each claim, whether this round settled it and by what (a test, a
+     source), or why not, and the audit's stage table (`plugins/autopilot/rules/audit.md`) has the round, so the audit
+     counts how many claims it settles (what decides on an agent with web search).
+AC5. #767's claim (`ver-65689f6d`, Spring Boot's listener order) is answered `verified`, with a source and a quote, in a
+     replay of its claims.
+AC6. #0-361's `ver-e9fab8e2` (the class's own `@TestPropertySource` wins over a composed one on a conflicting key, a
+     claim about the change's own behaviour, #0-369's AC2) is settled by a test of this round, in a replay of its claims.
+AC7. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here to the factory commit that does it.
