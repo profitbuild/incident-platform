@@ -217,7 +217,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 | [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
 | [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Medium | Open |
-| [0-356](#0-356-an-accepted-claim-comes-back-under-a-new-id-when-a-reviewer-rewords-it) | An accepted claim comes back under a new id when a reviewer rewords it | bug | High | Open |
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
 | [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
@@ -226,7 +225,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
 | [0-368](#0-368-the-gate-does-not-render-the-k8s-manifests-a-change-touches-so-claims-about-them-go-unsettled) | The gate does not render the k8s manifests a change touches, so claims about them go unsettled | ci | Medium | Open |
-| [0-369](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | A reviewer can leave a claim no source settles, where a test would | ci | Medium | Open |
 | [0-371](#0-371-a-safe_prefixes-entry-that-no-allow-rule-uses-stays-as-a-stale-reason) | A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason | ci | Low | Open |
 | [0-373](#0-373-factorymd-has-no-rule-for-an-agents-instruction-in-an-agent-editable-file-or-a-hooks-copy-of-a-configured-value) | `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value | ci | Medium | Open |
 | [0-374](#0-374-the-review-panel-does-not-try-to-get-past-a-new-check-nor-compare-a-moved-rule-with-its-source) | The review panel does not try to get past a new check, nor compare a moved rule with its source | ci | Medium | Open |
@@ -5097,47 +5095,6 @@ AC4. (Moved to #0-415 AC3 with option B, 2026-12-21.)
 
 ---
 
-### 0-356. An accepted claim comes back under a new id when a reviewer rewords it
-
-**Track:** Factory – bug naprawa
-**Type:** bug · **Priority:** High · **Status:** Open. From the live test of #0-346 step 4a.2a (#0-86, three runs, 2026-12-04, the owner).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (`.claude/workflows/backlog-autopilot.js` `claimId`/`claimKey` and the resume's `acceptUnverifiable`, `plugins/autopilot/tests/test-autopilot-workflow.mjs`, `.claude/agents/review-*.md` or `.claude/skills/review-procedure/SKILL.md` if the reviewers get the accepted claims, `.claude/skills/ship-record/SKILL.md`: owner-only), docs (`docs/ai-factory.md`, ADR-0037 amended or a new ADR)
-
-**Problem.** A resume re-runs the panel, and each reviewer writes its unverified claims anew. A claim's id is a hash of
-its text (`claimId`: lower case, blanks folded, review round 2 of the id), so the same claim reworded is a new id, and
-`acceptUnverifiable` with the ids the owner read matches nothing: #0-86's second run stopped on `ver-ea96cf8d` and
-`ver-7f620d0c` after the owner accepted `ver-b9a7449d` and `ver-9c34e863`; the third, with all four accepted, stopped on
-`ver-6462aa04` (the first two merged) and `ver-1cecb4aa` (`ver-9c34e863` reworded). A resume cannot end while the panel
-rewrites claims the verifier cannot settle, and each one counts toward the breaker.
-
-**Reproduction.** An item whose panel raises an unverifiable claim; resume it with `acceptUnverifiable: [<its id>]`; the
-next round's reviewer words the claim differently; the run stops BLOCKED on a new id.
-
-**Impact.** Every item whose claims no source settles (#0-355) needs the owner to ship it by hand; the breaker counts a
-stop that is the workflow's.
-
-**Approach (to decide).**
-- (A) The accepted claims travel to the next run: the resume reads the draft PR's record of the claims the owner
-  accepted (their text), tells every reviewer "these claims are accepted by the owner, do not raise them again", and
-  drops an unverified claim a reviewer still raises only if the verifier, given both texts, answers that it is the same
-  claim. A model judges sameness, so the record keeps both texts for the audit.
-- (B) Acceptance by scope instead of by id: `acceptUnverifiable: "all"` on a resume of a branch whose panel approved,
-  the claims listed in the PR's record as accepted unread. Deterministic, but it accepts what the owner did not read.
-- (C) The resume skips the panel when the branch's head is the one the panel approved (no new commit since), and runs
-  only the gate, the verifier on the recorded claims and the shipper: the claims, and so their ids, are the recorded
-  ones. Deterministic, and true to what the owner read; a branch that moved goes through the panel again.
-
-**Acceptance criteria (draft).**
-AC1. A resume with `acceptUnverifiable` naming every open claim of the draft PR ends shipped when the branch did not
-     move since the panel approved, whatever the reviewers would write (a test of the workflow with a fake agent()
-     that rewords its claims, `test-autopilot-workflow.mjs`).
-AC2. A claim accepted unread is listed as such in the PR's record (`ship-record`), with the text the owner accepted.
-AC3. A branch that moved after the approval still goes through the panel, and a claim it raises anew is not accepted
-     by an id from before.
-
----
-
 ### 0-357. `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules
 
 **Track:** Factory – migracja kompromisowa
@@ -5346,29 +5303,6 @@ manifests: it reads, it runs nothing of the branch.
 **Acceptance criteria (draft).**
 AC1. A run whose change touches a k8s overlay has that overlay's rendered manifests in its artifact, readable by the verifier.
 AC2. A claim about a rendered field of a touched overlay is answered `verified` or `refuted`, with the file as its source.
-
----
-
-### 0-369. A reviewer can leave a claim no source settles, where a test would
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the owner's decision on #0-367 (2026-12-05).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (`.ai/rules/review/_common.md`, the review agents' definitions, `plugins/autopilot/agents/`, the workflow's fix-review prompt: owner-only)
-
-**Problem.** A reviewer lists in `unverified` a claim about the change's own behaviour that only running code shows,
-which the verifier can never settle from documents. #0-361's `ver-e9fab8e2` ("the class's own @TestPropertySource wins
-over a composed one on a conflicting key") was such a claim: no test asserted it, and the owner settled it with a
-throwaway test. Since #0-367 it would reach the owner unsettled; a test would have settled it in the run.
-
-**Approach (to decide).** A review rule: a claim about the change's own runtime behaviour is not an `unverified` entry
-but a finding asking for the test that shows it (non-blocking unless the claim carries the verdict), which the
-implementer writes and the gate runs; `unverified` keeps claims about the outside world (a dependency, a standard,
-an advisory).
-
-**Acceptance criteria (draft).**
-AC1. The review rules tell a claim the verifier can settle from a claim a test settles, and the reviewers raise the second as a test to write.
-AC2. A replay of #0-361's round 1 under the rule leaves `ver-e9fab8e2` as a test request, not an unverified claim.
 
 ---
 

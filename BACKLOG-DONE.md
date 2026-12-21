@@ -237,6 +237,8 @@ resolvable.
 | 0-384 | The migration reviewer is called for every changed main source file that maps or declares an enum, whatever its changed lines say, and MIG-03 compares an enum's values with its column's `CHECK` (profitbuild/factory#49); details in [the section](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | PR #823 |
 | 0-402 | One queue, `.ai/plan/queue.md`, for the owner's sessions and the autopilot: `human-only` rows are queued and passed over, an optional `Group` column, the table read only as GitHub renders it; the plan "Before a new product" moved into it (profitbuild/factory#50); details in [the section](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | PR #824 |
 | 0-36 | notification-service's `NotificationIndexSchemaIntegrationTest` reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection (exactly three) and asserts each exists in `pg_indexes` after the real Flyway migrations on `postgres:16-alpine`, with a negative control on an index V5 dropped; `NotificationLog`'s Javadoc names the test; the other services are #0-410; details in [the section](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | PR #826 |
+| 0-356 | Closed as overtaken by #0-367: a reworded claim no longer stops a resume; settling a claim before it ships is #0-415; details in [the section](#0-356-an-accepted-claim-comes-back-under-a-new-id-when-a-reviewer-rewords-it) | PR #828 |
+| 0-369 | Folded into #0-415 (one round turns a claim into a test); its review rule dropped on purpose; details in [the section](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | PR #828 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -7752,3 +7754,71 @@ container reaches the host's Docker; #0-229's run used Testcontainers). Decided 
 (one new item per other service, written by the implementer) is replaced by one item, #0-410, written here, split at its
 own `/ready`. Its premise that `ddl-auto: validate` does not check indexes is not verified against Hibernate's version
 and no criterion rests on it.
+
+---
+
+### 0-356. An accepted claim comes back under a new id when a reviewer rewords it
+
+**Track:** Factory – bug naprawa
+**Type:** bug · **Priority:** High · **Status:** Done, PR #828 (2026-12-21): its stop is gone since #0-367 (a reworded claim reaches the PR's
+decision instead of stopping the resume); what the owner wanted kept, settling a claim before it ships, is #0-415.
+From the live test of #0-346 step 4a.2a (#0-86, three runs, 2026-12-04, the owner).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`.claude/workflows/backlog-autopilot.js` `claimId`/`claimKey` and the resume's `acceptUnverifiable`, `plugins/autopilot/tests/test-autopilot-workflow.mjs`, `.claude/agents/review-*.md` or `.claude/skills/review-procedure/SKILL.md` if the reviewers get the accepted claims, `.claude/skills/ship-record/SKILL.md`: owner-only), docs (`docs/ai-factory.md`, ADR-0037 amended or a new ADR)
+
+**Problem.** A resume re-runs the panel, and each reviewer writes its unverified claims anew. A claim's id is a hash of
+its text (`claimId`: lower case, blanks folded, review round 2 of the id), so the same claim reworded is a new id, and
+`acceptUnverifiable` with the ids the owner read matches nothing: #0-86's second run stopped on `ver-ea96cf8d` and
+`ver-7f620d0c` after the owner accepted `ver-b9a7449d` and `ver-9c34e863`; the third, with all four accepted, stopped on
+`ver-6462aa04` (the first two merged) and `ver-1cecb4aa` (`ver-9c34e863` reworded). A resume cannot end while the panel
+rewrites claims the verifier cannot settle, and each one counts toward the breaker.
+
+**Reproduction.** An item whose panel raises an unverifiable claim; resume it with `acceptUnverifiable: [<its id>]`; the
+next round's reviewer words the claim differently; the run stops BLOCKED on a new id.
+
+**Impact.** Every item whose claims no source settles (#0-355) needs the owner to ship it by hand; the breaker counts a
+stop that is the workflow's.
+
+**Approach (to decide).**
+- (A) The accepted claims travel to the next run: the resume reads the draft PR's record of the claims the owner
+  accepted (their text), tells every reviewer "these claims are accepted by the owner, do not raise them again", and
+  drops an unverified claim a reviewer still raises only if the verifier, given both texts, answers that it is the same
+  claim. A model judges sameness, so the record keeps both texts for the audit.
+- (B) Acceptance by scope instead of by id: `acceptUnverifiable: "all"` on a resume of a branch whose panel approved,
+  the claims listed in the PR's record as accepted unread. Deterministic, but it accepts what the owner did not read.
+- (C) The resume skips the panel when the branch's head is the one the panel approved (no new commit since), and runs
+  only the gate, the verifier on the recorded claims and the shipper: the claims, and so their ids, are the recorded
+  ones. Deterministic, and true to what the owner read; a branch that moved goes through the panel again.
+
+**Acceptance criteria (draft).**
+AC1. A resume with `acceptUnverifiable` naming every open claim of the draft PR ends shipped when the branch did not
+     move since the panel approved, whatever the reviewers would write (a test of the workflow with a fake agent()
+     that rewords its claims, `test-autopilot-workflow.mjs`).
+AC2. A claim accepted unread is listed as such in the PR's record (`ship-record`), with the text the owner accepted.
+AC3. A branch that moved after the approval still goes through the panel, and a claim it raises anew is not accepted
+     by an id from before.
+
+---
+
+### 0-369. A reviewer can leave a claim no source settles, where a test would
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #828 (2026-12-21): folded into #0-415, whose round settles a claim by a test; its
+AC2 is #0-415's AC6. Its approach (a review rule asking for a test instead of an `unverified` entry, AC1) is dropped on
+purpose: one round turns a claim into a test, not two mechanisms (architecture review of #828). From the owner's decision on #0-367 (2026-12-05).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`.ai/rules/review/_common.md`, the review agents' definitions, `plugins/autopilot/agents/`, the workflow's fix-review prompt: owner-only)
+
+**Problem.** A reviewer lists in `unverified` a claim about the change's own behaviour that only running code shows,
+which the verifier can never settle from documents. #0-361's `ver-e9fab8e2` ("the class's own @TestPropertySource wins
+over a composed one on a conflicting key") was such a claim: no test asserted it, and the owner settled it with a
+throwaway test. Since #0-367 it would reach the owner unsettled; a test would have settled it in the run.
+
+**Approach (to decide).** A review rule: a claim about the change's own runtime behaviour is not an `unverified` entry
+but a finding asking for the test that shows it (non-blocking unless the claim carries the verdict), which the
+implementer writes and the gate runs; `unverified` keeps claims about the outside world (a dependency, a standard,
+an advisory).
+
+**Acceptance criteria (draft).**
+AC1. The review rules tell a claim the verifier can settle from a claim a test settles, and the reviewers raise the second as a test to write.
+AC2. A replay of #0-361's round 1 under the rule leaves `ver-e9fab8e2` as a test request, not an unverified claim.
