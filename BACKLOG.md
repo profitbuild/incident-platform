@@ -76,7 +76,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-32](#0-32-no-notification-channel-is-retried-after-a-failed-send) | No notification channel is retried after a failed send | design | Medium | Open |
 | [0-33](#0-33-unify-caching-on-caffeine-once-a-third-cache-appears) | Unify caching on Caffeine once a third cache appears | tech-debt | Low | Open |
 | [0-35](#0-35-slack-install-via-oauth-add-to-slack-brings-back-ack-via-slack) | Slack install via OAuth ("Add to Slack") brings back ACK via Slack | design | Medium | Open |
-| [0-36](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | Nothing checks entity `@Index` annotations against the real schema | tech-debt | Low | Open |
 | [0-37](#0-37-ingest-rate-limiter-answers-429-which-alertmanager-drops-without-retry) | Ingest rate limiter answers 429, which Alertmanager drops without retry | design | Medium | Open |
 | [0-38](#0-38-integration-key-format-has-no-checksum-and-a-separator-inside-its-alphabet) | Integration key format has no checksum and a separator inside its alphabet | tech-debt | Low | Open |
 | [0-40](#0-40-dead-letter-topics-have-no-consumer-or-replay-tooling) | Dead-letter topics have no consumer or replay tooling | design | Medium | Open |
@@ -642,70 +641,6 @@ are done together; #0-15 records the analysis and the recommended endpoint.
 is part of the offer from the start, so this and #0-15 are done before anyone connects Slack in production. It used
 to read "when Slack is actually used by tenants", a moment nothing in the platform would signal. Until then
 incidents are acknowledged in the app.
-
----
-
-### 0-36. Nothing checks entity `@Index` annotations against the real schema
-
-**Type:** tech-debt · **Priority:** Low · **Status:** Open (narrowed in `/ready` to notification-service, 2026-12-20; the rest is #0-410)
-**Autopilot:** ready · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** notification-service (com.incidentplatform.notification.repository: a new test,
-src/test/java/com/incidentplatform/notification/repository/; com.incidentplatform.notification.domain: the Javadoc of
-`NotificationLog` only; no migration)
-
-**Problem.** Eight entities in five services (`Incident`, `IncidentHistory`, `AuditEvent`, `EscalationTask`,
-`NotificationLog`, `NotificationQueueEntry`, `OncallSchedule`, `Postmortem`) list their indexes in
-`@Table(indexes = ...)`. The Flyway migrations are the real schema. `ddl-auto: validate` does not check indexes,
-so the lists are documentation that nothing verifies. `NotificationLog` drifted twice (V2 dropped its three
-single-column indexes, V5 replaced one of V2's composites) before backlog #0-9 caught it by reading the code. Some
-lists are also simplified on purpose: JPA cannot express a partial index, so `NotificationQueueEntry` shows
-`(status, created_at)` for a `WHERE status = 'PENDING'` index.
-
-**Options.** (1) A Testcontainers test per service that reads `pg_indexes` after the migrations and asserts every
-`@Index` name on the service's entities exists (names only, since the definitions can't match exactly for
-partial/expression indexes). Each service with Postgres integration tests already boots the migrated schema.
-(2) Drop `@Index` from every entity and treat the migrations as the only documentation. This removes the drift
-risk, but readers lose the at-a-glance list.
-
-**Approach.** (1), added to each service's existing Postgres integration test, or a small shared test helper
-in `shared`'s test utilities if one fits.
-
-**Narrowed (`/ready`, 2026-12-20).** This item is notification-service only: `NotificationLog`
-(`idx_notification_log_incident_tenant_sent`, created in V2; `idx_notification_log_incident_tenant_type_level_channel`,
-V5) and `NotificationQueueEntry` (`idx_notification_queue_status_created`, V3); no migration from V6 to V10 drops one.
-A new class `NotificationIndexSchemaIntegrationTest` in `notification/repository/`, on the setup of
-`NotificationEscalationSchemaIntegrationTest` (its `JpaSliceConfig`, a `postgres:16-alpine` container, Flyway on the
-real `db/migration`); no helper in `shared`. The service sets no schema of its own (`application.yml`), so the test reads
-`pg_indexes` of the connection's current schema.
-
-**Acceptance criteria.**
-AC1. A Testcontainers test in notification-service (`postgres:16-alpine`, the real `db/migration`) reads `pg_indexes`
-after the migrations and asserts that every `@Index` name on `NotificationLog` and `NotificationQueueEntry` exists.
-AC2. The test reads the names from the two entities' `@Table(indexes = ...)` annotations, not from a copy in the test, and
-asserts that it found exactly three, so an empty list cannot pass.
-AC3. A negative control: the same check, given `idx_notification_log_incident_type_channel` (V2 created it, V5 dropped
-it), reports it missing.
-AC4. `NotificationLog`'s Javadoc no longer says "nothing enforces it yet (backlog #0-36)": it names the new test; no other
-line under `notification-service/src/main` changes.
-AC5. `./mvnw -q verify -pl notification-service -am` passes.
-
-**Owner's check.** After the merge, on a scratch branch, add a V11 to notification-service that drops
-`idx_notification_queue_status_created` and run `./mvnw -q verify -pl notification-service -am`: the new test fails and
-names that index. Delete the scratch branch afterwards.
-
-**Ready check.** `/autopilot:ready #0-36` (2026-12-20), row 2 of the 2026-12-07 queue, narrowed as that row proposes;
-the item for #0-330 AC2 (the first run on the GitHub App's token). The checker: points 2-4 hold (option 1 is the
-Approach; tests only, no migration, API, security control or dependency, no protected path; one module, about 80 lines);
-1, 5, 7, 8, 9 and 11 were missing and are drafted above; 10 does not apply (tech-debt); 6 it could not check (its ADR
-grep was refused), and no ADR rules on `@Index` or on a test that only reads the schema. Impact: notification-service
-tests and one Javadoc; no frontend, API or migration. Its questions, answered by the owner: (a) "six services" is a
-miscount, five (`@Index` is on eight entities in incident, escalation, notification, oncall and postmortem; none in auth
-or ingestion), corrected above; (b) update `NotificationLog`'s Javadoc: yes, AC4, so Touches names `domain` for it;
-(c) a new test class rather than a method in the escalation test: yes; (d) Docker in the autopilot's session: yes (the
-container reaches the host's Docker; #0-229's run used Testcontainers). Decided differently from the checker: its AC4
-(one new item per other service, written by the implementer) is replaced by one item, #0-410, written here, split at its
-own `/ready`. Its premise that `ddl-auto: validate` does not check indexes is not verified against Hibernate's version
-and no criterion rests on it.
 
 ---
 
