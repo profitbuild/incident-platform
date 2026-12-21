@@ -1115,8 +1115,9 @@ planned for 2026-11-19 and postponed by the owner that day).
   Until the VM of #0-116 takes that away, `docs/ai-factory.md` Setup 1 narrows it (file sharing holds only what the
   owner's containers mount, Docker Desktop's defaults removed) and keeps the rest out by rules of the owner's, not
   checks: the autopilot runs only under the owner's eye, with the SSH agent empty, `factory`'s `--watch` and container
-  stopped and no other product's autopilot running; after a run the autopilot's clone is deleted and cloned again,
-  never checked with `git` (a planted `core.fsmonitor` runs at `git status`), and every file of the working clone's two shared
+  stopped and no other product's autopilot running; after a run the autopilot's clone is emptied and cloned again into
+  the same directory (deleting the directory leaves Docker Desktop's share on the deleted one, #0-330), never checked
+  with `git` (a planted `core.fsmonitor` runs at `git status`), and every file of the working clone's two shared
   directories is compared by checksum before anything enters them (a `.git` planted there would run at the first
   `git` inside). What lives in Docker itself (images, stopped containers, named volumes) no such step
   resets: only purging Docker Desktop's data does, which the owner does after a run or knowingly skips (reviews of #0-330's Setup 1 correction: each round found another path, which is why the list is not
