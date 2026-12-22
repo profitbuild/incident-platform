@@ -661,7 +661,7 @@ security boundary, so every rule that matters is also enforced outside the model
   `needs-decision`, the claims quoted first under "Decision needed", and the workflow never merges it (`merge` needs none
   unsettled). **Weaker than before, knowingly**: before, such a claim stopped the item as a draft until the owner accepted
   it by its id; now a false one the owner merges unchecked reaches `main`. The label, the decision at the top of the PR
-  and the merge condition are what hold it; #0-355, #0-364, #0-368 and #0-369 shrink what goes unsettled. A verifier that
+  and the merge condition are what hold it; #0-415, #0-355, #0-364 and #0-368 shrink what goes unsettled. A verifier that
   answers none of its claims is broken, not undecided, and stops the item (backlog #0-370).
   **Weaker than before, knowingly (WebFetch)**: WebFetch used to be absent from
   autopilot sessions; now a hook decides who uses it, and the autopilot's allow rules (by host, as Claude Code's
