@@ -27,9 +27,11 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
   `.ai/context/migration/plugin.md`). `Factory – ulepszenia`: improvements to the factory outside that plan (the first
   ones from the analysis of 100x-engineer-skill, 2026-12-09). Since 2026-12-13 also `Factory – bug naprawa`, a fault in
   what the factory already does, and `Factory – pomiary i audyt`, what the factory measures about itself and what its
-  audits read. The order in which they are done before a new product starts is `.ai/plan/queue.md`, one `Group` per
-  package of the plan (backlog #0-402; its reasons in `.ai/context/migration/plugin.md` "Before a new product"). No
-  script reads the Track; `grep -n '^\*\*Track:\*\*' BACKLOG.md` lists them.
+  audits read. Since 2026-12-21 also `Factory – bezpieczeństwo`: the factory's own security (its guards, what an agent
+  can reach, what a run can leak), each one recorded in the factory's log of security findings (backlog #0-417).
+  The order in which they are done before a new product starts is `.ai/plan/queue.md`, one `Group` per package of the
+  plan (backlog #0-402; its reasons in `.ai/context/migration/plugin.md` "Before a new product"). No script reads the
+  Track; `grep -n '^\*\*Track:\*\*' BACKLOG.md` lists them.
 - **Autopilot fields** (optional; an item without them is never picked by the autopilot). A second
   line under the Type/Priority/Status line, and a third with the predicted reach:
   `**Autopilot:** ready | proposed | not-ready | human-only · **Risk:** low | high · **Complexity:** low | medium | high · **Depends on:** #0-N, …`
@@ -252,9 +254,10 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-410](#0-410-nothing-checks-the-index-annotations-of-incident--escalation--oncall--and-postmortem-service) | Nothing checks the `@Index` annotations of incident-, escalation-, oncall- and postmortem-service | tech-debt | Low | Open |
 | [0-411](#0-411-nothing-checks-a-stored-enums-values-against-its-columns-check) | Nothing checks a stored enum's values against its column's `CHECK` | bug | Medium | Open |
 | [0-412](#0-412-the-path-gate-does-not-see-a-file-whose-name-git-quotes) | The path gate does not see a file whose name git quotes | bug | Low | Open |
-| [0-413](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it | ci | Medium | Open |
 | [0-414](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | Every run names each of the owner's queue rows it passes over, about 52 on today's queue | ci | Low | Open |
 | [0-415](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | An unverifiable claim reaches the owner without anyone trying to settle it | ci | Medium | Open |
+| [0-416](#0-416-one-long-command-stalls-a-guard-until-its-timeout-and-no-guards-entry-sets-a-timeout-of-its-own) | One long command stalls a guard until its timeout, and no guard's entry sets a timeout of its own | security | Medium | Open |
+| [0-417](#0-417-nothing-records-the-factorys-security-findings-what-was-found-in-what-situation-and-what-was-decided) | Nothing records the factory's security findings: what was found, in what situation, and what was decided | security | High | Open |
 | [0-418](#0-418-a-claim-about-a-dependencys-code-has-no-source-the-verifier-can-read) | A claim about a dependency's code has no source the verifier can read | ci | Low | Open |
 
 ---
@@ -6039,8 +6042,8 @@ AC2. Seen on a VM made new by `create.sh`: no DOCKER chain is left and its check
 
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the same `/research` as #0-402 (2026-12-13).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-402 · **Related:** #0-204 (measures of a run), #0-291
-**Touches:** factory (`profitbuild/factory`: a new script in `plugins/autopilot/scripts/`, `plugins/autopilot/skills/backlog/SKILL.md`, a new test in `plugins/autopilot/tests/`, `plugins/autopilot/README.md`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/scripts/next-item.sh`; here the pin, `BACKLOG.md`, `docs/ai-factory.md`: owner-only)
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** — · **Related:** #0-204 (measures of a run), #0-291, #0-414
+**Touches:** factory (`profitbuild/factory`: new `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/scripts/next-item.sh`, a new test and its fixtures in `plugins/autopilot/tests/`, `plugins/autopilot/README.md`, `CONTRIBUTING.md`; here `.factory/plugin.pin` and the pinned copy `plugins/autopilot/`: owner-only; no frontend, API or migration), docs (`docs/ai-factory.md`, `.ai/context/migration/plugin.md`)
 
 **Problem.** The owner runs up to two sessions beside each other and cannot see what is done, what another session works
 on, what can start and what waits. The queue is a list, its dependencies are in the items, and the work in progress only
@@ -6056,29 +6059,63 @@ Considered: the model drawing the tree itself (another picture every time, and i
 Claude Code's own interface (a mod: no tokens, 21 ms in a test, but a separate part on an API of its own; the same script
 could serve it later).
 
-**Acceptance criteria (draft).**
-AC1. Every open row (or group, #0-402) is shown once, under the dependency that is last in the queue; its other open
-     dependencies are named beside it. `n` counts open groups, 10 each, and 1 is the default; done ones stand above, not
-     counted, with the total progress.
-AC2. Four states: done, in progress, can start, waits; each a symbol explained in the legend, and the kind of the item
-     (its `**Track:**`, else its `**Type:**`) a symbol of another shape. No state is written anywhere: all are worked out
-     when the command runs. For an item the autopilot may take, "can start" is `next-item.sh`'s own rule (`why()`), moved to
-     `_backlog.sh` and used by both, as the lock's rule is. For a `human-only` item: its status is Open, its dependencies
-     are done and it is not in progress. `_backlog.sh` then reads `**Track:**`, and "Conventions" no longer says that no
-     script does.
-AC3. In progress: an open pull request or a branch of a local clone or worktree that names the item, by the one rule of
-     `_backlog.sh` (`/0-N-`), and it says which. Where an item's work is in another repository, as the factory's is, that
-     one is read too. The rule that a branch carries its item's number is written where sessions start one.
-AC4. An item that can start and shares a file of its Touches with one in progress, or with another that can start, says so.
-     It is a warning.
-AC5. It fails loudly: GitHub not answering shows "in progress: unknown", never as "can start"; a row or item it cannot read
-     is an error that names it.
-AC6. The script reads the backlog through `_backlog.sh` only, writes nothing, and names no product. A test covers AC1 to AC5
-     on a made-up queue.
-AC7. (Moved from #0-402's AC4, 2026-12-20.) Touches names files where the item knows them. `ready.md`, `planning.md`, the
-     ready-checker and the planner ask for it, and one parser gives an item's files to whoever compares two items (AC4
-     here). A Touches of work in another repository (`factory (…)`) is either a known area or written another way: one
-     form, checked.
+**Acceptance criteria.** The decisions of 2026-12-21 (in **Ready check** below) replace the Approach's tree and skill.
+AC1. `plugins/autopilot/bin/autopilot-backlog [n]` runs with no model (the owner types it with `!`). It reads the queue
+     and the backlog through `_backlog.sh` only, from `origin/main` (the approved queue, as `next-item.sh` reads `base`),
+     and says which commit it read. It writes nothing and names no product. One test covers it on a made-up queue and
+     backlog, with `gh` stubbed the way the other test scripts do.
+AC2. The output is a flat list, not a tree. `n` counts open groups (default 1); a row with no Group counts as a group of
+     its own. The done rows of those groups, and the total progress, stand above them.
+AC3. Four states, worked out at run time and never written anywhere: done, in progress (with the branch or pull request),
+     can start, waits (with what on). A legend explains them and names what the view cannot see: a branch with no item
+     number, and work in another clone (the autopilot's) not yet pushed.
+AC4. For a `ready` item, "can start" is `why()`'s answer. `why()` moves from `next-item.sh` to `_backlog.sh` as a shared
+     jq definition, as `LOCKED_BY_JQ` did, and both use it; `tests/test-queue.sh` passes unchanged, so the move changes no
+     choice of `next-item.sh`.
+AC5. For a `human-only` item, "can start" means: status Open, every dependency done, not in progress.
+AC6. In progress means an open pull request's head or a local branch (worktrees included) that matches `/0-N-`, by the
+     `LOCKED_BY_JQ` rule; and an open pull request's title, in the repository `.factory/plugin.pin` names, that carries
+     "backlog #0-N". No new configuration field. `profitbuild/factory`'s `CONTRIBUTING.md` asks for the item's number
+     ("Conventions of commit messages and pull request descriptions": "the number from incident-platform's backlog") but
+     not its form; it gains the form the view matches, today's practice: a pull request's title names the item as
+     "(<product> backlog #0-N)".
+AC7. The title match is its own jq definition with a boundary (`#0-4` never matches `#0-40`), with its own fixture of cases,
+     as `item-lock-branches.tsv` is for the lock. Only the view uses it, never `next-item.sh`'s lock.
+AC8. When `gh` or the factory's repository does not answer, every item reads "in progress: unknown", never "can start". A
+     row or item it cannot read is an error that names it.
+AC9. `backlog_json` gains `files`: the paths inside an item's Touches parentheses, as they are written. No required form
+     and no check of Touches (`field()` strips backticks, so the paths are read as bare tokens).
+AC10. `files` leaves out the repository name that opens a `factory (`profitbuild/factory`: …)` entry, and the paths every
+     item writes (`BACKLOG.md`, `.factory/plugin.pin`). Two paths overlap when they are equal or one is a directory prefix
+     of the other.
+AC11. Two items that are in progress or can start and share a file are named in a warning, never an error.
+AC12. The pin here moves to the factory commit that has it, and `autopilot-vendor --check` passes.
+
+**Owner's check.** After the pin's pull request merges, in this clone, run `! plugins/autopilot/bin/autopilot-backlog`: it
+names the commit it read, the done rows above the next open group, and each row as done, in progress (with its branch
+or pull request), can start, or waits (with what on). Push a branch `docs/0-NNN-x` for an open item NNN and run
+`! plugins/autopilot/bin/autopilot-backlog 3`: that item shows in progress with that branch. Run it with `gh` logged out:
+every item reads "in progress: unknown", none "can start".
+
+**Ready check.** `/autopilot:ready #0-403` (2026-12-24), group 4a of `.ai/plan/queue.md`. Before it, the owner decided in
+`/autopilot:research` (2026-12-21; options: A the full draft, B a command with no model, C B as a skill, D wait for M5;
+B taken): (1) a command, no skill; (2) a flat list, not a tree; (3) Touches read as written, no form or check (the
+draft's AC7 "one form, checked" dropped); (4) in progress also from "backlog #0-N" in the factory's pull request titles,
+with the rule written in its `CONTRIBUTING.md`; (5) #0-413 first (done). The checker: points 3, 5 and 7 hold (owner-only
+writes in factory, the pin and the pinned copy make it `human-only`; #0-402 is Done, PR #824); 1, 2, 8, 9 and 11 did not
+and are drafted above; 4 borderline (about 400 lines); 6 it could not check (ADR-0070 is the area); 10 does not apply
+(ci). Impact: the factory plugin only; no frontend, API or migration; `next-item.sh`'s output unchanged (AC4). Its
+questions, answered by the owner: which commit: `origin/main`, named in the output (AC1); a row with no Group: a group of
+its own (AC2); the kind symbol and `**Track:**` of the old AC2: dropped (no script reads Track, nobody asked for the
+symbol, and the "Conventions" sentence the old AC2 would change does not exist); blind spots of decision 4: named in the
+legend (AC3); factory's CONTRIBUTING.md asks for the backlog number but gives no form of it in a pull request's title
+(checked, its lines 70-71; review round 1 found the first draft's "no rule" half true): AC6 adds the form, so Touches
+names it (the same paragraph's dead link to `/ship`, now `/myship`, is fixed on its own, before this item); AC7 and AC10
+taken (without AC10 every factory item shares `profitbuild/factory` and `BACKLOG.md`, and the warning is noise); a line
+in `.ai/context/migration/plugin.md`: yes, each package's step is recorded there. A new test needs no CI change:
+factory's `tests/run.sh` finds `test-*.sh` by name. #0-414 stays separate (in Related): it changes `skipped`, which
+`backlog-autopilot.js` reads, a change of a run's output that a view should not carry; the two touch different parts of
+`next-item.sh`. If the first read shows much more than about 400 lines, AC9 to AC11 move to a new item.
 
 ---
 
@@ -6272,36 +6309,6 @@ AC4. The pin moves here to the factory commit that does it.
 
 ---
 
-### 0-413. The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-20, during the review rounds of profitbuild/factory#50
-(#0-402): `/autopilot:review factory#<n>` reads the pull request's own CI as its gate (`fetch-factory-pr.sh`), so each round
-waits for it.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-339, #0-343 (this repository's Factory guards and Lint Workflows made parallel)
-**Touches:** factory (`profitbuild/factory`: `.github/workflows/` (its CI), `plugins/autopilot/tests/run.sh`; here: nothing but the pin, if the plugin's copy changes)
-
-**Problem.** Measured on factory#50's run 50680433163 (2026-12-20): the job `Test` takes 6.5 minutes, its steps one after
-another: the dispatcher's tests 1.5 min, the plugin's tests 4 min (`tests/run.sh`, its 18 files one after another), the
-plugin's checks 45 s; `Test (git 2.43)` 5 min; Lint Workflows 25 s, Secret Scan 10 s. A factory pull request went
-through five review rounds that day, each waiting about 8 minutes before its panel could start.
-
-**Approach.** As #0-339 and #0-343 did here: `tests/run.sh` runs its test files at the same time (each makes its own
-temporary directory), with every file's log kept and printed, and a failure still fails the run; the job `Test`'s three
-steps become jobs that run beside each other. Not chosen: a review of a factory change before it is pushed (a
-`--local` mode of `fetch-factory-pr.sh`): its gate would be the author's own run, not the pull request's CI (ADR-0037),
-and it shortens only the wait for a review, not for a merge.
-
-**Acceptance criteria (draft).**
-AC1. `plugins/autopilot/tests/run.sh` runs its test files in parallel; a failing file fails the run and its log is shown
-     whole, and a file that crashed in its setup is not read as passed (#0-393's lesson).
-AC2. The job `Test`'s steps (the dispatcher's tests, the plugin's tests, the plugin's checks) run as parallel jobs; the
-     required checks of factory's `main` are updated to their names in the same change.
-AC3. The time of the slowest job on the first factory pull request after the change is recorded here, against the 6.5
-     minutes above (a forecast of 2 to 3 minutes, not measured).
-
----
-
 ### 0-414. Every run names each of the owner's queue rows it passes over, about 52 on today's queue
 
 **Track:** Factory – ulepszenia
@@ -6416,6 +6423,115 @@ AC6. #0-361's `ver-e9fab8e2` (the class's own `@TestPropertySource` wins over a 
 AC7. The agent budget (`MAX_AGENT_CALLS`, 45) still holds a run with three review rounds, an acceptance fix and this
      round, or is raised with the reason.
 AC8. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here to the factory commit that does it.
+
+---
+
+### 0-416. One long command stalls a guard until its timeout, and no guard's entry sets a timeout of its own
+
+**Track:** Factory – bezpieczeństwo
+**Type:** security · **Priority:** Medium · **Status:** Open. Found 2026-12-21 while measuring the factory's CI for
+#0-413; the owner, in an interactive session (the first entry of #0-417's log).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Related:** #0-413, #0-162 (ADR-0039: the guards fail closed), #0-417
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/hooks.json`, `plugins/autopilot/hooks/_lib.sh`, `plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/checks/check-hook-entries.rb` and its cases, `plugins/autopilot/tests/_run.sh` and `test-runners.sh` (#0-413's leftovers); here: the pin and the pinned copy: owner-only)
+
+**Problem.**
+- **The guards' tokenizer is quadratic.** `shell_words` (`plugins/autopilot/hooks/_lib.sh:167`), which every Bash guard
+  uses to read a command, walks it one character at a time (`${s:$i:1}`, `tok="$tok…"`). Its time grows with the
+  square of the command's length.
+  - Measured on Linux with `git_path_unsafe` on one word of 10,000 / 20,000 / 40,000 / 70,000 characters: 5.6 / 14.5 /
+    47 / 70 s. `LC_ALL=C` changes little: 4.6 / 11 / 31 s.
+- **No guard's entry sets a `timeout`**, so each runs for up to Claude Code's default of 10 minutes
+  ([hooks reference](https://code.claude.com/docs/en/hooks)).
+- **What it allows: a stall, not a bypass.** Every one of the 21 entries of `hooks.json` has `"onFailure": "block"`
+  (ADR-0039, #0-162; `check-hook-entries.rb` fails an entry without it; `preflight.sh` refuses a Claude Code older than
+  2.1.295, which honours it). A guard that runs out of time therefore blocks the call.
+  - An agent that writes one command a few hundred kilobytes long, by mistake or led by text it did not write, holds
+    the run for up to 10 minutes on that call, then is refused.
+  - The same code slows CI: `test-hooks.sh`'s case of #0-400 alone takes 71 of its 95 s, and #0-413's parallel runner
+    gained little because of it.
+- **Confirmed, not found broken:** on Claude Code 2.1.353 (`claude -p`, a scratch directory, 2026-12-21):
+  - a hook that runs past its `timeout` without `onFailure` → the Bash call ran;
+  - the same with `"onFailure": "block"`, as every entry here has → blocked.
+
+  This was first reported as a bypass by mistake. A search that never ran was read as "no entry sets it", and
+  #0-417's review caught it before anything shipped (SF-2026-01 tells it).
+
+**Approach.**
+- A bound on the command's length in `shell_words`: a command longer than the bound is refused at once, as fail-closed
+  as any other refusal.
+- `shell_words` reads each run of plain characters at once, with one regular expression, in place of one character at a
+  time.
+- An explicit `timeout` on every entry, short enough that a stall cannot hold a run for long, and checked.
+
+**Acceptance criteria (draft).**
+AC1. A Bash command longer than a stated bound is refused by the guards with a reason that names the bound; a case in
+     `test-hooks.sh` checks it, and the bound is above any command the agents' definitions ask for.
+AC2. `shell_words` takes time linear in the command's length: a test reads a command just under the bound in under 2 s,
+     and every existing case of `test-hooks.sh` passes unchanged.
+AC3. Every entry of `hooks.json` has an explicit `timeout`, and `check-hook-entries.rb` fails an entry without one, with
+     cases. `"onFailure": "block"` stays on every entry.
+AC4. #0-413's leftovers in `tests/_run.sh` and `test-runners.sh` (review round 2 of factory#51):
+     - the "stopped" case's wait loop ends as soon as the hanging file has started;
+     - a TERM exits 143;
+     - the header says that a signal ends the caller's shell.
+AC5. The time of `Test` and `Test (git 2.43)` on the factory pull request is recorded here and in #0-413's section.
+AC6. SF-2026-01 in #0-417's log is marked fixed with this item's pull requests.
+AC7. On the Claude Code the autopilot runs (the devcontainer's pin, 2.1.328 on 2026-12-21), a guard's hook that runs
+     past its new `timeout` blocks the call: checked once in the devcontainer, the way SF-2026-01's cases were, and
+     recorded here (the review of #0-417, round 2: the preflight's 2.1.295 floor only implies it).
+---
+
+### 0-417. Nothing records the factory's security findings: what was found, in what situation, and what was decided
+
+**Track:** Factory – bezpieczeństwo
+**Type:** security · **Priority:** High · **Status:** Open. The owner, 2026-12-21, after #0-416's finding: "every
+observation about the factory's security, its approach and how its security features are built, in one file of its own".
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-416 (its first entry), README "Infrastructure Hardening"
+**Touches:** factory (`profitbuild/factory`: a new `docs/security-findings.md`, `README.md`, `CONTRIBUTING.md`; here: `README.md` "Infrastructure Hardening" (its "AI factory" part points there), `BACKLOG.md`)
+
+**Problem.** The factory's security is spread over places that each keep a part, and none keeps a finding whole:
+- README "Infrastructure Hardening" ("AI factory (unattended agents)") lists the controls and known gaps as they are
+  now, without how one was found, the situation it was found in, or why it was decided so;
+- the review rules (`factory.md`, FAC-S01..S06) say what a change must keep;
+- the backlog keeps a finding only until its item is done, then it is a closed item among hundreds in BACKLOG-DONE;
+- review records and this conversation's memory keep the rest, where nobody looks.
+
+What would get lost is the reasoning. #0-416's finding (one long command stalls a guard until its timeout; ADR-0039
+keeps the call blocked then) was first reported as a bypass by mistake, and the review that caught it is the lesson:
+the next session working on the guards should find both, with their tests, without knowing to look for them.
+
+**Approach.** One file in the factory's repository, `docs/security-findings.md`, since the findings are about the
+factory's code and serve every product it runs. It is a log, newest first, one entry per finding or observation, each
+with:
+- **an id and a date**: `SF-<yyyy>-<nn>`;
+- **the context**: what was being done when it was found, and by whom;
+- **the situation**: the threat, who can act and with what input, and what they reach (a scenario, not a rule);
+- **the evidence**: the commands and results, measured or only reasoned, said which;
+- **the assessment**: severity, what holds it today, what does not;
+- **the decision and its state**: the item that fixes it ("to be fixed by", then "fixed by" with its pull requests), or
+  "accepted" with why.
+
+README's inventory stays the state of the controls and points to the entries. An entry is never removed, only marked
+fixed or superseded.
+
+**Disclosure** (review round 1): the factory's repository is public. A finding that would let someone get past a
+control goes into the log only with its fix or after it; until then it lives in its backlog item, described without a
+recipe. A finding that does not (a stall that fails closed, a control confirmed, a false alarm) may go in at once.
+
+At first only the owner's sessions write it, as part of the pull request that finds or fixes the issue. Agents that
+propose an entry are later work (the owner, 2026-12-21: wanted, not now).
+
+**Acceptance criteria (draft).**
+AC1. `docs/security-findings.md` exists in `profitbuild/factory` with its rules at the top (what an entry holds, who
+     writes it, never removed, the disclosure rule), and its first entry SF-2026-01 is #0-416's finding, whole: the
+     context (measuring CI for #0-413), the situation (a long command stalls a guard; ADR-0039 keeps the call blocked),
+     the evidence (the timings and the cases of 2026-12-21), the false alarm and how review caught it, the assessment
+     and the decision (#0-416).
+AC2. Factory's `README.md` and `CONTRIBUTING.md` point to it; this repository's README "Infrastructure Hardening"
+     ("AI factory") says where the findings are.
+AC3. An entry names no product's customer data, no secret and no exploit beyond what its fix needs to be understood
+     (the factory's repository is public).
+AC4. A follow-up item is written for agents to propose entries (the owner's wish, 2026-12-21), not done here.
 
 ---
 
