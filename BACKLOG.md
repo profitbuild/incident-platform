@@ -6040,8 +6040,8 @@ AC2. Seen on a VM made new by `create.sh`: no DOCKER chain is left and its check
 
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the same `/research` as #0-402 (2026-12-13).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-402 · **Related:** #0-204 (measures of a run), #0-291
-**Touches:** factory (`profitbuild/factory`: a new script in `plugins/autopilot/scripts/`, `plugins/autopilot/skills/backlog/SKILL.md`, a new test in `plugins/autopilot/tests/`, `plugins/autopilot/README.md`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/scripts/next-item.sh`; here the pin, `BACKLOG.md`, `docs/ai-factory.md`: owner-only)
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** — · **Related:** #0-204 (measures of a run), #0-291, #0-414
+**Touches:** factory (`profitbuild/factory`: new `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/scripts/next-item.sh`, a new test and its fixtures in `plugins/autopilot/tests/`, `plugins/autopilot/README.md`, `CONTRIBUTING.md`; here `.factory/plugin.pin` and the pinned copy `plugins/autopilot/`: owner-only; no frontend, API or migration), docs (`docs/ai-factory.md`, `.ai/context/migration/plugin.md`)
 
 **Problem.** The owner runs up to two sessions beside each other and cannot see what is done, what another session works
 on, what can start and what waits. The queue is a list, its dependencies are in the items, and the work in progress only
@@ -6057,29 +6057,63 @@ Considered: the model drawing the tree itself (another picture every time, and i
 Claude Code's own interface (a mod: no tokens, 21 ms in a test, but a separate part on an API of its own; the same script
 could serve it later).
 
-**Acceptance criteria (draft).**
-AC1. Every open row (or group, #0-402) is shown once, under the dependency that is last in the queue; its other open
-     dependencies are named beside it. `n` counts open groups, 10 each, and 1 is the default; done ones stand above, not
-     counted, with the total progress.
-AC2. Four states: done, in progress, can start, waits; each a symbol explained in the legend, and the kind of the item
-     (its `**Track:**`, else its `**Type:**`) a symbol of another shape. No state is written anywhere: all are worked out
-     when the command runs. For an item the autopilot may take, "can start" is `next-item.sh`'s own rule (`why()`), moved to
-     `_backlog.sh` and used by both, as the lock's rule is. For a `human-only` item: its status is Open, its dependencies
-     are done and it is not in progress. `_backlog.sh` then reads `**Track:**`, and "Conventions" no longer says that no
-     script does.
-AC3. In progress: an open pull request or a branch of a local clone or worktree that names the item, by the one rule of
-     `_backlog.sh` (`/0-N-`), and it says which. Where an item's work is in another repository, as the factory's is, that
-     one is read too. The rule that a branch carries its item's number is written where sessions start one.
-AC4. An item that can start and shares a file of its Touches with one in progress, or with another that can start, says so.
-     It is a warning.
-AC5. It fails loudly: GitHub not answering shows "in progress: unknown", never as "can start"; a row or item it cannot read
-     is an error that names it.
-AC6. The script reads the backlog through `_backlog.sh` only, writes nothing, and names no product. A test covers AC1 to AC5
-     on a made-up queue.
-AC7. (Moved from #0-402's AC4, 2026-12-20.) Touches names files where the item knows them. `ready.md`, `planning.md`, the
-     ready-checker and the planner ask for it, and one parser gives an item's files to whoever compares two items (AC4
-     here). A Touches of work in another repository (`factory (…)`) is either a known area or written another way: one
-     form, checked.
+**Acceptance criteria.** The decisions of 2026-12-21 (in **Ready check** below) replace the Approach's tree and skill.
+AC1. `plugins/autopilot/bin/autopilot-backlog [n]` runs with no model (the owner types it with `!`). It reads the queue
+     and the backlog through `_backlog.sh` only, from `origin/main` (the approved queue, as `next-item.sh` reads `base`),
+     and says which commit it read. It writes nothing and names no product. One test covers it on a made-up queue and
+     backlog, with `gh` stubbed the way the other test scripts do.
+AC2. The output is a flat list, not a tree. `n` counts open groups (default 1); a row with no Group counts as a group of
+     its own. The done rows of those groups, and the total progress, stand above them.
+AC3. Four states, worked out at run time and never written anywhere: done, in progress (with the branch or pull request),
+     can start, waits (with what on). A legend explains them and names what the view cannot see: a branch with no item
+     number, and work in another clone (the autopilot's) not yet pushed.
+AC4. For a `ready` item, "can start" is `why()`'s answer. `why()` moves from `next-item.sh` to `_backlog.sh` as a shared
+     jq definition, as `LOCKED_BY_JQ` did, and both use it; `tests/test-queue.sh` passes unchanged, so the move changes no
+     choice of `next-item.sh`.
+AC5. For a `human-only` item, "can start" means: status Open, every dependency done, not in progress.
+AC6. In progress means an open pull request's head or a local branch (worktrees included) that matches `/0-N-`, by the
+     `LOCKED_BY_JQ` rule; and an open pull request's title, in the repository `.factory/plugin.pin` names, that carries
+     "backlog #0-N". No new configuration field. `profitbuild/factory`'s `CONTRIBUTING.md` asks for the item's number
+     ("Conventions of commit messages and pull request descriptions": "the number from incident-platform's backlog") but
+     not its form; it gains the form the view matches, today's practice: a pull request's title names the item as
+     "(<product> backlog #0-N)".
+AC7. The title match is its own jq definition with a boundary (`#0-4` never matches `#0-40`), with its own fixture of cases,
+     as `item-lock-branches.tsv` is for the lock. Only the view uses it, never `next-item.sh`'s lock.
+AC8. When `gh` or the factory's repository does not answer, every item reads "in progress: unknown", never "can start". A
+     row or item it cannot read is an error that names it.
+AC9. `backlog_json` gains `files`: the paths inside an item's Touches parentheses, as they are written. No required form
+     and no check of Touches (`field()` strips backticks, so the paths are read as bare tokens).
+AC10. `files` leaves out the repository name that opens a `factory (`profitbuild/factory`: …)` entry, and the paths every
+     item writes (`BACKLOG.md`, `.factory/plugin.pin`). Two paths overlap when they are equal or one is a directory prefix
+     of the other.
+AC11. Two items that are in progress or can start and share a file are named in a warning, never an error.
+AC12. The pin here moves to the factory commit that has it, and `autopilot-vendor --check` passes.
+
+**Owner's check.** After the pin's pull request merges, in this clone, run `! plugins/autopilot/bin/autopilot-backlog`: it
+names the commit it read, the done rows above the next open group, and each row as done, in progress (with its branch
+or pull request), can start, or waits (with what on). Push a branch `docs/0-NNN-x` for an open item NNN and run
+`! plugins/autopilot/bin/autopilot-backlog 3`: that item shows in progress with that branch. Run it with `gh` logged out:
+every item reads "in progress: unknown", none "can start".
+
+**Ready check.** `/autopilot:ready #0-403` (2026-12-24), group 4a of `.ai/plan/queue.md`. Before it, the owner decided in
+`/autopilot:research` (2026-12-21; options: A the full draft, B a command with no model, C B as a skill, D wait for M5;
+B taken): (1) a command, no skill; (2) a flat list, not a tree; (3) Touches read as written, no form or check (the
+draft's AC7 "one form, checked" dropped); (4) in progress also from "backlog #0-N" in the factory's pull request titles,
+with the rule written in its `CONTRIBUTING.md`; (5) #0-413 first (done). The checker: points 3, 5 and 7 hold (owner-only
+writes in factory, the pin and the pinned copy make it `human-only`; #0-402 is Done, PR #824); 1, 2, 8, 9 and 11 did not
+and are drafted above; 4 borderline (about 400 lines); 6 it could not check (ADR-0070 is the area); 10 does not apply
+(ci). Impact: the factory plugin only; no frontend, API or migration; `next-item.sh`'s output unchanged (AC4). Its
+questions, answered by the owner: which commit: `origin/main`, named in the output (AC1); a row with no Group: a group of
+its own (AC2); the kind symbol and `**Track:**` of the old AC2: dropped (no script reads Track, nobody asked for the
+symbol, and the "Conventions" sentence the old AC2 would change does not exist); blind spots of decision 4: named in the
+legend (AC3); factory's CONTRIBUTING.md asks for the backlog number but gives no form of it in a pull request's title
+(checked, its lines 70-71; review round 1 found the first draft's "no rule" half true): AC6 adds the form, so Touches
+names it (the same paragraph's dead link to `/ship`, now `/myship`, is fixed on its own, before this item); AC7 and AC10
+taken (without AC10 every factory item shares `profitbuild/factory` and `BACKLOG.md`, and the warning is noise); a line
+in `.ai/context/migration/plugin.md`: yes, each package's step is recorded there. A new test needs no CI change:
+factory's `tests/run.sh` finds `test-*.sh` by name. #0-414 stays separate (in Related): it changes `skipped`, which
+`backlog-autopilot.js` reads, a change of a run's output that a view should not carry; the two touch different parts of
+`next-item.sh`. If the first read shows much more than about 400 lines, AC9 to AC11 move to a new item.
 
 ---
 
