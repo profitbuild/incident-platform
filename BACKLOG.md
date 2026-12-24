@@ -27,9 +27,11 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
   `.ai/context/migration/plugin.md`). `Factory – ulepszenia`: improvements to the factory outside that plan (the first
   ones from the analysis of 100x-engineer-skill, 2026-12-09). Since 2026-12-13 also `Factory – bug naprawa`, a fault in
   what the factory already does, and `Factory – pomiary i audyt`, what the factory measures about itself and what its
-  audits read. The order in which they are done before a new product starts is `.ai/plan/queue.md`, one `Group` per
-  package of the plan (backlog #0-402; its reasons in `.ai/context/migration/plugin.md` "Before a new product"). No
-  script reads the Track; `grep -n '^\*\*Track:\*\*' BACKLOG.md` lists them.
+  audits read. Since 2026-12-21 also `Factory – bezpieczeństwo`: the factory's own security (its guards, what an agent
+  can reach, what a run can leak), each one recorded in the factory's log of security findings (backlog #0-417).
+  The order in which they are done before a new product starts is `.ai/plan/queue.md`, one `Group` per package of the
+  plan (backlog #0-402; its reasons in `.ai/context/migration/plugin.md` "Before a new product"). No script reads the
+  Track; `grep -n '^\*\*Track:\*\*' BACKLOG.md` lists them.
 - **Autopilot fields** (optional; an item without them is never picked by the autopilot). A second
   line under the Type/Priority/Status line, and a third with the predicted reach:
   `**Autopilot:** ready | proposed | not-ready | human-only · **Risk:** low | high · **Complexity:** low | medium | high · **Depends on:** #0-N, …`
@@ -255,6 +257,8 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-413](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it | ci | Medium | Open |
 | [0-414](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | Every run names each of the owner's queue rows it passes over, about 52 on today's queue | ci | Low | Open |
 | [0-415](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | An unverifiable claim reaches the owner without anyone trying to settle it | ci | Medium | Open |
+| [0-416](#0-416-one-long-command-stalls-a-guard-until-its-timeout-and-no-guards-entry-sets-a-timeout-of-its-own) | One long command stalls a guard until its timeout, and no guard's entry sets a timeout of its own | security | Medium | Open |
+| [0-417](#0-417-nothing-records-the-factorys-security-findings-what-was-found-in-what-situation-and-what-was-decided) | Nothing records the factory's security findings: what was found, in what situation, and what was decided | security | High | Open |
 
 ---
 
@@ -6377,3 +6381,112 @@ AC5. #767's claim (`ver-65689f6d`, Spring Boot's listener order) is answered `ve
 AC6. #0-361's `ver-e9fab8e2` (the class's own `@TestPropertySource` wins over a composed one on a conflicting key, a
      claim about the change's own behaviour, #0-369's AC2) is settled by a test of this round, in a replay of its claims.
 AC7. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here to the factory commit that does it.
+
+---
+
+### 0-416. One long command stalls a guard until its timeout, and no guard's entry sets a timeout of its own
+
+**Track:** Factory – bezpieczeństwo
+**Type:** security · **Priority:** Medium · **Status:** Open. Found 2026-12-21 while measuring the factory's CI for
+#0-413; the owner, in an interactive session (the first entry of #0-417's log).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Related:** #0-413, #0-162 (ADR-0039: the guards fail closed), #0-417
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/hooks.json`, `plugins/autopilot/hooks/_lib.sh`, `plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/checks/check-hook-entries.rb` and its cases, `plugins/autopilot/tests/_run.sh` and `test-runners.sh` (#0-413's leftovers); here: the pin and the pinned copy: owner-only)
+
+**Problem.**
+- **The guards' tokenizer is quadratic.** `shell_words` (`plugins/autopilot/hooks/_lib.sh:167`), which every Bash guard
+  uses to read a command, walks it one character at a time (`${s:$i:1}`, `tok="$tok…"`). Its time grows with the
+  square of the command's length.
+  - Measured on Linux with `git_path_unsafe` on one word of 10,000 / 20,000 / 40,000 / 70,000 characters: 5.6 / 14.5 /
+    47 / 70 s. `LC_ALL=C` changes little: 4.6 / 11 / 31 s.
+- **No guard's entry sets a `timeout`**, so each runs for up to Claude Code's default of 10 minutes
+  ([hooks reference](https://code.claude.com/docs/en/hooks)).
+- **What it allows: a stall, not a bypass.** Every one of the 21 entries of `hooks.json` has `"onFailure": "block"`
+  (ADR-0039, #0-162; `check-hook-entries.rb` fails an entry without it; `preflight.sh` refuses a Claude Code older than
+  2.1.295, which honours it). A guard that runs out of time therefore blocks the call.
+  - An agent that writes one command a few hundred kilobytes long, by mistake or led by text it did not write, holds
+    the run for up to 10 minutes on that call, then is refused.
+  - The same code slows CI: `test-hooks.sh`'s case of #0-400 alone takes 71 of its 95 s, and #0-413's parallel runner
+    gained little because of it.
+- **Confirmed, not found broken:** on Claude Code 2.1.353 (`claude -p`, a scratch directory, 2026-12-21):
+  - a hook that runs past its `timeout` without `onFailure` → the Bash call ran;
+  - the same with `"onFailure": "block"`, as every entry here has → blocked.
+
+  This was first reported as a bypass by mistake. A search that never ran was read as "no entry sets it", and
+  #0-417's review caught it before anything shipped (SF-2026-01 tells it).
+
+**Approach.**
+- A bound on the command's length in `shell_words`: a command longer than the bound is refused at once, as fail-closed
+  as any other refusal.
+- `shell_words` reads each run of plain characters at once, with one regular expression, in place of one character at a
+  time.
+- An explicit `timeout` on every entry, short enough that a stall cannot hold a run for long, and checked.
+
+**Acceptance criteria (draft).**
+AC1. A Bash command longer than a stated bound is refused by the guards with a reason that names the bound; a case in
+     `test-hooks.sh` checks it, and the bound is above any command the agents' definitions ask for.
+AC2. `shell_words` takes time linear in the command's length: a test reads a command just under the bound in under 2 s,
+     and every existing case of `test-hooks.sh` passes unchanged.
+AC3. Every entry of `hooks.json` has an explicit `timeout`, and `check-hook-entries.rb` fails an entry without one, with
+     cases. `"onFailure": "block"` stays on every entry.
+AC4. #0-413's leftovers in `tests/_run.sh` and `test-runners.sh` (review round 2 of factory#51):
+     - the "stopped" case's wait loop ends as soon as the hanging file has started;
+     - a TERM exits 143;
+     - the header says that a signal ends the caller's shell.
+AC5. The time of `Test` and `Test (git 2.43)` on the factory pull request is recorded here and in #0-413's section.
+AC6. SF-2026-01 in #0-417's log is marked fixed with this item's pull requests.
+AC7. On the Claude Code the autopilot runs (the devcontainer's pin, 2.1.328 on 2026-12-21), a guard's hook that runs
+     past its new `timeout` blocks the call: checked once in the devcontainer, the way SF-2026-01's cases were, and
+     recorded here (the review of #0-417, round 2: the preflight's 2.1.295 floor only implies it).
+---
+
+### 0-417. Nothing records the factory's security findings: what was found, in what situation, and what was decided
+
+**Track:** Factory – bezpieczeństwo
+**Type:** security · **Priority:** High · **Status:** Open. The owner, 2026-12-21, after #0-416's finding: "every
+observation about the factory's security, its approach and how its security features are built, in one file of its own".
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-416 (its first entry), README "Infrastructure Hardening"
+**Touches:** factory (`profitbuild/factory`: a new `docs/security-findings.md`, `README.md`, `CONTRIBUTING.md`; here: `README.md` "Infrastructure Hardening" (its "AI factory" part points there), `BACKLOG.md`)
+
+**Problem.** The factory's security is spread over places that each keep a part, and none keeps a finding whole:
+- README "Infrastructure Hardening" ("AI factory (unattended agents)") lists the controls and known gaps as they are
+  now, without how one was found, the situation it was found in, or why it was decided so;
+- the review rules (`factory.md`, FAC-S01..S06) say what a change must keep;
+- the backlog keeps a finding only until its item is done, then it is a closed item among hundreds in BACKLOG-DONE;
+- review records and this conversation's memory keep the rest, where nobody looks.
+
+What would get lost is the reasoning. #0-416's finding (one long command stalls a guard until its timeout; ADR-0039
+keeps the call blocked then) was first reported as a bypass by mistake, and the review that caught it is the lesson:
+the next session working on the guards should find both, with their tests, without knowing to look for them.
+
+**Approach.** One file in the factory's repository, `docs/security-findings.md`, since the findings are about the
+factory's code and serve every product it runs. It is a log, newest first, one entry per finding or observation, each
+with:
+- **an id and a date**: `SF-<yyyy>-<nn>`;
+- **the context**: what was being done when it was found, and by whom;
+- **the situation**: the threat, who can act and with what input, and what they reach (a scenario, not a rule);
+- **the evidence**: the commands and results, measured or only reasoned, said which;
+- **the assessment**: severity, what holds it today, what does not;
+- **the decision and its state**: the item that fixes it ("to be fixed by", then "fixed by" with its pull requests), or
+  "accepted" with why.
+
+README's inventory stays the state of the controls and points to the entries. An entry is never removed, only marked
+fixed or superseded.
+
+**Disclosure** (review round 1): the factory's repository is public. A finding that would let someone get past a
+control goes into the log only with its fix or after it; until then it lives in its backlog item, described without a
+recipe. A finding that does not (a stall that fails closed, a control confirmed, a false alarm) may go in at once.
+
+At first only the owner's sessions write it, as part of the pull request that finds or fixes the issue. Agents that
+propose an entry are later work (the owner, 2026-12-21: wanted, not now).
+
+**Acceptance criteria (draft).**
+AC1. `docs/security-findings.md` exists in `profitbuild/factory` with its rules at the top (what an entry holds, who
+     writes it, never removed, the disclosure rule), and its first entry SF-2026-01 is #0-416's finding, whole: the
+     context (measuring CI for #0-413), the situation (a long command stalls a guard; ADR-0039 keeps the call blocked),
+     the evidence (the timings and the cases of 2026-12-21), the false alarm and how review caught it, the assessment
+     and the decision (#0-416).
+AC2. Factory's `README.md` and `CONTRIBUTING.md` point to it; this repository's README "Infrastructure Hardening"
+     ("AI factory") says where the findings are.
+AC3. An entry names no product's customer data, no secret and no exploit beyond what its fix needs to be understood
+     (the factory's repository is public).
+AC4. A follow-up item is written for agents to propose entries (the owner's wish, 2026-12-21), not done here.
