@@ -255,6 +255,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-413](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it | ci | Medium | Open |
 | [0-414](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | Every run names each of the owner's queue rows it passes over, about 52 on today's queue | ci | Low | Open |
 | [0-415](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | An unverifiable claim reaches the owner without anyone trying to settle it | ci | Medium | Open |
+| [0-418](#0-418-a-claim-about-a-dependencys-code-has-no-source-the-verifier-can-read) | A claim about a dependency's code has no source the verifier can read | ci | Low | Open |
 
 ---
 
@@ -5043,10 +5044,10 @@ AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and 
 
 **Track:** Factory – migracja kompromisowa
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the live test of #0-346 step 4a.2a (#0-86, 2026-12-04, the owner).
-Option B (a dependency's sources from the local repository, no network) moved to #0-415 (the owner, 2026-12-21): what
+Option B (a dependency's sources, no new network) moved to #0-415 (the owner, 2026-12-21), then to #0-418 (2026-12-22): what
 is left here is A, the web sources, for what is not code (reference docs).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346 (step 4a.2b: the verifier's domains are `.factory/autopilot.json`'s, read from the base)
-**Touches:** factory (`.factory/autopilot.json` `verifierDomains`, `.claude/settings.autopilot.json` `WebFetch(domain:…)`, `.devcontainer/init-firewall.sh` `ALLOWED_DOMAINS`, `.claude/agents/verifier.md`: owner-only; option B's files are #0-415's), docs (ADR-0037 amended or a new ADR, `docs/ai-factory.md`), root (README.md "Infrastructure Hardening")
+**Touches:** factory (`.factory/autopilot.json` `verifierDomains`, `.claude/settings.autopilot.json` `WebFetch(domain:…)`, `.devcontainer/init-firewall.sh` `ALLOWED_DOMAINS`, `.claude/agents/verifier.md`: owner-only; option B's files are #0-418's), docs (ADR-0037 amended or a new ADR, `docs/ai-factory.md`), root (README.md "Infrastructure Hardening")
 
 **Problem.** #0-86 stopped BLOCKED twice (draft PR #753) on four claims about Spring Boot's own code
 (`AutoConfigurationExcludeFilter`, `TestTypeExcludeFilter`, `AnnotatedClassFinder` and what a test did on main's code):
@@ -5074,7 +5075,8 @@ https, no query string).**
     neither fits.
   Every new host is a new egress: `init-firewall.sh` opens it for every process of the container, by IP (FAC-S02), so
   each is a decision of its own; a docs host can carry data in a path to its own logs only.
-- (B) No network: the gate (or a profile script) copies the sources of the classes a claim names, from the resolved
+- (B) No network (moved to #0-418, 2026-12-22, where the local repository is measured to hold no `-sources.jar`, so the
+  sources are downloaded): the gate (or a profile script) copies the sources of the classes a claim names, from the resolved
   version's `-sources.jar` in the local Maven repository (or `javap -p` output where none is published), into
   `.ai/runs/`, where the verifier's read scope already reaches (a new `--name` pattern). Exact to the resolved version,
   no new egress, but a step of the gate that has to know the claimed classes (the reviewers name them in `unverified`, or
@@ -5091,7 +5093,7 @@ AC2. Every new source is version-pinned (a tag, a version path, or the resolved 
 AC3. A new web prefix is in `verifierDomains`, the settings' `WebFetch(domain:…)` and the firewall, and
      `check-web-access.sh` passes; no prefix lets anyone but the vendor write under it (no issues, pull requests,
      comments, gists or user content), and the README "Infrastructure Hardening" names each new egress.
-AC4. (Moved to #0-415 AC3 with option B, 2026-12-21.)
+AC4. (Moved with option B to #0-415 AC3, 2026-12-21, then to #0-418, 2026-12-22.)
 
 ---
 
@@ -6327,14 +6329,17 @@ AC3. The pin moves here to the factory commit that does it.
 
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From the analysis of package 6 (#0-356, #0-334; the owner,
-2026-12-21). It takes over #0-356 (whose stop #0-367 removed), #0-355's option B and #0-369 (a claim about the change's
-own behaviour becomes a test: one round for both, review round 1 of this reshaping, ARC-02).
+2026-12-21). It takes over #0-356 (whose stop #0-367 removed) and #0-369 (a claim about the change's own behaviour
+becomes a test: one round for both, review round 1 of this reshaping, ARC-02). Narrowed to a test by its
+`/autopilot:research` (the owner, 2026-12-22): a dependency's sources, #0-355's option B, are #0-418, after this round's
+counts.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (in `profitbuild/factory`: `plugins/autopilot/workflows/backlog-autopilot.js`,
-`plugins/autopilot/agents/implementer.md` and `implementer-light.md`, `plugins/autopilot/agents/verifier.md`,
-`plugins/autopilot/profiles/spring-boot/` (a script of the gate that copies sources), `plugins/autopilot/hooks/read-scope.sh`,
-`plugins/autopilot/skills/ship-record/SKILL.md`, their tests under `plugins/autopilot/tests/` and `plugins/autopilot/hooks/`;
-`.factory/plugin.pin` here: owner-only), docs (`docs/ai-factory.md`, ADR-0037 amended)
+`plugins/autopilot/agents/implementer.md` and `implementer-light.md`, a script under `plugins/autopilot/scripts/` that
+resets the branch, `plugins/autopilot/profiles/spring-boot/profile.json` and `plugins/autopilot/schemas/profile.schema.json`
+(the profile's test paths), `plugins/autopilot/skills/ship-record/SKILL.md`, `plugins/autopilot/rules/audit.md`, their
+tests under `plugins/autopilot/tests/`; `.factory/plugin.pin` here: owner-only), docs (`docs/ai-factory.md`, ADR-0037
+amended)
 
 **Problem.** Since #0-367 a claim the verifier answers `unverifiable` no longer stops the run: it goes on to acceptance
 and ships a ready PR labelled `needs-decision`, the claim quoted first. Nobody tries to settle it before: the implementer
@@ -6344,36 +6349,108 @@ owner settled each with a test or the dependency's code (`javap`, a real start);
 The verifier has no source for that (#0-355): it reads the gate's artifact and six advisory hosts.
 
 **Decided (the owner, 2026-12-21).** Before the run ships a claim as a decision, the implementer tries to settle it,
-with no new network: by a test that shows the claimed behaviour, or by the dependency's own sources, which the gate
-copies from the local Maven repository into `.ai/runs/` (#0-355's option B), where the verifier reads them. An agent with
-web search is not part of it: a page or a search result is anyone's text, so it could at most add evidence for the
-owner, never settle a claim; it comes only if this round settles too few (to measure on the runs).
+with no new network. An agent with web search is not part of it: a page or a search result is anyone's text, so it
+could at most add evidence for the owner, never settle a claim; it comes only if this round settles too few (to measure
+on the runs).
 
-**Open for its analysis** (review round 2 of this reshaping, architecture; questions, not decisions):
-- whether the round counts toward the review's limit of three rounds, and what the dimensions judge in it (the delta
-  only, under the round-3 rule?);
-- who decides that a test settles a claim: the verifier reads only the gate's files, not the branch's test code, so it
-  is the dimension that raised the claim dropping it from `unverified` on the re-run;
-- a missing or malformed answer of the implementer's call, or a throw, ships the claims as `needs-decision`, never as
-  settled (fail closed);
-- whether checking a jar's checksum against Maven Central is new network for the gate, or the host Maven already uses
-  behind the container's firewall.
+**Decided (the owner, 2026-12-22, its `/autopilot:research`).**
+- **A test only.** A test shows the behaviour of the version the change resolves, in this product, which a source can
+  only suggest, and each of the four claims so far could be (PR #767's own tests already showed its claim). A dependency's sources (#0-355's option B)
+  are #0-418, started only when this round's counts (AC4) show claims a test did not settle: they add a download, a
+  checksum, files the verifier reads and a wider read scope, for a case not seen yet.
+- **The round is outside the limit of three**, after the panel approves in any round, and the delta is judged under the
+  round-3 rules (only correctness and security can still block), with no fix after it: the precedent of the acceptance
+  fix (`backlog-autopilot.js`, its `fix-acceptance` branch), not a second kind of round.
+- **The dimensions that raised the claims, plus security and general**, judge the delta, as in every round 2+: the
+  new test runs in the gate.
+- **Who decides that a test settles a claim:** the dimension that raised it, by leaving it out of `unverified` on the
+  re-run; `openClaims()` already reads each dimension's latest word, so no new mechanism. The verifier reads only the
+  gate's files, not the branch's test code. A claim counts as settled only when both hold: the implementer named a test
+  for its id and the dimension left it out; either alone ships it as the owner's decision (fail closed, review round 1
+  of this narrowing, FAC-A02).
+- **Never worse than today.** The delta may change only the profile's test paths. Any other path, a red gate, a
+  blocking finding, or an implementer that gives no answer, a malformed one or throws: a script resets the branch to
+  the head before the round (it is not pushed yet) and the claims ship as `needs-decision`, as today (#0-367). So do a
+  reviewer's `NEEDS_HUMAN`, an upheld dispute or an invalid verdict on the round's delta, and a verifier with no answer
+  in the round: the delta is dropped, so what they objected to is gone (review round 3 of this narrowing, FAC-A02).
+  After a reset the claims that ship are those of the verification before the round: the round's verdicts do not count
+  for `openClaims()`, or a claim a dimension dropped for the test the reset removed would be lost (review round 4). A claim
+  the verifier refutes in the round stops the item, as after the acceptance fix (`backlog-autopilot.js`, its
+  verification after `fix-acceptance`): the change rests on a fact shown false, which a reset would hide (review
+  round 2 of this narrowing, FAC-A02).
+- **Once per item, before acceptance.** The round runs after the panel's approval only; claims the verification after
+  an acceptance fix leaves unsettled ship as today, with no second round (the agent budget, AC7), and the acceptance
+  fix's review sees the round's tests as part of the change (review round 2, ARC-02).
+- Measured for it: the local Maven repository holds no `-sources.jar` (a build never downloads one), so option B
+  downloads, never copies (#0-418).
+
+**Acceptance criteria.**
+AC1. When the verifier answers `unverifiable` on an approved round, the run gives those claims, by id, to the
+     implementer once (a mode of its own), then runs the gate, the dimensions that raised them plus security and
+     general on the delta under the round-3 rules, and the verifier; a claim still `unverifiable` reaches the PR's
+     decision. The round does not count toward the limit of three rounds, and runs after an approval in round 3 too;
+     it runs once per item, before acceptance, never after an acceptance fix (a test of the workflow with a fake
+     agent()).
+AC2. The implementer settles a claim only by a test the gate runs, or leaves it with a reason; it never rewrites a claim.
+     Its answer names, per claim id, the test or the reason. A claim is settled only when the implementer named a test
+     for its id and every dimension that raised it left it out of `unverified` on the re-run; a test named for a claim
+     a dimension still lists, or a claim dropped with no test named, ships as the owner's decision. A reworded claim cannot be
+     told from a new one, so a dimension whose re-run adds any claim settles none of its old ones: a claim it rewords
+     reaches the decision in both wordings, never as settled by the test named for the old one. After the round, every
+     later `openClaims()`, the verification after an acceptance fix included, applies this rule: a claim a dimension
+     dropped counts as settled only with a test named for its id (review round 5 of this narrowing, FAC-A02; a test of
+     each).
+AC3. The round's delta touches only the profile's test paths (a field of `profile.json`, `src/test/` for spring-boot);
+     on any other path, a gate that does not pass, a blocking finding, or an implementer's answer missing, malformed or
+     thrown, a reviewer's `NEEDS_HUMAN`, an upheld dispute or an invalid verdict on the delta, or a verifier with no
+     answer in the round, a script resets the branch to the head before the round and the run ships the claims as
+     today, the claims of the verification before the round, never fewer (the round's verdicts do not count for
+     `openClaims()` after a reset); a claim the verifier refutes in the round stops the item (a test for each).
+AC4. The PR's record (`ship-record`) says, for each claim, whether the round settled it and by which test, or why not,
+     and the audit's stage table (`plugins/autopilot/rules/audit.md`) has the round, so the audit counts how many
+     claims it settles (what decides #0-418 and an agent with web search).
+AC5. #767's claim (`ver-65689f6d`, Spring Boot's listener order) is settled by a test of the round, in a replay of its
+     claims.
+AC6. #0-361's `ver-e9fab8e2` (the class's own `@TestPropertySource` wins over a composed one on a conflicting key, a
+     claim about the change's own behaviour, #0-369's AC2) is settled by a test of the round, in a replay of its claims.
+AC7. The agent budget (`MAX_AGENT_CALLS`, 45) still holds a run with three review rounds, an acceptance fix and this
+     round, or is raised with the reason.
+AC8. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here to the factory commit that does it.
+
+---
+
+### 0-418. A claim about a dependency's code has no source the verifier can read
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open, deferred (the owner, 2026-12-22, the `/autopilot:research` of
+#0-415): #0-355's option B, split off #0-415. It starts when #0-415's counts (its AC4) show claims about a
+dependency's code that a test did not settle; none so far.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-415
+**Touches:** factory (in `profitbuild/factory`: `plugins/autopilot/workflows/backlog-autopilot.js`,
+`plugins/autopilot/agents/verifier.md`, a script under `plugins/autopilot/profiles/spring-boot/` that downloads sources,
+`plugins/autopilot/hooks/read-scope.sh` and its entry in `plugins/autopilot/hooks/hooks.json`, their tests;
+`.factory/plugin.pin` here: owner-only), docs (`docs/ai-factory.md`, ADR-0037 amended)
+
+**Problem.** A claim about how a dependency's code behaves that a test cannot show well (thread safety, a path no test
+reaches) still ships as the owner's decision after #0-415's round: the verifier reads only the gate's artifact and six
+advisory hosts (#0-355).
+
+**Found by #0-415's analysis (2026-12-22, measured).** The local Maven repository holds no `-sources.jar` (a build never
+downloads one), so the sources are downloaded, not copied. Maven Central publishes a `.sha1` beside the sources jar
+(`spring-boot-3.5.16-sources.jar`: equal to the file's own; no `.sha256`). Maven 3.9's default checksum policy is
+`warn`, so `dependency:get` would only warn on a mismatch: a script compares the sums itself. Both Maven Central hosts are
+already in the container's firewall and `repo1.maven.org/maven2/` in the verifier's allow-list: no new network.
+
+**Approach (draft).** The verifier, answering `unverifiable`, may name the artifacts (`groupId:artifactId`) whose
+sources would settle a claim; a script of the gate takes only those in the head's `dependency-tree`, at its version,
+downloads the sources jar and its `.sha1` from Maven Central into a new directory (one that exists is refused), never
+from the local repository, compares the sums, unpacks it with an index of its files (the verifier has no Glob), and the
+verifier answers again. No agent chooses the classes for it.
 
 **Acceptance criteria (draft).**
-AC1. When the verifier answers `unverifiable` on an approved round, the run gives those claims to the implementer once
-     (a mode of its own, at most one round), then runs the gate, the dimensions that raised them and the verifier again;
-     only a claim still `unverifiable` reaches the PR's decision (a test of the workflow with a fake agent()).
-AC2. The implementer settles a claim only by a test the gate runs, or leaves it; it never rewrites a claim, and a claim
-     it leaves is shipped as today (#0-367).
-AC3. The gate copies the sources of the classes a claim names from the resolved version's `-sources.jar` into
-     `.ai/runs/` by a script, never an agent, and only a jar whose checksum equals Maven Central's for that version (the
-     branch's own build could have written the local one); `read-scope.sh`'s verifier scope names them, and
-     `test-hooks.sh` shows the verifier still reads nothing else.
-AC4. The PR's record (`ship-record`) says, for each claim, whether this round settled it and by what (a test, a
-     source), or why not, and the audit's stage table (`plugins/autopilot/rules/audit.md`) has the round, so the audit
-     counts how many claims it settles (what decides on an agent with web search).
-AC5. #767's claim (`ver-65689f6d`, Spring Boot's listener order) is answered `verified`, with a source and a quote, in a
-     replay of its claims.
-AC6. #0-361's `ver-e9fab8e2` (the class's own `@TestPropertySource` wins over a composed one on a conflicting key, a
-     claim about the change's own behaviour, #0-369's AC2) is settled by a test of this round, in a replay of its claims.
-AC7. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here to the factory commit that does it.
+AC1. The script downloads only artifacts of the head's dependency tree, at its version, and refuses a sum that differs,
+     a missing `.sha1` and an existing directory (a test for each).
+AC2. `read-scope.sh`'s verifier scope names the new files, and `test-hooks.sh` shows the verifier still reads nothing
+     else.
+AC3. #767's claim (`ver-65689f6d`) is answered `verified`, with a source and a quote, in a replay of its claims.
+AC4. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here.

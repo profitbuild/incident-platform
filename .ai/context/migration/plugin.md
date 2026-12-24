@@ -124,11 +124,12 @@ Changed at the move, with the owner:
   the named volumes, the images, the SSH agent); until #0-116 the autopilot runs only under the owner's watch.
 - **Left out on purpose:** what waits for auto-merge or Issues (#0-153, #0-264, #0-265,
   #0-331); #0-392, deferred; this repository's own CI, rules and tests (#0-112, #0-214, #0-224, #0-230 to #0-232, #0-255,
-  #0-256, #0-316, #0-337, #0-371, #0-375); the dispatcher and its VM, with #0-311 and #0-399; #0-334, deferred (below).
+  #0-256, #0-316, #0-337, #0-371, #0-375); the dispatcher and its VM, with #0-311 and #0-399; #0-334 and #0-418, deferred (below).
 
 Changed after the move, with the owner (2026-12-21, the analysis of package 6):
 - package 6 is #0-415: before a claim the verifier cannot settle ships as the owner's decision, the implementer tries to
-  settle it by a test or a dependency's sources (#0-355's option B, moved there); no new network;
+  settle it by a test; no new network. Narrowed by its `/autopilot:research` (2026-12-22): a dependency's sources
+  (#0-355's option B) are #0-418, Low, out of the queue until #0-415's counts show a claim a test did not settle;
 - #0-356 closed: since #0-367 a reworded claim no longer stops a resume, it reaches the PR's decision;
 - #0-369 folded into #0-415 (package 23 keeps #0-376): one round turns a claim into a test, not two mechanisms;
 - #0-334 deferred, Low, out of the queue: it comes back when a third `needs-decision` PR needs a change, or when a new
