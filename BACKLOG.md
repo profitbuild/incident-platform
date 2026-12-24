@@ -254,7 +254,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-410](#0-410-nothing-checks-the-index-annotations-of-incident--escalation--oncall--and-postmortem-service) | Nothing checks the `@Index` annotations of incident-, escalation-, oncall- and postmortem-service | tech-debt | Low | Open |
 | [0-411](#0-411-nothing-checks-a-stored-enums-values-against-its-columns-check) | Nothing checks a stored enum's values against its column's `CHECK` | bug | Medium | Open |
 | [0-412](#0-412-the-path-gate-does-not-see-a-file-whose-name-git-quotes) | The path gate does not see a file whose name git quotes | bug | Low | Open |
-| [0-413](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it | ci | Medium | Open |
 | [0-414](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | Every run names each of the owner's queue rows it passes over, about 52 on today's queue | ci | Low | Open |
 | [0-415](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | An unverifiable claim reaches the owner without anyone trying to settle it | ci | Medium | Open |
 | [0-416](#0-416-one-long-command-stalls-a-guard-until-its-timeout-and-no-guards-entry-sets-a-timeout-of-its-own) | One long command stalls a guard until its timeout, and no guard's entry sets a timeout of its own | security | Medium | Open |
@@ -6271,36 +6270,6 @@ AC2. The path lists of `changed-paths.sh` and `paths.sh` are read the same way.
 AC3. `paths.sh`'s comment on `git grep`'s exit code says 1 is "no match" (it says "no such file"; the architecture
      review of PR #823).
 AC4. The pin moves here to the factory commit that does it.
-
----
-
-### 0-413. The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-20, during the review rounds of profitbuild/factory#50
-(#0-402): `/autopilot:review factory#<n>` reads the pull request's own CI as its gate (`fetch-factory-pr.sh`), so each round
-waits for it.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-339, #0-343 (this repository's Factory guards and Lint Workflows made parallel)
-**Touches:** factory (`profitbuild/factory`: `.github/workflows/` (its CI), `plugins/autopilot/tests/run.sh`; here: nothing but the pin, if the plugin's copy changes)
-
-**Problem.** Measured on factory#50's run 50680433163 (2026-12-20): the job `Test` takes 6.5 minutes, its steps one after
-another: the dispatcher's tests 1.5 min, the plugin's tests 4 min (`tests/run.sh`, its 18 files one after another), the
-plugin's checks 45 s; `Test (git 2.43)` 5 min; Lint Workflows 25 s, Secret Scan 10 s. A factory pull request went
-through five review rounds that day, each waiting about 8 minutes before its panel could start.
-
-**Approach.** As #0-339 and #0-343 did here: `tests/run.sh` runs its test files at the same time (each makes its own
-temporary directory), with every file's log kept and printed, and a failure still fails the run; the job `Test`'s three
-steps become jobs that run beside each other. Not chosen: a review of a factory change before it is pushed (a
-`--local` mode of `fetch-factory-pr.sh`): its gate would be the author's own run, not the pull request's CI (ADR-0037),
-and it shortens only the wait for a review, not for a merge.
-
-**Acceptance criteria (draft).**
-AC1. `plugins/autopilot/tests/run.sh` runs its test files in parallel; a failing file fails the run and its log is shown
-     whole, and a file that crashed in its setup is not read as passed (#0-393's lesson).
-AC2. The job `Test`'s steps (the dispatcher's tests, the plugin's tests, the plugin's checks) run as parallel jobs; the
-     required checks of factory's `main` are updated to their names in the same change.
-AC3. The time of the slowest job on the first factory pull request after the change is recorded here, against the 6.5
-     minutes above (a forecast of 2 to 3 minutes, not measured).
 
 ---
 

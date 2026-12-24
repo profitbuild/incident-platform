@@ -236,6 +236,7 @@ resolvable.
 | 0-407 | `check-queue.sh` and `next-item.sh` pass the backlog's items to jq through stdin, not one argument Linux refuses past 128 KiB, and the queue tests fail on an empty answer (profitbuild/factory#48); details in [the section](#0-407-the-backlogs-items-reach-jq-as-one-argument-which-linux-refuses-past-128-kib) | PR #820 |
 | 0-384 | The migration reviewer is called for every changed main source file that maps or declares an enum, whatever its changed lines say, and MIG-03 compares an enum's values with its column's `CHECK` (profitbuild/factory#49); details in [the section](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | PR #823 |
 | 0-402 | One queue, `.ai/plan/queue.md`, for the owner's sessions and the autopilot: `human-only` rows are queued and passed over, an optional `Group` column, the table read only as GitHub renders it; the plan "Before a new product" moved into it (profitbuild/factory#50); details in [the section](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | PR #824 |
+| 0-413 | The plugin's test files run at the same time (`run_files`, `PLUGIN_TEST_JOBS`); a stopped run names what had not ended (profitbuild/factory#51). CI gained little until #0-416 makes the guards' tokenizer linear; details in [the section](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | PR #830 |
 | 0-36 | notification-service's `NotificationIndexSchemaIntegrationTest` reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection (exactly three) and asserts each exists in `pg_indexes` after the real Flyway migrations on `postgres:16-alpine`, with a negative control on an index V5 dropped; `NotificationLog`'s Javadoc names the test; the other services are #0-410; details in [the section](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | PR #826 |
 | 0-356 | Closed as overtaken by #0-367: a reworded claim no longer stops a resume; settling a claim before it ships is #0-415; details in [the section](#0-356-an-accepted-claim-comes-back-under-a-new-id-when-a-reviewer-rewords-it) | PR #828 |
 | 0-369 | Folded into #0-415 (one round turns a claim into a test); its review rule dropped on purpose; details in [the section](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | PR #828 |
@@ -7822,3 +7823,63 @@ an advisory).
 **Acceptance criteria (draft).**
 AC1. The review rules tell a claim the verifier can settle from a claim a test settles, and the reviewers raise the second as a test to write.
 AC2. A replay of #0-361's round 1 under the rule leaves `ver-e9fab8e2` as a test request, not an unverified claim.
+
+---
+
+### 0-413. The factory's CI takes about 8 minutes, and every review round of a factory pull request waits for it
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #830 (2026-12-21); was Open. The owner, 2026-12-20, during the review rounds of profitbuild/factory#50
+(#0-402): `/autopilot:review factory#<n>` reads the pull request's own CI as its gate (`fetch-factory-pr.sh`), so each round
+waits for it.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-339, #0-343 (this repository's Factory guards and Lint Workflows made parallel)
+**Touches:** factory (`profitbuild/factory`: `.github/workflows/` (its CI), `plugins/autopilot/tests/run.sh`; here: nothing but the pin, if the plugin's copy changes)
+
+**Problem.** Measured on factory#50's run 50680433163 (2026-12-20): the job `Test` takes 6.5 minutes, its steps one after
+another: the dispatcher's tests 1.5 min, the plugin's tests 4 min (`tests/run.sh`, its 18 files one after another), the
+plugin's checks 45 s; `Test (git 2.43)` 5 min; Lint Workflows 25 s, Secret Scan 10 s. A factory pull request went
+through five review rounds that day, each waiting about 8 minutes before its panel could start.
+
+**Approach.** As #0-339 and #0-343 did here: `tests/run.sh` runs its test files at the same time (each makes its own
+temporary directory), with every file's log kept and printed, and a failure still fails the run; the job `Test`'s three
+steps become jobs that run beside each other. Not chosen: a review of a factory change before it is pushed (a
+`--local` mode of `fetch-factory-pr.sh`): its gate would be the author's own run, not the pull request's CI (ADR-0037),
+and it shortens only the wait for a review, not for a merge.
+
+**Acceptance criteria (draft).**
+AC1. `plugins/autopilot/tests/run.sh` runs its test files in parallel; a failing file fails the run and its log is shown
+     whole, and a file that crashed in its setup is not read as passed (#0-393's lesson).
+AC2. The job `Test`'s steps (the dispatcher's tests, the plugin's tests, the plugin's checks) run as parallel jobs; the
+     required checks of factory's `main` are updated to their names in the same change.
+AC3. The time of the slowest job on the first factory pull request after the change is recorded here, against the 6.5
+     minutes above (a forecast of 2 to 3 minutes, not measured).
+
+**Done (2026-12-21, profitbuild/factory#51 and PR #830).**
+- **AC1 (done).** `run_files` (`plugins/autopilot/tests/_run.sh`, the body of `tests/run.sh` and `checks/run.sh`) runs the
+  test files at once, at most `PLUGIN_TEST_JOBS` (default one per processor). Each file's output is printed whole, in
+  the order given.
+  - From review round 1: a run stopped by a signal stops the files still running, prints what each said so far and
+    names the ones that had not ended. A runner that dies is exit 255.
+  - The runner's own tests show running at once, and a bound of 1, by the order of what the files write, not by a
+    clock.
+  - CI of the second commit found a zombie, a stopped file that `kill -0` counted as alive under the CI container's
+    PID 1, which reaps nothing. The fix, a runner that waits for the file it stopped, was reproduced under such a
+    PID 1 first.
+- **AC2 (changed with the owner): not done.** The job's steps as jobs of their own would be new required checks of
+  factory's ruleset, the owner's to change. #0-339 found the same here for its shards.
+- **AC3 (measured, and the forecast was wrong).**
+
+  | | Before (run 50680433163) | 5a0f4a9 | fb74e9a |
+  |---|---|---|---|
+  | `Test` | 6 min 30 s | 6 min 15 s | 5 min 41 s |
+  | `Test (git 2.43)` | 5 min | 3 min 50 s | 4 min 39 s |
+
+  The local run on 4 CPUs took 107 s for the whole suite, but CI gained little. `test-hooks.sh` is the bound: one of
+  its cases (#0-400) spends about 70 s of CPU in the guards' tokenizer, which is quadratic, and in `Test` it rose to
+  210 s while competing for the cores. Measuring this found #0-416, a guard that runs out of time lets the call run,
+  and that item makes the tokenizer linear. The gain the forecast promised comes with it.
+- **Left, minor (review round 2, non-blocking), for #0-416, which changes these tests anyway:**
+  - the "stopped" case's wait loop always takes 3.5 s;
+  - a stopped run exits 130 for a TERM too (143 is the convention);
+  - `_run.sh`'s header does not say that a signal ends the caller's shell;
+  - the pool idiom is in `_run.sh` and `checks/test-agent-commands.sh` both.
