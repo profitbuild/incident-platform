@@ -6,7 +6,7 @@
 | 1 | 4a | #0-402 | one queue for the owner's sessions and the autopilot; closed by this pull request |
 | 2 | 4a | #0-403 | `/autopilot:backlog`: shows the queue and what can start; after 4 (#0-335) |
 | 3 | 4b | #0-413 | the factory's CI in parallel: every later factory pull request waits less for its review |
-| 4 | 6 | #0-415 | an unverifiable claim is first settled by a test or a dependency's sources, then shipped; after 3 |
+| 4 | 6 | #0-415 | an unverifiable claim is first settled by a test, then shipped; after 3 |
 | 5 | 7 | #0-226 | the scope the audit reads is recorded right; after 3 |
 | 6 | 7 | #0-228 | the scope the audit reads is recorded right; after 3 |
 | 7 | 8 | #0-396 | the secret scan of a commit cannot be skipped; after 1 |
@@ -21,7 +21,7 @@
 | 16 | 13 | #0-398 | no session runs on older or changed guards; after 1 |
 | 17 | 13 | #0-359 | with #0-398 |
 | 18 | 14 | #0-358 | never a whole host; after 1 |
-| 19 | 14 | #0-355 | the verifier has web sources for what is not code (a dependency's code is #0-415's) |
+| 19 | 14 | #0-355 | the verifier has web sources for what is not code (a dependency's code is #0-418's) |
 | 20 | 15 | #0-336 | the ntfy topic stays out of the logs |
 | 21 | 16 | #0-366 | `/autopilot:review` of someone else's branch misses no file that steers the session |
 | 22 | 17 | #0-204 | tokens, model and time per agent call; after 3, 8, 10 |
