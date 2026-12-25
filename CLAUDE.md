@@ -264,6 +264,13 @@ here, for every agent of either plugin and for whoever readies an item:
 - **Branch first.** A change starts on its own branch, created from a `main` that is clean and up to date with
   `origin/main` (`git switch -c <prefix>/<name>`, the prefixes of "Conventions"), before the first edit; `main` stays
   equal to `origin/main`. `/myship` ships the branch it finds; `/autopilot:ready` and `/autopilot:plan-backlog` create theirs (2026-12-03).
+- **A clone of its own.** More than one session works on this repository at once, so a session that changes files does
+  it in a clone of its own (`git clone https://github.com/profitbuild/incident-platform.git <a new directory>`), never in
+  another session's checkout: it does not switch that checkout's branch, edit its files or stash its changes. Claude
+  Code shows the files that changed in the session's directory after each command as that command's edits, and the
+  autopilot plugin's hooks and agents load live from that directory's `plugins/`, so in a shared checkout another
+  session's uncommitted work shows up as this session's and runs as its guards (the owner, 2026-12-25: a read-only `gh`
+  command was shown editing `.factory/plugin.pin` and the plugin, written by the session preparing #0-415's pin).
 - **Git commands ready to paste.** When a change is done, give me the exact
   `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
   per service as noted above — not just a description of what to do.
