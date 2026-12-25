@@ -238,6 +238,7 @@ resolvable.
 | 0-402 | One queue, `.ai/plan/queue.md`, for the owner's sessions and the autopilot: `human-only` rows are queued and passed over, an optional `Group` column, the table read only as GitHub renders it; the plan "Before a new product" moved into it (profitbuild/factory#50); details in [the section](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | PR #824 |
 | 0-413 | The plugin's test files run at the same time (`run_files`, `PLUGIN_TEST_JOBS`); a stopped run names what had not ended (profitbuild/factory#51). CI gained little until #0-416 makes the guards' tokenizer linear; details in [the section](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | PR #830 |
 | 0-416 | The Bash guards refuse a command over 4,096 bytes before reading it, and every hook entry has a timeout of its own (30 s, 120 s for the push guard); ADR-0039 amended (profitbuild/factory#54); details in [the section](#0-416-one-long-command-stalls-a-guard-until-its-timeout-and-no-guards-entry-sets-a-timeout-of-its-own) | PR #835 |
+| 0-417 | The factory's log of security findings, `docs/security-findings.md` in profitbuild/factory, with its rules and its disclosure rule and SF-2026-01 as its first entry; factory's README and CONTRIBUTING and this README point to it (factory#52, #58, PR #835); details in [the section](#0-417-nothing-records-the-factorys-security-findings-what-was-found-in-what-situation-and-what-was-decided) | PR #836 |
 | 0-36 | notification-service's `NotificationIndexSchemaIntegrationTest` reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection (exactly three) and asserts each exists in `pg_indexes` after the real Flyway migrations on `postgres:16-alpine`, with a negative control on an index V5 dropped; `NotificationLog`'s Javadoc names the test; the other services are #0-410; details in [the section](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | PR #826 |
 | 0-356 | Closed as overtaken by #0-367: a reworded claim no longer stops a resume; settling a claim before it ships is #0-415; details in [the section](#0-356-an-accepted-claim-comes-back-under-a-new-id-when-a-reviewer-rewords-it) | PR #828 |
 | 0-369 | Folded into #0-415 (one round turns a claim into a test); its review rule dropped on purpose; details in [the section](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | PR #828 |
@@ -8047,3 +8048,68 @@ what the guards read and a timeout of their own, not a linear tokenizer.
   blocked the call (profitbuild/factory's README, its plugin hooks); 2.1.353 did the same here on 2026-12-21.
 - **Left, minor:** the "bound counts bytes" cases do not check that `C.UTF-8` exists (it does on the CI image and on
   macOS); a continuation line of FAC-S04 in `factory.md` lost its indent (it still renders in the bullet).
+
+---
+
+### 0-417. Nothing records the factory's security findings: what was found, in what situation, and what was decided
+
+**Track:** Factory – bezpieczeństwo
+**Type:** security · **Priority:** High · **Status:** Done, PR #836 (2026-12-25); was Open. The owner, 2026-12-21, after #0-416's finding: "every
+observation about the factory's security, its approach and how its security features are built, in one file of its own".
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-416 (its first entry), README "Infrastructure Hardening"
+**Touches:** factory (`profitbuild/factory`: a new `docs/security-findings.md`, `README.md`, `CONTRIBUTING.md`; here: `README.md` "Infrastructure Hardening" (its "AI factory" part points there), `BACKLOG.md`)
+
+**Problem.** The factory's security is spread over places that each keep a part, and none keeps a finding whole:
+- README "Infrastructure Hardening" ("AI factory (unattended agents)") lists the controls and known gaps as they are
+  now, without how one was found, the situation it was found in, or why it was decided so;
+- the review rules (`factory.md`, FAC-S01..S06) say what a change must keep;
+- the backlog keeps a finding only until its item is done, then it is a closed item among hundreds in BACKLOG-DONE;
+- review records and this conversation's memory keep the rest, where nobody looks.
+
+What would get lost is the reasoning. #0-416's finding (one long command stalls a guard until its timeout; ADR-0039
+keeps the call blocked then) was first reported as a bypass by mistake, and the review that caught it is the lesson:
+the next session working on the guards should find both, with their tests, without knowing to look for them.
+
+**Approach.** One file in the factory's repository, `docs/security-findings.md`, since the findings are about the
+factory's code and serve every product it runs. It is a log, newest first, one entry per finding or observation, each
+with:
+- **an id and a date**: `SF-<yyyy>-<nn>`;
+- **the context**: what was being done when it was found, and by whom;
+- **the situation**: the threat, who can act and with what input, and what they reach (a scenario, not a rule);
+- **the evidence**: the commands and results, measured or only reasoned, said which;
+- **the assessment**: severity, what holds it today, what does not;
+- **the decision and its state**: the item that fixes it ("to be fixed by", then "fixed by" with its pull requests), or
+  "accepted" with why.
+
+README's inventory stays the state of the controls and points to the entries. An entry is never removed, only marked
+fixed or superseded.
+
+**Disclosure** (review round 1): the factory's repository is public. A finding that would let someone get past a
+control goes into the log only with its fix or after it; until then it lives in its backlog item, described without a
+recipe. A finding that does not (a stall that fails closed, a control confirmed, a false alarm) may go in at once.
+
+At first only the owner's sessions write it, as part of the pull request that finds or fixes the issue. Agents that
+propose an entry are later work (the owner, 2026-12-21: wanted, not now).
+
+**Acceptance criteria (draft).**
+AC1. `docs/security-findings.md` exists in `profitbuild/factory` with its rules at the top (what an entry holds, who
+     writes it, never removed, the disclosure rule), and its first entry SF-2026-01 is #0-416's finding, whole: the
+     context (measuring CI for #0-413), the situation (a long command stalls a guard; ADR-0039 keeps the call blocked),
+     the evidence (the timings and the cases of 2026-12-21), the false alarm and how review caught it, the assessment
+     and the decision (#0-416).
+AC2. Factory's `README.md` and `CONTRIBUTING.md` point to it; this repository's README "Infrastructure Hardening"
+     ("AI factory") says where the findings are.
+AC3. An entry names no product's customer data, no secret and no exploit beyond what its fix needs to be understood
+     (the factory's repository is public).
+AC4. A follow-up item is written for agents to propose entries (the owner's wish, 2026-12-21), not done here.
+
+**Done (2026-12-25, profitbuild/factory#52, #58, PR #835 and PR #836).**
+- **AC1 (done, factory#52):** `docs/security-findings.md` with its rules at the top (what an entry holds, who writes
+  it, never removed, the disclosure rule added in review round 1) and SF-2026-01, #0-416's finding whole. Its false
+  alarm, a search that never ran (zsh aborted it on a glob with no match) read as "no entry sets `onFailure`", is
+  told in the entry. SF-2026-01 was marked fixed by factory#54.
+- **AC2 (done):** factory's README layout and CONTRIBUTING's "Security findings" point to the log (factory#58); this
+  repository's README "Infrastructure Hardening" names it (PR #835).
+- **AC3 (done):** the disclosure rule. A finding that gets past a control goes in only with its fix or after it, and
+  lives in its backlog item, without a recipe, until then. No entry names customer data or a secret.
+- **AC4 (done):** #0-419 holds the owner's wish that agents propose entries.
