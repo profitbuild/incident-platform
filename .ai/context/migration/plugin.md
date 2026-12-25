@@ -100,7 +100,8 @@ section keeps the reasons. Done before the move:
 - 3: #0-362, #0-370 and #0-385, 2026-12-15;
 - 4: #0-335 and #0-201, 2026-12-17;
 - 5: #0-384, 2026-12-20;
-- 4a: #0-402 (with this move). #0-403 is left.
+- 4a: #0-402 (with this move); #0-403, 2026-12-25: `plugins/autopilot/bin/autopilot-backlog`, the queue as it
+  stands (profitbuild/factory#55, its review two rounds: the view had copied part of `check-queue.sh` and now runs it).
 
 Changed at the move, with the owner:
 - #0-413, the factory's CI in parallel, is package 4b;

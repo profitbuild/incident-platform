@@ -4,7 +4,7 @@
 | # | Group | Item | Why here |
 |---|---|---|---|
 | 1 | 4a | #0-402 | one queue for the owner's sessions and the autopilot; closed by this pull request |
-| 2 | 4a | #0-403 | `/autopilot:backlog`: shows the queue and what can start; after 4 (#0-335) |
+| 2 | 4a | #0-403 | `autopilot-backlog`: a command that shows the queue and what can start; after 4 (#0-335) |
 | 3 | 4b | #0-413 | the factory's CI in parallel: every later factory pull request waits less for its review |
 | 4 | 6 | #0-415 | an unverifiable claim is first settled by a test, then shipped; after 3 |
 | 5 | 7 | #0-226 | the scope the audit reads is recorded right; after 3 |
