@@ -580,12 +580,19 @@ security boundary, so every rule that matters is also enforced outside the model
   profile in `profile-hook.sh`; backlog #0-346 step 4a.2b), and refuse when they cannot. A hook
   that cannot start at all (missing, not executable) or times out is caught by Claude Code itself: every hook entry,
   all in the plugin's `hooks.json` since #0-346 (no settings file or frontmatter carries one), says
-  `"onFailure": "block"` (ADR-0039), and Factory guards
-  (`check-hook-entries.rb`, also skills' and commands' frontmatter) fails an entry without it, one in the background
+  `"onFailure": "block"` and a `timeout` of its own (30 s, 120 s for the push guard's secret scan; ADR-0039 as amended
+  by #0-416), and Factory guards
+  (`check-hook-entries.rb`, also skills' and commands' frontmatter) fails an entry without either, one in the background
   (`async`, which the field does not cover), one that is not a command hook of `plugins/autopilot/hooks/` with plain
   arguments, or one whose hook has no row in the fail-closed table, and a file that repeats a key. The field needs
   Claude Code 2.1.295 or newer (an older one ignores it silently, spike of 2026-10-25): the autopilot's preflight
   refuses any version but `.devcontainer/claude-code.pin`'s, a pin no lower than 2.1.295 (#0-249, ADR-0065).
+  The Bash guards that read a command's words (`shell_words`, `git_path_unsafe`, `redirect_unsafe` and the checks on
+  them) refuse a command longer than 4,096 bytes before they read it (`command_too_long`, #0-416); a guard that only
+  matches text reads any length, as before. Their reading is quadratic, so a long command could hold a guard until its timeout; the costliest shapes at the bound take
+  9 s on Linux, and a test holds them under the entry's 30 s. Long text goes through a file (`git commit -F`,
+  `--body-file`). The factory's security findings, each with its context and evidence, are in `profitbuild/factory`'s
+  `docs/security-findings.md` (#0-417).
   Hook tests: `plugins/autopilot/hooks/test-hooks.sh` (in `profitbuild/factory`'s CI, #0-393), with every hook in a
   fail-closed table (a hook without a row fails Factory guards).
 - **Least privilege per agent**: reviewers, the architect, the auditors and the autopilot's picker run read-only Bash allow-lists

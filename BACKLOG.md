@@ -255,7 +255,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-412](#0-412-the-path-gate-does-not-see-a-file-whose-name-git-quotes) | The path gate does not see a file whose name git quotes | bug | Low | Open |
 | [0-414](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | Every run names each of the owner's queue rows it passes over, about 52 on today's queue | ci | Low | Open |
 | [0-415](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | An unverifiable claim reaches the owner without anyone trying to settle it | ci | Medium | Open |
-| [0-416](#0-416-one-long-command-stalls-a-guard-until-its-timeout-and-no-guards-entry-sets-a-timeout-of-its-own) | One long command stalls a guard until its timeout, and no guard's entry sets a timeout of its own | security | Medium | Open |
 | [0-417](#0-417-nothing-records-the-factorys-security-findings-what-was-found-in-what-situation-and-what-was-decided) | Nothing records the factory's security findings: what was found, in what situation, and what was decided | security | High | Open |
 | [0-418](#0-418-a-claim-about-a-dependencys-code-has-no-source-the-verifier-can-read) | A claim about a dependency's code has no source the verifier can read | ci | Low | Open |
 
@@ -6369,61 +6368,6 @@ AC7. The agent budget (`MAX_AGENT_CALLS`, 45) still holds a run with three revie
      round, or is raised with the reason.
 AC8. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here to the factory commit that does it.
 
----
-
-### 0-416. One long command stalls a guard until its timeout, and no guard's entry sets a timeout of its own
-
-**Track:** Factory – bezpieczeństwo
-**Type:** security · **Priority:** Medium · **Status:** Open. Found 2026-12-21 while measuring the factory's CI for
-#0-413; the owner, in an interactive session (the first entry of #0-417's log).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Related:** #0-413, #0-162 (ADR-0039: the guards fail closed), #0-417
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/hooks.json`, `plugins/autopilot/hooks/_lib.sh`, `plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/checks/check-hook-entries.rb` and its cases, `plugins/autopilot/tests/_run.sh` and `test-runners.sh` (#0-413's leftovers); here: the pin and the pinned copy: owner-only)
-
-**Problem.**
-- **The guards' tokenizer is quadratic.** `shell_words` (`plugins/autopilot/hooks/_lib.sh:167`), which every Bash guard
-  uses to read a command, walks it one character at a time (`${s:$i:1}`, `tok="$tok…"`). Its time grows with the
-  square of the command's length.
-  - Measured on Linux with `git_path_unsafe` on one word of 10,000 / 20,000 / 40,000 / 70,000 characters: 5.6 / 14.5 /
-    47 / 70 s. `LC_ALL=C` changes little: 4.6 / 11 / 31 s.
-- **No guard's entry sets a `timeout`**, so each runs for up to Claude Code's default of 10 minutes
-  ([hooks reference](https://code.claude.com/docs/en/hooks)).
-- **What it allows: a stall, not a bypass.** Every one of the 21 entries of `hooks.json` has `"onFailure": "block"`
-  (ADR-0039, #0-162; `check-hook-entries.rb` fails an entry without it; `preflight.sh` refuses a Claude Code older than
-  2.1.295, which honours it). A guard that runs out of time therefore blocks the call.
-  - An agent that writes one command a few hundred kilobytes long, by mistake or led by text it did not write, holds
-    the run for up to 10 minutes on that call, then is refused.
-  - The same code slows CI: `test-hooks.sh`'s case of #0-400 alone takes 71 of its 95 s, and #0-413's parallel runner
-    gained little because of it.
-- **Confirmed, not found broken:** on Claude Code 2.1.353 (`claude -p`, a scratch directory, 2026-12-21):
-  - a hook that runs past its `timeout` without `onFailure` → the Bash call ran;
-  - the same with `"onFailure": "block"`, as every entry here has → blocked.
-
-  This was first reported as a bypass by mistake. A search that never ran was read as "no entry sets it", and
-  #0-417's review caught it before anything shipped (SF-2026-01 tells it).
-
-**Approach.**
-- A bound on the command's length in `shell_words`: a command longer than the bound is refused at once, as fail-closed
-  as any other refusal.
-- `shell_words` reads each run of plain characters at once, with one regular expression, in place of one character at a
-  time.
-- An explicit `timeout` on every entry, short enough that a stall cannot hold a run for long, and checked.
-
-**Acceptance criteria (draft).**
-AC1. A Bash command longer than a stated bound is refused by the guards with a reason that names the bound; a case in
-     `test-hooks.sh` checks it, and the bound is above any command the agents' definitions ask for.
-AC2. `shell_words` takes time linear in the command's length: a test reads a command just under the bound in under 2 s,
-     and every existing case of `test-hooks.sh` passes unchanged.
-AC3. Every entry of `hooks.json` has an explicit `timeout`, and `check-hook-entries.rb` fails an entry without one, with
-     cases. `"onFailure": "block"` stays on every entry.
-AC4. #0-413's leftovers in `tests/_run.sh` and `test-runners.sh` (review round 2 of factory#51):
-     - the "stopped" case's wait loop ends as soon as the hanging file has started;
-     - a TERM exits 143;
-     - the header says that a signal ends the caller's shell.
-AC5. The time of `Test` and `Test (git 2.43)` on the factory pull request is recorded here and in #0-413's section.
-AC6. SF-2026-01 in #0-417's log is marked fixed with this item's pull requests.
-AC7. On the Claude Code the autopilot runs (the devcontainer's pin, 2.1.328 on 2026-12-21), a guard's hook that runs
-     past its new `timeout` blocks the call: checked once in the devcontainer, the way SF-2026-01's cases were, and
-     recorded here (the review of #0-417, round 2: the preflight's 2.1.295 floor only implies it).
 ---
 
 ### 0-417. Nothing records the factory's security findings: what was found, in what situation, and what was decided
