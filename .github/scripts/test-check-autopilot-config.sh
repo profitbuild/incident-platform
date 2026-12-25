@@ -110,6 +110,13 @@ fresh phooks;        change plugins/autopilot/profiles/spring-boot/profile.json 
 expect pass "a profile with hooks (backlog #0-346 AC5)" ""
 fresh pextra;        change plugins/autopilot/profiles/spring-boot/profile.json '.deploy = "x"'
 expect fail "a profile field the schema does not have" "unknown field deploy"
+# testPaths (backlog #0-415): required, one non-empty pattern.
+fresh notests;       change plugins/autopilot/profiles/spring-boot/profile.json 'del(.testPaths)'
+expect fail "a profile with no testPaths" "missing field testPaths"
+fresh emptytests;    change plugins/autopilot/profiles/spring-boot/profile.json '.testPaths = ""'
+expect fail "a profile whose testPaths is empty" "testPaths is not a pattern"
+fresh listtests;     change plugins/autopilot/profiles/spring-boot/profile.json '.testPaths = ["src/test/"]'
+expect fail "a profile whose testPaths is not a string" "testPaths is not a pattern"
 
 # 6. The devcontainer's credentials (backlog #0-330 AC1): an allow list of exact texts. The cases are the ways past the
 # deny list it replaced (reviews 1 to 3 and the independent review of #0-330's third pull request).
