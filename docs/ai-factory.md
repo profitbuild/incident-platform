@@ -434,6 +434,15 @@ anything moves.
    only a `**Depends on:**` holds it back until such an item is done, not the order of the rows (backlog #0-402);
 4. without a queue file, `ready` items by **priority**.
 
+**What can start now.** `! plugins/autopilot/bin/autopilot-backlog [n]` shows the next `n` open groups of the queue
+(default 1) on `origin/main`, with the progress: each row done, in progress (a branch whose name holds `/0-N-`, an open
+pull request's head or a local branch, or a pull request of profitbuild/factory whose title names `backlog #0-N`), can
+start (a `ready` row by `next-item.sh`'s own rule; a `human-only` row when Open with its dependencies done) or waits,
+with why. When GitHub does not answer, rows read "unknown", never "can start"; when `check-queue.sh` refuses the queue,
+it prints that refusal, as the autopilot then starts nothing; two rows that would write one file of their Touches are a
+warning. It does not see a branch without the item's number, or work not pushed from the autopilot's clone
+(backlog #0-403).
+
 A High bug does not wait for that merge: a `/autopilot:backlog-autopilot` started while a queue row's PR is open takes a ready
 High bug next to it, and two High bugs can be open at once. Each starts from `main`, so each is built on reviewed
 code, but their PRs can conflict. A continuous session (`/autopilot:autopilot-continuous`) waits for every merge anyway. A High
