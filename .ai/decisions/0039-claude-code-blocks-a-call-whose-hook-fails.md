@@ -109,3 +109,25 @@ of #0-346 shows it in the autopilot's session.
 **Amended by #0-393 (2026-12-13):** `check-hook-entries.rb` and its cases are the autopilot plugin's,
 `plugins/autopilot/checks/`. Factory guards runs the check here, from the pinned copy; its cases run in
 `profitbuild/factory`'s CI. The decision is unchanged.
+
+**Amended by #0-416 (2026-12-25): every entry also has a `timeout` of its own, and the Bash guards bound what they
+read.**
+- **Why:** `shell_words` and `redirect_unsafe` read a command one character at a time, and bash's `${s:$i:1}` counts
+  from the start each time, so their time grows with the square of the length (70,000 bytes took 70 s). A guard that
+  runs out of time is blocked by this ADR's `onFailure: "block"`, so the call was refused, but only after Claude Code's
+  default of 10 minutes.
+- **Decided** (profitbuild/factory#54; the owner chose the research's option A):
+  - every entry of the plugin's `hooks.json`, and of the dispatcher's plugin's, has a `timeout`: 30 s, and 120 s for
+    the push guard, which runs the secret scan; `onFailure: "block"` stays;
+  - `check-hook-entries.rb` fails an entry without a `timeout` of 1 to 120 s (decision 2's check gains this rule);
+  - the Bash guards that read a command's words (`shell_words`, `git_path_unsafe`, `redirect_unsafe` and the checks
+    on them) refuse a command longer than 4,096 bytes, counted in bytes, before they read it (`command_too_long`); a
+    guard that only matches text reads any length, as before.
+- **Measured:** at the bound the costliest shapes (many parts or paths, not one long word) take 9 s on Linux, where
+  the guard runs, and 23 s on macOS's bash 3.2, where only its test runs it. A test holds them under the entry's 30 s.
+  A hook past its `timeout` blocked the call on Claude Code 2.1.328, the devcontainer's pin (profitbuild/factory's
+  README, its plugin hooks), and on 2.1.353.
+- **Not chosen:** a linear `shell_words`. A bash 3.2 prototype reading runs of plain characters made one long word
+  cheap but left many short words quadratic (17,500 words in 33 s), and one in another language would be a second
+  reading of commands.
+

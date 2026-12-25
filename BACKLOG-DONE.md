@@ -237,6 +237,7 @@ resolvable.
 | 0-384 | The migration reviewer is called for every changed main source file that maps or declares an enum, whatever its changed lines say, and MIG-03 compares an enum's values with its column's `CHECK` (profitbuild/factory#49); details in [the section](#0-384-the-migration-reviewer-is-not-put-on-the-panel-for-a-relation-enum-or-removed-field-entity-change) | PR #823 |
 | 0-402 | One queue, `.ai/plan/queue.md`, for the owner's sessions and the autopilot: `human-only` rows are queued and passed over, an optional `Group` column, the table read only as GitHub renders it; the plan "Before a new product" moved into it (profitbuild/factory#50); details in [the section](#0-402-the-queue-refuses-the-owners-items-so-their-order-is-kept-in-a-second-place) | PR #824 |
 | 0-413 | The plugin's test files run at the same time (`run_files`, `PLUGIN_TEST_JOBS`); a stopped run names what had not ended (profitbuild/factory#51). CI gained little until #0-416 makes the guards' tokenizer linear; details in [the section](#0-413-the-factorys-ci-takes-about-8-minutes-and-every-review-round-of-a-factory-pull-request-waits-for-it) | PR #830 |
+| 0-416 | The Bash guards refuse a command over 4,096 bytes before reading it, and every hook entry has a timeout of its own (30 s, 120 s for the push guard); ADR-0039 amended (profitbuild/factory#54); details in [the section](#0-416-one-long-command-stalls-a-guard-until-its-timeout-and-no-guards-entry-sets-a-timeout-of-its-own) | PR #835 |
 | 0-36 | notification-service's `NotificationIndexSchemaIntegrationTest` reads the `@Index` names of `NotificationLog` and `NotificationQueueEntry` by reflection (exactly three) and asserts each exists in `pg_indexes` after the real Flyway migrations on `postgres:16-alpine`, with a negative control on an index V5 dropped; `NotificationLog`'s Javadoc names the test; the other services are #0-410; details in [the section](#0-36-nothing-checks-entity-index-annotations-against-the-real-schema) | PR #826 |
 | 0-356 | Closed as overtaken by #0-367: a reworded claim no longer stops a resume; settling a claim before it ships is #0-415; details in [the section](#0-356-an-accepted-claim-comes-back-under-a-new-id-when-a-reviewer-rewords-it) | PR #828 |
 | 0-369 | Folded into #0-415 (one round turns a claim into a test); its review rule dropped on purpose; details in [the section](#0-369-a-reviewer-can-leave-a-claim-no-source-settles-where-a-test-would) | PR #828 |
@@ -7879,6 +7880,9 @@ AC3. The time of the slowest job on the first factory pull request after the cha
   its cases (#0-400) spends about 70 s of CPU in the guards' tokenizer, which is quadratic, and in `Test` it rose to
   210 s while competing for the cores. Measuring this found #0-416, a guard that runs out of time lets the call run,
   and that item makes the tokenizer linear. The gain the forecast promised comes with it.
+- **After #0-416 (2026-12-25):** factory#54 made the guards' costly case of #0-400 short, and the CI fell to `Test`
+  2 min 55 s to 4 min 27 s and `Test (git 2.43)` 2 min 43 s to 3 min 21 s; the plugin's tests take 1 min 23 s and
+  52 s. The four leftovers below are done there.
 - **Left, minor (review round 2, non-blocking), for #0-416, which changes these tests anyway:**
   - the "stopped" case's wait loop always takes 3.5 s;
   - a stopped run exits 130 for a TERM too (143 is the convention);
@@ -7965,3 +7969,81 @@ in `.ai/context/migration/plugin.md`: yes, each package's step is recorded there
 factory's `tests/run.sh` finds `test-*.sh` by name. #0-414 stays separate (in Related): it changes `skipped`, which
 `backlog-autopilot.js` reads, a change of a run's output that a view should not carry; the two touch different parts of
 `next-item.sh`. If the first read shows much more than about 400 lines, AC9 to AC11 move to a new item.
+
+---
+
+### 0-416. One long command stalls a guard until its timeout, and no guard's entry sets a timeout of its own
+
+**Track:** Factory – bezpieczeństwo
+**Type:** security · **Priority:** Medium · **Status:** Done, PR #835 (2026-12-25); was Open. Found 2026-12-21 while measuring the factory's CI for
+#0-413; the owner, in an interactive session (the first entry of #0-417's log).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Related:** #0-413, #0-162 (ADR-0039: the guards fail closed), #0-417
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/hooks.json`, `plugins/autopilot/hooks/_lib.sh`, `plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/checks/check-hook-entries.rb` and its cases, `plugins/autopilot/tests/_run.sh` and `test-runners.sh` (#0-413's leftovers); here: the pin and the pinned copy: owner-only)
+
+**Problem.**
+- **The guards' tokenizer is quadratic.** `shell_words` (`plugins/autopilot/hooks/_lib.sh:167`), which every Bash guard
+  uses to read a command, walks it one character at a time (`${s:$i:1}`, `tok="$tok…"`). Its time grows with the
+  square of the command's length.
+  - Measured on Linux with `git_path_unsafe` on one word of 10,000 / 20,000 / 40,000 / 70,000 characters: 5.6 / 14.5 /
+    47 / 70 s. `LC_ALL=C` changes little: 4.6 / 11 / 31 s.
+- **No guard's entry sets a `timeout`**, so each runs for up to Claude Code's default of 10 minutes
+  ([hooks reference](https://code.claude.com/docs/en/hooks)).
+- **What it allows: a stall, not a bypass.** Every one of the 21 entries of `hooks.json` has `"onFailure": "block"`
+  (ADR-0039, #0-162; `check-hook-entries.rb` fails an entry without it; `preflight.sh` refuses a Claude Code older than
+  2.1.295, which honours it). A guard that runs out of time therefore blocks the call.
+  - An agent that writes one command a few hundred kilobytes long, by mistake or led by text it did not write, holds
+    the run for up to 10 minutes on that call, then is refused.
+  - The same code slows CI: `test-hooks.sh`'s case of #0-400 alone takes 71 of its 95 s, and #0-413's parallel runner
+    gained little because of it.
+- **Confirmed, not found broken:** on Claude Code 2.1.353 (`claude -p`, a scratch directory, 2026-12-21):
+  - a hook that runs past its `timeout` without `onFailure` → the Bash call ran;
+  - the same with `"onFailure": "block"`, as every entry here has → blocked.
+
+  This was first reported as a bypass by mistake. A search that never ran was read as "no entry sets it", and
+  #0-417's review caught it before anything shipped (SF-2026-01 tells it).
+
+**Approach.**
+- A bound on the command's length in `shell_words`: a command longer than the bound is refused at once, as fail-closed
+  as any other refusal.
+- `shell_words` reads each run of plain characters at once, with one regular expression, in place of one character at a
+  time.
+- An explicit `timeout` on every entry, short enough that a stall cannot hold a run for long, and checked.
+
+**Acceptance criteria (draft).**
+AC1. A Bash command longer than a stated bound is refused by the guards with a reason that names the bound; a case in
+     `test-hooks.sh` checks it, and the bound is above any command the agents' definitions ask for.
+AC2. `shell_words` takes time linear in the command's length: a test reads a command just under the bound in under 2 s,
+     and every existing case of `test-hooks.sh` passes unchanged.
+AC3. Every entry of `hooks.json` has an explicit `timeout`, and `check-hook-entries.rb` fails an entry without one, with
+     cases. `"onFailure": "block"` stays on every entry.
+AC4. #0-413's leftovers in `tests/_run.sh` and `test-runners.sh` (review round 2 of factory#51):
+     - the "stopped" case's wait loop ends as soon as the hanging file has started;
+     - a TERM exits 143;
+     - the header says that a signal ends the caller's shell.
+AC5. The time of `Test` and `Test (git 2.43)` on the factory pull request is recorded here and in #0-413's section.
+AC6. SF-2026-01 in #0-417's log is marked fixed with this item's pull requests.
+AC7. On the Claude Code the autopilot runs (the devcontainer's pin, 2.1.328 on 2026-12-21), a guard's hook that runs
+     past its new `timeout` blocks the call: checked once in the devcontainer, the way SF-2026-01's cases were, and
+     recorded here (the review of #0-417, round 2: the preflight's 2.1.295 floor only implies it).
+
+**Done (2026-12-25, profitbuild/factory#54 and PR #835).** The research's option A, the owner's choice: a bound on
+what the guards read and a timeout of their own, not a linear tokenizer.
+- **AC1 (done):** the Bash guards refuse a command longer than 4,096 bytes, counted in bytes, before they read it
+  (`command_too_long` in `hooks/_lib.sh`); the refusal says to pass long text through a file.
+- **AC2 (changed with the owner):** no linear `shell_words`. A bash 3.2 prototype that read runs of plain characters
+  made one long word cheap but left many short words quadratic (17,500 words in 33 s), and one in another language
+  would be a second reading of commands. The bound keeps the walk short instead.
+  - The first bound, 8,192 bytes, was too high: the independent review (challenge 15b2c4d99534) measured costly
+    shapes, many parts or paths, at up to 13 s on Linux and 56 s on bash 3.2.
+  - At 4,096 they take 9 and 5 s on Linux and 23 and 17 s on bash 3.2; a test requires both to be read whole and
+    allowed within the entry's 30 s. The owner kept 4,096 over 2,048.
+- **AC3 (done):** every entry has a `timeout` (30 s, 120 s for the push guard), the dispatcher's plugin's too;
+  `check-hook-entries.rb` fails one without a timeout of 1 to 120 s. ADR-0039 is amended.
+- **AC4 (done):** #0-413's leftovers: a TERM exits 143, the header states the contract, the stopped case waits less.
+- **AC5 (done):** factory#54's CI took `Test` 2 min 55 s to 4 min 27 s and `Test (git 2.43)` 2 min 43 s to 3 min 21 s
+  over its runs, against 6 min 30 s and 5 min before #0-413; the plugin's tests 1 min 23 s and 52 s.
+- **AC6 (done):** SF-2026-01 marked fixed in `docs/security-findings.md`.
+- **AC7 (met by an earlier measure):** on Claude Code 2.1.328, a hook past a 2 s `timeout` on a copy of the plugin
+  blocked the call (profitbuild/factory's README, its plugin hooks); 2.1.353 did the same here on 2026-12-21.
+- **Left, minor:** the "bound counts bytes" cases do not check that `C.UTF-8` exists (it does on the CI image and on
+  macOS); a continuation line of FAC-S04 in `factory.md` lost its indent (it still renders in the bullet).

@@ -78,7 +78,9 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   exit is a non-blocking error and the call runs, so every hook starts with an `EXIT` trap and a guarded load of
   `_lib.sh`, and reads the call through `json_checked` (#0-162; a new hook gets a row in `test-hooks.sh`'s fail-closed
   table). A hook that cannot start or times out is blocked by Claude Code: every hook entry says `"onFailure":
-  "block"` (Factory guards checks it, `check-hook-entries.rb`), which needs Claude Code 2.1.295 or newer; an older one
+  "block"` and has a `timeout` of its own, 30 s and 120 s for the push guard (Factory guards checks both,
+  `check-hook-entries.rb`; #0-416), and the Bash guards that read a command's words refuse one longer than 4,096 bytes
+  before reading it, so a long command cannot hold one until its timeout (ADR-0039 as amended). `onFailure` needs Claude Code 2.1.295 or newer; an older one
   ignores it silently, and only the autopilot's preflight refuses one: any version but `.devcontainer/claude-code.pin`'s,
   a pin no lower than 2.1.295 (ADR-0039, ADR-0065). The hooks are the autopilot plugin's since #0-346: wired once in
   `plugins/autopilot/hooks/hooks.json`, loaded in every session through the directory marketplace of
