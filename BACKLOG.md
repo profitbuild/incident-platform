@@ -5076,12 +5076,12 @@ https, no query string).**
     neither fits.
   Every new host is a new egress: `init-firewall.sh` opens it for every process of the container, by IP (FAC-S02), so
   each is a decision of its own; a docs host can carry data in a path to its own logs only.
-- (B) No network (moved to #0-418, 2026-12-22, where the local repository is measured to hold no `-sources.jar`, so the
-  sources are downloaded): the gate (or a profile script) copies the sources of the classes a claim names, from the resolved
-  version's `-sources.jar` in the local Maven repository (or `javap -p` output where none is published), into
+- (B) No new network (moved to #0-418, 2026-12-22, where the local repository is measured to hold no `-sources.jar`, so
+  the sources are downloaded): the gate (or a profile script) copies the sources of the classes a claim names, from the
+  resolved version's `-sources.jar` in the local Maven repository (or `javap -p` output where none is published), into
   `.ai/runs/`, where the verifier's read scope already reaches (a new `--name` pattern). Exact to the resolved version,
-  no new egress, but a step of the gate that has to know the claimed classes (the reviewers name them in `unverified`, or
-  the verifier asks for them in a second step), and stack-specific (the spring-boot profile's).
+  no new egress, but a step of the gate that has to know the claimed classes (the reviewers name them in `unverified`,
+  or the verifier asks for them in a second step), and stack-specific (the spring-boot profile's).
 - (C) Both: B for a dependency's own code, A for reference docs that are not code (a Dockerfile instruction, a JDK
   contract, a Maven plugin's parameter).
 
@@ -6279,11 +6279,12 @@ as its anchor does.
 ### 0-415. An unverifiable claim reaches the owner without anyone trying to settle it
 
 **Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the analysis of package 6 (#0-356, #0-334; the owner,
-2026-12-21). It takes over #0-356 (whose stop #0-367 removed) and #0-369 (a claim about the change's own behaviour
-becomes a test: one round for both, review round 1 of this reshaping, ARC-02). Narrowed to a test by its
-`/autopilot:research` (the owner, 2026-12-22): a dependency's sources, #0-355's option B, are #0-418, after this round's
-counts.
+**Type:** ci · **Priority:** Medium · **Status:** Open; part a done (factory#56, pinned 2026-12-25: `rewind-branch.sh`,
+the profile's `testPaths`, `deltaOutsideTests`), part b (the round in the workflow) next. From the analysis of package 6
+(#0-356, #0-334; the owner, 2026-12-21). It takes over #0-356 (whose stop #0-367 removed) and #0-369 (a claim about the
+change's own behaviour becomes a test: one round for both, review round 1 of this reshaping, ARC-02). Narrowed to a test
+by its `/autopilot:research` (the owner, 2026-12-22): a dependency's sources, #0-355's option B, are #0-418, after this
+round's counts.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (in `profitbuild/factory`: `plugins/autopilot/workflows/backlog-autopilot.js`,
 `plugins/autopilot/agents/implementer.md` and `implementer-light.md`, a script under `plugins/autopilot/scripts/` that

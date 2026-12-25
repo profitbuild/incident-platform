@@ -11,8 +11,10 @@
 #      itself, so there is no copy to compare; check-web-access.sh holds the settings and the firewall to it.)
 #   5. the configured profile is one the plugin holds (plugins/autopilot/profiles/<profile>/profile.json, backlog #0-345),
 #      held to plugins/autopilot/schemas/profile.schema.json's rules (no JSON Schema validator in a shell: the same rules,
-#      in jq, below): its name is its directory's, it names the four scripts the core runs and each is a file there, and
-#      every review dimension it may add is one the workflow runs a reviewer for (PANEL_ON_DEMAND, read from it).
+#      in jq, below): its name is its directory's, it names the four scripts the core runs and each is a file there,
+#      every review dimension it may add is one the workflow runs a reviewer for (PANEL_ON_DEMAND, read from it), and it
+#      names its test code's paths, `testPaths`, one pattern (backlog #0-415: the claim-settling round may only add files
+#      it matches, and a profile without it would let that round change anything).
 #   6. the devcontainer's credentials (backlog #0-330 AC1; ADR-0034, "Amendment (#0-330)"): its mounts, workspaceMount
 #      and runArgs are a list of what may be there, each compared as one exact text, never a list of what may not
 #      (the independent review of #0-330's third pull request found a deny list it could always get past):
@@ -60,8 +62,10 @@ if [ -n "${AUTOPILOT_CONFIG:-}" ]; then
     why=$(jq -r --arg p "$profile" --argjson d "$on_demand" '
         def str: type == "string";
         if type != "object" then ["not a JSON object"] else
-          (["name","description","scripts","dimensions"] - keys | map("missing field " + .))
-          + (keys - ["name","description","scripts","dimensions","hooks","stackWords"] | map("unknown field " + .))
+          (["name","description","scripts","dimensions","testPaths"] - keys | map("missing field " + .))
+          + (keys - ["name","description","scripts","dimensions","testPaths","hooks","stackWords"] | map("unknown field " + .))
+          + (if has("testPaths") and ((.testPaths | str and length > 0) | not)
+             then ["testPaths is not a pattern"] else [] end)
           + (if has("stackWords") and ((.stackWords | type == "array" and length > 0 and all(.[]; str and length > 0)
                 and (length == (unique | length))) | not)
              then ["stackWords is not a list of patterns"] else [] end)
@@ -74,7 +78,7 @@ if [ -n "${AUTOPILOT_CONFIG:-}" ]; then
         end | .[]' "$pjson" 2>/dev/null) || why="cannot read it as JSON"
     # The rules above and the schema's: its fields, and the scripts' names, are the same lists.
     [ "$(jq -c '[(.required | sort), (.properties.scripts.required | sort)]' plugins/autopilot/schemas/profile.schema.json 2>/dev/null)" \
-        = '[["description","dimensions","name","scripts"],["build","compile","paths","preflight"]]' ] \
+        = '[["description","dimensions","name","scripts","testPaths"],["build","compile","paths","preflight"]]' ] \
         || fail "plugins/autopilot/schemas/profile.schema.json requires other fields or scripts than this check: change both"
     if [ -n "$why" ]; then
         while IFS= read -r r; do fail "$pjson: $r"; done <<<"$why"

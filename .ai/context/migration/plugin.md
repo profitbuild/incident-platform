@@ -217,6 +217,13 @@ review rounds):**
   lock's base commit): exit 0 nothing, 1 a finding, 2 no scan, and any exit but 0 stops either. Every product of the
   plugin names one; this product's is `.github/scripts/secret-scan-local.sh` (betterleaks at CI's version), with the
   product's own pre-commit and pre-push hooks the primary control.
+- **A profile field added later (2026-12-25, #0-415 part a, factory#56):** `testPaths` in `profile.json`, required by
+  `profile.schema.json` and by `.github/scripts/check-autopilot-config.sh` here: one pattern for the profile's test code,
+  anchored at a module's root (spring-boot's `^([^/]+/)?src/test/java/`). `changed-paths.sh`, given a previous commit,
+  lists as `deltaOutsideTests` every file the delta changes or deletes and every one it adds outside it (null without a
+  previous commit): the claim-settling round of #0-415's part b may only add test code. Part a also brought
+  `scripts/rewind-branch.sh`, which takes the run's branch back to a commit of its own (never the lock's base or older,
+  never past what origin holds), for that round when it fails; no run calls it until part b.
 
 ## Step 3: the spring-boot profile (#0-345)
 
