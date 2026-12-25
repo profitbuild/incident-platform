@@ -6232,7 +6232,7 @@ AC4. The pin moves here to the factory commit that does it.
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Low · **Status:** Open. From the architecture review of #0-402's pin pull request (2026-12-20).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-402
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/next-item.sh`, `plugins/autopilot/tests/test-queue.sh`; here: the pin and the pinned copy: owner-only)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/next-item.sh`, `plugins/autopilot/tests/test-queue.sh`; here `.factory/plugin.pin` and the pinned copy `plugins/autopilot/`: owner-only; no frontend, API or migration)
 
 **Problem.** Since #0-402 `next-item.sh` names in `skipped` every `human-only` row it passes over before the row it takes,
 so that a run's record says why it took a later row. The factory's plan stands first in `.ai/plan/queue.md`: 52 open
@@ -6242,11 +6242,38 @@ run's log line and into a NOTHING_TO_DO reason, so each one carries about 3 to 4
 **Approach.** One entry for the owner's rows: their count, and the first and last of them (`#0-403 … #0-368: 52 human-only
 rows, the owner's`), not one per row; a High bug passed over stays named on its own.
 
-**Acceptance criteria (draft).**
-AC1. With any number of `human-only` rows before the row taken, `skipped` holds one entry for them, naming their count and
-     the first and last item; a test checks it with one and with three.
-AC2. The other entries of `skipped` (a High bug passed over, the head that cannot start) are unchanged.
-AC3. The pin moves here to the factory commit that does it.
+**Acceptance criteria.**
+AC1. However many `human-only` rows of the queue stand before the row taken (or before the head that cannot start),
+     `next-item.sh`'s `skipped` holds one entry for them, in one form whatever their number: `item` names the first and
+     the last (`#0-415 … #0-368`; one row, its own id) and `why` their count and whose they are ("48 human-only rows,
+     the owner's: the autopilot passes over them"; "1 human-only row" for one), so the lines of `backlog-autopilot.js`
+     that join `skipped` as `item: why` read as the Approach says. None stand before it: no entry. A test in
+     `plugins/autopilot/tests/test-queue.sh` checks 0, 1, 2 and 3 rows.
+AC2. The other entries of `skipped` are unchanged: a High bug passed over (`$hbSkipped`) and the head that cannot start
+     (`why($head.item)`), each one entry, named on its own; the answer with no row left for the autopilot
+     (`$head == null`) keeps its `reason`.
+AC3. The pin here moves to the factory commit that does it; `check-plugin-pin.sh` and `autopilot-vendor --check` pass.
+
+**Owner's check.** After the pin's pull request merges, in this clone, run
+`! plugins/autopilot/scripts/next-item.sh $(git rev-parse origin/main)`: in its JSON, `skipped` holds one entry for the
+human-only rows before the row it reports (their first and last item and their count), and a High bug passed over, or
+the head that cannot start, is an entry of its own.
+
+**Ready check.** `/autopilot:ready #0-414` (2026-12-25), a follow-up of #0-402, not queued. The checker: points 1, 2, 4,
+5, 6 and 7 hold (one jq change and its test, about 20 lines; #0-402 is Done); 3 does not and cannot (the change is
+profitbuild/factory's and moves the pin and the pinned copy here, owner-only), so the item stays `human-only`, with no
+split (nothing of it is the autopilot's); 8 held in part and 9 and 11 were missing, all drafted above; 10 does not
+apply (ci). Impact: the shape of `skipped` in `next-item.sh`'s answer; its only reader is `backlog-autopilot.js`, the
+lines that join it into the run's log line and a NOTHING_TO_DO reason (755 and 768 at factory 5ea28228, not 754 and 767
+as the Problem says): searched in the pinned copy, its scripts, skills and agents included; `audit-data.sh` does not
+read it. The owner's answers: one entry in one form for any number of rows, the first and last in `item`, the count in
+`why` (one branch of code, not two); AC1 with 0 to 3 rows and AC2 with the no-row-left branch, as the checker drafted;
+its proposed AC4, a size test in `test-autopilot-workflow.mjs`, not taken: AC1 bounds `skipped` to one entry, so the
+size test would be a second copy of the same guarantee; Touches names the pin and the impact, and no
+`.ai/context/migration/plugin.md` line (the item is no step of a package); done now (small, and it shares no file with
+#0-415, which changes `backlog-autopilot.js`, not `next-item.sh`). The "52" of the title and the Problem is an
+illustration of the day: 48 owner's rows (#0-415 to #0-368) stand before the product's on 2026-12-25; the title stays,
+as its anchor does.
 
 ---
 
