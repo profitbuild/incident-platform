@@ -5797,6 +5797,12 @@ AC6. The fixture, made anew by the command and pinned to `profitbuild/factory`, 
 AC7. (#0-364) The gate's artifact says whether the secret scan ran, on which range, and with what result; the scanner is
      taken from a fixed path in the container, not from `$BETTERLEAKS` or PATH as an agent's environment sets them.
 AC8. (#0-392 AC4, #0-351 AC8) The verifier's stack-specific hints have a home in the profile.
+AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that hold in every product, as one file of its
+     own, and `autopilot-init` puts them in the new product's `CLAUDE.md`: a starter `CLAUDE.md` with them when there is
+     none, and when there is one, it is not overwritten and the command prints the section to add. Among them, from
+     the start, "A clone of its own" (this repository's `CLAUDE.md`, "Working style"): a session that changes files
+     does it in a clone of its own, never in another session's checkout. `--check` (AC4) fails when the product's
+     copy of that section differs from the plugin's.
 
 ---
 
