@@ -114,10 +114,12 @@ Changed at the move, with the owner:
   #0-259 also sends code to another company, a decision of its own.
 - **`autopilot-init` (30) comes late** because it writes the container, the token, the hooks and the settings that the
   packages before it change. Whether Gradle is needed (34) is best known before it: it writes the profile's starter files.
-- **At most two sessions at once, on different files.** One after another: 3, 6, 7, 17, 18, 23, 25, 31 (the autopilot's
-  workflow and its tests); 2, 6, 8, 10, 12, 13, 18, 23, 29, 30 (the hooks and their tests). Read from the items'
-  `**Touches:**` on 2026-12-13: a package's analysis looks again. The pull requests that move `.factory/plugin.pin` merge one
-  at a time.
+- **Sessions at once, each on files of its own**, as many as that leaves (the owner, 2026-12-27: the limit of two
+  written here on 2026-12-13 was a choice, not a need; two items that share a file should not run at once,
+  `plugins/autopilot/rules/planning.md`, and `plugins/autopilot/bin/autopilot-backlog` warns of it from the items'
+  `**Touches:**`). One after another: 3, 6, 7, 17, 18, 23, 25, 31 (the autopilot's workflow and its tests); 2, 6, 8, 10,
+  12, 13, 18, 23, 29, 30 (the hooks and their tests). Read from the items' `**Touches:**` on 2026-12-13: a package's
+  analysis looks again. The pull requests that move `.factory/plugin.pin` merge one at a time.
 - **#0-116 right after 11** (the owner, 2026-12-15): the autopilot's devcontainer inside a VM of its own, still on the
   owner's subscription (the owner signs in to the unmodified Claude Code there, as ADR-0066 reads the terms). Docker
   Desktop cannot give the tests Docker and keep a shared directory from them: narrowing its file sharing (#0-330,
