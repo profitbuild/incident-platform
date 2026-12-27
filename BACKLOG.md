@@ -256,6 +256,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-415](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | An unverifiable claim reaches the owner without anyone trying to settle it | ci | Medium | Open |
 | [0-418](#0-418-a-claim-about-a-dependencys-code-has-no-source-the-verifier-can-read) | A claim about a dependency's code has no source the verifier can read | ci | Low | Open |
 | [0-419](#0-419-nothing-lets-an-agent-propose-an-entry-to-the-factorys-log-of-security-findings) | Nothing lets an agent propose an entry to the factory's log of security findings | security | Low | Open |
+| [0-420](#0-420-planningmd-still-forbids-two-items-that-share-a-file-to-run-at-once) | `planning.md` still forbids two items that share a file to run at once | docs | Low | Open |
 
 ---
 
@@ -6388,3 +6389,31 @@ AC1. The review agents (security first) and the challenge can give a proposed en
 AC2. No agent writes `docs/security-findings.md`; the owner moves an entry there.
 AC3. A proposed entry that would describe a way past a control before its fix is kept out of the public text of the
      pull request, and the owner is told where it is instead.
+
+---
+
+### 0-420. `planning.md` still forbids two items that share a file to run at once
+
+**Track:** Factory – ulepszenia
+**Type:** docs · **Priority:** Low · **Status:** Open. Found by `/autopilot:review 6` of #840 (`doc-5b1e`, 2026-12-27).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/rules/planning.md`, `plugins/autopilot/bin/autopilot-backlog`; here: the pin and the pinned copy: owner-only), docs (`.ai/context/migration/plugin.md`)
+
+**Problem.** The owner decided on 2026-12-27 that what keeps two items apart is shared behaviour, not a shared file
+(`.ai/context/migration/plugin.md`, "Sessions at once"): 56 of the last 60 pull requests merged by then changed
+`BACKLOG.md`. The plugin's `planning.md`, "Touches", still says that two items that share a file should not be worked on
+at the same time, so a session that reads it puts work in a row that could run side by side. The same paragraph says
+that no script compares two items' Touches, which is untrue since #0-403: `autopilot-backlog` does, and warns. The header
+of `autopilot-backlog` says that the owner runs up to two sessions, a number that no longer holds.
+
+**Approach (draft).** Change the text in `profitbuild/factory` and move the pin here. The rule there names no product:
+its examples are general (a shared module, a message's contract, a table), not this repository's.
+
+**Acceptance criteria (draft).**
+AC1. `planning.md` says that two items do not run at once when they change the same behaviour or one changes what the
+     other builds on, even in different files; that sharing a file is fine when the edits are independent; and that the
+     one that merges second takes in the base branch, runs its checks again and checks its numbers.
+AC2. `planning.md` says that `autopilot-backlog` compares the Touches of the queue's rows and warns, and that the warning
+     blocks nothing.
+AC3. The header of `autopilot-backlog` names no number of sessions.
+AC4. The pin moves here, and the sentence of `.ai/context/migration/plugin.md` that names this item goes.

@@ -114,10 +114,21 @@ Changed at the move, with the owner:
   #0-259 also sends code to another company, a decision of its own.
 - **`autopilot-init` (30) comes late** because it writes the container, the token, the hooks and the settings that the
   packages before it change. Whether Gradle is needed (34) is best known before it: it writes the profile's starter files.
-- **At most two sessions at once, on different files.** One after another: 3, 6, 7, 17, 18, 23, 25, 31 (the autopilot's
-  workflow and its tests); 2, 6, 8, 10, 12, 13, 18, 23, 29, 30 (the hooks and their tests). Read from the items'
-  `**Touches:**` on 2026-12-13: a package's analysis looks again. The pull requests that move `.factory/plugin.pin` merge one
-  at a time.
+- **Sessions at once, as many as have separate work** (the owner, 2026-12-27: the limit of two written here on
+  2026-12-13 was a choice, not a need). Two items do not run at once when they change the same behaviour, or when one
+  changes what the other builds on (a method of `shared`, an event, a table, a hook's library), even in different
+  files: git reports no conflict there. Sharing a file is fine when the edits are independent and a conflict would be
+  resolved without rethinking either change (`BACKLOG.md`, an index, separate sections of a document). In doubt, one
+  after another. The one that merges second takes in `main`, runs its checks again and checks that its migration, ADR
+  and backlog numbers are still free: the ruleset of `main` does not ask for an up-to-date branch. A warning of
+  `plugins/autopilot/bin/autopilot-backlog` (two rows whose `**Touches:**` name one file) is a reason to look, not a ban.
+  Until backlog #0-420 changes it in `profitbuild/factory`, `plugins/autopilot/rules/planning.md` still says that two
+  items that share a file should not be worked on at the same time: where the two differ, this rule holds.
+  - One after another: 3, 6, 7, 17, 18, 23, 25, 31 (the autopilot's workflow and its tests); 2, 6, 8, 10, 12, 13, 18, 23,
+    29, 30 (the hooks and their tests). Read from the items' `**Touches:**` on 2026-12-13: a package's analysis looks
+    again.
+  - The pull requests that move `.factory/plugin.pin` merge one at a time: the plugin's copy is that of one commit, so
+    two of them are not merged by hand.
 - **#0-116 right after 11** (the owner, 2026-12-15): the autopilot's devcontainer inside a VM of its own, still on the
   owner's subscription (the owner signs in to the unmodified Claude Code there, as ADR-0066 reads the terms). Docker
   Desktop cannot give the tests Docker and keep a shared directory from them: narrowing its file sharing (#0-330,
