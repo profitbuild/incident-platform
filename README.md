@@ -1606,7 +1606,7 @@ Open items from the audit and earlier, most important first within each area. Ea
   - A tenant id with data in other services but no data in auth-service can be provisioned, and its admin would
     see that data; the operator guide says to check first: backlog #0-85.
 - **Project**
-  - No `SECURITY.md`, no private vulnerability reporting, no Dependabot alerts: backlog #0-74.
+  - No `SECURITY.md`, no private vulnerability reporting: backlog #0-74. Dependabot alerts are on.
 - **Local stack**
   - Every port docker-compose publishes, except Grafana's (on `127.0.0.1` only; Loki, Alloy and the socket proxy
     publish none), is on all interfaces, Postgres included, where the admin is a
