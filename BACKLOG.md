@@ -994,9 +994,17 @@ reached before any Spring Security filter.
 | Netty 4.1 through Lettuce (Critical, host mismatch, infinite loop) | 4.1.140 | **A1, done**: `netty.version` (GitHub's advisories fix the Critical and the loop by 4.1.137; Snyk names no fixed version, so the next run on main shows what it clears) |
 | zstd-jni 1.5.6-4, snappy-java 1.1.10.5, at.yawk lz4-java 1.10.1, from kafka-clients | 1.5.7-26, 1.1.10.12, 1.14.0 | A2: overrides, if kafka-clients 3.9.2 takes them |
 | zookeeper 3.8.6 through `spring-kafka-test` (scope `test`, not in any jar) | 3.8.8 | A2: override, or the gate leaves test scope out (check Snyk's Maven options) |
+| jjwt-impl 0.13.0 (memory exhausted by a compressed JWE: `SNYK-JAVA-IOJSONWEBTOKEN-23387390`, CVE-2026-142242; added 2026-12-27) | 0.13.0, ours: the last | none published; not reachable (below): B2 |
 
 No producer enables Kafka compression (`git grep compression`), so the compression issues need a compressed batch
 from someone else; Kafka in k8s has no authentication (#0-66), so that is a limit, not a fix.
+
+**jjwt (2026-12-27, Dependabot's alert 1, GHSA-j78m-9g88-c867).** No service reaches it without `jwt.secret`: tokens are
+parsed in one place, `JwtUtils.validateAndGetClaims`, which takes only a JWS signed with that secret and has no key for a
+JWE. Measured on 0.13.0 with the same parser, 200 MB of content and a 64 MB heap: a compressed JWE, a compressed JWS
+signed with another key and an unsecured one were each refused before they were decompressed; one signed with the right
+secret ran out of memory, and who holds the secret can issue any token anyway. A parser given a decryption key, or a
+`SigningKeyResolver` (not measured), needs this judged again.
 
 **Plan (owner, after `/research`).**
 - **A1 (done):** the overrides of the table, each with its Snyk ids in the root `pom.xml` comment (the #0-157 pattern).
@@ -1007,6 +1015,7 @@ from someone else; Kafka in k8s has no authentication (#0-66), so that is a limi
 - **B2:** for each issue only Boot 4 fixes, an ignore in `.snyk` with a reason from reachability (which feature it
   needs, whether a service uses it), expiring on the date #0-158's ADR sets (its AC1: the migration plan, or a deferral
   with a date). An ignore "tracked for the 4.x migration" without that date is what this item exists against.
+  jjwt's gets one too, for the reason above, although Boot 4 does not fix it: it goes once a fixed jjwt is out.
 - **B3:** before 2026-12-31, re-check the 9 ignores that expire then, so the job does not turn red again for that;
   among them the two Netty ones (`SNYK-JAVA-IONETTY-16438322`, `-16438930`), whose reason, "requires Spring Boot 4 /
   Netty 4.2", may be false since 4.1 is patched up to 4.1.140 (security review of A1).
@@ -1093,15 +1102,15 @@ need no published ports for that; only the ports a developer opens in a browser 
 
 ### 0-74. No way to report a vulnerability privately
 
-**Type:** docs · **Priority:** Low · **Status:** Open (found in the 2026-09-30 infrastructure security audit)
+**Type:** docs · **Priority:** Low · **Status:** Open (found in the 2026-09-30 infrastructure security audit; Dependabot
+alerts are on since, turned on by the owner after PR #624)
 
-**Problem.** The repository is public but has no `SECURITY.md`, private vulnerability reporting is off
-(`private-vulnerability-reporting`: `enabled: false`), and Dependabot alerts are off (`vulnerability-alerts`: 404).
-Someone who finds a vulnerability has only public issues to report it in, and GitHub's own advisory matching does not
-alert on the dependency graph. Renovate updates dependencies but is not an alerting channel.
+**Problem.** The repository is public but has no `SECURITY.md`, and private vulnerability reporting is off
+(`private-vulnerability-reporting`: `enabled: false`, checked again on 2026-12-27). Someone who finds a vulnerability has only
+public issues to report it in.
 
-**Approach.** Add `SECURITY.md` (supported versions, how to report, expected response), turn on private vulnerability
-reporting and Dependabot alerts (alerts only; Renovate keeps doing the updates). Should Dependabot's security updates
+**Approach.** Add `SECURITY.md` (supported versions, how to report, expected response) and turn on private vulnerability
+reporting. Dependabot stays at alerts only; Renovate keeps doing the updates. Should Dependabot's security updates
 be turned on as well, its `dependabot/**` branches are refused by the ruleset `branches` (#0-272, ADR-0034 as
 amended): the same change lists the Dependabot app as an `Integration` in its bypass.
 
