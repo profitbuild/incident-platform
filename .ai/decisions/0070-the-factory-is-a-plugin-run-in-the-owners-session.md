@@ -11,7 +11,8 @@
   words (below); amended by #0-351 (2026-12-12): step 8, the plugin's source in `profitbuild/factory` and a pinned
   copy here (below); amended by #0-397 (2026-12-13): the owner's
   research skill is the plugin's, the ship skill follows (below); amended by #0-402 (2026-12-20): one queue for the
-  owner's sessions and the autopilot (below)
+  owner's sessions and the autopilot (below); amended by #0-396 (2026-12-30): `guard-commit` in place of `guard-tests`
+  (below)
 - **Backlog:** #0-332 (its steps #0-344 to #0-351; #0-333 the `react` profile)
 - **Date:** 2026-12-04
 - **Author:** human (the owner's decisions of 2026-12-04, after `/research 0-332` and a spike, drafted in an interactive
@@ -488,3 +489,8 @@ which no script checked. Decided with the owner (2026-12-13, its research's opti
     keeps it. The owner chose this at the move (2026-12-20), and a real dependency is still written as one;
   - Touches as files, which is #0-403's, its only user.
 
+## Amendment (backlog #0-396, 2026-12-30): `guard-commit` in place of `guard-tests`
+
+The core's half of the split of step 4a.2b, `guard-tests.sh`, is `guard-commit.sh`: it allows one form of `git commit`
+instead of refusing two spellings of `--no-verify`. The profile's half, `guard-maven.sh`, is unchanged. What the new guard
+refuses, and what is weaker, is ADR-0075's amendment.

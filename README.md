@@ -413,8 +413,8 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   On for every commit and push in `/workspace` in the devcontainer (the image's `core.hooksPath`, a root-owned
   directory with those two hooks only, so no checked-out tree adds one such as `post-checkout`; betterleaks from
   `.devcontainer/betterleaks.pin`, which Factory guards holds to ci.yml's version), the agents' included, which
-  `guard-tests.sh` keeps from `--no-verify`; opt-in on a host (`.github/scripts/install-git-hooks.sh`, two wrappers in
-  `.git/hooks`). The autopilot's
+  `guard-commit.sh` holds to one form of `git commit`, with no option that skips a hook; opt-in on a host
+  (`.github/scripts/install-git-hooks.sh`, two wrappers in `.git/hooks`). The autopilot's
   test gate and push guard scan the branch with the same command (`.factory/autopilot.json` `secretScan`) and stop on
   a finding, a commit made without the hook. `.githooks/` is Owner-only.
 
@@ -555,7 +555,10 @@ security boundary, so every rule that matters is also enforced outside the model
   queued, whatever its Risk: the autopilot could only stop it at the implementer (#0-42's run, draft PR
   #477; backlog #0-122). Follow-ups an agent proposes enter as `proposed` and run only after the owner's
   `/autopilot:ready`.
-- **Skipping verification is refused** in autopilot sessions (`guard-tests.sh`: `--no-verify`, `git commit -n`; the
+- **Skipping verification is refused** in autopilot sessions (`guard-commit.sh`, backlog #0-396: an agent commits only
+  as `git commit -m "…"`, with more `-m "…"` and then `--trailer "…"`, so every spelling of `--no-verify` is refused,
+  `-anm` and `--no-veri` included; a commit it cannot see, such as one put together by an expansion or run by another
+  git command, is held by the session's allow rules alone, and a skipped scan by the push guard's and CI's; the
   stack's ways are the profile's, run by `profile-hook.sh`, backlog #0-346 AC5: the spring-boot profile's
   `guard-maven.sh`, `-DskipTests`, `-fn`, `exec:` goals, another `settings.xml`, …), the test gate tests the committed HEAD of a clean tree (its
   `--working-tree` mode, which the manual `/autopilot:review` uses on uncommitted changes, is refused while an autopilot
@@ -590,8 +593,8 @@ security boundary, so every rule that matters is also enforced outside the model
   The Bash guards that read a command's words (`shell_words`, `git_path_unsafe`, `redirect_unsafe` and the checks on
   them) refuse a command longer than 4,096 bytes before they read it (`command_too_long`, #0-416); a guard that only
   matches text reads any length, as before. Their reading is quadratic, so a long command could hold a guard until its timeout; the costliest shapes at the bound take
-  9 s on Linux, and a test holds them under the entry's 30 s. Long text goes through a file (`git commit -F`,
-  `--body-file`). The factory's security findings, each with its context and evidence, are in `profitbuild/factory`'s
+  up to 12 s in `profitbuild/factory`'s CI, and a test holds them under the entry's 30 s. Long text goes through a file
+  (`--body-file`); a commit message has no such way since #0-396, so it stays within the bound. The factory's security findings, each with its context and evidence, are in `profitbuild/factory`'s
   `docs/security-findings.md` (#0-417).
   Hook tests: `plugins/autopilot/hooks/test-hooks.sh` (in `profitbuild/factory`'s CI, #0-393), with every hook in a
   fail-closed table (a hook without a row fails Factory guards).
@@ -1130,8 +1133,7 @@ planned for 2026-11-19 and postponed by the owner that day).
   resets: only purging Docker Desktop's data does, which the owner does after a run or knowingly skips (reviews of #0-330's Setup 1 correction: each round found another path, which is why the list is not
   kept complete here).
 - The shell guard matches a command's text, so a quoted or globbed path gets past it: the shipper may run
-  `gh pr create --body-file` and `git commit -F`, and with `/run/factory"-"token/token` either would put the token in a
-  pull request (#0-211 AC3, review round 4 of #0-330's third pull request).
+  `gh pr create --body-file`, and with `/run/factory"-"token/token` it would put the token in a pull request (#0-211 AC3, review round 4 of #0-330's third pull request).
 - Code the agents run can write `/workspace/.git/config`: a credential helper planted there gets each renewed token on
   a push's `store`, and runs on the host at the owner's next `git` in the autopilot's clone, as a planted hook does,
   which is why Setup 1 has the owner delete that clone after a run instead of checking it (#0-116; `GIT_CONFIG_GLOBAL=/dev/null` covers only the global config).

@@ -101,3 +101,21 @@ agent's `git commit --no-verify`/`-n`: the factory was built for git hooks, and 
   and its result missing from the gate's artifact (#0-364).
 - Amends ADR-0036's consequences: "Stopping it before the push ... is #0-156" is this ADR, and "The comment's reason
   is not enforced by the script" no longer holds.
+
+## Amendment (backlog #0-396, 2026-12-30): one form of `git commit`, so no spelling skips the hook
+
+`guard-tests.sh`, which the text above names, refused a list: `--no-verify` and a separate `-n`. Git takes more
+spellings (`git commit -anm x`, `--no-veri`), and each skipped the pre-commit scan (#0-363). `guard-commit.sh` replaces it
+(`profitbuild/factory`#60):
+
+- **The form:** `git commit -m "…"`, then more `-m "…"`, then `--trailer "…"`, and nothing else; the quotes hold no
+  `"`, `\`, `$` or backtick. Every other command in which it sees a `git commit` is refused, so no option of git's has to be
+  known.
+- **What an agent gives up:** a commit is a command of its own (no `git add … && git commit …`), with no `-F` and no
+  `--amend`.
+- **Weaker, knowingly:** the old guard refused the text `--no-verify` in any command. The new one does not see a
+  commit that bash puts together (`git comm${z}it`), that another git command runs (`git rebase -x`), an alias, or
+  `git commit-tree`. No allow rule of the session matches one, so `dontAsk` refuses it: the allow rules alone hold these,
+  and an allow rule that would match one needs the guard to read it first.
+- **Behind it, unchanged:** the test gate and the push guard scan the branch's commits, and CI scans them again.
+- **Not chosen:** reading git's options as git does (the next option of git's is missed again), and a longer list.

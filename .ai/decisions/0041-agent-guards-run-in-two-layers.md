@@ -120,3 +120,9 @@ The guards are the autopilot plugin's since step 4a.2 of `.ai/context/migration/
   carries hooks; the plugin registered and enabled; the required guards wired; every agent with Bash or a file tool
   has a guard keyed on it, or is one of `UNGUARDED`).
 
+## Amendment (backlog #0-396, 2026-12-30): `guard-commit` in place of `guard-tests`
+
+`guard-tests`, named above among the required guards, is `guard-commit` since `profitbuild/factory`#60. Its place is the
+same: the autopilot's session only, required by `check-hook-entries.rb`. What it refuses, and what is weaker, is
+ADR-0075's amendment. `readonly-bash.sh --architect` judges the architect's commit by the same function
+(`commit_unsafe` in `_lib.sh`), no longer by a pattern of its own.
