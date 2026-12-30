@@ -159,11 +159,16 @@ not of this shape:
 
 | Script | Arguments | Answer |
 |---|---|---|
-| `build` | `<modules, comma-separated> <log> <dependency-tree file> <marker file>` | `{status: pass\|fixable\|stop, exitCode, summary: [lines], tests: {<module>: {suites, tests, failures, errors, skipped}}, coverage: {<module>: {lineMissed, lineCovered, ratio}}}`; `pass` only with `exitCode` 0 |
+| `build` | `<modules, comma-separated> <log> <dependency-tree file> <marker file> [clean]` | `{status: pass\|fixable\|stop, exitCode, summary: [lines], tests: {<module>: {suites, tests, failures, errors, skipped}}, coverage: {<module>: {lineMissed, lineCovered, ratio}}}`; `pass` only with `exitCode` 0 |
 | `paths modules` | the files on stdin | `{modules: [...], allModules: bool, unknownModules: [...]}` |
 | `paths diff <base> <merge base>` | the branch's files on stdin | `{modules, allModules, dimensions: [...], ruleFiles: [...], docs: [...], humanReasons: [...], details: {...}}` |
 | `compile` | `<change head> <folded head> <log>` | `{ok: true, compiled: bool, modules, reason?}` or `{ok: false, reason}` |
 | `preflight` | none | one reason per line, nothing when the machine is ready |
+
+`clean` (run-tests.sh --clean, the first gate after the claim-settling round is taken back, backlog #0-415): the build
+starts from nothing it built before, over every configured module. A build script must honour it or answer `stop`
+(spring-boot's honours it and refuses any other fifth word). The core does not check this: a profile written for four
+arguments would ignore the word and could pass on stale output, so a new profile (`react`, #0-333) has to handle it.
 
 The core keeps what is the run's: the tree before and after a build, the gate's answer and artifact, the stack-neutral
 paths (protected, CLAUDE.md, the ready flag, areas), the run's refusals. `dimensions` must be among the profile's own
@@ -355,7 +360,8 @@ failure mode and a source decided in the session):**
   - AC5: the stack's guards are the spring-boot profile's (`plugins/autopilot/profiles/spring-boot/hooks/`):
     `guard-maven.sh` (Maven's and Surefire's skips, `exec:`/`antrun:`/`groovy:`, another `settings.xml`, an extension
     class path; they were `guard-tests.sh`'s) and `guard-migrations.sh` (moved). The core's `guard-tests.sh` keeps the
-    stack-neutral ones (`--no-verify`, `git commit -n`).
+    stack-neutral ones (`--no-verify`, `git commit -n`). Since 2026-12-30 (#0-396, factory#60) it is
+    `guard-commit.sh`: one allowed form of `git commit`.
   - `profile-hook.sh Bash|Edit`, wired in `hooks.json`, runs the hooks the configured profile's `profile.json` names
     (`hooks`, in `profile.schema.json`). The profile is read from the configuration of the base (`base_config` in
     `_lib.sh`, through `_config.sh`'s `config_load`, the one validator), at every call (the owner: not the working

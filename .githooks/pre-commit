@@ -7,8 +7,8 @@
 # force-pushed its branch (PR #590, PR #755).
 #
 # On in the devcontainer (its core.hooksPath, .devcontainer/githooks/, runs this file in /workspace), so every commit an
-# agent makes meets it, and the agents cannot skip it (guard-tests.sh refuses `git commit --no-verify` and `-n`). On a
-# host, opt in once per clone, which turns on pre-push too:
+# agent makes meets it, and the agents cannot skip it (guard-commit.sh allows one form of `git commit`, with no option
+# that skips a hook, backlog #0-396). On a host, opt in once per clone, which turns on pre-push too:
 #     .github/scripts/install-git-hooks.sh
 # with betterleaks at ci.yml's BETTERLEAKS_VERSION (or BETTERLEAKS=<path>); without it the commit is refused, saying so.
 # Never `core.hooksPath .githooks`: git would then run any hook a checked-out tree holds (review round 1, sec-a7d2).
