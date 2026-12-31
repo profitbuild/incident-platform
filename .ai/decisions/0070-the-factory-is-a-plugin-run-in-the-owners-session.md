@@ -356,7 +356,8 @@ The first product (#0-350) ran on names and paths of this repository that the pl
   hooks read and the preflight holds to `baseBranch`; `protectedPaths.file` is fixed to `.ai/rules/protected-paths.md`
   by its schema and validator, the path every reader uses (a key no code read was a choice that changed nothing).
 - **The owner's ship step and the factory's commits (AC7).** The skills name the ship step the product's `CLAUDE.md`
-  names (this repository's: `/myship`); the factory's own commits are scoped `autopilot`, the plugin's name.
+  names (this repository's: `/myship`; since #0-397 the plugin's own `/autopilot:ship`, unless a product names
+  another); the factory's own commits are scoped `autopilot`, the plugin's name.
 - **Not here:** the text that still names a stack and the neutrality check over `hooks/` and `scripts/` (#0-372's
   second part); the plugin's paths in the product, a product's own calibration and the secret scan's copy, which
   step 8 decides (#0-351).
@@ -426,7 +427,11 @@ Decision 4 left the owner's own skills, `myship` and `research`, to the product.
 - **`research` is the plugin's**, `/autopilot:research` (factory PR #38): what the product is and what it rejected are
   read from the files its `CLAUDE.md` names. `.claude/skills/research/` is gone.
 - **`ship` follows** as `/autopilot:ship`, after #0-396, whose commit format it writes; `myship` stays the product's until
-  then.
+  then. (Done, `profitbuild/factory`#71: `.claude/skills/myship/` is gone. As the owner decided on 2026-12-30, it
+  commits first, then runs the gate on the clean tree, then pushes, since the secret scan reads commits: a gate before
+  the commit passed over a secret. It pre-approves nothing, not even the commit: a rule with a wildcard also ran
+  `--no-verify` unasked. A branch's prefix comes from the product's `CLAUDE.md`, not from the configuration's
+  `branchPrefixes`, which are the autopilot's.)
 - **Why:** the owner's way of working begins with one and ends with the other, so a new product had a middle without its
   ends, or copies made by hand, which #0-395 is there to end. The rest of the boundary stands: the product keeps its
   configuration, its rules, `CLAUDE.md`, its backlog and its devcontainer.

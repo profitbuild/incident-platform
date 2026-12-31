@@ -119,8 +119,8 @@ earlier target structure. Agent definitions live in the autopilot plugin, `plugi
 backlog #0-347; `.claude/agents/` until then), and the build agents also in
 `factory`'s plugin (`factory:<name>`, product-neutral, backlog #0-299; the old copies go at M4, #0-290); review
 criteria live in `rules/review/`; the factory's workflows and skills in `plugins/autopilot/workflows/` and
-`plugins/autopilot/skills/` (`/autopilot:<name>`, backlog #0-347 step 4b.2; `.claude/` until then; `/autopilot:research` since
-#0-397), the owner's own skill (`myship`, until #0-397 moves it too) in `.claude/skills/`.
+`plugins/autopilot/skills/` (`/autopilot:<name>`, backlog #0-347 step 4b.2; `.claude/` until then; the owner's
+`/autopilot:research` and `/autopilot:ship` too since #0-397, so `.claude/skills/` holds none).
 
 ---
 
@@ -176,7 +176,7 @@ Who writes and who reads each file. One writer per file per stage; `progress.md`
 | `BACKLOG.md` (`**Touches:**`, added `**Depends on:**`) | planner, ready-checker (drafts) — owner approves by merge | planner, `next-item.sh`, `check-queue.sh` |
 | `BACKLOG.md` (new `proposed` follow-up items) | shipper, from `handoff.md` "Follow-up needed" | owner (`/autopilot:ready`) |
 | `.ai/plan/queue.md` | planner (proposal, `/autopilot:plan-backlog`) — **owner approves by merge**; autopilot never | `next-item.sh`, `check-queue.sh`, planner |
-| `BACKLOG-DONE.md` (new row, and the item's section moved to its "Details") + removal from `BACKLOG.md` | shipper, `/myship` | everyone resolving `backlog #N` |
+| `BACKLOG-DONE.md` (new row, and the item's section moved to its "Details") + removal from `BACKLOG.md` | shipper, `/autopilot:ship` | everyone resolving `backlog #N` |
 | `CLAUDE.md` inside `agent-editable` blocks | implementer | everyone |
 | `CLAUDE.md` elsewhere, `AGENTS.md` | owner | everyone |
 | `.ai/context/*` | owner; implementer in the same PR when the change creates the knowledge (reviewed by `review-docs`) | per reading order |
