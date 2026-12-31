@@ -146,8 +146,8 @@ no hand at the Mac; a stop pushed with its reason.
   `blocked` label, the draft status and the body's first line say it is blocked (as `needs-decision` does, #0-227);
   and when a resumed item ships it sets the title again (`gh pr edit <n> --title … --body-file …`), so a draft opened
   before still loses its "(BLOCKED)". The command form is in the shipper's `commands:` list, run by
-  `check-agent-commands.rb`. Why: the title is the merge commit's message on `main` (the subject of a squash merge,
-  the body under "Merge pull request #n" of the owner's `--merge`); #0-58's PR #639 went ready for review titled
+  `check-agent-commands.rb`. Why: the title is the merge commit's message on `main` (the body under "Merge pull
+  request #n" of a `--merge`, which the shipper uses as well as the owner since backlog #0-396); #0-58's PR #639 went ready for review titled
   "(BLOCKED)" and was retitled by hand.
 - **Not done:** a check in code of the shipped title (the workflow reading it back): only if an audit shows the
   shipper going back to "(BLOCKED)". Phase 2's items are all done with this one; its exit is the owner's week.

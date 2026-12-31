@@ -119,3 +119,17 @@ spellings (`git commit -anm x`, `--no-veri`), and each skipped the pre-commit sc
   and an allow rule that would match one needs the guard to read it first.
 - **Behind it, unchanged:** the test gate and the push guard scan the branch's commits, and CI scans them again.
 - **Not chosen:** reading git's options as git does (the next option of git's is missed again), and a longer list.
+
+## Amendment (backlog #0-396, 2026-12-31): a check holds the allow rules, and the hook reads the message
+
+- **The allow rules, checked (AC13):** "no allow rule of the session matches one" above was true and checked by nothing.
+  `check-agent-commands.rb` rule 5 (`profitbuild/factory`#63) fails an allow rule, of the session or of a skill an agent
+  preloads, that starts with an assignment or a wrapper of `_lib.sh`'s `WRAPPER_PROGRAMS`, is a program pattern other
+  than the factory's scripts', or runs git with an option before its subcommand or a subcommand outside a closed list
+  that runs no commit of its own. It holds together with rule 4's closed `SAFE_PREFIXES`, not alone.
+- **One rule still commits unseen, knowingly:** `Bash(./mvnw *)`, rule 4's exemption (#0-116), runs the build's own
+  code, and a plugin's goal can run `git commit -n`. `guard-maven.sh` refuses the goals it names, not one given by its
+  coordinates (backlog #0-423); the push guard and CI still scan what such a commit holds.
+- **The message, before the commit:** `guard-commit.sh` now also holds the message of the closed form to
+  `plugins/autopilot/rules/commit-format.md`, through `plugins/autopilot/bin/check-commit-message`; `/myship` runs the
+  same check on the owner's. It adds no control against a secret: what a commit holds is still the scan's.

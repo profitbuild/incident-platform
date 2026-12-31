@@ -561,7 +561,10 @@ security boundary, so every rule that matters is also enforced outside the model
 - **Skipping verification is refused** in autopilot sessions (`guard-commit.sh`, backlog #0-396: an agent commits only
   as `git commit -m "…"`, with more `-m "…"` and then `--trailer "…"`, so every spelling of `--no-verify` is refused,
   `-anm` and `--no-veri` included; a commit it cannot see, such as one put together by an expansion or run by another
-  git command, is held by the session's allow rules alone, and a skipped scan by the push guard's and CI's; the
+  git command, is held by the session's allow rules, which `check-agent-commands.rb` rule 5 holds to that (#0-396 AC13;
+  the one exception is `./mvnw`'s code, #0-116, and a goal `guard-maven.sh` misses when named by its coordinates is
+  #0-423), and a skipped scan by the push guard's and CI's; the message itself is held to
+  `plugins/autopilot/rules/commit-format.md` by the same hook; the
   stack's ways are the profile's, run by `profile-hook.sh`, backlog #0-346 AC5: the spring-boot profile's
   `guard-maven.sh`, `-DskipTests`, `-fn`, `exec:` goals, another `settings.xml`, …), the test gate tests the committed HEAD of a clean tree (its
   `--working-tree` mode, which the manual `/autopilot:review` uses on uncommitted changes, is refused while an autopilot
@@ -808,7 +811,9 @@ security boundary, so every rule that matters is also enforced outside the model
   allow rule of both settings files, and of the `allowed-tools` of a skill an autopilot agent preloads, starts with a
   prefix judged unable to remove or move a path it does not name (`SAFE_PREFIXES`, each as narrow as the rules it was
   judged on), holds no shell operator, or is an exemption with its reason (`./mvnw`, #0-116; `plugins/autopilot/scripts/`,
-  factory-ops only; git's commands on the working tree, #0-236). A branch is switched only as
+  factory-ops only; git's commands on the working tree, #0-236); and none, with those exemptions, may run a commit the
+  commit guard does not see (rule 5, #0-396 AC13: an assignment or a wrapper first, a program pattern other than the
+  factory's scripts', git with an option before its subcommand or a subcommand that may commit). A branch is switched only as
   `git switch main` (backlog #0-391): the session's hooks are files of the working tree, so any other switch or
   `git checkout -b` could check out an older commit's `plugins/` and its guards; a run's branch is made by the factory's
   scripts from the base commit, and resumed only when its `plugins/` equals the base's. The runtime state

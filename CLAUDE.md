@@ -226,8 +226,8 @@ here, for every agent of either plugin and for whoever readies an item:
 
 ## Conventions
 
-- **Comment culture**: classes and non-obvious decisions carry Javadoc explaining *why*, including the bug or backlog item that motivated them (`<h2>Fixed (backlog #75): ...</h2>`). Match this density — a change that reverses an earlier decision should say so where the old reasoning lived. Backlog items are referenced as `backlog #N` in commits, Javadoc and config comments; open items are recorded in `BACKLOG.md`, finished ones in `BACKLOG-DONE.md` (new items are `backlog #0-1`, `#0-2`, ...; the older `backlog #1`–`#82` exist only as references in code). A `TODO` must cite an item — add it to `BACKLOG.md` first.
-- **Commits**: Conventional Commits with a service scope — `fix(incident-service): ...`, `feat(oncall): ...`, `refactor: ...`. Branches: `fix/…`, `feat/…`, `refactor/…`, `docs/…`, `ci/…`, `perf/…` (an autopilot item's is `factory/<item>-<slug>` whatever its Type, the one prefix its GitHub App may push, backlog #0-330; its commits and PR title still take the Conventional type from the Type); work lands on `main` via PR.
+- **Comment culture**: classes and non-obvious decisions carry Javadoc explaining *why*, including the bug or backlog item that motivated them (`<h2>Fixed (backlog #75): ...</h2>`). Match this density — a change that reverses an earlier decision should say so where the old reasoning lived. Backlog items are referenced as `backlog #N` in Javadoc and config comments, and in a commit by its `Backlog: #0-N` trailer (backlog #0-396); open items are recorded in `BACKLOG.md`, finished ones in `BACKLOG-DONE.md` (new items are `backlog #0-1`, `#0-2`, ...; the older `backlog #1`–`#82` exist only as references in code). A `TODO` must cite an item — add it to `BACKLOG.md` first.
+- **Commits**: Conventional Commits with a service scope — `fix(incident-service): ...`, `feat(oncall): ...`, `refactor: ...`. The message's format is `plugins/autopilot/rules/commit-format.md`, one file for the factory's agents, `/myship` and this session (backlog #0-396): read it there, it is not repeated here; `/myship` checks a message with `plugins/autopilot/bin/check-commit-message` before it commits. Branches: `fix/…`, `feat/…`, `refactor/…`, `docs/…`, `ci/…`, `perf/…` (an autopilot item's is `factory/<item>-<slug>` whatever its Type, the one prefix its GitHub App may push, backlog #0-330; its commits and PR title still take the Conventional type from the Type); work lands on `main` via PR.
 - **Branch names**: `<prefix>/<item>-<short-name>`, for example `fix/0-226-scope-record`. A branch always names the
   backlog item it works on, right after the prefix, and every one of them when there are several:
   `fix/0-226-0-228-scope-record`. The same holds in a clone of profitbuild/factory. Name it before the first edit; when
@@ -280,7 +280,7 @@ here, for every agent of either plugin and for whoever readies an item:
   command was shown editing `.factory/plugin.pin` and the plugin, written by the session preparing #0-415's pin).
 - **Git commands ready to paste.** When a change is done, give me the exact
   `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
-  per service as noted above — not just a description of what to do.
+  per service, the message in the format of "Conventions" — not just a description of what to do.
 - **Production-grade code quality bar** applies to every change in this repo,
   including learning/throwaway experiments unless I explicitly say otherwise:
   proper error handling, no swallowed exceptions, tests for new logic, no

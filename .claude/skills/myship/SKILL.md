@@ -3,7 +3,7 @@ name: myship
 description: Run tests for the changed modules, and only if they pass, commit on the change's branch (creating one only when the change is still on main), push, and open a PR following this repo's CLAUDE.md conventions
 argument-hint: [short description of the change]
 disable-model-invocation: true
-allowed-tools: Bash(git checkout -b *) Bash(git add *) Bash(git commit *) Bash(git push *) Bash(git status *) Bash(git diff *) Bash(./mvnw test *) Bash(gh pr create *)
+allowed-tools: Bash(git checkout -b *) Bash(git add *) Bash(git commit *) Bash(plugins/autopilot/bin/check-commit-message *) Bash(git push *) Bash(git status *) Bash(git diff *) Bash(./mvnw test *) Bash(gh pr create *)
 ---
 
 Ship the current change: $ARGUMENTS
@@ -54,11 +54,15 @@ unfinished or untested, stop and say so instead of finishing it here.
    without it, nor write it from memory (the pipeline audit reads it, `plugins/autopilot/rules/audit.md`).
 
 4. **Commit.** Stage only the changes relevant to this piece of work (check
-   `git status`/`git diff` — don't blindly `git add -A`). Commit using
-   Conventional Commits with a service scope, e.g. `fix(incident-service): ...`,
-   per the Conventions section of CLAUDE.md. Write a full commit body, not
-   just a one-line subject: explain what changed and why, and reference the
-   backlog item if one applies.
+   `git status`/`git diff` — don't blindly `git add -A`). Write the message in the format of
+   `plugins/autopilot/rules/commit-format.md` (CLAUDE.md "Conventions"; backlog #0-396): a Conventional Commit with a
+   service scope, a `Why:` and points for a code commit, the item in a `Backlog: #0-N` trailer when one applies. Write
+   it to a file outside the tree (the session's scratchpad), check it with
+   `plugins/autopilot/bin/check-commit-message < <that file>` once the change is staged (it reads the staged paths: a
+   technical commit, all under `.ai/` or a root `BACKLOG*.md`, needs only its subject and trailers), and commit only
+   when it exits 0, with `git commit -F <that file>`, so the commit holds the message that was checked. A refusal names
+   what to fix; a warning past about 100 words is yours to weigh. No `--require-backlog`: an owner's commit need not
+   have an item.
 
 5. **Push.** Push the new branch to origin with `-u`.
 
@@ -75,7 +79,8 @@ unfinished or untested, stop and say so instead of finishing it here.
    to the end of `BACKLOG-DONE.md`'s "Details", and add a row to `BACKLOG-DONE.md`'s table
    (`| <n> | <what was delivered>; details in [the section](#<anchor>) | PR #<number> |`, where `<anchor>` is
    GitHub's slug of the moved `### <n>. <title>` heading: lower case, punctuation dropped, spaces as `-`)
-   — commit that as `chore: close backlog #<n>` after the PR exists, so the number is known.
+   — commit that as `chore: close backlog #<n>` with a `Backlog: #<n>` trailer after the PR exists, so the number is
+   known: a technical commit (only the two backlog files), checked as in step 4.
 
 Stop and ask before any step if:
 - the changes span what looks like more than one logical commit — ask whether

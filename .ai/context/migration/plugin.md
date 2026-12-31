@@ -370,7 +370,8 @@ failure mode and a source decided in the session):**
     `guard-maven.sh` (Maven's and Surefire's skips, `exec:`/`antrun:`/`groovy:`, another `settings.xml`, an extension
     class path; they were `guard-tests.sh`'s) and `guard-migrations.sh` (moved). The core's `guard-tests.sh` keeps the
     stack-neutral ones (`--no-verify`, `git commit -n`). Since 2026-12-30 (#0-396, factory#60) it is
-    `guard-commit.sh`: one allowed form of `git commit`.
+    `guard-commit.sh`: one allowed form of `git commit`; since 2026-12-31 (factory#63) it also holds the message to
+    `plugins/autopilot/rules/commit-format.md`, and `check-agent-commands.rb` rule 5 holds the allow rules.
   - `profile-hook.sh Bash|Edit`, wired in `hooks.json`, runs the hooks the configured profile's `profile.json` names
     (`hooks`, in `profile.schema.json`). The profile is read from the configuration of the base (`base_config` in
     `_lib.sh`, through `_config.sh`'s `config_load`, the one validator), at every call (the owner: not the working

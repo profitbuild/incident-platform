@@ -53,7 +53,7 @@ The precedent for a check that keeps the agents' definitions and the settings co
 
 - A definition that adds a command form adds it to its list in the same change; a form no rule allows needs an
   owner's change to `settings.autopilot.json` (FAC-S03 judges it). A form denied for now (the shipper's
-  `gh pr merge … --squash --auto`, until phase 3) is named in the definition as the exception.
+  `gh pr merge … --merge --auto`, until phase 3; `--squash` until backlog #0-396) is named in the definition as the exception.
 - A new agent with Bash needs a list or an `EXEMPT` entry with its reason before Factory guards passes.
 - Left open: what Claude Code itself refuses beyond the modelled families (#0-214); whether a definition's prose asks
   for a form its list leaves out (a reviewer's to judge).
