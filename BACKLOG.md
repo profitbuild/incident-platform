@@ -254,6 +254,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-427](#0-427-no-rule-says-that-moving-the-factorys-state-moves-every-reader-and-every-switch-in-force) | No rule says that moving the factory's state moves every reader and every switch in force | ci | Low | Open |
 | [0-428](#0-428-on-a-resume-the-picker-alone-checks-an-items-status-type-and-dependencies) | On a resume the picker alone checks an item's status, type and dependencies | security | Low | Open |
 | [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
+| [0-430](#0-430-a-command-of-many-paths-can-run-a-bash-guard-into-its-timeout-on-a-loaded-machine) | A command of many paths can run a Bash guard into its timeout on a loaded machine | ci | Low | Open |
 | [0-431](#0-431-autopilotship-runs-the-branchs-code-before-it-looks-at-the-branch-and-does-not-show-an-allowed-secret) | `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret | ci | Low | Open |
 
 ---
@@ -6235,6 +6236,74 @@ AC8. When an item is added along the way (a review's follow-up, a research's or 
 AC9. Once #0-204 records tokens and time per agent call, the report gives what the items judged "sideways" or "away"
      cost.
 AC10. The pin moves here; `docs/ai-factory.md` names the target and when it runs.
+
+---
+
+### 0-430. A command of many paths can run a Bash guard into its timeout on a loaded machine
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. Found 2026-12-31 while reviewing PR #858 (`test-hooks.sh` failed on
+the owner's Mac); the owner pointed out that the factory will always run in a loaded virtual machine.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-167, #0-211, #0-225 · **Follow-up of:** #0-416
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/_lib.sh`, `plugins/autopilot/hooks/test-hooks.sh`; here: the
+pin and the pinned copy, README "Infrastructure Hardening", ADR-0039: owner-only), docs (`.ai/context/security.md`)
+
+**Problem.** #0-416 bounds a command at 4,096 bytes so that a guard ends within its entry's 30 s. On a loaded machine
+it does not always: the time of `guard-protected-bash.sh` depends on what the bytes are, and the two costly shapes of
+`test-hooks.sh` were measured at 9 and 5 s on a Linux whose load was not recorded. Measured on 2026-12-31:
+
+| Where | Load, 10 cores | Over 1,000 paths, 4,096 bytes | About 370 commands, 4,096 bytes |
+|---|---|---|---|
+| The autopilot's image (Linux, bash 5.2) | 23 | 26.2 s | 19.6 s |
+| the same | 20 | 19.6 s | 9.1 s |
+| the same | 19 | 12.3 s | 7.8 s |
+| the same, eight guards at once | 18 to 23 | 42.9 s | 32.2 s |
+| `test-hooks.sh` on macOS (bash 3.2), three runs | up to 116 | 33, 43, 30 s | 18, 30, 29 s |
+
+- **What it costs:** the guard fails closed (`"onFailure": "block"`, ADR-0039), so this is no bypass: the agent waits 30 s
+  and a harmless command is refused. It is rare, because only a command of hundreds of paths or commands comes near.
+- **`test-hooks.sh` fails on a loaded Mac** for the same reason, though nothing in the guards changed.
+- **The causes** (found by the independent review of this item, challenge a6fd7ca25a17; the first text named a wrong one):
+  - **A subshell per unquoted character.** The case pattern `' '|"$(printf '\t')"` in `shell_words` (`_lib.sh:214`) runs
+    its substitution for nearly every unquoted character, up to about 4,000 times a reading. Quoted text never reaches
+    it, which is why a long commit message is fast. A `git rm` of one unquoted word of 4,089 characters took 18.8 s, and
+    1.2 s with the tab written as `$'\t'` (load 18 to 23); many commands went from 32.2 to 27.2 s and many paths from
+    42.9 to 39.8 s. The review measured a larger gain on those two, under a load that moved.
+  - **Three `tr` per path** in `git_path_unsafe`: the test for bytes past ASCII, `lower_ascii` of the path, and
+    `lower_ascii` of `FACTORY_PROTECTED_ENTRIES` in `protected_entry_hit`, the same list each time. Counted with shims on
+    `PATH`: 30 `tr` for 10 paths, and no `git`, `basename` or `dirname`.
+
+**What the change of #0-167, #0-211 and #0-225 (package 12) does to it.** It rewrites the same functions, so this item
+starts after it is merged, and measures again. As it stood on 2026-12-31, not merged:
+- It reads a command's words once per guard run (`shell_words_once`) and refuses a chain whole, so the shape of many
+  commands is gone: refused in 0.4 s.
+- It keeps the pattern of `shell_words` above, and many paths cost the same: 8.7 and 8.9 s with it, 8.8 and 9.0 s
+  without, side by side in the autopilot's image at a load of 2.
+
+**Why not a lower byte bound (the owner's question, 2026-12-31).** 2,048 bytes would refuse real commit messages and not
+fix the cause:
+- Of the 269 commits since 2026-12-01 without merges (at `bc400f2c`, the owner's included), 24 have a message over
+  1,800 characters; the longest has 2,590. The command adds its own words and trailers.
+- On the loaded Mac a commit message of 2,000 / 4,000 bytes took 0.4 / 0.9 s; that many bytes of short paths took 31.6 /
+  59.6 s. Half the bytes gave about half the time, and still ran past 30 s.
+
+**Approach (to decide at /research).** The 4,096 bytes stay, and no limit is added; what the guard refuses does not change.
+1. The tab in `shell_words` is a constant (`$'\t'`), not a substitution: one line.
+2. `FACTORY_PROTECTED_ENTRIES` is lowered once per guard run, and the two `tr` left per path go, done in bash.
+3. Measured again after each step.
+
+Rejected: a bound on the number of words (this item's first idea). It does not bound the time: three words took 18.8 s.
+
+**Acceptance criteria (draft).**
+AC1. Each of the costly shapes within 4,096 bytes ends within 10 s in the autopilot's image on a machine whose load is at
+     least twice its cores: many paths, many commands (if a chain is still read then) and one long unquoted word. The
+     measures and their load are written here.
+AC2. Every existing case of `test-hooks.sh` passes unchanged but for its timing cases: the guards refuse and allow what
+     they did.
+AC3. A commit message that fills the 4,096 bytes is still read and allowed (a case).
+AC4. The timing cases of `test-hooks.sh` hold the shapes of AC1 and pass on the owner's loaded Mac.
+AC5. The pin moves here; README "Infrastructure Hardening", ADR-0039 and `.ai/context/security.md` say what changed, the
+     last one's "so a long command cannot hold one until its timeout" among it.
 
 ---
 
