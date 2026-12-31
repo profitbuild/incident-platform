@@ -138,8 +138,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-221](#0-221-two-audit-reports-of-one-day-can-give-the-same-recommendation-id) | Two audit reports of one day can give the same recommendation id | ci | Low | Open |
 | [0-224](#0-224-no-reviewer-is-told-to-read-the-log-pipelines-rules-when-a-change-touches-docker) | No reviewer is told to read the log pipeline's rules when a change touches `docker/` | ci | Low | Open |
 | [0-225](#0-225-the-autopilot-allows-the-grep-and-glob-tools-and-no-secret-rule-or-hook-names-them) | The autopilot allows the Grep and Glob tools, and no secret rule or hook names them | security | Low | Open |
-| [0-226](#0-226-a-resumed-run-records-no-scope) | A resumed run records no scope | ci | Low | Open |
-| [0-228](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not` | ci | Low | Open |
 | [0-230](#0-230-renovate-rebases-every-open-pr-on-every-merge-58-of-the-actions-minutes) | Renovate rebases every open PR on every merge: 58% of the Actions minutes | ci | Medium | Open |
 | [0-231](#0-231-a-new-push-to-a-pull-request-does-not-cancel-its-running-ci) | A new push to a pull request does not cancel its running CI | ci | Low | Open |
 | [0-232](#0-232-no-check-keeps-the-concurrency-block-of-the-pull-request-workflows) | No check keeps the concurrency block of the pull request workflows | ci | Low | Open |
@@ -2804,61 +2802,6 @@ search there (reverses #0-123's "use them only if you actually have them", where
 measure what Claude Code does (a `dontAsk` session, Grep for a token of `docker/.env`, as #0-214 would run). A
 change to `settings.autopilot.json` changes its hash: the devcontainer is rebuilt and a new `--settings` session
 started (#0-194).
-
-### 0-226. A resumed run records no scope
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Low · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. Split from #0-195's second case (owner, 2026-11-12).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, possibly plugins/autopilot/scripts/next-item.sh, plugins/autopilot/tests/test-autopilot-workflow.mjs), root (BACKLOG.md)
-
-**Problem.** A run started with `branch` (resume) skips `next-item.sh` and the plan, so `record.scope =
-scopeOf(next?.modules, plannedModules, lastPaths?.areas)` (`backlog-autopilot.js`) gets no Touches and no plan: PR #576
-said "Scope: not-measured — Touches none · plan none" though #0-192 has a Touches line. The audits then miss the item's
-predicted reach. `next-item.sh <base> <item>` cannot simply be asked on resume: its own draft PR is a lock, so it
-answers "in progress or blocked".
-
-**Decided** (the owner, 2026-12-27 and 2026-12-31). `resume-item.sh` reads the item from the base commit with
-`backlog_json`; `next-item.sh` is not asked, its lock would refuse the item's own draft PR. The architect's plan is not
-rebuilt from `progress.md`, an agent's free text: the cost is that a resumed run cannot show that the plan was off.
-Scope stays a measurement, never a gate.
-
-**Acceptance criteria.**
-AC1. A resumed run measures its scope against the item's Touches as the base commit holds them (a test of the workflow).
-AC2. A Touches that is missing, unreadable or names an unknown module gives `modules: null` with the reason; the run goes
-     on and records `not-measured` (a test with a line of #0-361's kind, as in PR #761).
-AC3. The pull request of a resumed run says that the plan was skipped, and `Picked:` says it was resumed.
-AC4. A run BLOCKED after a test gate that passed records the scope measured so far; one BLOCKED earlier records
-     `not-measured` with the Touches and the plan known by then.
-AC5. On a resume, risk and complexity count as low only when both the item on the base commit and the picker say so. An
-     item that cannot be read there, or is not `Autopilot: ready` there, counts as high risk: the run goes on and the
-     owner merges (SF-2026-05 of the factory's `docs/security-findings.md`).
-
----
-
-### 0-228. A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not`
-
-**Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Low · **Status:** Open (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. Found while implementing #0-220 (2026-11-12), on PR #581.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** ci (plugins/autopilot/scripts/audit-data.sh, plugins/autopilot/tests/test-audit-data.sh), factory (plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md)
-
-**Problem.** The draft PR of an item BLOCKED before any scope was measured says `Scope: not measured.` in prose (#581),
-where `ship-record` writes the category, `not-measured`. `audit-data.sh` reads `Scope: ([a-z-]+)`, so it takes `not`,
-which is no clean category, and the case carries the signal `scope:not`: noise for the analyst, and a case for a run
-that may have no other signal.
-
-**Approach (decided by the owner, 2026-12-27).** The workflow's record always holds a category, `not-measured` until a test
-gate passes, so the shipper has one to copy; `ship-record`/`shipper.md` say it is copied, never described; and
-`audit-data.sh` gives a scope that is no known category its own signal (`scope:unreadable`) instead of a fragment of a
-word. One pull request with #0-226 (factory#70): the cause is one.
-
-**Acceptance criteria.**
-AC1. A BLOCKED draft with no measured scope records `Scope: not-measured`.
-AC2. `test-audit-data.sh` shows a PR body with `Scope: not measured.` and one with an unknown category: neither yields
-`scope:not` or a category the scope table (`audit.md`) does not name.
-
----
 
 ### 0-230. Renovate rebases every open PR on every merge: 58% of the Actions minutes
 
