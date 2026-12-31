@@ -282,6 +282,11 @@ here, for every agent of either plugin and for whoever readies an item:
 - **Git commands ready to paste.** When a change is done, give me the exact
   `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
   per service, the message in the format of "Conventions" — not just a description of what to do.
+- **Name the owner's next command.** When a session waits only for a command that only the owner may type (a skill
+  with `disable-model-invocation`, such as the ship step or `/autopilot:challenge`; `/autopilot:review …`; a merge
+  with `--admin`), it ends its turn with that command, exact and on a line of its own, and says in which session or clone
+  it is typed, so the owner who opens that session sees the next step at once (the owner, 2026-12-31). A change of the
+  factory's code is challenged after its clean review: `/autopilot:challenge` is then that command (backlog #0-424).
 - **Production-grade code quality bar** applies to every change in this repo,
   including learning/throwaway experiments unless I explicitly say otherwise:
   proper error handling, no swallowed exceptions, tests for new logic, no
