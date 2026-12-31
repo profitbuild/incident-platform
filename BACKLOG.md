@@ -214,7 +214,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 | [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Low | Open |
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
-| [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Blocked (superseded, #0-395) |
 | [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
@@ -233,7 +232,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 | [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
 | [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
-| [0-398](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | A resumed branch is compared with the base on `plugins/` alone | security | Low | Open |
 | [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
 | [0-404](#0-404-the-shipper-holds-the-products-type-to-commit-type-table-as-prose) | The shipper holds the product's Type to commit-type table as prose | tech-debt | Medium | Open |
 | [0-405](#0-405-the-fixture-product-cannot-run-the-autopilot-on-an-app-token) | The fixture product cannot run the autopilot on an app token | ci | Low | Open |
@@ -4926,43 +4924,6 @@ AC2. One rule for a hook's name, the schema's (a `.sh` file name, no `..`, uniqu
 
 ---
 
-### 0-359. The profile's hook list is read from the working tree at every call, with no integrity check
-
-**Track:** Factory – migracja kompromisowa
-**Type:** security · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (security, FAC-S03; the owner, 2026-12-04: to the backlog).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** — · **Related:** #0-116
-**Touches:** factory (`plugins/autopilot/hooks/profile-hook.sh`, `plugins/autopilot/hooks/_lib.sh` `factory_scripts_intact`, `plugins/autopilot/hooks/test-hooks.sh`)
-
-**Problem.** `profile-hook.sh` reads the profile's name from the base, but its `profile.json` (which hooks run) and the
-hooks themselves from the plugin's directory in the working tree, at every call: emptying `hooks` in `profile.json`
-switches `guard-maven.sh` and `guard-migrations.sh` off at once. `plugins/` is Owner-only and the autopilot's denies and
-guards keep its agents from writing there, the same trust as `hooks.json` and the core's hooks; the known way past them
-is code run through `./mvnw` (#0-116). `factory_scripts_intact` compares `plugins/` with the base, but only where a
-factory script runs, not in a hook's call.
-
-**Approach (to decide).**
-- (A) In the autopilot's session, `profile-hook.sh` refuses when `plugins/` differs from the base
-  (`factory_scripts_intact`), at the cost of a `git diff` per call.
-- (B) It reads `profile.json` from the base too (`git show`), and refuses when the working tree's hooks differ from the
-  base's.
-- (C) Leave it to #0-116's sandbox (`denyWrite` on `plugins/`), which binds what `./mvnw` runs too.
-
-**Decided (the owner, 2026-12-31, with #0-398 in package 13): option C, closed with no code.** Every hook of the plugin,
-not only `profile-hook.sh` and its `profile.json`, runs from the working tree at each call, so the item is one case of
-"who can write `plugins/` can switch off any guard". The only known writer is code run through `./mvnw` (#0-116), and
-it can rewrite the hook that would check, so a check in the tree guards only against an accident nothing can cause:
-no agent writes `plugins/` (its denies, the guards, the protected entry). What bounds it: the gate stops a build that
-changed the tree, and `factory_scripts_intact` refuses the next factory script once `plugins/` differs from the base, so
-the run stops BLOCKED and nothing of it ships. Option A was measured at about 28 ms a call and not taken. #0-116's
-isolation is the fix.
-
-**Acceptance criteria (draft).**
-AC1. In the autopilot's session, a `profile.json` or a profile hook changed in the working tree after the run's base
-     refuses the call (or the approach chosen records why it need not), with a case in `test-hooks.sh`.
-AC2. The owner's session is unchanged: it runs the working tree's plugin, as for every hook.
-
----
-
 ### 0-364. The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact
 
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-395 (2026-12-13, its AC2 and AC7); was Open. From
@@ -5612,48 +5573,6 @@ AC9. `ship`'s pull request of the plugin also makes exact what `research` says o
 AC10. The same pull request quotes the authors' check of `/autopilot:challenge`, in the skill's text and in its
      `allowed-tools`: `git log … --format=%ae %ce` is two arguments to a shell, so as written it always fails, and the
      skill then stops or is run by another command than the one it allows (met on 2026-12-13).
-
----
-
-### 0-398. A resumed branch is compared with the base on `plugins/` alone
-
-**Track:** Factory – migracja kompromisowa
-**Type:** security · **Priority:** Low · **Status:** Open. From the independent review of #0-391 (2026-12-12, finding 2).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-391
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/resume-item.sh` and its test, then the pin
-here; `factory_scripts_intact` in `hooks/_lib.sh`, its twin: owner-only)
-
-**Problem.** `resume-item.sh` switches the autopilot to an item's earlier branch only when its `plugins/` equals the
-base's (#0-253), but the other protected entries steer the session too: `.claude/settings.autopilot.json`, generated
-from `.factory/settings.extra.json` and `.ai/rules/protected-paths.md` as well as the plugin's core, and `CLAUDE.md`. A
-branch started before `main` narrowed one of them, with `plugins/` unchanged since, is resumed with the older file
-checked out in the middle of the session. The session's own rules do not change by it: Claude Code read a `--settings`
-file once, at its start (ADR-0052, the spike of 2026-11-12 on 2.1.295). Not measured: a later version, and the files
-that spike did not cover (`.claude/settings.json`, `CLAUDE.md`, `.claude/skills/`).
-
-**Decided (the owner, 2026-12-31, its `/autopilot:research` with #0-359, package 13).** Measured first (AC1), on the
-pinned Claude Code 2.1.328 and the host's 2.1.358: a session reads its `--settings` file once (after `git switch` a
-rule the branch's file adds was denied; a session started on the branch ran it; ADR-0052 amended). By Claude Code's
-docs, not measured: each subagent reads `CLAUDE.md` as it starts, and `.claude/skills/` applies live. So
-`resume-item.sh` refuses a branch whose `.ai/rules/`, `.claude/` or `CLAUDE.md` outside its `agent-editable` blocks
-differs from the base (AC2, AC3), read by one function, `claude_md_outside_blocks_differ` (`_common.sh`, which
-`changed-paths.sh` uses too); not `.ai/plan/`. AC2's twin is changed on purpose in its comment only:
-`factory_scripts_intact` keeps `plugins/` alone, since no agent changes the others during a run (the path gate) and
-comparing them would cost every factory script's call. Done in profitbuild/factory#74 (merged 2026-12-31 as 1f2130d,
-one review round, all approved).
-
-**Acceptance criteria (draft).**
-AC1. First measured, as in ADR-0052 and on the pinned Claude Code: which of these files a running session reads again
-     after a switch. When none is, the item is closed with that record.
-AC2. `resume-item.sh` (and its twin `factory_scripts_intact`) also compares with the base the entries AC1 shows to
-     steer a running session, and refuses on a difference. Not every entry of `FACTORY_PROTECTED_ENTRIES`: `.ai/plan/`
-     changes on `main` between a start and a resume, and the runtime state is not tracked. `CLAUDE.md`, which is not in
-     that list, is compared outside its `agent-editable` blocks, as `changed-paths.sh` does (`claudeMdOutsideBlocks`).
-AC3. Its test covers, with `plugins/` equal: a branch that differs in each entry of AC2 (refused), and one that differs
-     only in an `agent-editable` block of `CLAUDE.md` or in `.ai/plan/` (resumed).
-AC4. (done with #0-390) The comment of the plugin's `settings/core.json` named this item #0-395, the number it had
-     until another item took it on `main` first, and said no agent can change `plugins/` without the exception
-     ADR-0054 names (code run through the build, #0-116).
 
 ---
 
