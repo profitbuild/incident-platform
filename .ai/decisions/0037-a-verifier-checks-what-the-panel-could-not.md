@@ -1,7 +1,8 @@
 # ADR-0037: A verifier agent checks what the review panel could not, with WebFetch from an allow-list that a session-level hook enforces (backlog #0-160)
 
 - **Status:** Accepted (2026-10-24); amended 2026-12-05 by backlog #0-367 (an unverifiable claim no longer stops the
-  item, see "Amendment" at the end) and 2026-12-14 by #0-370 (a verifier that answers no claim does)
+  item, see "Amendment" at the end), 2026-12-14 by #0-370 (a verifier that answers no claim does) and 2026-12-30 by
+  #0-415 (a claim it cannot settle is first given to the implementer, to settle by a test)
 - **Backlog:** #0-160 (part C; part D, the test gate's artifact, shipped in PR #513)
 - **Date:** 2026-10-23
 - **Author:** human (owner chose the hook (E2), the allow-list and the split into two PRs; written up by Claude Code in the owner's session)
@@ -150,3 +151,26 @@ verifier that answers without sources is not seen as broken. After an acceptance
 
 The commit the verifier is given is the one the test gate tested (backlog #0-362); until then, after a fix of a red test,
 it was the commit before that fix.
+
+## Amendment (2026-12-30, backlog #0-415; the owner)
+
+Before a claim the verifier answers `unverifiable` ships as the PR's decision, the run gives it once, by id, to the
+implementer (`settle-claims`), which may only add a test the gate runs for it, or leave it with a reason. The delta is
+judged by the dimensions that raised the claims plus security and general, under the round-3 rules, and the verifier
+runs again on what they still list. The round runs once per item, after the panel approves in any round (outside the
+limit of three), never after an acceptance fix. A claim is settled only when the implementer named a test for its id,
+every dimension that raised it left it out of `unverified` on the re-run, and none of them added a claim (a reworded
+claim cannot be told from a new one). Each reviewer is shown the claims and the test named for each, so a claim never
+settles on the implementer's word alone.
+
+Never worse than before: a delta that is not only new test code (the profile's `testPaths`), a red gate, a blocking
+finding, a `NEEDS_HUMAN`, an upheld dispute, an invalid verdict, a verifier with no answer, or an implementer with none,
+a malformed one or a stop, takes the branch back to the head before the round (`rewind-branch.sh`; the next gate builds
+`--clean`) and the claims ship as before the round, the round's verdicts not counted. A claim the verifier refutes in
+the round stops the item, and a path gate that needs the owner stops it as needs-human. The PR's record says, per claim,
+whether the round settled it and by which test, or why not, and the audit's stage table has the round, so its counts
+decide #0-418 (a dependency's sources). Why: every unsettled claim so far was one the owner settled with a test or the
+dependency's code, which the verifier has no source for; a test shows the behaviour of the version this product
+resolves. What is knowingly accepted: the test and the reason are the implementer's own text, shown to the reviewers
+(bounded at 300 characters), so a reviewer could be talked into dropping a claim; the reviewers still read the test it
+names in the delta.
