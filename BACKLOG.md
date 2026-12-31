@@ -6179,9 +6179,18 @@ The reviewers did not find it, so a claim the repository settles went to `unveri
 R-2026-12-08-02 says it must not), and the verifier, which cannot read the repository, returned it unverifiable. The
 cause is not known yet: the path they tried, or how they listed the base.
 
+**One more case, with its cause** (`/autopilot:review 1267` of #851, 2026-12-31, round 1; every call of the four reviewers
+read from their transcripts): none of them ran a command that opens the file or lists its directory. Each read
+`_common.md` and its dimension's file with `git show refs/remotes/origin/HEAD:<path>`, security and architecture
+`factory.md` too, and went on to the diff. Security and architecture then wrote that the base has no `_calibration.md`,
+which they had not checked; general and docs did not open it either, and did not say so. So in this round it was neither
+a wrong path nor a failed read: "when the base has one" was answered without looking. The rounds named above are still
+to be read (AC1).
+
 AC1. The cause is found from the reviewers' transcripts of these reviews (which command, which path).
 AC2. `review-procedure` names the one command that reads it (`git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md`),
-     and a reviewer whose read fails says so in its report instead of "there is none".
+     and a reviewer runs it every time. Every report says whether the calibration was read, one with no finding too; a
+     read that failed is reported as that, never as "there is none".
 AC3. A case for the audit (`plugins/autopilot/rules/audit.md`) counts a review that missed an existing calibration.
 AC4. The pin moves here.
 
