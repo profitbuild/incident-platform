@@ -762,6 +762,9 @@ and the profile needs modules in subdirectories and a JaCoCo report per module),
     `/autopilot:ship`, the plugin's.)
 - **Why:** ADR-0070 step 6, the plugin's neutrality proven outside the repository it is made in, before step 8 moves it.
 - **Not done, and where:** a Gradle product (#0-387); the plugin installed from a marketplace (step 8, #0-372 AC6).
+- **The fixture's pin, 2026-12-31 (#0-397 AC7):** `13ca70a` of `profitbuild/factory`, from `c599f13b` of this repository
+  (its PR #3, shipped there by `/autopilot:ship`); its settings generated again, and its `CLAUDE.md` names the owner's
+  branch prefixes, which that skill reads. No run of the autopilot on it: that waits for the fixture's token (#0-405).
 
 **#0-372 part a, after step 6 (2026-12-09):**
 - **Done:** what broke another product's run, from the fixture's findings: the shell-write guard's paths written by
