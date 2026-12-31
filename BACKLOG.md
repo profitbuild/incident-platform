@@ -148,7 +148,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-244](#0-244-no-review-rule-covers-the-build-vms-own-allow-list) | No review rule covers the build VM's own allow-list | security | Low | Open |
 | [0-255](#0-255-an-approval-re-runs-the-whole-factory-guards-job) | An approval re-runs the whole Factory guards job | ci | Low | Open |
 | [0-256](#0-256-a-pr-description-opens-with-the-list-of-changes-not-the-problem) | A PR description opens with the list of changes, not the problem | ci | Low | Open |
-| [0-257](#0-257-an-agent-takes-a-handoff-from-an-earlier-run-as-fact) | An agent takes a handoff from an earlier run as fact | ci | Medium | Open |
 | [0-258](#0-258-a-change-to-the-factory-is-first-run-on-a-real-item) | A change to the factory is first run on a real item | ci | Medium | Open |
 | [0-259](#0-259-every-reviewer-of-the-panel-is-the-same-model-as-the-implementer) | Every reviewer of the panel is the same model as the implementer | ci | Medium | Open |
 | [0-260](#0-260-a-dispute-needs-no-evidence-and-the-pr-shows-no-ledger-of-findings) | A dispute needs no evidence, and the PR shows no ledger of findings | ci | Low | Open |
@@ -3148,31 +3147,6 @@ ADR-0055 stage 4 the template moves to the dispatcher.
 
 AC1. A shipped PR's description opens with the problem, then the solution, then the proof line.
 AC2. Three PRs in a row in that format need no correction of their description by the owner.
-
-
-### 0-257. An agent takes a handoff from an earlier run as fact
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 8 (the `takeover` rule); observed on
-2026-11-16.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** root (CLAUDE.md: owner-only), docs (.ai/README.md, .ai/work/_template/progress.md)
-
-**Problem.** On 2026-11-16 the session in the build VM twice repeated `.ai/work/0-58/progress.md` and `handoff.md`
-of run 20261114-155647 as the current state ("it stopped at the review stage", "the new run needs a sandbox that
-can pull postgres:16-alpine"), although #0-247 had fixed the pulls and run 20261115-170407 had stopped at the gate,
-and told the owner to resolve a cause that no longer existed. An agent of a resumed run reads the same files.
-
-**Approach (decided, the owner, 2026-12-31).** One sentence in `CLAUDE.md`, which the owner's sessions and the agents
-both read: what an earlier run wrote is checked before it is reported as the current state or built on. The rule was
-first planned for the implementer, the architect and the shipper, but the one who was wrong was a session. No architect
-runs on a resume, and a fresh start makes its notes anew (`start-item.sh`). When #0-58 was resumed (PR #639), three
-reviewers and acceptance named its notes stale and the PR's summary was right. Not chosen: a line `resume-item.sh` would
-add to the notes (one more commit and code on every resume); to look at again if a stale note misleads once more.
-
-AC1. `CLAUDE.md` holds the rule, among what matters in any session.
-AC2. The template of `progress.md` and the file contract in `.ai/README.md` say what a resume reads of it: that it
-exists, not its `NEXT:` line, which no code reads.
 
 
 ### 0-258. A change to the factory is first run on a real item
