@@ -229,7 +229,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
 | [0-381](#0-381-the-rest-of-0-379-incident-services-incidentwebsocketcontroller-tests) | The rest of #0-379: incident-service's `IncidentWebSocketController` tests | tech-debt | Low | Open |
 | [0-382](#0-382-auth-services-slackworkspace-javadoc-names-the-wrong-reason-for-its-version) | auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version` | docs | Low | Open |
-| [0-383](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | Items of some size reach the autopilot without an architectural direction the owner saw | ci | Medium | Open |
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
@@ -5368,41 +5367,6 @@ time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). T
 
 **Approach.** Not an item of its own for the autopilot: a comment alone has no test (`ready.md` point 1). Fixed with the
 next change of `SlackWorkspace`, whichever item makes it, which names #0-382 in its Touches; or by the owner by hand.
-
----
-
-### 0-383. Items of some size reach the autopilot without an architectural direction the owner saw
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. The owner's question during `/ready #0-379` (2026-12-07).
-**Autopilot:** human-only · **Depends on:** —
-**Touches:** factory (`plugins/autopilot/agents/ready-checker.md`, `plugins/autopilot/rules/ready.md`, `plugins/autopilot/agents/architect.md`, the plugin's README: owner-only)
-
-**Problem.** The design of an item is decided by `autopilot:architect`, inside the unattended run: it reads the item,
-`.ai/context/architecture.md`, the ADRs and README "Design Decisions", works through CLAUDE.md "Working style" steps
-1-5 and plans; the owner sees the direction it chose only in the PR, after the implementation. For an item of
-`Complexity: medium` or `high`, a direction that misses the owner's intent costs a whole run. And the plugin knows where
-this product keeps its architectural principles only from this product's text: a second product (step 6, #0-350), a
-monolith say, needs one named place for its own style, or the architect may plan the microservice way.
-
-**Approach (the owner's question, answered 2026-12-07; to decide at its `/ready` or its analysis).** No new agent or
-stage (CLAUDE.md "Simple systems": the architect and `review-architecture` already judge this). Two changes:
-- at `/autopilot:ready`, for `Complexity: medium` or `high`, the ready-checker drafts a short **Approach** (which existing
-  mechanism, which service, what to avoid, against the product's architecture file, the ADRs and "Simple systems"); the
-  owner confirms it in the item, and the architect follows it rather than choosing anew (stopping BLOCKED where the code
-  says it cannot hold);
-- the plugin's README (#0-349 step 5b) names where a product writes its architectural style and principles
-  (`.ai/context/architecture.md`, or what its `CLAUDE.md` names), which the ready-checker and the architect read.
-
-**Acceptance criteria (draft).**
-AC1. `ready.md` and the ready-checker's definition ask for an Approach for `Complexity: medium` or `high`, and an item
-without one is not ready.
-AC2. The architect's definition says a confirmed Approach is followed, and a departure from it stops the item.
-AC3. The plugin's README names the place of a product's architectural principles.
-
-**Seen in the pipeline audit of 2026-12-08** (`.ai/audit/2026-12-08-pipeline.md`): the ready stage again introduced most
-cases (3 of 4), which meets #0-121's trigger for a ready-stage analyst; this item is the owner's answer instead
-(R-2026-12-08-pipeline-01, owner note).
 
 ---
 
