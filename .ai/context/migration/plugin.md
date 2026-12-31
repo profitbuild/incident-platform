@@ -122,8 +122,7 @@ Changed at the move, with the owner:
   after another. The one that merges second takes in `main`, runs its checks again and checks that its migration, ADR
   and backlog numbers are still free: the ruleset of `main` does not ask for an up-to-date branch. A warning of
   `plugins/autopilot/bin/autopilot-backlog` (two rows whose `**Touches:**` name one file) is a reason to look, not a ban.
-  Until backlog #0-420 changes it in `profitbuild/factory`, `plugins/autopilot/rules/planning.md` still says that two
-  items that share a file should not be worked on at the same time: where the two differ, this rule holds.
+  `plugins/autopilot/rules/planning.md`, "Touches", says the same for any product.
   - One after another: 3, 6, 7, 17, 18, 23, 25, 31 (the autopilot's workflow and its tests); 2, 6, 8, 10, 12, 13, 18, 23,
     29, 30 (the hooks and their tests). Read from the items' `**Touches:**` on 2026-12-13: a package's analysis looks
     again.
