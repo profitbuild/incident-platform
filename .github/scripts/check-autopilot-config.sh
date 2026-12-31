@@ -23,8 +23,10 @@
 #      volume, with no driver option, never at or above ~/.config/gh, where gh would keep a login, and never the old
 #      PAT's volume, incident-platform-gh (the PAT is revoked, #0-330 AC5; no old login comes back); and runArgs are the firewall's two capabilities
 #      and Testcontainers' host name. So no key directory, home directory, clone of the owner's, socket or ~/.ssh is
-#      mounted through those three, however it is spelt. Not read: the file's other keys (privileged, capAdd,
-#      initializeCommand, features, containerEnv; #0-373 AC7). Read with Ruby's JSON, which skips the file's comments.
+#      mounted through those three, however it is spelt. And FACTORY_NTFY_TOPIC, the notifications' secret, is named by
+#      no key or value of the file (backlog #0-336): the environment and the build arguments are printed by
+#      `devcontainer up` and kept by Docker, so the topic is a file beside the token, which notify.sh reads. Otherwise not
+#      read: the file's other keys (privileged, capAdd, initializeCommand, features, containerEnv; #0-373 AC7). Read with Ruby's JSON, which skips the file's comments.
 #
 #   check-autopilot-config.sh [<repository root>]     (CI: factory-guards, after test-check-autopilot-config.sh)
 # Fails closed: a file it cannot read is a failure.
@@ -114,11 +116,15 @@ why=$(ruby -rjson -e '
         puts "mounts a volume at #{v[2]}, at or above ~/.config/gh, where gh would keep a login"
       end
     end
+    # Written out again, so an escaped spelling is the same text and a comment is not read.
+    if JSON.generate(dc).include?("FACTORY_NTFY_TOPIC")
+      puts "names FACTORY_NTFY_TOPIC: the topic is the file ntfy-topic beside the token, never a variable"
+    end
     (dc["runArgs"] || []).each do |a|
       puts "passes #{a.inspect} in runArgs, which holds only #{run_args.join(" ")}" unless run_args.include?(a)
     end
   ' "$ROOT/.devcontainer/devcontainer.json" 2>&1) || why="cannot read .devcontainer/devcontainer.json${why:+: $why}"
-while IFS= read -r r; do [ -n "$r" ] && fail ".devcontainer/devcontainer.json $r (backlog #0-330)"; done <<<"$why"
+while IFS= read -r r; do [ -n "$r" ] && fail ".devcontainer/devcontainer.json $r (backlog #0-330, #0-336)"; done <<<"$why"
 
 if [ "$failures" -gt 0 ]; then echo "$failures autopilot configuration problem(s)"; exit 1; fi
 echo "The autopilot's configuration holds: valid, the schema's fields, equal to the adapter's shared fields, its profile in the plugin, the devcontainer's credentials."

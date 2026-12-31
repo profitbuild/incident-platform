@@ -194,6 +194,19 @@ fresh caps;          runargs 'a + ["--cap-add=SYS_ADMIN"]'
 expect fail "another capability" "passes \"--cap-add=SYS_ADMIN\" in runArgs"
 fresh privileged;    runargs 'a + ["--privileged"]'
 expect fail "a privileged container" "passes \"--privileged\" in runArgs"
+NO_TOPIC="names FACTORY_NTFY_TOPIC"
+fresh topicenv
+# shellcheck disable=SC2016 # ${localEnv:...} is devcontainer.json's own text, expanded by the devcontainer CLI, not here
+key containerEnv 'j["containerEnv"].merge("FACTORY_NTFY_TOPIC" => "${localEnv:FACTORY_NTFY_TOPIC}")'
+expect fail "the ntfy topic in containerEnv (backlog #0-336)" "$NO_TOPIC"
+fresh topicremote
+# shellcheck disable=SC2016 # as above
+key remoteEnv 'j["remoteEnv"].merge("TOPIC" => "${localEnv:FACTORY_NTFY_TOPIC}")'
+expect fail "the ntfy topic in remoteEnv, under another name" "$NO_TOPIC"
+fresh topicbuild
+# shellcheck disable=SC2016 # as above
+key build 'j["build"].merge("args" => { "T" => "${localEnv:FACTORY_NTFY_TOPIC}" })'
+expect fail "the ntfy topic as a build argument" "$NO_TOPIC"
 fresh nodevcontainer; rm "$R/.devcontainer/devcontainer.json"
 expect fail "no devcontainer.json (fail closed)" "cannot read .devcontainer/devcontainer.json"
 

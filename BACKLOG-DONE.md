@@ -247,6 +247,7 @@ resolvable.
 | 0-415 | Before a claim the verifier cannot settle ships as the owner's decision, the implementer tries once to settle it by a new test, judged by the dimensions that raised it; a failed round is taken back and the claims ship as before; ADR-0037 amended (profitbuild/factory#56, #59, #61); details in [the section](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | PR #843 |
 | 0-330 | The autopilot pushes and opens pull requests as its own GitHub App, `profitbuild-autopilot`, on a token that lives an hour (PR #813, profitbuild/factory#43, PR #819; first run PR #826); the old bot account's classic PATs are revoked and its Write removed; ADR-0034 amended; details in [the section](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | PR #844 |
 | 0-358 | The configuration's validator and the schema refuse a `verifierDomains` entry that is a whole host (profitbuild/factory#64); AC2, the same check in `check-web-access.sh`, dropped; details in [the section](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | PR #845 |
+| 0-336 | The ntfy topic is a file beside the app's token, read by `notify.sh`, never a variable of the devcontainer, whose name `check-autopilot-config.sh` refuses (profitbuild/factory#65; ADR-0034 amended); details in [the section](#0-336-devcontainer-up-prints-the-ntfy-topic) | PR #847 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -8336,3 +8337,31 @@ AC1. `config_load` refuses a `verifierDomains` entry with nothing after the host
      the same); `test-check-autopilot-config.sh` has the case.
 AC2. Dropped (the owner, 2026-12-29): `check-web-access.sh` would repeat the rule, and `check-autopilot-config.sh` already
      runs `config_load`'s validator on the same file in the same job (Factory guards).
+
+---
+
+### 0-336. `devcontainer up` prints the ntfy topic
+
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Low · **Status:** Done, PR #847 (2026-12-31), with profitbuild/factory#65; the file is `ntfy-topic` in the app token's directory, not the one proposed below (the owner, 2026-12-31: no new mount, deny rule or guard). Found while moving the factory to a clone of its own
+(2026-12-03, the owner's phase 0 steps).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** factory (.devcontainer/devcontainer.json, plugins/autopilot/scripts/notify.sh, the devcontainer's checks and their tests under .github/scripts/: owner-only), docs (docs/ai-factory.md "Setup" 1 and 5)
+
+**Problem.** The topic is the ntfy channel's only secret: whoever knows it reads the factory's pushes and can send the
+owner false ones. `devcontainer.json` passes it as `containerEnv` (`FACTORY_NTFY_TOPIC: ${localEnv:…}`), and
+`devcontainer up` prints the whole `docker run` line, `-e FACTORY_NTFY_TOPIC=<topic>` with it; `docker inspect` shows it
+too. On 2026-12-03 that log was pasted into a session, and the topic was replaced. Today only a sentence in the runbook
+(`docs/ai-factory.md` "Setup" 1, "don't paste or share its log") guards it.
+
+**Approach.** Keep the topic out of the container's environment: a file outside the repository on the host (e.g.
+`~/.config/incident-platform/ntfy-topic`, mode 600), mounted read-only into the container, read by `notify.sh`;
+`FACTORY_NTFY_SERVER` can stay a variable (a host name, no secret). The devcontainer's checks accept the mount and
+refuse the variable coming back.
+
+**Acceptance criteria (draft).**
+AC1. `devcontainer up`'s output and `docker inspect` of the container hold no topic.
+AC2. `notify.sh` reads the topic from the mounted file, and answers `{"sent":false,…}` naming the missing file when it
+     is absent.
+AC3. A check refuses `FACTORY_NTFY_TOPIC` in `containerEnv`; tests show both; the runbook's "Setup" 5 says where the
+     file goes.

@@ -5,8 +5,9 @@
   branch and of the tags, the writers list; "Amendment (#0-272)" below; its second pull request, 2026-11-20: the ruleset
   `factory` and the organization's app installations as files). Title changed by that amendment: it named one
   ruleset guarding `main`. Amended by #0-330 (2026-12-13: the autopilot's own app writes `factory/**` too;
-  "Amendment (#0-330)" below; the bot account's access to this repository removed 2026-12-31, its last point).
-- **Backlog:** #0-113 (follow-ups #0-153, #0-154; amended by #0-272, #0-330)
+  "Amendment (#0-330)" below; the bot account's access to this repository removed 2026-12-31, its last point), and by #0-336 (2026-12-31: the ntfy
+  topic is a file beside the token, never a variable; a point of the same section).
+- **Backlog:** #0-113 (follow-ups #0-153, #0-154; amended by #0-272, #0-330, #0-336)
 - **Date:** 2026-10-18
 - **Author:** human (owner chose one ruleset, every CI job as a required check, and that only their own account may bypass it, at merge; written up by Claude Code in the owner's session)
 - **Reversible:** yes
@@ -299,6 +300,14 @@ from `installation/repositories` (tried with the bot's on 2026-12-15), so it nev
 exact text: the clone at `/workspace`, the token's directory read-only at that path, named volumes elsewhere than
 `gh`'s login, and `runArgs` of the firewall's capabilities and Testcontainers' host; anything else, however it is spelt,
 fails (a deny list was got past five ways in the reviews of the third pull request).
+- **The ntfy topic is a file beside the token, never a variable (2026-12-31, #0-336).** The topic is the only secret of
+  the owner's notifications. As a variable of the container it was printed by `devcontainer up` and kept by `docker
+  inspect`, and a log pasted into a session gave it away (2026-12-03). The owner writes it to `ntfy-topic` in the
+  token's directory, so the read-only mount, the deny rule and the shell guard already there cover it; a directory of
+  its own would have needed all three again. The same rule 6 refuses the name `FACTORY_NTFY_TOPIC` anywhere in
+  `devcontainer.json`: the environment, a build argument or another key's value. It knows that name only; a topic
+  exported on the host under another one is the review's to see. Code an agent runs can read the file, as it can the
+  token (below).
 - **The probes behind it** (2026-12-13): the app's token answered 27 read questions as the owner's login did; it pushed a
   `factory/**` branch, was refused a `fix/` branch and a tag, and opened a draft pull request whose CI ran (PR #815).
   The first, faulty probe of writing (PR #814) pushed as the owner, through the Mac's keychain, a branch, deleted, and

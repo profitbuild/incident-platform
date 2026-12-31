@@ -4,9 +4,10 @@
   "build": {
     "dockerfile": "Dockerfile",
     // The firewall's one extra host, written into the image (backlog #0-283): the host's FACTORY_NTFY_SERVER, for phone
-    // notifications (docs/ai-factory.md, Setup 5). Unset: no extra host, and notify.sh reports it cannot send. Not the
-    // topic: a build argument stays readable in the image's history, and the topic is what lets anyone read the
-    // notifications. A server changed on the host takes a rebuild of the container.
+    // notifications (docs/ai-factory.md, Setup 5). Unset: no extra host, and notify.sh reports it cannot send. The
+    // topic, which lets anyone read the notifications, is nowhere in this file (backlog #0-336): a build argument stays
+    // readable in the image's history, and `devcontainer up` and `docker inspect` print the container's environment.
+    // It is a file beside the app's token (mounts below). A server changed on the host takes a rebuild of the container.
     // And Anthropic's hosts (backlog #0-313 AC7): this container's own login and API calls. task.json passes no
     // argument (the dispatcher carries no `build.args`), so a task's container opens none of them and reaches the model
     // through the dispatcher's proxy alone.
@@ -42,7 +43,8 @@
     "source=incident-platform-claude,target=/home/dev/.claude,type=volume",
     // The hour token of the app `profitbuild-autopilot` (backlog #0-330, ADR-0034 amended), read-only: the host's
     // dev-token.mjs (factory's dispatcher/bin, `--app autopilot --watch`) writes `token` there and nothing else, and git
-    // and gh here read it at every call (the Dockerfile's helper and wrapper). The directory must exist before the
+    // and gh here read it at every call (the Dockerfile's helper and wrapper). The owner keeps one more file there,
+    // `ntfy-topic`, which notify.sh reads (backlog #0-336). The directory must exist before the
     // container starts (dev-token.mjs creates it). Never the key's directory, ~/.config/profitbuild-autopilot, which
     // dev-token.mjs refuses to write into and check-autopilot-config.sh refuses here; and only at /run/factory-token, the
     // one path the session's deny rule and the shell guard name (they stop an agent's plain read of it, not a quoted or
@@ -75,7 +77,6 @@
     "TESTCONTAINERS_RYUK_DISABLED": "false",
     "OLLAMA_URL": "http://host.docker.internal:11434",
     "FACTORY_BASE_REF": "origin/main",
-    "FACTORY_NTFY_TOPIC": "${localEnv:FACTORY_NTFY_TOPIC}",
     "FACTORY_NTFY_SERVER": "${localEnv:FACTORY_NTFY_SERVER}"
   },
   // No channel of an IDE to the host's logins in the processes it starts here (#0-330, its independent review): VS
