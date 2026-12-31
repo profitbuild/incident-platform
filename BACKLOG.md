@@ -5568,9 +5568,7 @@ AC1. A product has a file of its own for each core rule's calibration (or one fi
      the agent from the base branch as the reviewers read `_calibration.md`, and written by `/autopilot:apply-audit`.
 AC2. `rules/audit.md`'s routing and `apply-audit` name it, and the core rules' `## Calibration` sections point to it.
 AC3. `review/factory.md`'s calibration has the same place, and `rules/audit.md`'s row names it among the core's.
-AC4. `review-procedure` says that a product without `.ai/rules/review/_calibration.md` has nothing to report (no
-     `unverified` entry for it, the noise R-2026-12-08-02 cut), and the review agents' definitions ("Common rules")
-     name the file beside `_common.md` (the independent review of #0-351 8b).
+AC4. Moved to #0-425 (its AC2 and AC5; the owner, 2026-12-31): the same step of `review-procedure`.
 
 ---
 
@@ -6102,7 +6100,7 @@ AC4. The pin moves here.
 (2026-12-31; the owner: to the backlog): in rounds 1 and 5 of factory#63 and in round 1 of the pin's change, the
 general, security and architecture reviewers wrote that the base branch has no `.ai/rules/review/_calibration.md`, and
 judged without it; `git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md` reads it.
-**Autopilot:** human-only · **Risk:** medium (a calibration the owner wrote is not applied, R-2026-12-08-02 among them) · **Complexity:** low · **Depends on:** — · **Related:** #0-394 (the core rules' calibration), #0-351 AC5
+**Autopilot:** human-only · **Risk:** medium (a calibration the owner wrote is not applied, R-2026-12-08-02 among them) · **Complexity:** low · **Depends on:** — · **Related:** #0-394 (the core rules' calibration; its AC4 is here), #0-351 AC5
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review-procedure/SKILL.md`, the agents that preload it (`agents/review-*.md`); here: the pin and the pinned copy: owner-only)
 
 **Problem.** `review-procedure` step 1 reads "the product's `.ai/rules/review/_calibration.md` when the base has one".
@@ -6120,10 +6118,13 @@ to be read (AC1).
 
 AC1. The cause is found from the reviewers' transcripts of these reviews (which command, which path).
 AC2. `review-procedure` names the one command that reads it (`git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md`),
-     and a reviewer runs it every time. Every report says whether the calibration was read, one with no finding too; a
-     read that failed is reported as that, never as "there is none".
+     and a reviewer runs it every time. Every report, one with no finding too, has one line on it: read, the base has none
+     (git says that the path does not exist), or the read failed, with git's error. A base that has none is no
+     `unverified` entry (the noise R-2026-12-08-02 cut).
 AC3. A case for the audit (`plugins/autopilot/rules/audit.md`) counts a review that missed an existing calibration.
 AC4. The pin moves here.
+AC5. (From #0-394's AC4; the owner, 2026-12-31.) The review agents' definitions ("Common rules") name the file beside
+     `_common.md` (the independent review of #0-351 8b).
 
 ---
 
@@ -6132,7 +6133,7 @@ AC4. The pin moves here.
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Low · **Status:** Open. From `/autopilot:review 1267` of #0-422's pin (2026-12-31, round 1:
 security SEC-21, architecture ARC-02; the owner: to the backlog).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-422 (the clones the view reads), #0-403
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-422 (the clones the view reads), #0-403, #0-425 (package 6b of the queue: one factory pull request and one pin for both)
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/tests/test-autopilot-backlog.sh`; here: the pin and the pinned copy: owner-only)
 
 **Problem.** Three small faults of how the view reads the clones beside it:
