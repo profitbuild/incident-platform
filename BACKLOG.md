@@ -254,6 +254,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
 | [0-426](#0-426-autopilot-backlog-skips-a-clone-whose-address-differs-in-letter-case-and-prints-a-directorys-name-as-it-is) | `autopilot-backlog` skips a clone whose address differs in letter case, and prints a directory's name as it is | ci | Low | Open |
 | [0-427](#0-427-no-rule-says-that-moving-the-factorys-state-moves-every-reader-and-every-switch-in-force) | No rule says that moving the factory's state moves every reader and every switch in force | ci | Low | Open |
+| [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
 
 ---
 
@@ -6145,3 +6146,67 @@ AC2. The owner decided whether `.gitignore` is a protected path, or the `git add
 AC3. The preflight's check of the old places also refuses a symlink (`[ -e ] || [ -L ]`), and a test covers a
      `--separate-git-dir` clone.
 AC4. The pin moves here.
+
+---
+
+### 0-429. No lead watches that the right work is done at the right time, in the right order, toward the target
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-31: a skill or agent that audits whether the
+implementation follows an efficient path to the product's end point; in the owner's words, the role of an architect or
+senior lead developer whose task is that the items are done at the right time and in the right order, for the best use
+of the resources (sessions, time, the agents' tokens).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** — · **Related:** #0-121 (the
+pipeline audit, same cadence), #0-383 (an item's architectural direction before its run), #0-388 (whether the autopilot
+ships better changes), #0-204 (tokens and time per agent call), #0-402 and #0-403 (the queue and its view)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/rules/audit.md`, a new agent `plugins/autopilot/agents/audit-direction.md`,
+`plugins/autopilot/skills/audit/`, `plugins/autopilot/rules/planning.md`, `plugins/autopilot/skills/plan-backlog/`, their
+tests; here: the pin and the pinned copy: owner-only), `.ai/plan/queue.md` (owner), docs (`docs/ai-factory.md`)
+
+**Problem.** Work on the backlog keeps adding items "along the way": every review, challenge and research names
+follow-ups (one day of #0-396 added #0-423, #0-424 and #0-425; #0-427 came the same day from another item, and the pin of #0-226 adds one more). Each
+is placed by whoever writes it, or not at all (three of them had no row in `.ai/plan/queue.md` until the owner asked).
+Nothing then asks, after 10, 15 or 20 items done, whether the project still moves toward the shape it is meant to reach:
+- **The items done.** Each is judged on its own (the panel, the acceptance reviewer, the audit of the pipeline's stages),
+  never on whether it brought the product nearer its target, sideways, or away from it.
+- **The code drifts, and research builds on the drift.** An item's research reads the code as it is now; when earlier
+  items moved it a little off the decided shape, the next plan takes that as the base, and the items that follow drift
+  further from the target path, while each one passes its own review.
+- **The new items.** A follow-up that belongs to no goal of the plan still takes a row, a session and its tokens; one
+  that is a duplicate or a symptom of the drift is not seen as such.
+- **The order and the timing.** The queue's order is decided once (`/autopilot:plan-backlog`) and then only grows.
+  Nothing asks, as items land, whether the next rows are still in the order that costs least: an item done before the
+  one it depends on in fact (and redone after it), two packages that change the same files at once (a merge and a test
+  rerun each time: packages 12 and 13 on 2026-12-31), work started while what unblocks the most waits, an item whose
+  moment has passed or has not come.
+The cost is time and the agents' tokens spent on work that is correct but not on the path, or not yet, or twice.
+The role this asks for is a lead's: one that sees the whole plan and the work in flight, judges what should come next
+and why, and tells the owner, who decides.
+
+**What the target is.** The product's target shape, written down by the owner and read from the base branch: for the
+factory, ADR-0055's target and the plan "Before a new product" (`.ai/plan/queue.md`, `.ai/context/migration.md`); for a
+product, the file its configuration names. Without one written, the audit says so and judges nothing.
+
+Acceptance criteria (draft):
+AC1. `/autopilot:audit` has a third target, `direction`, run by a new read-only agent written as a lead (an architect
+     or senior lead developer of the project, judging the plan as a whole): on the same cadence as the others (the
+     preflight's "audit due"), and by hand after a number of items the owner sets (10 by default).
+AC2. It reads the target (above), the items done since the last `direction` report (`BACKLOG-DONE.md` and their pull
+     requests), the items they added, the queue, and the code of the areas they touched.
+AC3. Per item done: toward the target, sideways or away, with the evidence (the goal of the plan it served, or none).
+AC4. Per item added since: the queue row it belongs to and why, or "outside the plan" with why, or a duplicate of or a
+     symptom of another item; an item with no row is named.
+AC5. The order of what comes next: for the next open groups of the queue, whether their order still costs least,
+     with why (a real dependency, files two groups would change at once, what unblocks the most, rework one would cause
+     another), and the reorder it proposes; an item started too early or left too late is named.
+AC6. Drift of the code: where the code of the touched areas no longer matches the decided shape (an ADR, the target),
+     named with the files, so the next research starts from the decision and not from the drift.
+AC7. One report under `.ai/audit/`, at most 8 recommendations (the audit's format: severity, confidence, evidence, a
+     decision box): move or strike an item, merge two, reorder or serialize groups, revisit an ADR, correct the path. The agent applies nothing; the
+     owner decides, and `/autopilot:apply-audit` carries out what was taken.
+AC8. When an item is added along the way (a review's follow-up, a research's or a challenge's), whoever adds it proposes
+     its place in the queue or says it is outside the plan, in the same change (`rules/planning.md`,
+     `/autopilot:plan-backlog`); the `direction` audit counts the ones that did not.
+AC9. Once #0-204 records tokens and time per agent call, the report gives what the items judged "sideways" or "away"
+     cost.
+AC10. The pin moves here; `docs/ai-factory.md` names the target and when it runs.
