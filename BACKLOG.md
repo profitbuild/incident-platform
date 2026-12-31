@@ -231,7 +231,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Low | Open (deferred) |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 | [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
-| [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
 | [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
 | [0-404](#0-404-the-shipper-holds-the-products-type-to-commit-type-table-as-prose) | The shipper holds the product's Type to commit-type table as prose | tech-debt | Medium | Open |
 | [0-405](#0-405-the-fixture-product-cannot-run-the-autopilot-on-an-app-token) | The fixture product cannot run the autopilot on an app token | ci | Low | Open |
@@ -5501,78 +5500,6 @@ AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that ho
      copy of that section differs from the plugin's.
 
 ---
-
-### 0-397. The owner's research and ship skills live in one product
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: both in the factory. It reverses #0-347
-step 4b.2, which left `myship` and `research` in the product as the owner's own (`.ai/context/migration/plugin.md`).
-`research` is done (2026-12-13, factory PR #38 and the pull request that moves the pin here: AC1, AC4, AC5 and AC6 for
-it, and AC8). `ship` is done too (factory PR #71, `13ca70a`, and the pull request that moves the pin here: AC2 to AC6,
-AC9 and AC10); AC7 is left, and closes the item.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Order:** `research` any time; `ship` after #0-396, whose format it writes
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/`, its README and the skills that name the ship step; here the pin, `.claude/skills/`, `.github/scripts/`), root (CLAUDE.md, README.md "Infrastructure Hardening"), docs (docs/ai-factory.md), .ai/README.md
-
-**Problem.** The owner's way of working is research → ready → queue → autopilot or an interactive change → review →
-ship. The plugin holds the middle: `/research` and `/myship` are in this repository's `.claude/skills/`, so a new
-product has neither (the fixture has none), or a copy made by hand, which #0-395 is there to end. Both also name this
-product: `research` its domain and the designs it rejected, `myship` Maven, the modules and "7 services".
-
-**Decided (the owner, 2026-12-13, after `/research`).** Both move as skills of the plugin, with no new script: `research`
-now, `ship` after #0-396. Not chosen: a copy in each product (what #0-395 ends), a script that commits and opens the
-pull request (the text of both is the model's; the rest is a few commands), and the owner's `~/.claude/skills/` (no
-version, no review, not in the devcontainer).
-**Measured (Claude Code 2.1.346, a scratch repository, default mode).** With no allow rule, the plain forms of `git log`,
-`git show`, `git diff` and `git blame` run unasked, and `git diff --output=<file>` and `git log --output=<file>` ask.
-With `Bash(git diff *)` allowed, `--output` wrote a file outside the repository unasked. So the wildcards of
-`/research` buy nothing, and #0-167's "`/research` then prompts for most git reads" does not hold. Not run on the
-devcontainer's pin (2.1.328). By the documentation, a skill's `allowed-tools` grants without asking, forbids nothing,
-and ends with the owner's next message.
-
-**Decided for `ship` (the owner, 2026-12-30, after `/autopilot:research`).** The order is commit, gate, push: the secret
-scan reads commits, so a gate before the commit passes over a secret in an uncommitted file (measured with a fake one).
-No `allowed-tools`: on 2.1.358 `Bash(git commit -m *)` ran `--no-verify` unasked, and an allow rule cannot express
-#0-396's closed form. AC2, AC3 and AC4 below say so since then. `profitbuild/factory` itself is out of scope: it has no
-`.factory/autopilot.json`, and its CI is its gate.
-**From the three review rounds of factory PR #71:** `ship` asks before the gate runs when the base is not origin's
-default branch, a commit is another's, or the branch changes `.factory/`, `plugins/` or the scan script (so on every move
-of the pin). Left open, knowingly: that look does not name `ci.yml`, whose scanner version the scan reads; a version that
-is not the installed one makes the scan fail, and then nothing is pushed.
-
-**Acceptance criteria (draft), one pull request of the plugin per skill.**
-AC1. `/autopilot:research` keeps the five steps and stays analysis only. What the product is, and what it decided and
-     rejected, it reads where the product's `CLAUDE.md` says (the architecture, the ADRs); it names no year. It asks who
-     uses the result. Its recommendation rests on current sources, the official documentation among them; a source it
-     cannot reach is replaced by another it may use, never by getting past a refusal, and a part left without one is said
-     at the top of the reply. A claim a test can settle is settled by one, outside the product.
-AC2. `/autopilot:ship` (the plugin's namespace keeps it apart from Claude Code's own `/ship`) does what `myship` does,
-     and stays the one step that commits, pushes and opens the pull request, only when the owner types it. Its test
-     step is the plugin's gate (`scripts/run-tests.sh --working-tree`), which the profile already gives its build and
-     the affected modules, not a build command in the skill. The gate runs after the commit, on the clean tree, and
-     before the push; a failing test, a secret or a scan that did not run pushes nothing.
-AC3. It reads the base branch from `.factory/autopilot.json`, a branch's prefix from the product's `CLAUDE.md`
-     (`branchPrefixes` is the autopilot's), and the commit's form from #0-396's file. It also ships a
-     branch whose change is already committed (PR #802 was one).
-AC4. Neither pre-approves a git command with a wildcard that can carry `--output`, `--ext-diff` or `--textconv`
-     (#0-167's gap, which would otherwise reach every product); `research` pre-approves `WebSearch` alone: not `WebFetch`,
-     which with the pages it reads would open a way out for a secret (the security review of factory PR #38), nor
-     `Read`, which then reads outside the repository unasked. `ship` pre-approves
-     nothing, not even the commit. #0-167 and README
-     "Infrastructure Hardening" then say what is left of it.
-AC5. Both have `disable-model-invocation: true`, and the plugin's neutrality check passes on them (on 2026-12-13 it refused
-     both texts as they were).
-AC6. The plugin's skills name `/autopilot:ship` as the ship step, unless a product's `CLAUDE.md` names its own. Here
-     `.claude/skills/research/` and `myship/` are removed in the pull request that moves the pin, with every reference
-     to the old names (CLAUDE.md, `.ai/README.md`, docs/ai-factory.md, the checks and their tests).
-AC7. Each is used once here and once in the fixture, recorded.
-AC8. (done) `check-hook-entries.rb`, which already parses every skill and command, refuses `WebFetch` in their
-     `allowed-tools`, the plugin's and the product's, with its tests: no check read it, so the grant the review of
-     factory PR #38 refused had passed them all, `/research`'s too.
-AC9. `ship`'s pull request of the plugin also makes exact what `research` says of its one entry: each "must open
-     nothing", but a `WebSearch` sends its query out unasked (factory PR #38, round 2, security, non-blocking).
-AC10. The same pull request quotes the authors' check of `/autopilot:challenge`, in the skill's text and in its
-     `allowed-tools`: `git log … --format=%ae %ce` is two arguments to a shell, so as written it always fails, and the
-     skill then stops or is run by another command than the one it allows (met on 2026-12-13).
 
 ---
 
