@@ -246,6 +246,7 @@ resolvable.
 | 0-414 | `next-item.sh` names the owner's human-only rows it passes over as one `skipped` entry, `#<first> … #<last>` in the queue's order with their count, its header stating the contract, and `test-queue.sh` covers it (profitbuild/factory#57); details in [the section](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | PR #839 |
 | 0-415 | Before a claim the verifier cannot settle ships as the owner's decision, the implementer tries once to settle it by a new test, judged by the dimensions that raised it; a failed round is taken back and the claims ship as before; ADR-0037 amended (profitbuild/factory#56, #59, #61); details in [the section](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | PR #843 |
 | 0-330 | The autopilot pushes and opens pull requests as its own GitHub App, `profitbuild-autopilot`, on a token that lives an hour (PR #813, profitbuild/factory#43, PR #819; first run PR #826); the old bot account's classic PATs are revoked and its Write removed; ADR-0034 amended; details in [the section](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | PR #844 |
+| 0-358 | The configuration's validator and the schema refuse a `verifierDomains` entry that is a whole host (profitbuild/factory#64); AC2, the same check in `check-web-access.sh`, dropped; details in [the section](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | PR #845 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -8314,3 +8315,24 @@ AC5. A week after the switch the bot's PAT is revoked and the bot's Write remove
      that takes the owner's branches out of its reach.
 AC6. The app's permissions are one list on both sides: `check-factory-copies.rb` holds `dev-token.mjs`'s equal to
      `apps/profitbuild-autopilot.json`'s, as it does builder-app's (ADR-0061, G2; a test).
+
+---
+
+### 0-358. No check refuses a `verifierDomains` entry that is a whole host
+
+**Track:** Factory – migracja kompromisowa
+**Type:** security · **Priority:** Low · **Status:** Done, PR #845 (2026-12-31); was Open. From review rounds 1 and 2 of #0-346 step 4a.2b (security, FAC-S02 and its rule gap; the owner, 2026-12-04: to the backlog).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`plugins/autopilot/scripts/_config.sh` `CONFIG_CHECK_JQ`, `plugins/autopilot/schemas/autopilot.schema.json`, `.github/scripts/test-check-autopilot-config.sh`)
+
+**Problem.** FAC-S02 says an allow-list entry is a host and a path prefix, never a whole host. Since step 4a.2b the
+verifier's list is `.factory/autopilot.json`'s `verifierDomains`, read by `webfetch-allowlist.sh` from the base, and
+`config_load`'s validator (`^[a-z0-9.-]+\.[a-z]+/`) is the only programmatic gate between the list and the hook: it
+accepts `github.com/`, and `check-web-access.sh` does not refuse it either. The six entries today are path prefixes;
+the rule is held by review alone. `.factory/` is Owner-only, so only the owner's own PR could add such an entry.
+
+**Acceptance criteria (draft).**
+AC1. `config_load` refuses a `verifierDomains` entry with nothing after the host's `/` (and the schema's pattern says
+     the same); `test-check-autopilot-config.sh` has the case.
+AC2. Dropped (the owner, 2026-12-29): `check-web-access.sh` would repeat the rule, and `check-autopilot-config.sh` already
+     runs `config_load`'s validator on the same file in the same job (Factory guards).

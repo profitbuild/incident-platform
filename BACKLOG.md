@@ -219,7 +219,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
 | [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Low | Open |
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
-| [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
 | [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Blocked (superseded, #0-396) |
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Blocked (superseded, #0-395) |
@@ -5080,27 +5079,6 @@ AC1. `profile-hook.sh` resolves the profile through one function of `_config.sh`
 AC2. One rule for a hook's name, the schema's (a `.sh` file name, no `..`, unique per kind), held by
      `check-hook-entries.rb` and by `profile-hook.sh`; `test-hook-entries.sh` fails a name without `.sh` and a name
      repeated in one kind.
-
----
-
-### 0-358. No check refuses a `verifierDomains` entry that is a whole host
-
-**Track:** Factory – migracja kompromisowa
-**Type:** security · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (security, FAC-S02 and its rule gap; the owner, 2026-12-04: to the backlog).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`plugins/autopilot/scripts/_config.sh` `CONFIG_CHECK_JQ`, `plugins/autopilot/schemas/autopilot.schema.json`, `.github/scripts/test-check-autopilot-config.sh`)
-
-**Problem.** FAC-S02 says an allow-list entry is a host and a path prefix, never a whole host. Since step 4a.2b the
-verifier's list is `.factory/autopilot.json`'s `verifierDomains`, read by `webfetch-allowlist.sh` from the base, and
-`config_load`'s validator (`^[a-z0-9.-]+\.[a-z]+/`) is the only programmatic gate between the list and the hook: it
-accepts `github.com/`, and `check-web-access.sh` does not refuse it either. The six entries today are path prefixes;
-the rule is held by review alone. `.factory/` is Owner-only, so only the owner's own PR could add such an entry.
-
-**Acceptance criteria (draft).**
-AC1. `config_load` refuses a `verifierDomains` entry with nothing after the host's `/` (and the schema's pattern says
-     the same); `test-check-autopilot-config.sh` has the case.
-AC2. Dropped (the owner, 2026-12-29): `check-web-access.sh` would repeat the rule, and `check-autopilot-config.sh` already
-     runs `config_load`'s validator on the same file in the same job (Factory guards).
 
 ---
 
