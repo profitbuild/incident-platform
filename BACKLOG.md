@@ -253,6 +253,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-430](#0-430-a-command-of-many-paths-can-run-a-bash-guard-into-its-timeout-on-a-loaded-machine) | A command of many paths can run a Bash guard into its timeout on a loaded machine | ci | Low | Open |
 | [0-431](#0-431-autopilotship-runs-the-branchs-code-before-it-looks-at-the-branch-and-does-not-show-an-allowed-secret) | `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret | ci | Low | Open |
 | [0-432](#0-432-autopilot-backlog-shows-can-start-for-work-merged-in-the-plugins-repository-and-not-yet-pinned) | `autopilot-backlog` shows "can start" for work merged in the plugin's repository and not yet pinned | ci | Medium | Open |
+| [0-433](#0-433-decide-whether-autopilotresearch-checks-the-pinned-claude-code) | Decide whether `/autopilot:research` checks the pinned Claude Code | design | Low | Open |
 
 ---
 
@@ -6250,3 +6251,36 @@ AC3. GitHub not answering makes the row unknown, as for the open pull requests. 
 AC4. The script's header and its last lines say what is read, and what is still not seen: a title that names no item.
 AC5. `next-item.sh` does not change: the view informs, it locks nothing.
 AC6. `test-autopilot-backlog.sh` has a case for each, and the pin moves here.
+
+---
+
+### 0-433. Decide whether `/autopilot:research` checks the pinned Claude Code
+
+**Track:** Factory – ulepszenia
+**Type:** design · **Priority:** Low · **Status:** Open. From the independent review (`/autopilot:challenge`) of factory#79,
+#0-365's change (2026-12-31, finding 5; the owner: to the backlog).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-365 (the check itself) · **Related:** #0-397 (the skill's `allowed-tools`)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/research/SKILL.md`; here: the pin and the pinned copy: owner-only)
+
+**Problem.** #0-365 makes `plugin-live.sh` refuse a Claude Code other than the pin's. The skills `review`, `accept`,
+`ready` and `plan-backlog` and the workflows audit, docs-audit and seed-bugs run it; `/autopilot:research` does not. Its
+analysis comes before a design, and #0-365 records that spikes which decided a design ran on the host's version, never on
+the pin the autopilot runs. So a research session on another version can still conclude something about Claude Code that
+does not hold on the pin, and nothing says so.
+
+**Approach (to decide).**
+- (A) No check: most topics do not depend on Claude Code's version, and #0-365's rule (a spike that decides a design runs
+  on the pin) stays a rule in the docs.
+- (B) The skill runs `plugin-live.sh` first and stops on `live: false`, as the other four do. It also stops research that
+  has nothing to do with Claude Code.
+- (C) The skill runs it and goes on, but says in its answer which version it ran on and that a conclusion about Claude
+  Code's own behaviour must be measured on the pin.
+
+B and C run one more command: `allowed-tools` of the skill holds `WebSearch` alone (#0-397), so either the command asks
+each time or the entry is added with its reason.
+
+**Acceptance criteria (draft).**
+AC1. The decision and its reason are recorded, in the skill's text or in the comment of `plugin-live.sh` that lists what
+     the check covers.
+AC2. With B or C: the skill names the command and what it does on `live: false`, and that comment and the plugin's README
+     ("Starting a new product", step 10) count `/autopilot:research` among what runs the check.
