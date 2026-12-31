@@ -103,6 +103,15 @@ section keeps the reasons. Done before the move:
 - 4a: #0-402 (with this move); #0-403, 2026-12-25: `plugins/autopilot/bin/autopilot-backlog`, the queue as it
   stands (profitbuild/factory#55, its review two rounds: the view had copied part of `check-queue.sh` and now runs it).
 
+Package 17, #0-204 with #0-212 (2026-12-31, ADR-0077), in two parts, each a pull request of `profitbuild/factory`:
+- **Done, part 1** (profitbuild/factory#72): each run leaves its trace in the clone, made by a script from the
+  transcripts; `run-summary.sh` and its test are the plugin's. Why there: a run is a script that sees neither its own cost
+  nor its `wf_<id>`.
+- **Left, part 2** (profitbuild/factory#75, merged, its pin to come): the audit reads the traces (AC6). A later pin
+  carries it and closes both items.
+- **Not done, on purpose:** the trace in the pull request, and the `Factory-Run`/`Factory-Agent` trailers (#0-212), which
+  nothing would read; `seed-scan.sh` stays here, with the benchmark it serves.
+
 Changed at the move, with the owner:
 - #0-413, the factory's CI in parallel, is package 4b;
 - #0-212 moved from package 8 to 17, after #0-204, its dependency;

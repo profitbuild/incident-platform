@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # ============================================================
-# Tests for scripts/factory-admin/run-summary.sh (backlog #0-205, ADR-0055 stage 3), on fixture transcripts shaped as
+# Tests for plugins/autopilot/scripts/run-summary.sh (backlog #0-205, #0-204), on fixture transcripts shaped as
 # Claude Code writes a Workflow run's (agent-<id>.jsonl + agent-<id>.meta.json + journal.jsonl): per agent call its
 # turns and tokens (one API message split over several lines counted once), duration, tools, paths, programs and
 # refusals with the hook that gave them; the run's totals; nothing of a file's content, a command's arguments or a
 # token-shaped string; and a refusal, rather than numbers, wherever the shape is not the one it knows.
-# Run: .github/scripts/test-run-summary.sh   (also run by .github/workflows/factory-guards.yml)
+# Run: plugins/autopilot/tests/test-run-summary.sh   (profitbuild/factory's CI runs it through run.sh)
 # ============================================================
 set -uo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)
-SUMMARY="$SRC/scripts/factory-admin/run-summary.sh"
+SRC=$(cd "$(dirname "$0")/../../.." && pwd)
+SUMMARY="$SRC/plugins/autopilot/scripts/run-summary.sh"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 failures=0
@@ -58,7 +58,7 @@ meta implementer Implement > "$run/agent-a1.meta.json"
     asst m2 "2026-11-16T10:00:03.600Z" claude-opus-5-5 7 70 "$(use t10 Bash '{"command":"echo mypassphrase"}')"
     asst m2 "2026-11-16T10:00:03.700Z" claude-opus-5-5 7 70 "$(use t11 Bash '{"command":"mysql -u root -p hunter"}')"
     asst m2 "2026-11-16T10:00:03.800Z" claude-opus-5-5 7 70 "$(use t12 Bash '{"command":"plugins/autopilot/scripts/state.sh record --item x"}')"
-    asst m2 "2026-11-16T10:00:03.900Z" claude-opus-5-5 7 70 "$(use t13 Bash '{"command":"scripts/factory-admin/state-reset.sh confirm"}')"
+    asst m2 "2026-11-16T10:00:03.900Z" claude-opus-5-5 7 70 "$(use t13 Bash '{"command":"scripts/state-reset.sh confirm"}')"
     result "2026-11-16T10:00:04.000Z" t3 false "body"
     # shellcheck disable=SC2016  # the hook's message as Claude Code writes it, $CLAUDE_PROJECT_DIR unexpanded
     result "2026-11-16T10:00:04.100Z" t4 true 'PreToolUse:Bash hook error: ["$CLAUDE_PROJECT_DIR"/plugins/autopilot/hooks/guard-protected-bash.sh]: BLOCKED by guard-protected-bash.sh: .ai/runs is runtime state'
@@ -106,7 +106,7 @@ check "tools counted by name" '(.calls[] | select(.agentId == "a1")) | .tools ==
 check "paths read and written" \
     '(.calls[] | select(.agentId == "a1")) | .paths.written == ["/workspace/shared/B.java"] and (.paths.read | index("/workspace/shared/A.java") != null)' '.calls[0].paths'
 check "a command is its program, and its subcommand only for a program that takes one: env prefix, options and arguments dropped" \
-    '(.calls[] | select(.agentId == "a1")) | .commands == {"gh pr": 1, "git add": 1, "curl": 1, "./mvnw verify": 1, "plugins/autopilot/scripts/state.sh": 1, "plugins/autopilot/scripts/state.sh record": 1, "scripts/factory-admin/state-reset.sh confirm": 1, "echo": 1, "mysql": 1}' '.calls[0].commands'
+    '(.calls[] | select(.agentId == "a1")) | .commands == {"gh pr": 1, "git add": 1, "curl": 1, "./mvnw": 1, "plugins/autopilot/scripts/state.sh": 1, "plugins/autopilot/scripts/state.sh record": 1, "scripts/state-reset.sh": 1, "echo": 1, "mysql": 1}' '.calls[0].commands'
 check "a hook refusal names its hook, a dontAsk denial is a permission refusal" \
     '(.calls[] | select(.agentId == "a1")) | .refusals == [{kind: "hook", tool: "Bash", by: "guard-protected-bash.sh"}, {kind: "permission", tool: "Bash", by: null}]' '.calls[0].refusals'
 check "a failed command is an error, not a refusal" '(.calls[] | select(.agentId == "a1")) | .errors == 1'
@@ -119,6 +119,29 @@ if grep -q "$SECRET_CONTENT" <<<"$out"; then fail "an edit's text reached the su
 if grep -q "$GH_TOKEN_LIKE" <<<"$out"; then fail "a token-shaped string reached the summary"; else ok "no token, as an argument or in a path"; fi
 check "a token-shaped path is redacted, not dropped" '(.calls[] | select(.agentId == "a1")) | .paths.read | index("[redacted]") != null' '.calls[0].paths'
 if grep -q "3f2a9c1d\|abc123\|example.com\|pr view 12\|mypassphrase\|hunter\|root" <<<"$out"; then fail "a command's argument reached the summary"; else ok "no command argument"; fi
+
+echo "== a value the split at spaces would take for a program or a subcommand"
+split=$WORK/wf_split; mkdir -p "$split"; meta implementer Implement > "$split/agent-s1.meta.json"
+i=0
+# shellcheck disable=SC2016  # commands as an agent writes them, nothing here expands
+for c in 'DB_PASSWORD="correct hunter2 staple" psql -h x' "DB_PASSWORD='correct hunter2 staple' psql" '(PASSWORD=hunter2 ./x)' \
+    'X=$(cat /etc/hunter2) ./run' 'X=`cat hunter2 x` ./run' 'X=a\ hunter2 ./run' 'X=(a hunter2 b)' 'X=${Y:-a hunter2 b} ./run' \
+    '"/opt/my hunter2" x' 'git --author="a hunter b" commit' 'git -c user.name=a\ hunter commit' \
+    'A=1 B=/tmp/x ./run hunter2' 'git --no-pager log -1'; do
+    i=$((i+1)); asst "s$i" "2026-11-16T10:00:01.000Z" claude-opus-5-5 1 1 "$(use "u$i" Bash "$(jq -cn --arg c "$c" '{command: $c}')")"
+done > "$split/agent-s1.jsonl"
+out=$("$SUMMARY" "$split")
+check "after a word that is not plain nothing is taken; plain prefixes and options still are" \
+    '.calls[0].commands == {"[other]": 9, "git": 2, "./run": 1, "git log": 1}' '.calls[0].commands'
+if grep -q "hunter" <<<"$out"; then fail "a piece of a value reached the summary"; else ok "no piece of a value"; fi
+
+echo "== a long run: more than one argument of a program may hold on Linux (128 KiB)"
+long=$WORK/wf_long; mkdir -p "$long"; meta implementer Implement > "$long/agent-l1.meta.json"
+paths=$(jq -cn '[range(60) | {type: "tool_use", id: "p\(.)", name: "Read", input: {file_path: "/workspace/\("d" * 80)/\(.)"}}]')
+asst l1 "2026-11-16T10:00:01.000Z" claude-opus-5-5 1 1 "$paths" > "$long/agent-l1.jsonl"
+for i in $(seq 2 30); do cp "$long/agent-l1.meta.json" "$long/agent-l$i.meta.json"; cp "$long/agent-l1.jsonl" "$long/agent-l$i.jsonl"; done
+out=$("$SUMMARY" "$long")
+check "every call is there" '.ok == true and .run.calls == 30 and .run.tokens.output == 30 and (.calls | tojson | length) > 131072' '.run'
 
 echo "== no journal"
 nj=$WORK/wf_no-journal; mkdir -p "$nj"; cp "$run"/agent-* "$nj/"

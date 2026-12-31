@@ -14,11 +14,14 @@ path, neither can say whether it made the factory cheaper, faster or worse.
 ## 2. What exists now
 
 - `scripts/factory-admin/run-summary.sh <wf dir>` (owner-run; autopilot sessions may not run `scripts/factory-admin/`).
+  Since #0-204 (2026-12-31, ADR-0077) it and its test are the plugin's, `plugins/autopilot/scripts/run-summary.sh`, made in
+  `profitbuild/factory`.
   From one workflow run's transcripts it prints `{"ok": true, "run": {...}, "calls": [...]}`: per agent call its type,
   phase, label and `answered` (from `journal.jsonl`), models, turns, tokens by kind, start and duration, tools,
   paths read and written, programs, refusals with the hook that gave them, other errors; per run the totals by agent
   type and model, refusals by hook, unanswered calls and wall time.
-- `.github/scripts/test-run-summary.sh`, run by Factory guards ("Run summary tests").
+- Its test, `plugins/autopilot/tests/test-run-summary.sh`, run by `profitbuild/factory`'s CI (until #0-204
+  `.github/scripts/test-run-summary.sh`, run by Factory guards).
 - The owner's archive on the Mac, outside any repository: `~/factory-archive/` (the three runs' directories and their
   `wf_<id>.summary.json`).
 - The baseline table in `BACKLOG-DONE.md` #0-205 "Baseline (AC4)".
@@ -79,9 +82,9 @@ a phase.
 
 ## 7. How to use it again
 
-`docs/ai-factory.md` "Measuring the reviewers and the pipeline", the bullet "A run's cost and behaviour": archive a
+`docs/ai-factory.md` "Measuring the reviewers and the pipeline", the bullet "One run in more detail": archive a
 run's directory off the VM (unpack it as untrusted, into a directory of its own, plain `tar`, never `-P`), then
-`scripts/factory-admin/run-summary.sh <dir>`.
+`plugins/autopilot/scripts/run-summary.sh <dir>`.
 
 ## 8. Left open
 

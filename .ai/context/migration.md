@@ -129,7 +129,8 @@ Legend:
   - #0-301 (M2.2–M2.3, the agent call and the phases; decided 2026-11-22: K2, f1, g1; code done 2026-11-22,
     `factory` PR #26, pinned `v0.1.5`, with AC6 against the pinned tag; its first call on the VM, AC4, after #0-313);
   - #0-302 (M2.4, the dispatcher's commits; #0-212 folded in, reopened for the interim path by ADR-0066 and
-    since 2026-12-27 to be done with #0-204, open; decided 2026-11-22, ADR-0060 D7 amended);
+    since 2026-12-27 to be done with #0-204, which it closes with: no trailers on the plugin's path, ADR-0077; the
+    dispatcher's stay here; decided 2026-11-22, ADR-0060 D7 amended);
   - #0-303 (M2.5, per task: the task's lock, its liveness, the state lock, `FACTORY_SLOTS`; its sweep's scope and
     the Maven cache moved to M3.4, #0-285, the owner's option B, 2026-11-21; done 2026-11-22, `factory` PR #25,
     pinned `v0.1.4`);
