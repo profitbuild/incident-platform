@@ -252,6 +252,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
 | [0-430](#0-430-a-command-of-many-paths-can-run-a-bash-guard-into-its-timeout-on-a-loaded-machine) | A command of many paths can run a Bash guard into its timeout on a loaded machine | ci | Low | Open |
 | [0-431](#0-431-autopilotship-runs-the-branchs-code-before-it-looks-at-the-branch-and-does-not-show-an-allowed-secret) | `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret | ci | Low | Open |
+| [0-432](#0-432-autopilot-backlog-shows-can-start-for-work-merged-in-the-plugins-repository-and-not-yet-pinned) | `autopilot-backlog` shows "can start" for work merged in the plugin's repository and not yet pinned | ci | Medium | Open |
 
 ---
 
@@ -6218,3 +6219,34 @@ AC6. The skill says what the scan does not read (the commits' messages, the pull
 AC7. The check that the branch holds `origin/<base>` is asked of a branch `ship` makes too.
 AC8. A pull request from a fork is not taken for the branch's own (`isCrossRepository` of `gh pr list --json`).
 AC9. `ship` names the ignored files under the changed modules' sources before the gate, or its text states the limit.
+
+---
+
+### 0-432. `autopilot-backlog` shows "can start" for work merged in the plugin's repository and not yet pinned
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. From `/autopilot:research` of #0-426 (2026-12-31; the owner: to the
+backlog): the view said that #0-426 can start half an hour after its change was merged.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-426 (the same script) · **Related:** #0-422 (the clones the view reads), #0-403
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/tests/test-autopilot-backlog.sh`; here: the pin and the pinned copy: owner-only)
+
+**Problem.** An item of the plugin is done when the pin moves here. Between the merge in `profitbuild/factory` and the pull
+request with the pin, its pull request is no longer open, and once its clone is back on the base branch nothing else names
+it, so the row reads "can start". On 2026-12-31 factory#76 (#0-425, #0-426) was merged at 16:47 and `factory-0-425` was
+back on `main`; at 17:23 the view said that #0-426 can start, and a session recommended it as the next work. #0-422 met
+the same gap with #0-336 and closed it only while a clone stands on the item's branch.
+
+**Approach (draft).** The view asks GitHub once more, for the commits of the plugin's repository between the pinned commit
+and its base branch (`gh api repos/<repo>/compare/<pin>...<base>`). A merge commit there carries its pull request's title,
+which the existing rule (`TITLE_ITEMS_JQ`) reads. Tried on 2026-12-31, by hand and read-only: one call, under a second, 28
+commits, the merges of #72 to #77 with their items; factory#80, whose title names no `backlog #0-N`, stays unseen.
+
+**Acceptance criteria (draft).**
+AC1. An open item named by a pull request merged in the plugin's repository after the pinned commit is not "can start": it
+     is in progress, and the note says that it is merged and waits for the pin.
+AC2. Of an item with several pull requests, a merged one does not hide one that is still open.
+AC3. GitHub not answering makes the row unknown, as for the open pull requests. An answer that does not hold every commit
+     (the comparison comes in pages) is read whole, or the view says that it is not.
+AC4. The script's header and its last lines say what is read, and what is still not seen: a title that names no item.
+AC5. `next-item.sh` does not change: the view informs, it locks nothing.
+AC6. `test-autopilot-backlog.sh` has a case for each, and the pin moves here.
