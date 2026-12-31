@@ -718,12 +718,17 @@ The agents' instructions are not a boundary; these are, each with its limit:
   marker counts only when it reached `main` in a PR the owner opened (#0-129; the others are listed as
   `unverifiedEscapes`), so add it on your own branch, not through an autopilot PR; Factory guards fails a marker
   without its `**Fixes:** #0-<digits>` part (#0-128).
-- **A run's cost and behaviour** (#0-205, ADR-0055 stage 3): `scripts/factory-admin/run-summary.sh <the run's wf
-  dir>` summarises one run from its transcripts, per agent call (turns, tokens by kind, model, time, tools, paths
-  read and written, programs, refusals with the hook that gave them) and for the run (totals by agent type and
-  model, unanswered calls). It keeps no file content and of a command only its program (and, for `git`, `gh`,
-  `docker`, Maven and the factory's scripts, one lower-case word: the subcommand, or an option's value before it), and
-  refuses a transcript shape it does not know. Claude Code deletes the transcripts after `cleanupPeriodDays` (90) and a rebuilt volume loses them, so
+- **A run's cost** (#0-204, ADR-0077): a run that records its outcome leaves `traces/<run id>.json` in git's own directory
+  (`$(git rev-parse --git-path autopilot)`), beside `state.json`, whose history entry names the run: per agent call its stage,
+  round, model, tokens by kind, time and the commits it added, and the run's totals. `plugins/autopilot/scripts/run-trace.sh`
+  makes it from Claude Code's transcripts when the run ends; no agent copies a number. What could not be read is
+  `not measured`, with the reason, never zero. The files are local: a deleted clone takes them with it.
+- **One run in more detail** (#0-205): `plugins/autopilot/scripts/run-summary.sh <the run's wf dir>` summarises it from its
+  transcripts, per agent call (turns, tokens by kind, model, time, tools, paths read and written, programs, refusals with
+  the hook that gave them) and for the run (totals by agent type and model, unanswered calls). It keeps no file content
+  and of a command only its program (and, for a program known to take a subcommand, one lower-case word: the subcommand,
+  or an option's value before it), and refuses a transcript shape it does not know.
+  Claude Code deletes the transcripts after `cleanupPeriodDays` (90) and a rebuilt volume loses them, so
   copy a run's directory off the build VM first, to `~/factory-archive/` on the Mac (never into the repository: it
   holds what the agents read). In the devcontainer: `tar -C ~/.claude/projects/-workspace -czf /tmp/<wf_id>.tgz
   <session>/subagents/workflows/<wf_id>`; in the VM: `docker cp <container>:/tmp/<wf_id>.tgz /tmp/`; on the Mac:

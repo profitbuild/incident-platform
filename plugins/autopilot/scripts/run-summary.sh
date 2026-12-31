@@ -1,35 +1,35 @@
 #!/usr/bin/env bash
 # ============================================================
-# Owner-run (scripts/factory-admin/: autopilot sessions may not run it). Summarises one workflow run from its Claude Code
-# transcripts, per agent call and for the run, for the baseline of ADR-0055 stage 3 (backlog #0-205): what each call
-# cost (turns, tokens by kind, model), how long it took, which tools it used, which paths it read and wrote, which
-# programs it ran, and every refusal, with the hook that gave it.
+# Summarises one workflow run from its Claude Code transcripts, per agent call and for the run (backlog #0-205): what each
+# call cost (turns, tokens by kind, model), how long it took, which tools it used, which paths it read and wrote, which
+# programs it ran, and every refusal, with the hook that gave it. The owner's to run by hand on any run; run-trace.sh runs
+# it on the run that ends (backlog #0-204). Moved here from the first product, where it was the owner's alone, so that
+# every product has it. In this directory the autopilot's session may run it too: the one agent allowed its scripts
+# (factory-ops) on any directory it is given, so what it prints is kept to names and numbers (below). It writes nothing.
 #
 # Derived from the transcripts, not recorded beside them (#0-205: a PostToolUse logger would record again what the
 # transcripts hold, sit on every call and stop a run when it fails). The transcripts' format is Claude Code's own, not a
-# contract, so, as seed-scan.sh does (ADR-0044 decision 6), it refuses ({"ok": false}) a shape it does not know rather
-# than report numbers it cannot stand behind: a directory with no agent, a meta file without `agentType`, an agent
-# without its transcript, a line that is not JSON, an assistant message without its id, model, usage or timestamp.
-# The workflow's journal.jsonl only adds each call's label and whether it answered; without it, both are null.
+# contract, so it refuses ({"ok": false}) a shape it does not know rather than report numbers it cannot stand behind: a
+# directory with no agent, a meta file without `agentType`, an agent without its transcript, a line that is not JSON, an
+# assistant message without its id, model, usage or timestamp. The workflow's journal.jsonl only adds each call's label
+# and whether it answered; without it, both are null; one that is not JSON is refused.
+#
+# A call's `durationMs` is from its transcript's first line to its last, so it holds any wait in between (a usage limit's
+# reset, a stalled attempt started over): time passed, not time worked.
 #
 # What it never copies (#0-205 AC2): a file's content, a tool's output, a message's text, or a command's arguments
-# beyond one word: a command is reduced to its program, and to its first subcommand only for a program known to take one (`git diff`,
-# `./mvnw verify`, `plugins/autopilot/scripts/state.sh record`): any other program's first word may be a value (`echo <secret>`,
-# `mysql -p <secret>`, review round 1 of #0-205, SEC-31), so it is kept bare. Every path and program that still looks
-# like a credential (a GitHub, Anthropic, AWS or Slack token, a JWT) is replaced by "[redacted]". The one word is the
-# first that is not an option, so an option's value before the subcommand takes its place (`git -C repo status` gives
-# `git repo`): which options take a value differs by program, and the word is lower-case letters and hyphens only, at
-# most 24 long (review round 2 of #0-205, SEC-31).
-#
-# The second reader of this format, next to seed-scan.sh (review round 1 of #0-205, ARC-02): a change in Claude Code's
-# layout is to be fixed in both until stage 4's dispatcher replaces them. They differ on purpose on a journal.jsonl that
-# is not JSON: seed-scan.sh reads on (its journal only narrows what it reports, so it reports more, never less), this
-# script refuses (its journal gives a label and `answered` to every call, and a guessed `answered` would be a number it
-# cannot stand behind).
+# beyond one word: a command is reduced to its program, and to its first subcommand only for a program known to take one
+# (`git diff`, `plugins/autopilot/scripts/state.sh record`): any other program's first word may be a value (`echo
+# <secret>`, `mysql -p <secret>`), so it is kept bare, a build tool's too. Every path and program that still looks like a
+# credential (the token shapes of `secret` below) is replaced by "[redacted]". The command is split at spaces, not read as
+# a shell reads it, so where a quote, an expansion or a bracket could make the next word a piece of a value
+# (`PASSWORD="a b c" psql`, `X=$(cat f) run`), the program is "[other]", or no subcommand is kept. The one word is the
+# first that is not an option, so an option's value before the subcommand takes its place (`git -C repo status` gives `git repo`):
+# which options take a value differs by program, and the word is lower-case letters and hyphens only, at most 24 long.
 #
 #   run-summary.sh <workflow transcript dir>
-#     the dir: ~/.claude/projects/<project>/<session>/subagents/workflows/wf_<id>/, or its copy in the owner's archive
-# Prints {"ok": true, "run": {...}, "calls": [...]}. Tested by .github/scripts/test-run-summary.sh.
+#     the dir: ~/.claude/projects/<project>/<session>/subagents/workflows/wf_<id>/, or a copy of it
+# Prints {"ok": true, "run": {...}, "calls": [...]}. Tested by plugins/autopilot/tests/test-run-summary.sh.
 # ============================================================
 set -uo pipefail
 
@@ -58,18 +58,20 @@ def clean: if secret then "[redacted]" else . end;
 def ts: .timestamp as $t
   | ($t | sub("\\.[0-9]+Z$"; "Z") | fromdateiso8601) * 1000
     + ((($t | capture("\\.(?<f>[0-9]+)Z$") | .f) // "0") + "00" | .[0:3] | tonumber);
-# program: a shell command reduced to its program, no arguments: leading VAR=value words are skipped. Only a program
-# that takes a subcommand (git, gh, docker, kubectl, limactl, npm, mvn, the Maven wrapper, a factory script) keeps its
-# first word that is not an option, and only a plain lower-case word of letters and hyphens, at most 24 long (no
-# digits: a commit or a run id stays out).
-def subcommands: ["git", "gh", "docker", "kubectl", "limactl", "npm", "mvn", "mvnw"];
+# plain: a word that ends where the shell ends it too: no quote, backslash, expansion or bracket in it.
+def plain: test("^[A-Za-z0-9_./~:,@%+=-]*$");
+# program: a shell command reduced to its program, no arguments: leading VAR=value words are skipped, and after one that
+# is not plain nothing is taken for a program. Only a program that takes a subcommand (git, gh, docker, a factory script)
+# keeps its first word that is not an option, after plain options only, and only a plain lower-case word of letters and
+# hyphens, at most 24 long (no digits: a commit or a run id stays out).
+def subcommands: ["git", "gh", "docker"];
 def program:
   (split("\n")[0] | [splits("[ \t]+")] | map(select(length > 0))
-   | until((length == 0) or (.[0] | test("^[A-Za-z_][A-Za-z0-9_]*=") | not); .[1:])) as $w
-  | if ($w | length) == 0 then "" else
+   | until((length == 0) or (.[0] | (test("^[A-Za-z_][A-Za-z0-9_]*=") and plain) | not); .[1:])) as $w
+  | if ($w | length) == 0 then "" elif ($w[0] | test("^[A-Za-z0-9_./~+-]+$") | not) then "[other]" else
       ($w[0] | (split("/") | last) as $b | (subcommands | index([$b]) != null)
-               or test("(^|/)(plugins/autopilot/scripts|scripts/factory-admin)/[A-Za-z0-9_.-]+\\.sh$")) as $takes
-      | ($w[1:] | map(select(startswith("-") | not)) | .[0] // "") as $sub
+               or test("(^|/)plugins/autopilot/scripts/[A-Za-z0-9_.-]+\\.sh$")) as $takes
+      | ($w[1:] | until((length == 0) or (.[0] | (startswith("-") and plain) | not); .[1:]) | .[0] // "") as $sub
       | ($w[0] | clean) + (if $takes and ($sub | test("^[a-z]([a-z-]{0,22}[a-z])?$")) then " " + $sub else "" end)
     end;
 def text: if type == "string" then . elif type == "array" then (map(.text // "") | join(" ")) else "" end;
@@ -119,7 +121,8 @@ def refusal:
    errors: ($errors | map(select(refusal == null)) | length)}
 '
 
-calls='[]' n=0
+# The calls' summaries, one line each, and given to jq on its stdin: Linux takes at most 128 KiB in one argument.
+calls="" n=0
 for meta in "$dir"/agent-*.meta.json; do
     [ -e "$meta" ] || continue
     id=${meta##*/agent-}; id=${id%.meta.json}
@@ -131,19 +134,19 @@ for meta in "$dir"/agent-*.meta.json; do
     bad=$(jq -r 'select(.type == "assistant" and ((.message.id | type) != "string" or (.message.model | type) != "string"
                  or (.message.usage | type) != "object" or (.timestamp | type) != "string")) | "x"' "$transcript" | head -1)
     [ -z "$bad" ] || refuse "agent-$id.jsonl has an assistant message without its id, model, usage or timestamp"
-    call=$(jq -s --arg id "$id" --argjson meta "$meta_json" --argjson journal "$journal" "$call_jq" "$transcript" 2>/dev/null) \
+    call=$(jq -cs --arg id "$id" --argjson meta "$meta_json" --argjson journal "$journal" "$call_jq" "$transcript" 2>/dev/null) \
         || refuse "agent-$id.jsonl could not be summarised"
-    calls=$(jq -c --argjson c "$call" '. + [$c]' <<<"$calls")
+    calls+=$call$'\n'
     n=$((n + 1))
 done
 [ "$n" -gt 0 ] || refuse "no agent in this directory (agent-*.meta.json)"
 
 # shellcheck disable=SC2016  # a jq program
-jq -n --arg run "${dir##*/}" --argjson calls "$calls" '
+jq -s --arg run "${dir##*/}" '
   def sum(f): map(f) | add // 0;
   def tok: {input: sum(.tokens.input), output: sum(.tokens.output), cacheRead: sum(.tokens.cacheRead),
             cacheCreation: sum(.tokens.cacheCreation)};
-  ($calls | sort_by(.startedMs // 0)) as $c
+  sort_by(.startedMs // 0) as $c
   | ($c | map(select(.startedMs != null))) as $timed
   | {ok: true,
      run: {id: $run, calls: ($c | length), turns: ($c | sum(.turns)), tokens: ($c | tok),
@@ -158,4 +161,4 @@ jq -n --arg run "${dir##*/}" --argjson calls "$calls" '
            refusals: ($c | map(.refusals[]) | group_by(.kind + ":" + (.by // .tool))
                       | map({key: (.[0].kind + ":" + (.[0].by // .[0].tool)), value: length}) | from_entries),
            unanswered: ($c | map(select(.answered == false) | .agentId))},
-     calls: $c}'
+     calls: $c}' <<<"$calls"

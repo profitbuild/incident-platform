@@ -2469,9 +2469,9 @@ preflight, and the cost of a second Maven/Docker cache.
 ### 0-204. A run's record keeps no run id, no agent calls and no stage of each commit
 
 **Track:** Factory – pomiary i audyt
-**Type:** ci · **Priority:** Low · **Status:** Open (to be built on the plugin's path since 2026-12-13, see "On the plugin's path" below; was migration stage 4's, ADR-0055); Owner, 2026-11-03 (what the factory keeps of a run, for the audits).
+**Type:** ci · **Priority:** Low · **Status:** Open (part 1 of 2 done, see "Results" at the end; built on the plugin's path since 2026-12-13, see "On the plugin's path" below; was migration stage 4's, ADR-0055); Owner, 2026-11-03 (what the factory keeps of a run, for the audits).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, plugins/autopilot/scripts/ (state.sh, audit-data.sh, run-summary.sh moved there), plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md, plugins/autopilot/rules/audit.md, scripts/factory-admin/ (run-summary.sh, seed-scan.sh), .github/scripts/ (test-autopilot-workflow.mjs, test-factory-state.sh, test-run-summary.sh, test-audit-data.sh): owner-only), docs (docs/ai-factory.md)
+**Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, plugins/autopilot/scripts/ (state.sh, audit-data.sh, run-summary.sh moved there), plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md, plugins/autopilot/rules/audit.md, scripts/factory-admin/ (run-summary.sh, seed-scan.sh), .github/scripts/test-run-summary.sh, .github/workflows/factory-guards.yml: owner-only), docs (docs/ai-factory.md, .ai/decisions/0077-a-run-leaves-its-cost-in-its-clone.md)
 
 **Migration (ADR-0063, 2026-11-21; until 2026-12-13):** step M3.3; built by #0-306 (the trace per agent call) and closed with it.
 
@@ -2496,7 +2496,7 @@ around a call is to decide: the work agents' answers name it (checked against th
 call per committing stage (one more `factory-ops` call each). Whether the workflow can know its own `wf_<id>` (the
 transcripts' directory, #0-205) is to check in the runtime. Phase 3's merge becomes `--merge --auto`.
 
-**Acceptance criteria (draft).**
+**Acceptance criteria (draft; AC1, AC2, AC4, AC8 and AC9 as decided on 2026-12-31, at the end).**
 AC1. A shipped or blocked PR's body holds the run's trace: one row per agent call with agent, stage, round, duration
      and the commits it added; a workflow test with a fake `agent()` shows it for a run with a fix-review round.
 AC2. `state.json`'s history entry carries the run id and the agent call count; `test-factory-state.sh` shows both and
@@ -2537,6 +2537,27 @@ AC8. (#0-212 AC1) Every commit a run writes carries `Factory-Run` and `Factory-A
      refusals and an allowed commit for each committing agent. `start-item.sh` writes its own commit, out of reach of
      the hook: what its `Factory-Agent` says is decided here.
 AC9. (#0-212 AC2) CI fails a pull request from the bot's account with a commit that lacks either trailer.
+
+**Decided (the owner, 2026-12-31, after `/autopilot:research 0-204`; ADR-0077).**
+- **Where the trace is:** in the clone, `traces/<run id>.json` in git's own directory beside `state.json`, not in the pull
+  request. The body is written before the run ends, so it would lack the shipper's own cost, and an agent would copy the
+  numbers. So AC1 and AC4 read: the trace holds, per agent call, the agent, stage, round, model, tokens by kind, time and
+  commits, and the run's totals. AC2 reads: the history entry carries the run id; the trace holds the calls, so no count
+  is kept beside it.
+- **AC8 and AC9 are struck, and #0-212 closes with this item:** the record is enough. A commit belongs to the call whose
+  time holds it (125 of 125 commits of 27 past runs), and nothing reads the trailers.
+- **A `Backlog:` trailer that names another item than the run's** (left to this item by #0-396) is not refused: the history
+  entry links the run to its item whatever the trailer says.
+- **`seed-scan.sh` stays here**, with the benchmark it serves; its header names `run-summary.sh`, the other reader of the same format.
+- **The past runs:** the summaries of 43 of them are kept in the owner's archive on the Mac, outside the repository.
+
+**Results.**
+- **Part 1, done** (profitbuild/factory#72, pinned here): AC1, AC2, AC4, AC5 and AC7, with the plugin's tests
+  (`test-run-trace.sh`, which also tests the record in `state.sh`, and `test-run-summary.sh`). AC3 was done by #0-396.
+- **Part 2, to be pinned** (profitbuild/factory#75, merged 2026-12-31): AC6. "The previous audit's" became the period of
+  the same length before the audited one, counted from the same traces, so no earlier audit's data has to be kept.
+- **Not yet seen in a run:** an agent of a workflow with `CLAUDE_CODE_SESSION_ID`. The code expects it: the preflight,
+  which such an agent runs, refuses the run without it (`plugin_hooks_live`, #0-353). Without it a trace says `no session id`.
 
 ### 0-208. Five route walks hold five copies of `isExempt`
 
@@ -2610,7 +2631,7 @@ AC5. A secret file cannot be moved out from under its Read deny. Today `git mv d
 
 ### 0-212. A factory commit does not say which run and which agent wrote it
 
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-204 (2026-12-27, its AC8 and AC9; by #0-396 from 2026-12-13 until then); was Open (reopened for the interim path by ADR-0066, 2026-11-30: row 12 of `.ai/context/migration/interim.md`, done on the old path meanwhile; was carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
+**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-204 (2026-12-27; since 2026-12-31 its trace answers the question and the trailers are not built, ADR-0077: closes with it; by #0-396 from 2026-12-13 until then); was Open (reopened for the interim path by ADR-0066, 2026-11-30: row 12 of `.ai/context/migration/interim.md`, done on the old path meanwhile; was carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
 #0-203 shipped the attribution trailer and the architect's commit form).
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-204 (the run id in the record)
 **Touches:** ci (the commit guard of each committing agent and its twin in both settings files, `plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/checks/check-hook-entries.rb` if the guard is new, a Factory guards check of the trailers on a factory PR's commits), docs (docs/ai-factory.md).
