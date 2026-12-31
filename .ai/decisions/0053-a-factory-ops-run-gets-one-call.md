@@ -97,3 +97,5 @@ Every call after it, with the same `agent_id`, is refused, whatever its command.
   `<agent_id> -> toolu_…`, and was refused its second command when sent one. A Workflow's factory-ops was not run on
   this hook; the spike logged both fields for one at session level, and its first autopilot run shows the rest.
 - Like the hook's other rules, it binds an agent that was steered, not someone with the owner's shell.
+
+**Amended by #0-236 (2026-12-31):** the marks are `.git/autopilot/ops-calls/<agent_id>` since #0-236 (they were in `.ai/runs/ops-calls/`), under the protected entry `.git/`. The decision is unchanged.

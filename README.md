@@ -550,8 +550,8 @@ security boundary, so every rule that matters is also enforced outside the model
   protection the code reading the list does not apply. The hook's patterns are the settings' own
   (`env.FACTORY_PROTECTED_RE` and `FACTORY_PROTECTED_RUN_RE`), which `plugins/autopilot/bin/autopilot-settings` writes
   from the list and holds with `--check` (backlog #0-372); the hook held a literal regex before. The list also names the autopilot's
-  runtime state (`.git/`, `.ai/runs/LOCK`, `.ai/runs/state.json`, `.ai/runs/ops-calls/`, `.ai/runs/isolation/`, `.ai/runs/plugin-hooks-live`, `.ai/STOP`), so
-  dropping its deny or hook entry fails too.
+  runtime state (`.git/`, which holds it in `.git/autopilot/` since #0-236), so dropping its deny or hook entry
+  fails too.
 - **The next item is chosen by code** (`plugins/autopilot/scripts/next-item.sh`), from the files on the run's base
   commit: only `ready` items, dependencies done, no open PR or branch, in the order of the owner-approved
   queue, after a ready follow-up and a ready High bug (backlog #0-329). An item whose `**Touches:**` names a protected path (or a bare `ci`) never starts and cannot be
@@ -628,7 +628,7 @@ security boundary, so every rule that matters is also enforced outside the model
   attribution trailer: `-F`/`--file` would let it put any file it can read into a commit message the shipper pushes
   (backlog #0-203). The `/autopilot:seed-bugs`
   defect-seeder runs the reviewers' read-only Bash (no branch, no commit, no redirect) and edits only the files of the
-  change it plants in (`write-scope.sh --seed`, from the run's record `.ai/runs/SEED`); a factory script commits its
+  change it plants in (`write-scope.sh --seed`, from the run's record `SEED` in `.git/autopilot/`); a factory script commits its
   edit (backlog #0-172, ADR-0047). They read files with the Read tool and
   search with `git grep`, and each refusal of the hook that a reading agent can hit names that alternative,
   per mode (backlog #0-123). No agent runs `kubectl` or `kubeconform` (backlog #0-182): the k8s reviewer reads the
@@ -741,14 +741,15 @@ security boundary, so every rule that matters is also enforced outside the model
   by hand: it stops a mistake, not an adversary.
 - **Merge**: shadow mode does not rely on the agents — `gh pr merge` is denied to autopilot sessions and the only push
   a hook allows is `git push -u origin <type>/<branch>` of the run's own branch, which the workflow records in
-  `.ai/runs/LOCK` (`state.sh branch`) once it has bound the picker's answer to the item (`<type>/<item>-…`, and on
+  the run's lock, `.git/autopilot/LOCK` (`state.sh branch`) once it has bound the picker's answer to the item (`<type>/<item>-…`, and on
   resume to the branch the owner gave). Only the factory-ops agent runs `plugins/autopilot/scripts/`
   (`guard-factory-scripts.sh`, on `agent_type`), one command per task: `factory-ops-bash.sh` refuses every call of a
   factory-ops run after its first allowed one (keyed on `agent_id`, backlog #0-169, ADR-0053), so text a script
   printed from the branch cannot steer it into `state.sh unlock`, `branch` or `record`; and the autopilot refuses an
-  agent's writes to the lock itself, to the factory-ops runs' marks (`.ai/runs/ops-calls/`, #0-233) and to the isolation
-  probe's records (`.ai/runs/isolation/`, #0-252) and to the record that the plugin's hooks are live
-  (`.ai/runs/plugin-hooks-live`, #0-346, which `plugin_hooks_live` also refuses from the future) (the denies,
+  agent's writes to the lock itself, to the factory-ops runs' marks (#0-233) and to the isolation
+  probe's records (#0-252) and to the record that the plugin's hooks are live (#0-346, which `plugin_hooks_live`
+  also refuses from the future and, since #0-353, for any session but the one whose hook wrote it), all in
+  `.git/autopilot/` since #0-236 (the denies,
   `guard-protected-bash.sh`, git's `--output` included). Since #0-372 AC9 a path write by
   `git add|rm|mv|checkout|restore` or `mkdir` is read as words, each path resolved and compared with the protected
   entries (an ancestor included for a write that changes the tree, so `git mv plugins old; git mv x plugins`, #0-354,
@@ -816,17 +817,19 @@ security boundary, so every rule that matters is also enforced outside the model
   factory's scripts', git with an option before its subcommand or a subcommand that may commit). A branch is switched only as
   `git switch main` (backlog #0-391): the session's hooks are files of the working tree, so any other switch or
   `git checkout -b` could check out an older commit's `plugins/` and its guards; a run's branch is made by the factory's
-  scripts from the base commit, and resumed only when its `plugins/` equals the base's. The runtime state
-  (`.ai/runs/LOCK`, `state.json`, the factory-ops marks, `.ai/STOP`) is gitignored, so this is what keeps `rm -rf
-  .ai/runs` out; `guard-protected-bash.sh` only sees a command that names a path. git's `add`, `rm`, `mv` and `switch`
-  act on the working tree the state lives in, so they reach it without naming it: `git_path_unsafe` (`_lib.sh`,
-  review rounds 1-3 of #0-235; `git_runtime_unsafe` until #0-372, which made it read the protected entries too) refuses `git add -f` in every spelling and a `git add`/`rm`/`mv` path that resolves,
-  from the repository's root, into the state or, for `mv`, above it (`.//.ai`, `.ai/runs//LOCK`; `git -C`,
-  `--work-tree` and the other options that would change that root match no allow rule, and since #0-372 the guard
-  refuses them itself), but an agent
-  that edits `.gitignore` makes a plain `git add .ai/runs` stage it, and `git switch main` is not refused. That is a
-  heuristic; the fix is the state out of the working tree (#0-236). The shell guard matches a
-  protected path after resolving `//` and `/./`, so `git log --output=.ai/runs//LOCK` is refused too.
+  scripts from the base commit, and resumed only when its `plugins/` equals the base's. The runtime state the gates
+  trust (the lock, the breaker's `state.json`, the factory-ops marks, the seed and isolation records, the record that
+  the hooks are live, the stop switch) is in git's own directory, `.git/autopilot/` (backlog #0-236, profitbuild/factory#68):
+  git never tracks, stages or removes it on a switch, and a path into it is under the protected entry `.git/`, so
+  `git_path_unsafe` (`_lib.sh`) refuses `git mv -f x .git/autopilot/LOCK` (which git does write) and the text
+  pattern and the denies refuse every other write by name; the preflight refuses a session whose protected entries
+  lack `.git/`, a state directory that is not the clone's own `.git/autopilot` (a linked worktree), and any state left
+  at its old place (`.ai/STOP`, `.ai/runs/LOCK`, `.ai/runs/state.json`). **Fixed (#0-236):** until then the state
+  was in the working tree's gitignored `.ai/runs/` and `.ai/STOP`, and git reached it without naming it (an emptied
+  `.gitignore`, `git add .`, a commit and `git switch main` removed the lock and the state, measured on git 2.54);
+  `git_path_unsafe`'s refusals of those forms were a heuristic, now dropped, and git's `add`, `rm` and `mv` are safe
+  prefixes again. `git add -f` stays refused, one line against staging the product's ignored secrets (`.gitignore`
+  is not protected, so not the control). Code run through the build still reaches `.git/` (#0-116).
 - **The autopilot moves to a build VM, off the owner's Mac** (backlog #0-238, ADR-0056, stage 2 of ADR-0055; until
   #0-238's AC5, three items run there, the devcontainer on the Mac stays the way back): the Lima instance
   `factory-build`, made from nothing by `scripts/factory-admin/build-vm/create.sh`, its contents from `provision.sh`

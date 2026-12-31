@@ -1,6 +1,7 @@
 # ADR-0054: No allow rule of an autopilot session runs a program that can remove a path it does not name
 
-- **Status:** Proposed; amended by #0-391 (2026-12-12: one switch, to the base branch)
+- **Status:** Proposed; amended by #0-391 (2026-12-12: one switch, to the base branch) and #0-236 (2026-12-31: the state
+  in git's directory, git's `add`, `rm` and `mv` safe prefixes again)
 - **Backlog:** #0-235
 - **Date:** 2026-11-13
 - **Author:** human (owner's decision on the options of `/research 0-235`, drafted in an interactive session)
@@ -98,3 +99,15 @@ deferred by the owner on 2026-12-13 after its spike: the install fails open; ADR
 **Amended by #0-393 (2026-12-13):** `check-agent-commands.rb`, rule 4 with it, and its cases are the autopilot plugin's,
 `plugins/autopilot/checks/`. Factory guards runs the check here, from the pinned copy, on this product's settings files;
 its cases run in `profitbuild/factory`'s CI. The decision is unchanged.
+
+**Amended by #0-236 (2026-12-31, profitbuild/factory#68):** the runtime state the factory trusts (the lock,
+`state.json`, the factory-ops marks, the seed and isolation records, the record that the hooks are live, the stop
+switch) moved from the working tree's `.ai/runs/` and `.ai/STOP` to git's own directory, `git rev-parse --git-path
+autopilot` (`.git/autopilot/` in a plain clone). Git never tracks, stages or removes it on a switch, and a path into
+it is under the protected entry `.git/`. So git's `add`, `rm` and `mv` are `SAFE_PREFIXES` of rule 4 again, the
+condition this ADR set for them; `git switch main` stays an exemption for #0-391's reason alone; `git_path_unsafe`
+drops its refusals of `.ai/runs` paths, which were the heuristic this ADR named, and keeps `git add -f` (ignored
+files hold the product's local secrets) and every path into a protected entry (`git mv -f x .git/autopilot/LOCK`
+does write the lock, exit 0, git 2.54). Rule 4 itself is unchanged: `rm -rf .git` is as out of reach as `rm -rf
+.ai/runs` was. The preflight refuses a session whose protected entries lack `.git/`, a state directory that is not the
+clone's own `.git/autopilot` (a linked worktree), and state left at its old place.

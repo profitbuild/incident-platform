@@ -258,8 +258,8 @@ jobs:
       # its rule names, but such a command holds on one machine only (the spike of #0-392). In dontAsk a refused call
       # costs a turn (backlog #0-207).
       # And no allow rule runs a program that can remove a path it does not name, but the exemptions it lists with
-      # their reasons (./mvnw, #0-116; plugins/autopilot/scripts/; git's commands on the working tree, #0-236), so the gitignored
-      # runtime state (.ai/runs/LOCK, the factory-ops marks) stays out of reach of `rm -rf .ai/runs` (#0-235, ADR-0054).
+      # their reasons (./mvnw, #0-116; plugins/autopilot/scripts/; `git switch main`, #0-391), so the runtime state
+      # (the lock, the factory-ops marks, in .git/autopilot since #0-236) stays out of reach of `rm -rf .git` (#0-235, ADR-0054).
       # The plugin's check too (#0-393 step 2), here on this product's two settings files.
       - name: Agent commands run in an autopilot session
         run: |

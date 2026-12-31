@@ -95,13 +95,14 @@ mkdir -p "$WORK/clone/plugins/autopilot/scripts" && cp "$SRC/plugins/autopilot/s
 cp "$CHECK" "$WORK/clone/.github/scripts/"
 cp "$SRC/.claude/settings.autopilot.json" "$WORK/clone/.claude/"
 mkdir -p "$WORK/clone/plugins/autopilot/hooks" && cp "$SRC/plugins/autopilot/hooks/guard-protected-bash.sh" "$SRC/plugins/autopilot/hooks/_lib.sh" "$WORK/clone/plugins/autopilot/hooks/"
-# A runtime path dropped from the list while the settings still protect it (backlog #0-168).
+# A path dropped from the list while the settings still protect it (backlog #0-168): a build-config one, since the
+# runtime list holds .git/ alone since #0-236 and an empty list fails closed on its own (the case below).
 # The backticks are the list's Markdown, matched literally (backlog #0-168).
 # shellcheck disable=SC2016
-grep -v '^- `\.ai/STOP`' "$SRC/.ai/rules/protected-paths.md" > "$WORK/clone/.ai/rules/protected-paths.md"
+grep -v '^- `\.node-version`' "$SRC/.ai/rules/protected-paths.md" > "$WORK/clone/.ai/rules/protected-paths.md"
 out=$(cd "$WORK/clone" && .github/scripts/check-protected-paths.sh 2>&1); rc=$?
 # The hook's pattern, in the same settings, is held to the list by autopilot-settings --check (backlog #0-372 AC1).
-if [ "$rc" -eq 1 ] && grep -q 'denies Edit(./.ai/STOP)' <<<"$out"; then echo "  ok: a path dropped from the list, still denied, fails"
+if [ "$rc" -eq 1 ] && grep -q 'denies Edit(./.node-version)' <<<"$out"; then echo "  ok: a path dropped from the list, still denied, fails"
 else echo "::error::a path dropped from the list: expected exit 1 naming the deny, got $rc: $out"; failures=$((failures+1)); fi
 rm -f "$WORK/clone/.ai/rules/protected-paths.md"
 rc=0; (cd "$WORK/clone" && .github/scripts/check-protected-paths.sh >/dev/null 2>&1) || rc=$?

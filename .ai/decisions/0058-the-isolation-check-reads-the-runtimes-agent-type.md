@@ -98,3 +98,5 @@ The agents moved to the autopilot plugin (`plugins/autopilot/agents/`), and Clau
 is that type. A bare `review-general` is now a project agent's type, not the plugin's reviewer, and stops the run like
 any other type (`test-autopilot-workflow.mjs`). `isolation-probe.sh` and `isolation.sh` take a record of one `:` at most
 (`<plugin>:<agent>`), still no `/`, since the record is a symlink's target. The decision is otherwise unchanged.
+
+**Amended by #0-236 (2026-12-31):** the isolation records and the lock are in `.git/autopilot/` since #0-236 (they were in `.ai/runs/`), under the protected entry `.git/`. The decision is unchanged.

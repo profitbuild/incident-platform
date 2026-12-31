@@ -306,3 +306,5 @@ A run that had gone through would have had the panel review under older agents a
   from their merge on.
 - The seeder still writes on the shared tree without a write scope (#0-172): `seed-check.sh` catches the result, not the
   attempt.
+
+**Amended by #0-236 (2026-12-31):** the lock this names is `.git/autopilot/LOCK` since #0-236 (it was `.ai/runs/LOCK`). The decision is unchanged.
