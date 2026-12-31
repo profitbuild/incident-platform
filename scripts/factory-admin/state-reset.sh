@@ -3,7 +3,7 @@
 # Owner-only resets of the autopilot's local state. Not under plugins/autopilot/scripts/ on purpose: autopilot
 # sessions may run plugins/autopilot/scripts/*, and an agent that could reset the circuit breaker or the audit
 # counter could disable both. settings.autopilot.json denies scripts/factory-admin/.
-#   state-reset.sh blocked     after the BLOCKED items were resolved (and .ai/STOP deleted)
+#   state-reset.sh blocked     after the BLOCKED items were resolved (and the stop switch, STOP in the state directory, deleted)
 #   state-reset.sh audit       after an audit's decisions were applied (/autopilot:apply-audit runs it)
 # ============================================================
 set -uo pipefail

@@ -61,8 +61,9 @@ while IFS= read -r p; do
     printf '%s' "$call" | FACTORY_SESSION=autopilot bash "$hook" >/dev/null 2>&1
     [ $? -eq 2 ] || { echo "::error::$hook lets a shell write to $probe through ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }
     # Spelt as the text patterns cannot see it (`A''GENTS.md`, which the shell reads as AGENTS.md): the words alone. For
-    # the runtime entries (under .ai/runs, .ai/STOP) the hook's own runtime case refuses first, so this probe cannot see
-    # one missing from FACTORY_PROTECTED_ENTRIES: autopilot-settings --check holds those (review of #0-372 b2).
+    # the runtime entry .git/ the hook's text pattern refuses first, so this probe cannot see it missing from
+    # FACTORY_PROTECTED_ENTRIES: autopilot-settings --check holds that, and the preflight refuses a session without it
+    # (review of #0-372 b2; backlog #0-236).
     w=${p%/}; call=$(jq -cn --arg c "git rm -r ${w:0:1}''${w:1}" '{tool_name: "Bash", tool_input: {command: $c}}')
     printf '%s' "$call" | FACTORY_SESSION=autopilot bash "$hook" >/dev/null 2>&1
     [ $? -eq 2 ] || { echo "::error::$hook lets git rm -r ${p%/} through ($PROTECTED_PATHS_FILE lists $p)"; failures=$((failures+1)); }

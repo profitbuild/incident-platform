@@ -71,19 +71,18 @@ What every verification runs; a change could make a failing build pass.
 
 ## Runtime state
 
-The autopilot's own state and git's: not repository content (gitignored, or `.git/` itself), so no diff or
-`**Touches:**` names them and the code above does not read this list; the deny rules and the hook protect them,
-and `check-protected-paths.sh` checks that they do (backlog #0-168).
+The autopilot's own state and git's: not repository content (`.git/` itself), so no diff or `**Touches:**` names
+them and the code above does not read this list; the deny rules and the hook protect them, and
+`check-protected-paths.sh` checks that they do (backlog #0-168).
 
 <!-- runtime:start -->
-- `.git/` — the repository itself: refs, config, hooks
-- `.ai/runs/LOCK` — the lock that keeps a second autopilot run away
-- `.ai/runs/state.json` — the run state and the breaker's count
-- `.ai/runs/ops-calls/` — one mark per factory-ops run, which gives it its one call (backlog #0-169, ADR-0053; protected since #0-233)
-- `.ai/runs/isolation/` — which agent type sent a run's isolation probe, as Claude Code named it (backlog #0-252, ADR-0058)
-- `.ai/runs/plugin-hooks-live` — the time a hook of the plugin saw the preflight's or `plugin-live.sh`'s call, the proof that the plugin's guards are loaded (backlog #0-346; protected since its review round 1, sec-5e1a)
-- `.ai/STOP` — the autopilot's stop switch (set by the breaker, the audit trigger or the owner)
+- `.git/` — the repository itself: refs, config, hooks, and since backlog #0-236 the autopilot's state in `.git/autopilot/` (the lock, the breaker's `state.json`, the factory-ops marks, the isolation and seed records, the record that the plugin's hooks are live, the stop switch `STOP`)
 <!-- runtime:end -->
+
+Until backlog #0-236 (2026-12-31) that state lived in the working tree's gitignored `.ai/runs/` and `.ai/STOP`, each
+an entry of its own here; an agent's git commands reached it without naming it (`git add .` after an emptied
+`.gitignore`, then a commit and `git switch main`, removed the lock). Git never tracks, stages or removes its own
+directory, so the one entry `.git/` covers it.
 
 ## Partly protected
 

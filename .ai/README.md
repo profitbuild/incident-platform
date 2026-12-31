@@ -107,9 +107,11 @@ Directories are created when they provide real value. Current structure:
 │   └── benchmark/             ← seeded-defect patterns used to measure the reviewers
 ├── work/_template/            ← templates of the per-item working files
 ├── work/<item>/               ← EPHEMERAL: exists only on the item's branch, removed before merge
-├── runs/                      ← raw logs of autopilot runs (gitignored)
-└── STOP                       ← local kill switch (gitignored); present = the autopilot does not start
+└── runs/                      ← raw logs of autopilot runs and the gate's artifacts (gitignored)
 ```
+
+The autopilot's run state and its stop switch (`STOP`) are not in this tree: they are in git's own directory,
+`.git/autopilot/`, since backlog #0-236. The preflight refuses a run while a `STOP` is still at the old place here.
 
 Not created yet, on purpose: `context/frontend.md` (no frontend in this repository yet),
 `rules/frontend.md`, and the `agents/`, `playbooks/`, `workflows/` and `reviews/` directories of the
@@ -192,7 +194,7 @@ Who writes and who reads each file. One writer per file per stage; `progress.md`
 | `.ai/audit/benchmark/results.md` | owner (a series' PR) | `audit-data.sh` (the audit's seeded defects) |
 | `.ai/runs/benchmark/clean.md` (gitignored) | `seed-record.sh --clean`, one row per clean `/autopilot:seed-bugs` run (#0-180) | owner, who lands a series' rows in `.ai/audit/benchmark/clean.md` in one PR |
 | `.ai/audit/benchmark/clean.md` | owner (a series' PR) | `audit-data.sh` (`seededClean`, the panel's false alarms on a rule's deliberate exception) |
-| `.ai/STOP` | owner, circuit breaker | autopilot at start |
+| `.git/autopilot/STOP`, `LOCK`, `state.json` (the run's state, in git's directory since #0-236) | owner and the circuit breaker (STOP); the factory's scripts | autopilot at start, the hooks, the audit (`state.json`) |
 | PR description (verdicts in `<details>`), PR labels | shipper; `human:*` labels by the owner | auditors |
 
 ---

@@ -80,3 +80,5 @@ subject (#0-177), so its message was thrown away.
 - The P-13 and P-19 migration patterns can be measured with the seeder's Edit. P-19 waited for this.
 - Left open: `check-hook-entries.rb` cannot see an agent with Bash or Edit and no guard in either layer, which was
   this item's case. That check is its own backlog item.
+
+**Amended by #0-236 (2026-12-31):** the seed record and the lock are `.git/autopilot/SEED` and `.git/autopilot/LOCK` since #0-236 (they were in `.ai/runs/`); the record is under the protected entry `.git/` now. The decision is unchanged.

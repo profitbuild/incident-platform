@@ -51,7 +51,9 @@ HELP.md
 docker/secrets/*
 !docker/secrets/.gitkeep
 
-# AI factory (backlog #0-113): local run state, logs and the kill switch never leave this machine.
+# AI factory (backlog #0-113): a run's logs and the gate's artifacts never leave this machine. The run's state and the
+# stop switch are in .git/autopilot/ since backlog #0-236; .ai/STOP is their old place, kept out of commits while the
+# preflight refuses a run with one there.
 .ai/runs/
 .ai/STOP
 # Personal Claude Code permissions (each developer's own)

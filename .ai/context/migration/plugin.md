@@ -351,7 +351,8 @@ review rounds):**
 - **Not done, and where:** the profile's guards and the hooks reading the configuration (4a.2b: AC5, `guard-git-push`'s
   base branch, `webfetch-allowlist`'s domains); the `--agent` keys of `hooks.json` are the agents' plain names and
   become `autopilot:<agent>` in step 4b, with the agents (ADR-0070 decision 6; review round 3); the record that the
-  hooks are live tied to one call, and its one writer (#0-353); `git rm`/`git mv` of a protected directory (#0-354).
+  hooks are live tied to one call, and its one writer (#0-353; done, profitbuild/factory#68: tied to the session, with
+  #0-236, which moved the run's state to `.git/autopilot/`); `git rm`/`git mv` of a protected directory (#0-354).
 - **Live test (2026-12-04, #0-86, run `20261204-175401`, Claude Code 2.1.328 in the devcontainer, after PR #751, merged
   as `b2ebf393`):** the **first** interactive session after the merge already had the plugin's hooks (spike 4a.2.0's
   "the installing session runs without them" held in `-p` only): the preflight passed on `factory-ops-bash.sh`'s record,
@@ -393,7 +394,7 @@ failure mode and a source decided in the session):**
 - **Found on the way:** a hook moved or renamed takes effect at the next session. The session that made this change
   kept the old `hooks.json` and refused every Edit and Write (the moved `guard-migrations.sh` could not start,
   `onFailure: block`), as designed; the rest of the change was written through Bash.
-- **Not done, and where:** the `--agent` keys in step 4b (#0-347); #0-353, #0-354, #0-210; from the review's rounds 1
+- **Not done, and where:** the `--agent` keys in step 4b (#0-347); #0-353 (done with #0-236, profitbuild/factory#68), #0-354, #0-210; from the review's rounds 1
   and 2 (non-blocking, the owner: to the backlog): #0-357 (one profile resolver, one hook-name rule), #0-358 (a whole
   host in `verifierDomains`; done, profitbuild/factory#64), #0-359 (the profile's hook list without an integrity check).
 - **Live test (2026-12-04, #0-73, run `20261204-194452`, PR #755, merged as `f1bc97b1`):** the first run with the

@@ -144,7 +144,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-231](#0-231-a-new-push-to-a-pull-request-does-not-cancel-its-running-ci) | A new push to a pull request does not cancel its running CI | ci | Low | Open |
 | [0-232](#0-232-no-check-keeps-the-concurrency-block-of-the-pull-request-workflows) | No check keeps the concurrency block of the pull request workflows | ci | Low | Open |
 | [0-234](#0-234-a-refused-second-factory-ops-call-leaves-no-record-the-audit-reads) | A refused second factory-ops call leaves no record the audit reads | ci | Low | Open |
-| [0-236](#0-236-the-factorys-runtime-state-lives-in-the-working-tree-the-agents-git-commands-act-on) | The factory's runtime state lives in the working tree the agents' git commands act on | security | Medium | Open |
 | [0-239](#0-239-the-build-vms-scripts-have-no-repeatable-test) | The build VM's scripts have no repeatable test | ci | Low | Open |
 | [0-242](#0-242-the-build-vms-listener-check-runs-only-when-the-vm-is-created) | The build VM's listener check runs only when the VM is created | security | Low | Open |
 | [0-243](#0-243-two-parsers-read-the-devcontainers-allow-list) | Two parsers read the devcontainer's allow-list | ci | Low | Open |
@@ -216,7 +215,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
-| [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
 | [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Low | Open |
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
@@ -256,6 +254,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-424](#0-424-autopilotchallenge-cannot-freeze-a-factory-pull-request-that-is-already-committed) | `/autopilot:challenge` cannot freeze a factory pull request that is already committed | ci | Low | Open |
 | [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
 | [0-426](#0-426-autopilot-backlog-skips-a-clone-whose-address-differs-in-letter-case-and-prints-a-directorys-name-as-it-is) | `autopilot-backlog` skips a clone whose address differs in letter case, and prints a directory's name as it is | ci | Low | Open |
+| [0-427](#0-427-no-rule-says-that-moving-the-factorys-state-moves-every-reader-and-every-switch-in-force) | No rule says that moving the factory's state moves every reader and every switch in force | ci | Low | Open |
 
 ---
 
@@ -2590,6 +2589,12 @@ AC4. The guard also refuses the commands that print a mounted token without nami
      settings keep them away (`Bash(gh auth *)` denied, `git credential` allowed to no agent), and nothing records that
      a wider allow rule would open them (the independent review of #0-330's third pull request, finding 3). Now in the plugin
      (`plugins/autopilot/settings/core.json` and `hooks/guard-protected-bash.sh`, in `profitbuild/factory`).
+AC5. A secret file cannot be moved out from under its Read deny. Today `git mv docker dk` passes the guard, since it names
+     no secret, and git moves the directory's ignored files with it (reproduced on git 2.54): `dk/.env` and `dk/secrets/`
+     match neither `Read(./docker/.env)` nor `Read(./docker/secrets/**)`, and `.gitignore`'s `docker/secrets/*` no longer
+     ignores the second, so a plain `git add .` would stage it. Either `git_path_unsafe` refuses a `git mv` of a directory
+     that holds a secret path, or the denies and the ignore rules are patterns that hold wherever the file is;
+     `test-hooks.sh` has the case. The gap is older than #0-236, whose pin's review named it (security, sec-3d6a).
 
 ### 0-212. A factory commit does not say which run and which agent wrote it
 
@@ -3009,58 +3014,6 @@ analyst reads the count as a case.
 **Acceptance criteria.**
 AC1. A refused second call adds one line to the record and an allowed call adds none, shown by test cases; the
 audit's data lists the count of the period.
-
----
-
-### 0-236. The factory's runtime state lives in the working tree the agents' git commands act on
-
-**Track:** Factory – ulepszenia
-**Type:** security · **Priority:** Medium · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. From review round 2 of #0-235 (owner, 2026-11-13).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
-**Touches:** factory (plugins/autopilot/scripts/ (state.sh, preflight.sh, seed-branch.sh, return-to-main.sh, _common.sh and their
-tests), plugins/autopilot/hooks/ (_lib.sh `base_ref`/`run_branch`/`seed_record`, guard-git-push.sh, factory-ops-bash.sh,
-guard-protected-bash.sh, test-hooks.sh), .claude/settings.autopilot.json, .devcontainer/), root (.ai/rules/protected-paths.md
-(owner), .ai/decisions/ (ADR-0034, 0044, 0047, 0052, 0053, 0054 and a new one), .gitignore), docs (README.md
-"Infrastructure Hardening", docs/ai-factory.md)
-
-**Problem.** What the factory trusts during a run, `.ai/runs/LOCK` (its base commit and branch), `.ai/runs/state.json`
-(the breaker's counts), `.ai/runs/ops-calls/` (one call per factory-ops run, ADR-0053), `.ai/runs/SEED` and `.ai/STOP`,
-lives in the working tree, ignored by `.gitignore`. Every allowed git command acts on that tree, so an agent reaches the
-state without naming it (#0-235's two review rounds, each form checked): `git add -f .ai/runs` then `git rm -r -f`
-deletes it; an agent that edits `.gitignore` (not protected) makes a plain `git add .ai/runs` stage it; `git mv .//.ai`
-moves it; `git mv -f f .ai/runs//LOCK` overwrites the lock with a base the agent chose; `git switch` overwrites it from
-a commit that tracks it. `git_path_unsafe` (`git_runtime_unsafe` until #0-372) refuses the plain forms, a text heuristic that each round of review found
-another way past (and `git log --output=.ai/runs//LOCK` forged the lock until the shell guard resolved `//`, round 3).
-Round 4 named one more: `git log --format=… --output .ai/run?/LOCK` (git takes `--output <file>` as two words, checked)
-names no protected path as text, and bash expands the glob to the lock; it is kept out only if Claude Code in `dontAsk`
-refuses an unquoted glob under `Bash(git log *)`, as `check-agent-commands.rb` models it and as it models a path through
-`..`, unmeasured (#0-214). With the state out of the working tree no glob of an allowed command reaches it. Without the lock `base_ref()` compares against a ref, the breaker's counts reset and a factory-ops
-run gets a second call, with nothing in the PR's diff.
-
-**Approach, to decide with the item.** Move the state out of the working tree, to a directory no allowed command can
-name: Claude Code refuses an absolute or `~` path in `dontAsk` (the families of `check-agent-commands.rb`), git acts on
-the working tree only, and the file tools' `guard-write-in-repo.sh` keeps writes inside the repository. Candidates: a
-directory beside `/workspace` in the devcontainer (`/var/lib/factory/<repo>/`, owned by the same user) or
-`$XDG_STATE_HOME/incident-platform/`; the scripts and hooks find it through one variable set by the devcontainer and
-`preflight.sh` refuses a run without it. Then git's commands return to `SAFE_PREFIXES`, `git_path_unsafe`'s runtime-state part can go
-(or stay a second line), and the runtime list of `protected-paths.md` names the new place. Code run through `./mvnw`
-reaches it still (#0-116; the sandbox's `denyWrite`, #0-116's "Also", would bind it). Related: #0-202 (one working tree
-for the owner and the bot).
-
-**Acceptance criteria.**
-AC1. The lock, the run state, the factory-ops marks, the seed record and the stop switch live outside the working tree,
-found through one setting; a run without it stops at its preflight; shown by the factory scripts' and hooks' tests.
-AC2. git's `add`, `rm`, `mv`, `switch` and `checkout -b` are `SAFE_PREFIXES` again with a reason that holds, and
-`test-hooks.sh` shows that none of #0-235's forms reaches the state.
-AC3. README "Infrastructure Hardening", ADR-0054 and `protected-paths.md` (owner) describe where the state lives and
-what still reaches it (`./mvnw`, #0-116).
-
-**Also (review round 1 of #0-252, 2026-11-16, sec-3c8e).** The isolation probe's records (`.ai/runs/isolation/`,
-ADR-0058) are runtime state of the same kind, and a gate decided by one: code of an earlier item's gate could plant a
-record under a predictable run id. `preflight.sh` removes them as it takes the lock and `isolation.sh` takes only one
-newer than the lock; a process that outlives a gate is this item's (and #0-116's). Rule gap named by that review: no
-FAC-S rule states FAC-S05's "a file the branch's own code could have written" for runtime state the workflow trusts to
-decide a gate; the item that moves the state names whether one is needed.
 
 ---
 
@@ -4963,28 +4916,6 @@ service.
 
 ---
 
-### 0-353. The record that the plugin's hooks are live is not tied to one call
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Low · **Status:** Open. From review round 2 of #0-346 (2026-12-04, security and architecture, non-blocking).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-346 · **Follow-up of:** #0-346
-**Touches:** factory (`plugins/autopilot/hooks/` (plugin-probe.sh, factory-ops-bash.sh, test-hooks.sh), `plugins/autopilot/scripts/` (_common.sh, plugin-live.sh, preflight.sh), `plugins/autopilot/tests/test-preflight.sh`: owner-only)
-
-**Problem.** `.ai/runs/plugin-hooks-live` holds only a time, and two hooks write it: `plugin-probe.sh` for
-`plugin-live.sh` and `factory-ops-bash.sh` for the preflight (ARC-02). Hooks run in parallel, so the probe can write it
-for a call another guard refuses; the record then reads as live for up to 60 s (`plugin-live.sh`) or 120 s (the
-preflight), and a session without the plugin's hooks started in that window would pass. It needs a session with live
-hooks followed within two minutes by one without, so it is hardening, not an open path: since #0-346 the record is a
-protected runtime path and a time from the future is refused.
-
-**Acceptance criteria (draft).**
-AC1. The record names the call it was written for (the hook's `tool_use_id`, or a nonce the script passes and the hook
-     sees), and `plugin_hooks_live` accepts it only for that call; a record of another call is not live.
-AC2. One hook writes it, for both scripts, or the ADR-0041 amendment says why two do.
-AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and a record from the window above.
-
----
-
 ### 0-355. The verifier has no source for a claim about a dependency's own code
 
 **Track:** Factory – migracja kompromisowa
@@ -6217,3 +6148,35 @@ AC2. The pin's address and a clone's origin are read by one function; a pin that
      that the plugin's pull requests are not read.
 AC3. No control character of a directory's name reaches the output, in the "clone" note and in the "Not read" line.
 AC4. `test-autopilot-backlog.sh` has a case for each, and the pin moves here.
+
+---
+
+### 0-427. No rule says that moving the factory's state moves every reader and every switch in force
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. From the review of profitbuild/factory#68 (#0-236, #0-353,
+2026-12-31): three rule gaps the panel named and three of security's non-blocking points of round 2, left out of the pull
+request so as not to start a third round.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/rules/review/factory.md`, `plugins/autopilot/scripts/preflight.sh`
+and its test; here: the pin and the pinned copy: owner-only), root (`.ai/rules/protected-paths.md` if `.gitignore` is
+to be protected: owner)
+
+**Problem.** Round 1 of factory#68 found a reader of the moved state that the change missed (`run-tests.sh`, arc-3b71),
+its tests blind to it because two refusals shared their words; and the stop switch and the breaker's count would have
+been passed over in silence at the switch-over (arc-9c24). No `FAC-A`/`FAC-S` rule asks a change that moves runtime
+state to move every reader, nor to keep a stop or a count in force across the move: a miss can only be found as a
+non-blocking point. `.gitignore` is not protected, so the `git add -f` refusal is one line against staging ignored
+secrets, not the control; no rule says which holds. Security's round 2 also named: the preflight's check of the old
+places uses `[ -e ]`, which a dangling symlink passes, and leaves out the old `SEED` and factory-ops marks (records of
+a run in progress, which fail closed); only a linked worktree is tested, not `--separate-git-dir`.
+
+**Acceptance criteria (draft).**
+AC1. `factory.md` has a rule: a change that moves a piece of runtime state names every reader and writer it moved (a
+     search the review can repeat) and keeps any stop, lock or count in force across the move (refused, migrated or
+     named for the owner).
+AC2. The owner decided whether `.gitignore` is a protected path, or the `git add -f` refusal's reason says it is not the
+     control (it does since factory#68) and `factory.md` names what is.
+AC3. The preflight's check of the old places also refuses a symlink (`[ -e ] || [ -L ]`), and a test covers a
+     `--separate-git-dir` clone.
+AC4. The pin moves here.

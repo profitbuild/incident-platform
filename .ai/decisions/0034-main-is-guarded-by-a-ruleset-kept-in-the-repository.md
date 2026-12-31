@@ -337,3 +337,5 @@ fails (a deny list was got past five ways in the reviews of the third pull reque
   collaborator: the owner removed it by hand, and `check` with the owner's token compares the list. Before it, a run on
   the app's token opened PR #826 (AC2), and nothing was found that still used the PAT but the fixture product's
   configuration (#0-405).
+
+**Amended by #0-236 (2026-12-31):** the run's own branch is recorded in the lock, `.git/autopilot/LOCK` since #0-236 (it was `.ai/runs/LOCK`). The decision is unchanged.
