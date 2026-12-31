@@ -25,8 +25,17 @@
 #      and Testcontainers' host name. So no key directory, home directory, clone of the owner's, socket or ~/.ssh is
 #      mounted through those three, however it is spelt. And FACTORY_NTFY_TOPIC, the notifications' secret, is named by
 #      no key or value of the file (backlog #0-336): the environment and the build arguments are printed by
-#      `devcontainer up` and kept by Docker, so the topic is a file beside the token, which notify.sh reads. Otherwise not
-#      read: the file's other keys (privileged, capAdd, initializeCommand, features, containerEnv; #0-373 AC7). Read with Ruby's JSON, which skips the file's comments.
+#      `devcontainer up` and kept by Docker, so the topic is a file beside the token, which notify.sh reads. Read with
+#      Ruby's JSON, which skips the file's comments.
+#   7. the devcontainer's other keys (backlog #0-373 AC5), a list of what may be there too: the file has no other
+#      top-level key and `build` no other field, so nothing runs on the host (initializeCommand), adds a privilege
+#      (privileged, capAdd, securityOpt) or widens the build (context, options) before it is added here on purpose;
+#      the values of all but name, containerEnv, remoteEnv and hostRequirements are exact (build.args too: one names the
+#      hosts the firewall opens, and BUILDKIT_SYNTAX would replace the program that builds the image); and the
+#      file's only variables are three exact texts, so no other value of the host's environment enters the container
+#      or its image. Otherwise those four are not judged: a PATH or GIT_CONFIG_GLOBAL in /workspace passes. And the
+#      Dockerfile has no LABEL: `devcontainer up` merges the image's label devcontainer.metadata into this file
+#      (ADR-0062), so one would bring back a privilege or a mount refused here. Not seen: a label of the base image.
 #
 #   check-autopilot-config.sh [<repository root>]     (CI: factory-guards, after test-check-autopilot-config.sh)
 # Fails closed: a file it cannot read is a failure.
@@ -91,16 +100,13 @@ if [ -n "${AUTOPILOT_CONFIG:-}" ]; then
     fi
 fi
 
-# 6. The devcontainer's credentials: an allow list, each entry one exact text (see the header).
+# 6 and 7. The devcontainer's credentials and its other keys: allow lists (see the header).
 # shellcheck disable=SC2016 # a Ruby program: its $ and ${...} are Ruby's and devcontainer.json's, never the shell's
 why=$(ruby -rjson -e '
     workspace = "source=${localWorkspaceFolder},target=/workspace,type=bind,consistency=cached"
     token = "source=${localEnv:HOME}/.local/state/profitbuild-autopilot,target=/run/factory-token,type=bind,readonly"
     volume = %r{\Asource=([a-z0-9][a-z0-9_-]*),target=((/\.?[A-Za-z0-9_][A-Za-z0-9_.-]*)+),type=volume\z}
     gh = %w[home dev .config gh]
-    # The firewall needs the two capabilities, Testcontainers the host name; any other argument (a mount, a device, a
-    # capability such as SYS_ADMIN, --privileged) is added here first, on purpose.
-    run_args = %w[--cap-add=NET_ADMIN --cap-add=NET_RAW --add-host=host.docker.internal:host-gateway]
     dc = JSON.parse(File.read(ARGV[0]))
     puts "workspaceMount is #{dc["workspaceMount"].inspect}, not #{workspace}" unless dc["workspaceMount"] == workspace
     mounts = dc["mounts"] || []
@@ -120,11 +126,36 @@ why=$(ruby -rjson -e '
     if JSON.generate(dc).include?("FACTORY_NTFY_TOPIC")
       puts "names FACTORY_NTFY_TOPIC: the topic is the file ntfy-topic beside the token, never a variable"
     end
-    (dc["runArgs"] || []).each do |a|
-      puts "passes #{a.inspect} in runArgs, which holds only #{run_args.join(" ")}" unless run_args.include?(a)
+    # 7. The other keys (see the header).
+    keys = %w[name build runArgs remoteUser updateRemoteUserUID containerUser workspaceMount workspaceFolder mounts
+              containerEnv remoteEnv postStartCommand hostRequirements features]
+    (dc.keys - keys).each { |k| puts "has the key #{k}, which is not one this check allows (#0-373)" }
+    build = dc["build"]
+    abort "build is not an object" unless build.is_a?(Hash)
+    (build.keys - %w[dockerfile args]).each { |k| puts "has the key build.#{k}, which is not one this check allows (#0-373)" }
+    puts "build.dockerfile is #{build["dockerfile"].inspect}, not \"Dockerfile\"" unless build["dockerfile"] == "Dockerfile"
+    args = { "FACTORY_NTFY_SERVER" => "${localEnv:FACTORY_NTFY_SERVER}", "FACTORY_ANTHROPIC" => "1" }
+    puts "build.args is #{build["args"].inspect}, not #{args.inspect}" unless build["args"] == args
+    # runArgs: the firewall needs the two capabilities, Testcontainers the host name; any other argument (a mount, a
+    # device, a capability such as SYS_ADMIN, --privileged) is added here first, on purpose.
+    { "runArgs" => %w[--cap-add=NET_ADMIN --cap-add=NET_RAW --add-host=host.docker.internal:host-gateway],
+      "remoteUser" => "dev", "containerUser" => "root", "updateRemoteUserUID" => false, "workspaceFolder" => "/workspace",
+      "postStartCommand" => "sudo /usr/local/bin/init-firewall.sh",
+      "features" => { "ghcr.io/devcontainers/features/docker-outside-of-docker:1" => { "moby" => false } }
+    }.each { |k, v| puts "#{k} is #{dc[k].inspect}, not #{v.inspect}" unless dc[k] == v }
+    variables = %w[${localWorkspaceFolder} ${localEnv:HOME} ${localEnv:FACTORY_NTFY_SERVER}]
+    (JSON.generate(dc).scan(/\$\{[^}]*\}?/).uniq - variables).each do |v|
+      puts "uses the variable #{v}, which is not one of #{variables.join(" ")}"
     end
   ' "$ROOT/.devcontainer/devcontainer.json" 2>&1) || why="cannot read .devcontainer/devcontainer.json${why:+: $why}"
-while IFS= read -r r; do [ -n "$r" ] && fail ".devcontainer/devcontainer.json $r (backlog #0-330, #0-336)"; done <<<"$why"
+while IFS= read -r r; do [ -n "$r" ] && fail ".devcontainer/devcontainer.json $r (backlog #0-330, #0-336, #0-373)"; done <<<"$why"
+# As Docker reads it: comment lines go first, then a continued line is joined: by \, or by the ` that `# escape=` sets,
+# each tried alone, since the other one ends a line there.
+labels=$(ruby -e '
+    text = File.binread(ARGV[0]).gsub(/^[ \t]*#.*(\n|\z)/, "")
+    puts [/\\[ \t\r]*\n/, /`[ \t\r]*\n/].map { |c| text.gsub(c, "").scan(/^[ \t]*(?:ONBUILD[ \t]+)*LABEL\b/i).length }.max
+  ' "$ROOT/.devcontainer/Dockerfile" 2>/dev/null) || labels="?"
+[ "$labels" = 0 ] || fail ".devcontainer/Dockerfile has a LABEL, or cannot be read ($labels): devcontainer up merges the image's label devcontainer.metadata into the container's configuration (backlog #0-373)"
 
 if [ "$failures" -gt 0 ]; then echo "$failures autopilot configuration problem(s)"; exit 1; fi
-echo "The autopilot's configuration holds: valid, the schema's fields, equal to the adapter's shared fields, its profile in the plugin, the devcontainer's credentials."
+echo "The autopilot's configuration holds: valid, the schema's fields, equal to the adapter's shared fields, its profile in the plugin, the devcontainer's credentials and keys."

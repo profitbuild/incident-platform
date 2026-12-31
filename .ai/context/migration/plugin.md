@@ -913,8 +913,10 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
 - **Done after them:** AC2, a run on the new token (PR #826, 2026-12-21, opened by the app, its CI green, merged by the
   owner); AC5, the bot's PAT revoked and its Write removed (2026-12-31).
 - **Not done, and where:** the review's notes on `factory` PR #43: #0-404 (the
-  Type to commit-type table as prose, and three small texts), #0-373 AC5 and AC6 (an empty answer of the CI read; a hand copy of `factory`'s
-  scripts), #0-211 (the secret paths kept twice, and matched before quote removal); the fixture product, #0-405; Docker's reach to the token, #0-116.
+  Type to commit-type table as prose, and three small texts), #0-211 (the secret paths kept twice, and matched before
+  quote removal); the fixture product, #0-405; Docker's reach to the token, #0-116.
+  Done since, by #0-373 (profitbuild/factory#73): an empty answer of the CI read stops the preflight unless the workflow
+  shows a run of some branch, and FAC-A01 covers a hand copy of `factory`'s scripts.
 
 ## After step 8: the install from a marketplace (#0-392), deferred
 

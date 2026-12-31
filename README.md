@@ -486,11 +486,16 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   which the session's deny rule and the shell guard keep the agents' plain reads from (not a quoted or globbed path, nor
   code they run: "Known gaps of the autopilot's app" below). The preflight refuses a token that is
   not an installation's or that reaches a second repository (a classic PAT gets 403 from that question, tried
-  2026-12-15), a login `gh` keeps beside it, and an empty list of stop issues; `check-autopilot-config.sh` holds what
+  2026-12-15), a login `gh` keeps beside it, an empty list of
+  stop issues, and a CI workflow that shows no run of any branch (#0-373); `check-autopilot-config.sh` holds what
   reaches the container to a list of exact texts (the clone, the token read-only, named volumes elsewhere than `gh`'s
   login, the firewall's `runArgs`), so no key, home directory, clone or socket is mounted however it is spelt; it also
   refuses the ntfy topic as a variable there (the notifications' only secret, which `devcontainer up` printed: a file
-  beside the token since backlog #0-336, under the same deny rule and guard); and `check-factory-copies.rb` holds the app's permissions equal to
+  beside the token since backlog #0-336, under the same deny rule and guard), and any key of `devcontainer.json` not on its
+  list (`initializeCommand`, which runs on the host, `privileged`, `capAdd`, `securityOpt`, a build context), another
+  `remoteUser`, `containerUser`, workspace folder, build argument, start command or feature, any other variable of the
+  host's environment, and a `LABEL` in the container's Dockerfile, which `devcontainer up` would merge into that file (a
+  label of the base image and the other values of `containerEnv` and `remoteEnv` are not checked; backlog #0-373); and `check-factory-copies.rb` holds the app's permissions equal to
   what `factory`'s token code asks for. Its branches are `factory/**` only (the ruleset `factory`).
 - Actions must be pinned to a full-length commit SHA (`sha_pinning_required`, backlog #0-60): a
   workflow with a tag-pinned `uses:` fails to start, so a tag no longer depends on review alone. It
@@ -1155,8 +1160,6 @@ planned for 2026-11-19 and postponed by the owner that day).
 - Code the agents run can write `/workspace/.git/config`: a credential helper planted there gets each renewed token on
   a push's `store`, and runs on the host at the owner's next `git` in the autopilot's clone, as a planted hook does,
   which is why Setup 1 has the owner delete that clone after a run instead of checking it (#0-116; `GIT_CONFIG_GLOBAL=/dev/null` covers only the global config).
-- The preflight's read of the base branch's CI takes an empty answer for "no run yet": that rests on `dev-token.mjs`
-  minting exactly the app's permissions, Actions read among them (#0-373).
 
 Layers and their limits: docs/ai-factory.md, "What isolates what".
 

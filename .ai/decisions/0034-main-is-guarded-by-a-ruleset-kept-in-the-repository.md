@@ -299,7 +299,11 @@ from `installation/repositories` (tried with the bot's on 2026-12-15), so it nev
 `check-autopilot-config.sh` (its rule 6) holds the mounts to this as a list of what may reach the container, each one
 exact text: the clone at `/workspace`, the token's directory read-only at that path, named volumes elsewhere than
 `gh`'s login, and `runArgs` of the firewall's capabilities and Testcontainers' host; anything else, however it is spelt,
-fails (a deny list was got past five ways in the reviews of the third pull request).
+fails (a deny list was got past five ways in the reviews of the third pull request). Since #0-373 its rule 7 holds
+the file's other keys: which keys there may be, their exact values except those of `name`, `containerEnv`, `remoteEnv`
+and `hostRequirements`, and the variables of the host's environment the file may name. It also refuses a `LABEL` in the
+Dockerfile, since `devcontainer up` merges the image's `devcontainer.metadata` into the file (ADR-0062); a label of the
+base image it does not see.
 - **The ntfy topic is a file beside the token, never a variable (2026-12-31, #0-336).** The topic is the only secret of
   the owner's notifications. As a variable of the container it was printed by `devcontainer up` and kept by `docker
   inspect`, and a log pasted into a session gave it away (2026-12-03). The owner writes it to `ntfy-topic` in the
