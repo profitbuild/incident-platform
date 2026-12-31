@@ -964,10 +964,10 @@ is wanted. Correct README "Security Scanning" either way.
 
 ### 0-69. The Snyk dependency scan fails on every run, so a new finding changes nothing
 
-**Type:** ci · **Priority:** High · **Status:** Open — A1 done in PR #622 (owner, after `/research 0-69`, 2026-11-13); A2, B1-B3 open
+**Type:** ci · **Priority:** High · **Status:** Open — A1 done in PR #622 (owner, after `/research 0-69`, 2026-11-13), B3 done (2026-12-31); A2, B1, B2, B4 open
 (found in the 2026-09-30 infrastructure security audit; updated 2026-10-20 and 2026-11-13)
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-158 (the date B2's ignores expire on)
-**Touches:** root (pom.xml, .snyk, BACKLOG.md), ci (.github/workflows/snyk.yml), docs (README.md "Infrastructure Hardening")
+**Touches:** root (pom.xml, .snyk, owasp-suppressions.xml, BACKLOG.md), ci (.github/workflows/snyk.yml), docs (README.md "Infrastructure Hardening")
 
 **Problem.** `snyk test --severity-threshold=high` is red on every push to `main` and every weekly run, so a new
 critical CVE would not change its status. The `.snyk` ignores were no sound baseline either: the Tomcat ones
@@ -1012,17 +1012,27 @@ secret ran out of memory, and who holds the secret can issue any token anyway. A
   needs, whether a service uses it), expiring on the date #0-158's ADR sets (its AC1: the migration plan, or a deferral
   with a date). An ignore "tracked for the 4.x migration" without that date is what this item exists against.
   jjwt's gets one too, for the reason above, although Boot 4 does not fix it: it goes once a fixed jjwt is out.
-- **B3:** before 2026-12-31, re-check the 9 ignores that expire then, so the job does not turn red again for that;
-  among them the two Netty ones (`SNYK-JAVA-IONETTY-16438322`, `-16438930`), whose reason, "requires Spring Boot 4 /
-  Netty 4.2", may be false since 4.1 is patched up to 4.1.140 (security review of A1).
+- **B3 (done, 2026-12-31):** the 9 ignores that expired then, checked against Snyk's affected versions and the resolved
+  tree; none was renewed and `.snyk` holds no ignore. Netty `-16438322` and `-16438930` (before 4.1.133; ours 4.1.140),
+  Kafka `-10336719`, `-10350513`, `-10350567` (before 3.9.1) and `-16300072` (before 3.9.2; ours 3.9.2) no longer
+  apply. LZ4 `-14151788` and `-14219384` name `org.lz4:lz4-java`, which is not in the tree: kafka-clients brings its
+  fork `at.yawk.lz4` 1.10.1, a jar of its own and not shaded, so A2 can override it; the fork fixed CVE-2025-12183 in
+  1.8.1 and CVE-2025-66566 in 1.10.1 (OSV). Logback `-17675439` was called "test scope only", but Logback is in every
+  service's jar: fixed by `logback.version` 1.5.38. It was not reachable (it needs Janino, not in the tree, and a
+  Logback file, which `StructuredLoggingGuard` refuses). The next run on `main` confirms it.
+- **B4:** `owasp-suppressions.xml` has the same date: all 14 suppressions end on 2026-12-31 (angus-activation,
+  hibernate-validator, six of log4j-api/to-slf4j, Micrometer, Netty, four of DOMPurify), so their findings come back
+  into the report. Judge each again as B3 did: drop it, fix it, or renew it with a reason that holds and a date
+  (found by the independent review of B3, challenge 55f37b2309de).
 - Find out why OWASP Dependency-Check is green where Snyk reports Critical issues (another database, CPE matching, a
-  suppression) before a green OWASP run is read as clean.
+  suppression, the scan step's `continue-on-error: true`) before a green OWASP run is read as clean.
 
 **Acceptance criteria.**
 AC1. Every issue with a fix in the current line is fixed by an override naming its Snyk ids (A1 done, A2 open).
 AC2. `spring-webmvc`'s Critical is triaged in this item, with what it needs and whether a service reaches it.
 AC3. Every remaining issue has an ignore with a reachability reason and an expiry no later than #0-158's decision date.
 AC4. The dependency job is green on `main`, and a new high issue turns it red.
+AC5. No suppression of `owasp-suppressions.xml` is past its date, and each has a reason checked again (B4).
 
 ---
 
@@ -2113,25 +2123,25 @@ AC2. A scan that only finds issues (#0-69) does not.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
 
 **Problem.** The platform runs Spring Boot 3.5.16 (root `pom.xml`), whose open-source support ended 2026-06-30
-according to `.snyk` (to verify on spring.io). Snyk names the 4.x line (Spring Boot 4, Framework 7, Security 7,
+(to verify on spring.io). Snyk names the 4.x line (Spring Boot 4, Framework 7, Security 7,
 spring-kafka 4) as the only fix for a growing share of the findings: `spring-webmvc` `SNYK-JAVA-ORGSPRINGFRAMEWORK-19267098`
 (Critical, Arbitrary Code Injection), `spring-web` (XSS, cookie without `Secure`, two resource exhaustions),
 `spring-expression`, `spring-beans`, `spring-security-core` (Timing Attack) and `spring-security-crypto`
-(Predictable IV with CBC), `spring-kafka` `-19267472`, Netty via Lettuce, lz4 and zookeeper via
-`spring-kafka-test`. Since June every such `.snyk` ignore says "tracked for the Spring Boot 4.x migration", but no
-item tracks it.
+(Predictable IV with CBC), `spring-kafka` `-19267472`, Netty via Lettuce, lz4 via `kafka-clients`
+(in every service's jar) and zookeeper via `spring-kafka-test` (test scope). From June the `.snyk` ignores said "tracked
+for the Spring Boot 4.x migration", but no item tracked it until this one; #0-69's B3 removed them (2026-12-31).
 
 **Approach (to analyse).** Commercial support for 3.5 against migrating. The migration's reach: Spring Security 7,
 Jackson 3, spring-kafka 4 with kafka-clients 4, Hibernate 7, springdoc 3, Testcontainers 2, the starters split in
 Boot 4. One parent POM means the services cannot move one at a time: decide one PR or steps (`shared` first,
 behind a branch), and what CI proves at each. Record the decision in an ADR.
 
-The migration also removes the root POM's `tomcat.version` override (#0-157), which keeps Tomcat 10.1 patched until
-then.
+The migration also removes the root POM's overrides that patch the 3.5 line until then: `tomcat.version` (#0-157),
+`netty.version` and `logback.version` (#0-69).
 
 **Acceptance criteria.**
 AC1. An ADR decides: the migration with its plan, or a deferral with its reason and a date to revisit.
-AC2. If migrating, the steps are items in this backlog, and the `.snyk` ignores citing "the 4.x migration" name them.
+AC2. If migrating, the steps are items in this backlog, and the `.snyk` ignores that #0-69's B2 adds for it name them.
 
 ---
 

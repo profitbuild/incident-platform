@@ -1,115 +1,28 @@
 # Snyk policy file
 # https://docs.snyk.io/snyk-cli/test-for-vulnerabilities/the-.snyk-file
 #
-# This file documents CVEs that cannot be fixed without a major version upgrade
-# and have been reviewed and accepted as a known risk.
+# This file documents CVEs that no release of a line we use fixes and that have been
+# reviewed and accepted as a known risk. It holds none today (backlog #0-69, B3).
 #
-# Review process:
-# - Each entry was verified against the affected version and fix version
-# - Entries expire automatically — re-evaluate when Spring Boot 4.x is adopted
-# - Entries marked "No upgrade available" have no fix at time of writing
+# Before adding one:
+# - A fix in a newer patch of the same line is an override in the root pom.xml, not an
+#   ignore: Tomcat (#0-157), Netty, Jackson, PostgreSQL and Logback (#0-69) are fixed so.
+# - The reason says what an attacker needs and why no service gives it, checked against the
+#   resolved tree (./mvnw dependency:tree), and the entry expires (#0-69, B2).
+#
+# Removed on 2026-12-31 (#0-69, B3): the last nine, each checked against Snyk's own
+# affected versions. Six named versions we no longer run (Netty before 4.1.133,
+# kafka-clients before 3.9.1 or 3.9.2), two an artifact we do not have (org.lz4:lz4-java;
+# kafka-clients brings its fork at.yawk.lz4 1.10.1, which holds the fixes of both,
+# CVE-2025-12183 and CVE-2025-66566, and which Snyk reports under its own ids), and the
+# Logback one said "test scope only" of a library in every service's jar: fixed by
+# logback.version.
 #
 # To add a new suppression via CLI:
 #   snyk ignore --id=SNYK-JAVA-XXX --expiry=YYYY-MM-DD --reason="explanation"
 
 version: v1.25.0
 
-ignore:
-
-  # ── Tomcat: no ignores (backlog #0-157) ──────────────────────────────────
-  # The four Tomcat ignores (-16643259, -16691231, -17732890, -17733746) said only Spring Boot 4 fixes them
-  # and that "all endpoints require JWT" (false, and no mitigation: Tomcat parses a request before any
-  # Spring Security filter). Apache still patches the 10.1 line: the root pom.xml sets tomcat.version,
-  # which fixes them and the 2026-10-20 findings. A new Tomcat finding is fixed there, not ignored here.
-
-  # ── Netty (via Spring Boot 3.x / Lettuce / Redis) ─────────────────────────
-  # Written when Netty was Spring Boot 3.5's 4.1.135 and the fix was said to need Netty 4.2 (Spring Boot 4).
-  # Since backlog #0-69 (A1) the root POM overrides Netty to 4.1.140, which Netty still patches, so these
-  # may be fixed already: #0-69's B3 re-checks them (drop the ignore if Snyk no longer reports the id)
-  # before they expire. Redis connection is internal-only, not exposed to untrusted network.
-
-  SNYK-JAVA-IONETTY-16438322:
-    - '*':
-        reason: >
-          Recorded as needing Netty 4.2 (Spring Boot 4); Netty is 4.1.140 since backlog #0-69, which may
-          fix it, re-checked in #0-69 B3. Redis connection is internal network only, not reachable from
-          untrusted clients.
-        expires: '2027-01-01T00:00:00.000Z'
-
-  SNYK-JAVA-IONETTY-16438930:
-    - '*':
-        reason: >
-          Recorded as needing Netty 4.2 (Spring Boot 4); Netty is 4.1.140 since backlog #0-69, which may
-          fix it, re-checked in #0-69 B3. Redis connection is internal network only, not reachable from
-          untrusted clients.
-        expires: '2027-01-01T00:00:00.000Z'
-
-  # ── lz4-java (via kafka-clients) ──────────────────────────────────────────
-  # lz4-java is shaded (embedded) inside the kafka-clients JAR.
-  # Cannot be overridden via pom.xml dependency management.
-  # Fix requires spring-kafka 4.x which bundles a patched kafka-clients.
-
-  SNYK-JAVA-ORGLZ4-14151788:
-    - '*':
-        reason: >
-          lz4-java 1.8.1 fixes this CVE but it is shaded inside kafka-clients JAR
-          and cannot be overridden via pom.xml dependency management.
-          Fix requires spring-kafka 4.x migration. Tracked accordingly.
-        expires: '2027-01-01T00:00:00.000Z'
-
-  SNYK-JAVA-ORGLZ4-14219384:
-    - '*':
-        reason: >
-          No fix available for this CVE at time of writing (2026-06-06).
-          lz4-java is shaded inside kafka-clients JAR and cannot be overridden.
-          Will be re-evaluated when a fix version is published.
-        expires: '2027-01-01T00:00:00.000Z'
-
-  # ── Kafka clients ──────────────────────────────────────────────────────────
-  # kafka.version updated to 3.9.1 in pom.xml — partial fix for some CVEs.
-  # Remaining CVEs require spring-kafka 4.x (kafka-clients 4.x).
-
-  SNYK-JAVA-ORGAPACHEKAFKA-10336719:
-    - '*':
-        reason: >
-          Fixed in kafka-clients 3.9.1. kafka.version updated to 3.9.1 in pom.xml.
-          Suppression kept pending confirmation from next Snyk scan.
-        expires: '2026-12-31T00:00:00.000Z'
-
-  SNYK-JAVA-ORGAPACHEKAFKA-10350513:
-    - '*':
-        reason: >
-          Fixed in kafka-clients 3.9.1. kafka.version updated to 3.9.1 in pom.xml.
-          Suppression kept pending confirmation from next Snyk scan.
-        expires: '2026-12-31T00:00:00.000Z'
-
-  SNYK-JAVA-ORGAPACHEKAFKA-10350567:
-    - '*':
-        reason: >
-          Fixed in kafka-clients 3.9.1. kafka.version updated to 3.9.1 in pom.xml.
-          Suppression kept pending confirmation from next Snyk scan.
-        expires: '2026-12-31T00:00:00.000Z'
-
-  SNYK-JAVA-ORGAPACHEKAFKA-16300072:
-    - '*':
-        reason: >
-          Fixed in kafka-clients 3.9.2 / 4.0.1. kafka.version updated to 3.9.1
-          in pom.xml — partial fix only. Full fix requires spring-kafka 4.x migration.
-          Tracked for resolution during Spring Boot 4.x migration.
-        expires: '2027-01-01T00:00:00.000Z'
-
-  # ── logback (via spring-kafka-test, test scope only) ──────────────────────
-  # logback-core is pulled in transitively by spring-kafka-test -> zookeeper.
-  # This dependency is TEST SCOPE ONLY — never present in production artifacts.
-  # No production risk. Fix requires spring-kafka 4.x migration.
-
-  SNYK-JAVA-CHQOSLOGBACK-17675439:
-    - '*':
-        reason: >
-          logback-core Expression Injection CVE introduced via spring-kafka-test
-          -> zookeeper -> logback-core. This is TEST SCOPE ONLY — the vulnerable
-          library is never included in production artifacts or Docker images.
-          Fix requires spring-kafka 4.x migration (tracked with Spring Boot 4.x).
-        expires: '2027-01-01T00:00:00.000Z'
+ignore: {}
 
 patch: {}
