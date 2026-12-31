@@ -203,11 +203,12 @@ has no item yet: `.ai/context/migration.md`.
    command (backlog #0-252).
 5. For phone notifications, on the host: export `FACTORY_NTFY_SERVER` (e.g. `https://ntfy.sh`) before building the
    container, and write the topic, a long random name, to the file `ntfy-topic` beside the app's token (step 2). In a
-   terminal of your own, never in a session, whose transcript would keep what it prints:
+   terminal of your own, never in a session, whose transcript would keep what it prints (the last line prints the topic,
+   the name to subscribe to in the phone's ntfy app):
 
    ```bash
    (umask 077 && mkdir -p ~/.local/state/profitbuild-autopilot && openssl rand -hex 16 > ~/.local/state/profitbuild-autopilot/ntfy-topic)
-   cat ~/.local/state/profitbuild-autopilot/ntfy-topic    # subscribe to this name in the phone's ntfy app
+   cat ~/.local/state/profitbuild-autopilot/ntfy-topic
    ```
 
    The container sees the file at `/run/factory-token/ntfy-topic`, and a new topic needs no rebuild. The topic is the
@@ -352,11 +353,12 @@ clone refuse every call in the other (`plugin_root_checked`): give that clone it
 resolves the project settings' `./plugins` to the main clone's directory, even under a configuration of its own
 (`CLAUDE_CONFIG_DIR`), so a session in a worktree loads the main clone's plugin and `plugin-probe.sh` refuses its first
 call (the 4b.1 worktree, 2026-12-05). Work in a second clone instead; its own configuration keeps both sessions guarded
-at once, where `/plugin marketplace update` would move the one registration away from the other clone's session:
+at once, where `/plugin marketplace update` would move the one registration away from the other clone's session. That
+configuration has its own login and marketplace registration; `~/.claude` keeps the first clone's:
 
 ```bash
 git clone https://github.com/profitbuild/incident-platform.git <dir> && cd <dir>
-CLAUDE_CONFIG_DIR=~/.claude-<name> claude   # its own login and marketplace registration; ~/.claude keeps the first clone's
+CLAUDE_CONFIG_DIR=~/.claude-<name> claude
 ```
 
 ```bash
