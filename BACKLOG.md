@@ -148,7 +148,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-244](#0-244-no-review-rule-covers-the-build-vms-own-allow-list) | No review rule covers the build VM's own allow-list | security | Low | Open |
 | [0-255](#0-255-an-approval-re-runs-the-whole-factory-guards-job) | An approval re-runs the whole Factory guards job | ci | Low | Open |
 | [0-256](#0-256-a-pr-description-opens-with-the-list-of-changes-not-the-problem) | A PR description opens with the list of changes, not the problem | ci | Low | Open |
-| [0-257](#0-257-an-agent-takes-a-handoff-from-an-earlier-run-as-fact) | An agent takes a handoff from an earlier run as fact | ci | Medium | Open |
 | [0-258](#0-258-a-change-to-the-factory-is-first-run-on-a-real-item) | A change to the factory is first run on a real item | ci | Medium | Open |
 | [0-259](#0-259-every-reviewer-of-the-panel-is-the-same-model-as-the-implementer) | Every reviewer of the panel is the same model as the implementer | ci | Medium | Open |
 | [0-260](#0-260-a-dispute-needs-no-evidence-and-the-pr-shows-no-ledger-of-findings) | A dispute needs no evidence, and the PR shows no ledger of findings | ci | Low | Open |
@@ -3149,29 +3148,6 @@ AC1. A shipped PR's description opens with the problem, then the solution, then 
 AC2. Three PRs in a row in that format need no correction of their description by the owner.
 
 
-### 0-257. An agent takes a handoff from an earlier run as fact
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 8 (the `takeover` rule); observed on
-2026-11-16.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (.claude/agents/implementer.md, .claude/agents/architect.md, .claude/agents/shipper.md:
-owner-only)
-
-**Problem.** On 2026-11-16 the session in the build VM twice repeated `.ai/work/0-58/progress.md` and `handoff.md`
-of run 20261114-155647 as the current state ("it stopped at the review stage", "the new run needs a sandbox that
-can pull postgres:16-alpine"), although #0-247 had fixed the pulls and run 20261115-170407 had stopped at the gate,
-and told the owner to resolve a cause that no longer existed. An agent of a resumed run reads the same files.
-
-**Approach.** A rule in the definitions of the agents that read `.ai/work/<item>/`: what an earlier run wrote is
-context, not evidence; a claim about the state of the code, the environment or a run is checked before it is built
-on (the code, the gate's artifact, the run's record), and a stale one is named as stale in the handoff.
-
-AC1. The implementer's, the architect's and the shipper's definitions hold the rule.
-AC2. A resumed run's handoff names a claim of the earlier run it found stale, where there is one (the next resumed
-item shows it).
-
-
 ### 0-258. A change to the factory is first run on a real item
 
 **Track:** Factory – ulepszenia
@@ -5549,7 +5525,8 @@ AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that ho
      own, and `autopilot-init` puts them in the new product's `CLAUDE.md`: a starter `CLAUDE.md` with them when there is
      none, and when there is one, it is not overwritten and the command prints the section to add. Among them, from
      the start, "A clone of its own" (this repository's `CLAUDE.md`, "Working style"): a session that changes files
-     does it in a clone of its own, never in another session's checkout. `--check` (AC4) fails when the product's
+     does it in a clone of its own, never in another session's checkout; and what an earlier run wrote is checked before
+     it is reported or built on (#0-257, "AI factory" there). `--check` (AC4) fails when the product's
      copy of that section differs from the plugin's.
 
 ---

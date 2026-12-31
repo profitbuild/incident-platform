@@ -257,6 +257,7 @@ resolvable.
 | 0-383 | Every ready item holds one `**Approach (decided).**` paragraph, which the owner confirms at `/autopilot:ready` and the architect plans, or stops the item when it cannot hold (profitbuild/factory#69); details in [the section](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | PR #855 |
 | 0-226 | A resumed run measures its scope against the item's Touches on the base commit, and a BLOCKED one records the scope measured so far; on a resume, risk and complexity are low only when the base commit's backlog says so too (profitbuild/factory#70); follow-up #0-428; details in [the section](#0-226-a-resumed-run-records-no-scope) | PR #858 |
 | 0-228 | The scope a run records is always a category, `not-measured` until a test gate passes; the audit reads any other text as `scope:unreadable` (profitbuild/factory#70); details in [the section](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | PR #858 |
+| 0-257 | `CLAUDE.md` says that what an earlier run or session wrote is checked before it is reported as the current state or built on; the `progress.md` template and `.ai/README.md` say what a resume reads of it (that it exists); details in [the section](#0-257-an-agent-takes-a-handoff-from-an-earlier-run-as-fact) | PR #863 |
 | 0-397 | The owner's research and ship skills are the plugin's: `/autopilot:research` (profitbuild/factory#38) and `/autopilot:ship`, which commits, runs the gate and the secret scan on that commit, and only then pushes (profitbuild/factory#71); `/research` and `/myship` are gone; follow-up #0-431; details in [the section](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | PR #861 |
 
 Items completed before `BACKLOG.md` existed are not listed.
@@ -8835,6 +8836,30 @@ word. One pull request with #0-226 (factory#70): the cause is one.
 AC1. A BLOCKED draft with no measured scope records `Scope: not-measured`.
 AC2. `test-audit-data.sh` shows a PR body with `Scope: not measured.` and one with an unknown category: neither yields
 `scope:not` or a category the scope table (`audit.md`) does not name.
+
+### 0-257. An agent takes a handoff from an earlier run as fact
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #863 (2026-12-31). Source: the owner's analysis of tstack (github.com/t3dotgg/tstack, 2026-11-16, "Zapożyczenia z tstack"), change 8 (the `takeover` rule); observed on
+2026-11-16.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** root (CLAUDE.md: owner-only), docs (.ai/README.md, .ai/work/_template/progress.md)
+
+**Problem.** On 2026-11-16 the session in the build VM twice repeated `.ai/work/0-58/progress.md` and `handoff.md`
+of run 20261114-155647 as the current state ("it stopped at the review stage", "the new run needs a sandbox that
+can pull postgres:16-alpine"), although #0-247 had fixed the pulls and run 20261115-170407 had stopped at the gate,
+and told the owner to resolve a cause that no longer existed. An agent of a resumed run reads the same files.
+
+**Approach (decided, the owner, 2026-12-31).** One sentence in `CLAUDE.md`, which the owner's sessions and the agents
+both read: what an earlier run wrote is checked before it is reported as the current state or built on. The rule was
+first planned for the implementer, the architect and the shipper, but the one who was wrong was a session. No architect
+runs on a resume, and a fresh start makes its notes anew (`start-item.sh`). When #0-58 was resumed (PR #639), three
+reviewers and acceptance named its notes stale and the PR's summary was right. Not chosen: a line `resume-item.sh` would
+add to the notes (one more commit and code on every resume); to look at again if a stale note misleads once more.
+
+AC1. `CLAUDE.md` holds the rule, among what matters in any session.
+AC2. The template of `progress.md` and the file contract in `.ai/README.md` say what a resume reads of it: that it
+exists, not its `NEXT:` line, which no code reads.
 
 ---
 
