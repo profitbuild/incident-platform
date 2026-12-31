@@ -6201,7 +6201,7 @@ AC5. The pin moves here; README "Infrastructure Hardening", ADR-0039 and `.ai/co
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Low · **Status:** Open. From `/autopilot:review 267` of #0-397's pin (2026-12-31, round 1:
 security and architecture, non-blocking), and from `/autopilot:challenge` of the same pin (patch `9c3c16c77f55`, the same
-day: AC5 to AC9).
+day: AC5 to AC9). AC10 is the owner's, the same day.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-397 (the skill), #0-395 (AC2 moves the scan into the plugin, AC7 gives the gate's answer a field for it), #0-167 (AC1's check of the skills' `allowed-tools`)
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/ship/SKILL.md`, `plugins/autopilot/scripts/run-tests.sh`, `plugins/autopilot/checks/check-hook-entries.rb`, their tests; here: the pin and the pinned copy, `.github/scripts/secret-scan.sh` and its test (AC6): owner-only)
 
@@ -6217,6 +6217,9 @@ day: AC5 to AC9).
   no check fails when the line is lost.
 - **A second list.** The look names `.factory/`, `plugins/` and the scan's script by hand, beside `trustedPaths` of
   `.factory/adapter.json`; nothing compares the two.
+- **A question on every pin** (the owner, 2026-12-31, at the ship of PR #869). The look asks the owner on each change under
+  `.factory/` or `plugins/`, so on every move of the pin, though 20 of the last 30 such merges changed no file the scan
+  rests on. A yes given each time finds nothing (#0-389 dropped such a question from `/autopilot:challenge`).
 
 Five more, from the challenge; the first two were run again in a scratch repository, each with the same result:
 - **An amended commit's message is checked against the wrong files.** A fix of an earlier try goes into the same commit
@@ -6242,8 +6245,7 @@ AC2. The gate's `summary` names each allow marker the branch adds (commit, file,
      a test, and `ship` shows them to the owner before the push.
 AC3. `check-hook-entries.rb` fails when a skill meant for the owner alone has no `disable-model-invocation: true`, shown
      by a test. How it knows such a skill (a list, or a skill that commits or pushes) is decided with the item.
-AC4. After #0-395 AC2, the look names no script of its own; the paths left are `trustedPaths`, or the skill says why it
-     keeps its own list.
+AC4. Replaced by AC10 (2026-12-31): the look at the scanner's paths goes, and its list with it.
 AC5. After an amend, `ship` checks the message with `check-commit-message HEAD`, before the gate.
 AC6. The skill says what the scan does not read (the commits' messages, the pull request's title and body) and has them
      read for a secret before the commit and before `gh pr create`. Whether the scan reads the messages too, here and in
@@ -6251,6 +6253,13 @@ AC6. The skill says what the scan does not read (the commits' messages, the pull
 AC7. The check that the branch holds `origin/<base>` is asked of a branch `ship` makes too.
 AC8. A pull request from a fork is not taken for the branch's own (`isCrossRepository` of `gh pr list --json`).
 AC9. `ship` names the ignored files under the changed modules' sources before the gate, or its text states the limit.
+AC10. `ship` clears the commits with the base's scanner, not the branch's: after the gate it makes a temporary worktree of
+     `origin/<base>`, runs there the `secretScan.command` of the base's configuration on `origin/<base>` to the branch's
+     head, and removes the worktree on every outcome. Anything but exit 0 pushes nothing, and the reason is shown; so a
+     branch that raises the scanner's version stops here, since the base's refuses another version. The question about
+     `.factory/`, `plugins/` and the scan's script goes; the one about another's commits stays. A test shows a branch that
+     weakens its own scanner and holds a made-up token: refused. (Tried by hand on 2026-12-31 in a throwaway clone: the
+     branch's scanner passed the token, the base's found it, in about a second.)
 
 ---
 
