@@ -252,6 +252,8 @@ resolvable.
 | 0-396 | One commit format for the factory's agents and `/myship` (`plugins/autopilot/rules/commit-format.md`, checked by `bin/check-commit-message` before the commit exists, in `guard-commit.sh` and `/myship`), the closed form of `git commit`, the architect's read of `Constraint:` and `Rejected:`, and `check-agent-commands.rb` rule 5 (profitbuild/factory#60, #63); follow-ups #0-423 to #0-425; details in [the section](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | PR #850 |
 | 0-420 | `planning.md` keeps two items apart by shared behaviour, not by a shared file, and says what the view compares (profitbuild/factory#62, #66); details in [the section](#0-420-planningmd-still-forbids-two-items-that-share-a-file-to-run-at-once) | PR #851 |
 | 0-422 | `autopilot-backlog` reads the clones beside this one: an item that a clone's branch, or else its directory, names is in progress; a branch holds every item it names, for the view, `next-item.sh` and the dispatcher (profitbuild/factory#66; ADR-0060 D8 amended); follow-up #0-426; details in [the section](#0-422-autopilot-backlog-shows-can-start-for-an-item-another-session-works-on-in-its-own-clone) | PR #851 |
+| 0-236 | The run's state (lock, `state.json`, factory-ops marks, seed and isolation records, stop switch) is in git's own directory, `.git/autopilot/`, out of reach of the agents' git commands on the tree; the preflight refuses state left at its old place (profitbuild/factory#68; ADR-0054 amended); follow-up #0-427; details in [the section](#0-236-the-factorys-runtime-state-lives-in-the-working-tree-the-agents-git-commands-act-on) | PR #853 |
+| 0-353 | The record that the plugin's hooks are live names its session and counts for no other; one writer for both hooks (profitbuild/factory#68); details in [the section](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | PR #853 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -8631,3 +8633,99 @@ AC8. `test-autopilot-backlog.sh` covers AC1 to AC5 on clones it makes; `next-ite
      change with a clone beside it, and neither it nor the dispatcher takes an item that a branch names second
      (`item-lock-branches.tsv`, which both sides' tests read).
 AC9. The pin moves here.
+
+---
+
+### 0-236. The factory's runtime state lives in the working tree the agents' git commands act on
+
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Medium · **Status:** Done, PR #853 (2026-12-31); was Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. From review round 2 of #0-235 (owner, 2026-11-13).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
+**Touches:** factory (plugins/autopilot/scripts/ (state.sh, preflight.sh, seed-branch.sh, return-to-main.sh, _common.sh and their
+tests), plugins/autopilot/hooks/ (_lib.sh `base_ref`/`run_branch`/`seed_record`, guard-git-push.sh, factory-ops-bash.sh,
+guard-protected-bash.sh, test-hooks.sh), .claude/settings.autopilot.json, .devcontainer/), root (.ai/rules/protected-paths.md
+(owner), .ai/decisions/ (ADR-0034, 0044, 0047, 0052, 0053, 0054 and a new one), .gitignore), docs (README.md
+"Infrastructure Hardening", docs/ai-factory.md)
+
+**Problem.** What the factory trusts during a run, `.ai/runs/LOCK` (its base commit and branch), `.ai/runs/state.json`
+(the breaker's counts), `.ai/runs/ops-calls/` (one call per factory-ops run, ADR-0053), `.ai/runs/SEED` and `.ai/STOP`,
+lives in the working tree, ignored by `.gitignore`. Every allowed git command acts on that tree, so an agent reaches the
+state without naming it (#0-235's two review rounds, each form checked): `git add -f .ai/runs` then `git rm -r -f`
+deletes it; an agent that edits `.gitignore` (not protected) makes a plain `git add .ai/runs` stage it; `git mv .//.ai`
+moves it; `git mv -f f .ai/runs//LOCK` overwrites the lock with a base the agent chose; `git switch` overwrites it from
+a commit that tracks it. `git_path_unsafe` (`git_runtime_unsafe` until #0-372) refuses the plain forms, a text heuristic that each round of review found
+another way past (and `git log --output=.ai/runs//LOCK` forged the lock until the shell guard resolved `//`, round 3).
+Round 4 named one more: `git log --format=… --output .ai/run?/LOCK` (git takes `--output <file>` as two words, checked)
+names no protected path as text, and bash expands the glob to the lock; it is kept out only if Claude Code in `dontAsk`
+refuses an unquoted glob under `Bash(git log *)`, as `check-agent-commands.rb` models it and as it models a path through
+`..`, unmeasured (#0-214). With the state out of the working tree no glob of an allowed command reaches it. Without the lock `base_ref()` compares against a ref, the breaker's counts reset and a factory-ops
+run gets a second call, with nothing in the PR's diff.
+
+**Approach, to decide with the item.** Move the state out of the working tree, to a directory no allowed command can
+name: Claude Code refuses an absolute or `~` path in `dontAsk` (the families of `check-agent-commands.rb`), git acts on
+the working tree only, and the file tools' `guard-write-in-repo.sh` keeps writes inside the repository. Candidates: a
+directory beside `/workspace` in the devcontainer (`/var/lib/factory/<repo>/`, owned by the same user) or
+`$XDG_STATE_HOME/incident-platform/`; the scripts and hooks find it through one variable set by the devcontainer and
+`preflight.sh` refuses a run without it. Then git's commands return to `SAFE_PREFIXES`, `git_path_unsafe`'s runtime-state part can go
+(or stay a second line), and the runtime list of `protected-paths.md` names the new place. Code run through `./mvnw`
+reaches it still (#0-116; the sandbox's `denyWrite`, #0-116's "Also", would bind it). Related: #0-202 (one working tree
+for the owner and the bot).
+
+**Decided (the owner, 2026-12-31, its `/autopilot:research` with #0-353, package 10).** The state goes to git's own
+directory, `git rev-parse --git-path autopilot` (`.git/autopilot/` in a plain clone), not to a directory outside the
+repository behind a variable: git never tracks, stages or removes it, a path into it is under the protected entry
+`.git/` the guards and denies already hold, and it needs no variable, no devcontainer change and works in every clone
+of its own and on the owner's Mac. Measured that day (git 2.54): after #0-372 refused #0-235's forms, an emptied
+`.gitignore`, `git add .`, a commit and `git switch main` still removed the lock and `state.json` from the tree; and
+`git mv -f x .git/autopilot/LOCK` writes the lock (exit 0), which `git_path_unsafe` refuses as a path under `.git/`.
+The gate's artifacts and logs stay in `.ai/runs/` (they are the branch's build's output, read as such, #0-116).
+git's `add`, `rm`, `mv` are `SAFE_PREFIXES` again; `git switch main` stays exempt for #0-391 alone; a FAC-S03
+sentence names state a gate trusts (this item's "Also" rule gap). Done in profitbuild/factory#68 (merged 2026-12-31 as
+64b2d8b, two review rounds: run-tests.sh's working-tree refusal still read `.ai/runs/`, arc-3b71; the old places are
+refused by the preflight, arc-9c24; the state directory must be the clone's own, security).
+
+**Acceptance criteria.**
+AC1. The lock, the run state, the factory-ops marks, the seed record and the stop switch live outside the working tree,
+found through one setting; a run without it stops at its preflight; shown by the factory scripts' and hooks' tests.
+AC2. git's `add`, `rm`, `mv`, `switch` and `checkout -b` are `SAFE_PREFIXES` again with a reason that holds, and
+`test-hooks.sh` shows that none of #0-235's forms reaches the state.
+AC3. README "Infrastructure Hardening", ADR-0054 and `protected-paths.md` (owner) describe where the state lives and
+what still reaches it (`./mvnw`, #0-116).
+
+**Also (review round 1 of #0-252, 2026-11-16, sec-3c8e).** The isolation probe's records (`.ai/runs/isolation/`,
+ADR-0058) are runtime state of the same kind, and a gate decided by one: code of an earlier item's gate could plant a
+record under a predictable run id. `preflight.sh` removes them as it takes the lock and `isolation.sh` takes only one
+newer than the lock; a process that outlives a gate is this item's (and #0-116's). Rule gap named by that review: no
+FAC-S rule states FAC-S05's "a file the branch's own code could have written" for runtime state the workflow trusts to
+decide a gate; the item that moves the state names whether one is needed.
+
+---
+
+### 0-353. The record that the plugin's hooks are live is not tied to one call
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #853 (2026-12-31). From review round 2 of #0-346 (2026-12-04, security and architecture, non-blocking).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-346 · **Follow-up of:** #0-346
+**Touches:** factory (`plugins/autopilot/hooks/` (plugin-probe.sh, factory-ops-bash.sh, test-hooks.sh), `plugins/autopilot/scripts/` (_common.sh, plugin-live.sh, preflight.sh), `plugins/autopilot/tests/test-preflight.sh`: owner-only)
+
+**Problem.** `.ai/runs/plugin-hooks-live` holds only a time, and two hooks write it: `plugin-probe.sh` for
+`plugin-live.sh` and `factory-ops-bash.sh` for the preflight (ARC-02). Hooks run in parallel, so the probe can write it
+for a call another guard refuses; the record then reads as live for up to 60 s (`plugin-live.sh`) or 120 s (the
+preflight), and a session without the plugin's hooks started in that window would pass. It needs a session with live
+hooks followed within two minutes by one without, so it is hardening, not an open path: since #0-346 the record is a
+protected runtime path and a time from the future is refused.
+
+**Decided (the owner, 2026-12-31, with #0-236 in package 10).** AC1's binding is the session, not the call: the record
+holds the hook input's `session_id`, and `plugin_hooks_live` accepts it only when it equals the script's
+`CLAUDE_CODE_SESSION_ID`. The window this item names is a second session's; the same session's record after a call
+another guard refused still proves its hooks are loaded, which is all it proves. A script cannot know its
+`tool_use_id`, and a nonce in the command would break the exact `allowed-tools` entry of `plugin-live.sh`. Measured on
+Claude Code 2.1.358: the Bash of the main session and of an Agent-tool subagent sees the hook's `session_id`; an agent
+a Workflow spawns (the preflight's factory-ops) is shown by the first run after the pin, failing closed if not. One
+writer (`record_hooks_live`, `_lib.sh`) for both hooks (AC2). Done in profitbuild/factory#68.
+
+**Acceptance criteria (draft).**
+AC1. The record names the call it was written for (the hook's `tool_use_id`, or a nonce the script passes and the hook
+     sees), and `plugin_hooks_live` accepts it only for that call; a record of another call is not live.
+AC2. One hook writes it, for both scripts, or the ADR-0041 amendment says why two do.
+AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and a record from the window above.
