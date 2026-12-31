@@ -218,6 +218,9 @@ and `--plugin-dir` (code.claude.com/docs/en/headless.md, cli-reference.md).
   open pull request holds (a head branch containing `/<id>-`, the lock `next-item.sh` reads, so the two paths lock
   each other, 4.7) or that one of its own tasks not ended holds, the open pull requests listed with builder-app's
   token, every page, a list it could not read whole refusing the start.
+  **Amended (2026-12-31, #0-422, `factory` PR #66, the owner): a branch holds every item it names,** a run right after a
+  slash included (`fix/0-226-0-228-x` holds #0-226 and #0-228), in both paths: with the first alone held, either could
+  start an item that a session's branch names second.
   **Amended (2026-11-21, #0-278's code, `factory` PR #20, the owner's two changes): two narrowings.**
   - "One of its own tasks not ended" is a task `running` **with a branch**: a task killed before its branch was
     recorded stays `running` for ever (#0-261's resume by `runId` is M2's, #0-304), so counting it would lock its item

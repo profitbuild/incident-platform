@@ -60,8 +60,9 @@ ruby .github/scripts/check-shell.rb "$(command -v shellcheck)"; ruby .github/scr
 # CI runs them on every change of the plugin, so CI here does not (backlog #0-393); needs git, jq, python3 and node
 plugins/autopilot/tests/run.sh
 # The approved queue as it stands (backlog #0-403): the next n open groups (default 1) of .ai/plan/queue.md on
-# origin/main, each row done, in progress (a /0-N- branch, or a profitbuild/factory pull request whose title names
-# "backlog #0-N"), can start or waits, with why; a warning when two rows would write one file. No model, writes
+# origin/main, each row done, in progress (a /0-N- branch, a profitbuild/factory pull request whose title names
+# "backlog #0-N", or a clone beside this one whose branch, or else directory, names it, #0-422), can start or waits, with
+# why; a warning when two rows would write one file (a reason to look, not a ban). No model, writes
 # nothing (`git fetch` first); the owner's command, typed with `!` in a session
 plugins/autopilot/bin/autopilot-backlog [n]
 # The checks of the plugin's structure, on the Ruby of .ruby-version (backlog #0-393 step 2): its hooks' wiring and every

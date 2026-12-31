@@ -257,6 +257,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-423](#0-423-guard-mavensh-lets-a-plugin-goal-through-when-it-is-named-by-its-coordinates) | `guard-maven.sh` lets a plugin goal through when it is named by its coordinates | security | Medium | Open |
 | [0-424](#0-424-autopilotchallenge-cannot-freeze-a-factory-pull-request-that-is-already-committed) | `/autopilot:challenge` cannot freeze a factory pull request that is already committed | ci | Low | Open |
 | [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
+| [0-426](#0-426-autopilot-backlog-skips-a-clone-whose-address-differs-in-letter-case-and-prints-a-directorys-name-as-it-is) | `autopilot-backlog` skips a clone whose address differs in letter case, and prints a directory's name as it is | ci | Low | Open |
 
 ---
 
@@ -6155,7 +6156,7 @@ AC7. The pin moves here.
 **Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-31: the view said that #0-226 can start while a
 session was working on it.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-403, #0-420 (the same script's header)
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/tests/test-autopilot-backlog.sh`, `CONTRIBUTING.md`; here: the pin and the pinned copy: owner-only), root (`CLAUDE.md`), docs (`docs/ai-factory.md`)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/scripts/_backlog.sh`, `plugins/autopilot/README.md`, `plugins/autopilot/tests/test-autopilot-backlog.sh`, `plugins/autopilot/tests/fixtures/`, `plugins/autopilot/scripts/next-item.sh`, `dispatcher/src/github/item-lock.mjs`, `CONTRIBUTING.md`; here: the pin and the pinned copy: owner-only), root (`CLAUDE.md`), docs (`docs/ai-factory.md`)
 
 **Problem.** Every session works in a clone of its own (`CLAUDE.md`, "A clone of its own"), and pushes when its change is
 reviewed. `autopilot-backlog` finds work in progress in three places: the open pull requests' branches here, the local
@@ -6172,7 +6173,8 @@ clones beside this one it saw two:
 | `factory-0-396` | `feat/autopilot-commit-format` | #0-396 | in progress, by factory#63's title |
 | `factory-0-336` | `feat/autopilot-ntfy-topic-file` | #0-336 | in progress, by factory#65's title |
 
-None of the five branches names its item; every directory does.
+None of the five branches names its item; every directory does. A second gap opened the same day: when factory#65 merged,
+#0-336 was "can start" again, though its pin was still being prepared here, in a clone.
 
 **Options.**
 - **A. The view reads the clones beside this one** (recommended). The work shows from the moment its branch exists, with
@@ -6184,18 +6186,20 @@ None of the five branches names its item; every directory does.
   remember it, and the view has to read the branches of both repositories.
 
 **Approach (draft, A).** For each directory beside the clone's root that is a clone of this product's repository or of the
-one `.factory/plugin.pin` names, and that is not on its base branch, the items its branch or its directory names are in
-progress, with the clone's name as the note. One rule goes with it: a branch names every item it works on
-(`fix/0-226-0-228-scope-record`), since a directory often names only the first. The match is the view's own, as
-`TITLE_ITEMS_JQ` is: `next-item.sh`'s lock (`LOCKED_BY_JQ`) does not change, so a leftover clone never holds the
-autopilot back.
+one `.factory/plugin.pin` names, and that is not on its base branch, the items its branch names are in progress, with the
+clone's name as the note; the directory counts only when the branch names none, since a directory is reused
+(`incident-platform-0-415pin` was on `ci/0-336-ntfy-topic-file`). One rule goes with it: a branch names every item it
+works on, right after its prefix (`fix/0-226-0-228-scope-record`), since a directory often names only the first. The autopilot's lock never
+looks at a clone, so a leftover one never holds it back. But what a branch names is one rule (`LOCKED_BY_JQ`), the
+view's, `next-item.sh`'s and the dispatcher's: with a rule of the view's own, the autopilot could start the item a branch
+names second, which the view shows in progress (the review of factory#66, round 1; the owner, 2026-12-31).
 
 Known limits, to say in the script's header: a clone left on the branch of an item that is still Open (one pull request
 of several merged) shows it in progress until the clone is moved to its base branch; work on another machine is not seen.
 
 **Acceptance criteria (draft).**
-AC1. An item named by the branch or by the directory of a clone beside this one, of this repository or of the plugin's, is
-     in progress, and the row names the clone. A clone on its base branch, or of another repository, says nothing.
+AC1. An item named by the branch of a clone beside this one, or by its directory when the branch names none, of this
+     repository or of the plugin's, is in progress, and the row names the clone. A clone on its base branch, or of another repository, says nothing.
 AC2. An item in `BACKLOG-DONE.md` stays done, whatever clone names it.
 AC3. A branch that names several items (`fix/0-226-0-228-scope-record`) marks each of them; #0-4 is never #0-40 (cases as
      `item-pr-titles.tsv`'s).
@@ -6204,8 +6208,9 @@ AC4. The view still writes nothing, and runs nothing that another clone's config
 AC5. A clone it cannot read is named in the output, and does not stop the view.
 AC6. The legend, the script's header and `docs/ai-factory.md` say what is read and what is still not seen.
 AC7. `CLAUDE.md` "Branch first" and factory's `CONTRIBUTING.md` say that a branch names every item it works on.
-AC8. `test-autopilot-backlog.sh` covers AC1 to AC5 on clones it makes; `next-item.sh`'s choices do not change
-     (`test-queue.sh` passes as it is).
+AC8. `test-autopilot-backlog.sh` covers AC1 to AC5 on clones it makes; `next-item.sh`'s choice does not
+     change with a clone beside it, and neither it nor the dispatcher takes an item that a branch names second
+     (`item-lock-branches.tsv`, which both sides' tests read).
 AC9. The pin moves here.
 
 ---
@@ -6277,3 +6282,27 @@ AC2. `review-procedure` names the one command that reads it (`git show refs/remo
      and a reviewer whose read fails says so in its report instead of "there is none".
 AC3. A case for the audit (`plugins/autopilot/rules/audit.md`) counts a review that missed an existing calibration.
 AC4. The pin moves here.
+
+---
+
+### 0-426. `autopilot-backlog` skips a clone whose address differs in letter case, and prints a directory's name as it is
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. From `/autopilot:review 1267` of #0-422's pin (2026-12-31, round 1:
+security SEC-21, architecture ARC-02; the owner: to the backlog).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-422 (the clones the view reads), #0-403
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/tests/test-autopilot-backlog.sh`; here: the pin and the pinned copy: owner-only)
+
+**Problem.** Three small faults of how the view reads the clones beside it:
+- `repository()` compares `<owner>/<name>` with its letter case, and GitHub does not: a clone whose origin is
+  `github.com/Profitbuild/Factory` is skipped without a word, and its item reads "can start".
+- The same script reads a GitHub address in two ways: the pin's `PLUGIN_SOURCE` by a pattern of its own (https only), a
+  clone's origin by `repository()` (https with a credential, ssh). If they drift, one repository is known to one of them.
+- A clone's directory name is printed as it is. A branch's name cannot hold a control character, a directory's can, so
+  its name could write terminal codes into the owner's output. Only who can write beside the clone can do it.
+
+AC1. An origin that differs from this repository's or the plugin's only in letter case is the same repository.
+AC2. The pin's address and a clone's origin are read by one function; a pin that names no GitHub repository still says
+     that the plugin's pull requests are not read.
+AC3. No control character of a directory's name reaches the output, in the "clone" note and in the "Not read" line.
+AC4. `test-autopilot-backlog.sh` has a case for each, and the pin moves here.

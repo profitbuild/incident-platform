@@ -453,12 +453,17 @@ anything moves.
 
 **What can start now.** `! plugins/autopilot/bin/autopilot-backlog [n]` shows the next `n` open groups of the queue
 (default 1) on `origin/main`, with the progress: each row done, in progress (a branch whose name holds `/0-N-`, an open
-pull request's head or a local branch, or a pull request of profitbuild/factory whose title names `backlog #0-N`), can
-start (a `ready` row by `next-item.sh`'s own rule; a `human-only` row when Open with its dependencies done) or waits,
-with why. When GitHub does not answer, rows read "unknown", never "can start"; when `check-queue.sh` refuses the queue,
-it prints that refusal, as the autopilot then starts nothing; two rows that would write one file of their Touches are a
-warning. It does not see a branch without the item's number, or work not pushed from the autopilot's clone
-(backlog #0-403).
+pull request's head or a local branch; a pull request of profitbuild/factory whose title names `backlog #0-N`; or a
+clone in a directory beside this one, of either repository and off its base branch), can start (a `ready` row by
+`next-item.sh`'s own rule; a `human-only` row when Open with its dependencies done) or waits, with why. A clone's branch
+names its items right after the prefix, all of them (`fix/0-226-0-228-scope-record`); only when it names none does the
+directory's name count (`factory-0-226`), since a directory is reused for the next item. Of another clone only the
+branch and the origin's address are read, so nothing its configuration names runs, and the autopilot's own choice of an
+item does not look there (backlog #0-422). When GitHub does not answer, rows read "unknown", never "can start"; when
+`check-queue.sh` refuses the queue, it prints that refusal, as the autopilot then starts nothing; two rows that would
+write one file of their Touches are a warning, a reason to look and not a ban. It does not see work whose branch and
+directory name no item, or work not pushed from another machine or from a directory elsewhere; and a clone left on the
+branch of an item still open shows it in progress until it is back on its base branch (backlog #0-403, #0-422).
 
 A High bug does not wait for that merge: a `/autopilot:backlog-autopilot` started while a queue row's PR is open takes a ready
 High bug next to it, and two High bugs can be open at once. Each starts from `main`, so each is built on reviewed
