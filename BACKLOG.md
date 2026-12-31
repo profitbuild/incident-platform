@@ -229,7 +229,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
 | [0-381](#0-381-the-rest-of-0-379-incident-services-incidentwebsocketcontroller-tests) | The rest of #0-379: incident-service's `IncidentWebSocketController` tests | tech-debt | Low | Open |
 | [0-382](#0-382-auth-services-slackworkspace-javadoc-names-the-wrong-reason-for-its-version) | auth-service's `SlackWorkspace` Javadoc names the wrong reason for its `@Version` | docs | Low | Open |
-| [0-383](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | Items of some size reach the autopilot without an architectural direction the owner saw | ci | Medium | Open |
 | [0-386](#0-386-no-seeded-pattern-measures-architecture-migration-k8s-or-docs-on-the-changes-the-autopilot-ships) | No seeded pattern measures architecture, migration, k8s or docs on the changes the autopilot ships | ci | Low | Open |
 | [0-387](#0-387-the-plugin-has-no-gradle-profile) | The plugin has no Gradle profile | ci | Low | Open |
 | [0-388](#0-388-nothing-measures-whether-the-autopilot-ships-better-changes-than-a-plain-session) | Nothing measures whether the autopilot ships better changes than a plain session | ci | Low | Open |
@@ -5368,53 +5367,6 @@ time, and point to the criterion in `.ai/context/architecture.md` (#0-25 AC5). T
 
 **Approach.** Not an item of its own for the autopilot: a comment alone has no test (`ready.md` point 1). Fixed with the
 next change of `SlackWorkspace`, whichever item makes it, which names #0-382 in its Touches; or by the owner by hand.
-
----
-
-### 0-383. Items of some size reach the autopilot without an architectural direction the owner saw
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. The owner's question during `/ready #0-379` (2026-12-07).
-**Autopilot:** human-only · **Depends on:** —
-**Touches:** factory (`plugins/autopilot/agents/ready-checker.md`, `plugins/autopilot/rules/ready.md`,
-`plugins/autopilot/agents/architect.md`, `plugins/autopilot/skills/ready/SKILL.md`, `.factory/plugin.pin`: owner-only), root
-(`.ai/work/_template/progress.md`), docs (`docs/ai-factory.md`)
-
-**Problem.** The design of an item is decided by `autopilot:architect`, inside the unattended run: it reads the item,
-`.ai/context/architecture.md`, the ADRs and README "Design Decisions", works through CLAUDE.md "Working style" steps
-1-5 and plans; the owner sees the direction it chose only in the PR, after the implementation. For an item of
-`Complexity: medium` or `high`, a direction that misses the owner's intent costs a whole run. And the plugin knows where
-this product keeps its architectural principles only from this product's text: a second product (step 6, #0-350), a
-monolith say, needs one named place for its own style, or the architect may plan the microservice way.
-
-**Found by the analysis (`/autopilot:research`, 2026-12-31).** Of the 17 items that were `ready`, 14 had an Approach
-paragraph, but nothing told the architect to follow it, and `/autopilot:ready` did not update it: #0-73 was ready with
-an approach the owner had just refused, the refusal only in its `**Ready check.**`, and #0-361 with one still "to
-decide". No autopilot pull request was found that went a way the owner did not want: this is a safeguard for larger
-items, not the repair of a frequent failure.
-
-**Approach (decided by the owner, 2026-12-31, option B of the analysis).** No new agent, stage or script. One paragraph,
-`**Approach (decided).**`, in every ready item, whatever its Complexity (the audit of 2026-12-08 found two items wrongly
-rated `low`; one sentence is enough for a local edit): the ready-checker drafts it from the code, the ADRs and the
-product's architectural principles, the owner confirms it at `/autopilot:ready`, which writes it in place of the old
-one, and the architect plans it. An approach that cannot hold stops the item at the plan, before any code: the architect
-does not change the owner's decision. Not taken: a script that refuses a ready item without the paragraph (it would see
-that the text is there, not that it is right; to add when an item slips through), and a run that waits for the owner to
-approve its plan (the run could not go on without the owner).
-
-**Acceptance criteria.**
-AC1. `ready.md` point 2 and the ready-checker's definition ask for the decided approach of every ready item; an item whose
-approach is still to decide, or whose text elsewhere contradicts it, is not ready.
-AC2. `/autopilot:ready` asks the owner to confirm the approach and writes it in place of the item's old one.
-AC3. The architect's definition says the decided approach is planned, that the code, an ADR, a criterion or a review rule
-contradicting it stops the item, and that what else speaks against it goes into the plan line of `progress.md`.
-AC4. The ready-checker and the architect read the product's architectural principles, as the plugin's README (point 6)
-says they do.
-
-**Seen in the pipeline audit of 2026-12-08** (`.ai/audit/2026-12-08-pipeline.md`): the ready stage again introduced most
-cases (3 of 4), which meets #0-121's trigger for a ready-stage analyst; this item is the owner's answer instead
-(R-2026-12-08-pipeline-01, owner note). The analysis read the three: a Touches line's form, a wrong inventory and a
-criterion checked by hand. A decided approach would have caught none of them.
 
 ---
 
