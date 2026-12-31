@@ -431,7 +431,7 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   `.github/scripts/repository-settings.rb apply`. The ruleset: a pull request (no direct push, for anyone),
   one approval of the last push (a code owner's, `.github/CODEOWNERS` read from `main`, when the PR touches an
   owned path; until phase 3 `CODEOWNERS` opens with `* @lukaszplawiak`, so every PR needs the owner's, and the
-  bot's token, whose own approval would otherwise count, merges nothing) with stale approvals
+  autopilot's app, whose own approval would otherwise count, merges nothing) with stale approvals
   dismissed, every `ci.yml` job and Factory guards as required checks, each pinned to GitHub Actions (a commit
   status of the same name does not count), no force-push or deletion. Its one bypass: the admin role, at merge
   only, so the owner can merge their own PR without a review, or with a red check when CI fails for an outside
@@ -460,7 +460,8 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   (what else Contents write reaches: "Known gaps of the rulesets" below), and only builder-app, the autopilot's app
   (#0-330) and the admin write `factory/**`. Five more rulesets, files next to `main`'s:
   - **`branches`:** every branch but `main`, `factory/**` and `renovate/**`; creation, update, deletion and force push
-    refused. Its bypass is the role Write, `always`: the owner and the bot account.
+    refused. Its bypass is the role Write, `always`: the owner alone, since no other account holds it
+    (`writers` in `repository.json` is empty; the old bot account's Write and classic PAT went on 2026-12-31, #0-330 AC5).
   - **`renovate`:** `renovate/**`, the same rules; the role Write and the Renovate app (`Integration` 2740).
   - **`tags`:** update, deletion and force push refused, no bypass at all.
   - **`tag-creation`:** creation, the admin role only.
@@ -752,7 +753,7 @@ security boundary, so every rule that matters is also enforced outside the model
   their plain forms but not `switch`, a heuristic until the state leaves the working tree
   (#0-236), and a refused second factory-ops call, which is not recorded for the audit (#0-234). `rm`, `find`, an
   interpreter or a wrapper is kept out by the allow list ("An agent's prescribed commands run in its session" below,
-  #0-235). Before #0-131 any feature branch was allowed, the owner's open PR included; and the bot account (Write)
+  #0-235). Before #0-131 any feature branch was allowed, the owner's open PR included; and the autopilot's app
   cannot push to `main` or merge around a red check or a code owner's path, whatever runs in the session: the ruleset
   of `main` (#0-113, above in "GitHub and CI"). A red `main` opens an `autopilot-stop` issue
   (`.github/workflows/main-guard.yml`), which the preflight honours. Both read main's CI result from a push to this
@@ -1084,10 +1085,6 @@ owner's account is the one way to `main` and to the rulesets of both repositorie
 planned for 2026-11-19 and postponed by the owner that day).
 
 **Known gaps of the rulesets** (#0-272, ADR-0034 as amended):
-- The bot account (Write) may still create, force-push and delete the owner's branches, which `branches` lets the
-  role Write through, until #0-330 AC5 removes its Write and its classic PAT, a week after the autopilot moved to its
-  app (the devcontainer no longer mounts the volume that holds the PAT; Setup step 2 deletes it at the switch, since code
-  with Docker could still mount it by name, #0-116).
 - The Renovate app reaches `renovate/**` only; `factory/**` is builder-app's, the autopilot's app's and the admin's, and
   each of the two apps can write the other's branches there.
 - Which repositories an installation holds when it holds a selection is compared by nothing: GitHub lists them only

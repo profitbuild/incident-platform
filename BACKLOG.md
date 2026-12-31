@@ -3855,7 +3855,7 @@ workflow are rewritten, not cut (M4.1).
 **Acceptance criteria.**
 AC1. No file references a removed workflow, agent, skill or script (`git grep`, and Factory guards and `check-protected-paths.sh` green), and one `/seed-bugs` run and one `/audit` run still complete.
 AC2. The dispatcher has no code for a `factory.rollback` container or the rollback's volumes, and its tests pass without them; the bot's `gh` login and Claude Code's login on the VM are logged out or revoked and their volumes deleted in this item (recorded).
-AC3. The bot's write access is gone from `.github/repository-settings/` and `repository-settings.rb check` agrees; ADR-0052 and ADR-0034 are amended, ADR-0053 says it is superseded by ADR-0060.
+AC3. The bot's write access is gone from `.github/repository-settings/` and `repository-settings.rb check` agrees (done, #0-330 AC5); ADR-0052 and ADR-0034 are amended, ADR-0053 says it is superseded by ADR-0060.
 AC4. #0-213, #0-217 (taken in by #0-395 since 2026-12-13: closed here only if still open), #0-225, #0-226, #0-228, #0-234, #0-236, #0-251, #0-253 and #0-254 are closed, each with the reason; one more item runs through the dispatcher after the removal (recorded in `m4.md`).
 
 ### 0-291. The queue has no schema in GitHub and no rule for whose text a dispatcher reads (migration step M5)
@@ -4801,8 +4801,8 @@ AC2. The plugin's version is pinned the way the root POM pins its other plugins,
 **Track:** Factory – ulepszenia
 **Type:** security · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 3 of
 `.ai/context/migration/interim.md`); the three pull requests are done: the app and its ruleset (PR #813, 2026-12-13),
-`factory` PR #43 (merged as `1ef82b41`, 2026-12-15) and the pin with the devcontainer (2026-12-15). Left: AC2's run on
-the new token, and AC5 a week after it.
+`factory` PR #43 (merged as `1ef82b41`, 2026-12-15) and the pin with the devcontainer (2026-12-15). AC2's run on
+the new token is PR #826 (2026-12-21); AC5 done 2026-12-31.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (`.github/repository-settings/`, `.devcontainer/`, `.factory/autopilot.json`, `.factory/plugin.pin`,
 `.github/scripts/check-factory-copies.rb` and its test, and in `profitbuild/factory` `dispatcher/bin/dev-token.mjs`, `plugins/autopilot/scripts/preflight.sh`,
@@ -6115,6 +6115,8 @@ AC1. The fixture runs the autopilot on an app's token: its own app on its accoun
      `profitbuild` (#0-389) with an installation there, minted by `dev-token.mjs` with its options.
 AC2. Its devcontainer mounts the token as this product's does, and keeps no `gh` login; one run on it is recorded in
      `plugin.md`.
+AC3. The old bot account is gone from it: its Write on the fixture and its entry in `writers`, and its name in the
+     devcontainer's environment (its PAT is revoked since 2026-12-31, #0-330 AC5).
 
 ---
 

@@ -887,8 +887,9 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
 - **Changed on the way:** builder-app was the first choice and was dropped: its token gets an empty list of stop issues
   and no error. A renewal of the token after the Mac slept came late (one timer of 50 minutes); `--watch` now looks at
   the clock every minute.
-- **Not done, and where:** AC2, a run on the new token (the next autopilot run, after the owner's Setup steps 1 and 2);
-  AC5, the bot's PAT revoked and its Write removed a week later; the review's notes on `factory` PR #43: #0-404 (the
+- **Done after them:** AC2, a run on the new token (PR #826, 2026-12-21, opened by the app, its CI green, merged by the
+  owner); AC5, the bot's PAT revoked and its Write removed (2026-12-31).
+- **Not done, and where:** the review's notes on `factory` PR #43: #0-404 (the
   Type to commit-type table as prose, and three small texts), #0-373 AC5 and AC6 (an empty answer of the CI read; a hand copy of `factory`'s
   scripts), #0-211 (the secret paths kept twice, and matched before quote removal); the fixture product, #0-405; Docker's reach to the token, #0-116.
 

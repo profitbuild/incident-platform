@@ -21,7 +21,7 @@
 #      workspaceMount is the clone's folder at /workspace; one mount is the app's token directory, read-only, at
 #      /run/factory-token (the path the session's deny rule and the shell guard name); every other mount is a named
 #      volume, with no driver option, never at or above ~/.config/gh, where gh would keep a login, and never the old
-#      PAT's volume, incident-platform-gh, until #0-330 AC5 revokes it; and runArgs are the firewall's two capabilities
+#      PAT's volume, incident-platform-gh (the PAT is revoked, #0-330 AC5; no old login comes back); and runArgs are the firewall's two capabilities
 #      and Testcontainers' host name. So no key directory, home directory, clone of the owner's, socket or ~/.ssh is
 #      mounted through those three, however it is spelt. Not read: the file's other keys (privileged, capAdd,
 #      initializeCommand, features, containerEnv; #0-373 AC7). Read with Ruby's JSON, which skips the file's comments.
@@ -109,7 +109,7 @@ why=$(ruby -rjson -e '
       if !v
         puts "mounts #{m.inspect}, which is neither the token nor a named volume (source=<name>,target=<path>,type=volume)"
       elsif v[1] == "incident-platform-gh"
-        puts "mounts the volume incident-platform-gh, which holds the classic PAT of the bot until #0-330 AC5 revokes it"
+        puts "mounts the volume incident-platform-gh, which held the classic PAT of the bot (revoked, #0-330 AC5)"
       elsif gh.take(v[2].downcase.split("/").reject(&:empty?).length) == v[2].downcase.split("/").reject(&:empty?)
         puts "mounts a volume at #{v[2]}, at or above ~/.config/gh, where gh would keep a login"
       end
