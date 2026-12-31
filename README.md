@@ -488,7 +488,9 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   not an installation's or that reaches a second repository (a classic PAT gets 403 from that question, tried
   2026-12-15), a login `gh` keeps beside it, and an empty list of stop issues; `check-autopilot-config.sh` holds what
   reaches the container to a list of exact texts (the clone, the token read-only, named volumes elsewhere than `gh`'s
-  login, the firewall's `runArgs`), so no key, home directory, clone or socket is mounted however it is spelt, and `check-factory-copies.rb` holds the app's permissions equal to
+  login, the firewall's `runArgs`), so no key, home directory, clone or socket is mounted however it is spelt; it also
+  refuses the ntfy topic as a variable there (the notifications' only secret, which `devcontainer up` printed: a file
+  beside the token since backlog #0-336, under the same deny rule and guard); and `check-factory-copies.rb` holds the app's permissions equal to
   what `factory`'s token code asks for. Its branches are `factory/**` only (the ruleset `factory`).
 - Actions must be pinned to a full-length commit SHA (`sha_pinning_required`, backlog #0-60): a
   workflow with a tag-pinned `uses:` fails to start, so a tag no longer depends on review alone. It
@@ -1115,7 +1117,7 @@ planned for 2026-11-19 and postponed by the owner that day).
 - At rest its key is protected by the Mac's FileVault and its file mode alone.
 - Its Pull requests write reaches any pull request, as builder-app's does.
 - Code an agent runs in the container reads the current token: a branch's tests under `./mvnw` run as `dev`, who can
-  read `/run/factory-token/token`, and so can `gh auth token` or `git credential fill` there; the deny rule and the shell
+  read `/run/factory-token/token` (and the ntfy topic beside it, #0-336), and so can `gh auth token` or `git credential fill` there; the deny rule and the shell
   guard bind only the agents' own tool calls, and of those `gh auth token` and `git credential fill` are kept away by
   the session's settings alone (`Bash(gh auth *)` denied, `git credential` allowed to no agent; #0-211 AC4). And the token's directory is shared with Docker
   Desktop, so code with Docker (#0-116) reaches it too. What limits either is the token's own reach: an hour, this

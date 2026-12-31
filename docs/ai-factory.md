@@ -135,9 +135,8 @@ has no item yet: `.ai/context/migration.md`.
    would share it.
    Without an IDE: `npm i -g @devcontainers/cli`, then `devcontainer up --workspace-folder .` and
    `devcontainer exec --workspace-folder . bash` (`.devcontainer/devcontainer-lock.json` pins the
-   docker-outside-of-docker feature by digest). `devcontainer up` prints the container's environment, the ntfy
-   topic (step 5) with it, until backlog #0-336: don't paste or share its log; the last lines (`Firewall up: …`, the
-   `outcome`) are enough. Always enter with `devcontainer exec`: the container's
+   docker-outside-of-docker feature by digest). `devcontainer up` prints the container's environment; no
+   secret is in it since backlog #0-336 (the ntfy topic is a file, step 5). Always enter with `devcontainer exec`: the container's
    main process runs as root, so a plain `docker exec` without `-u dev` lands as root; and an IDE's terminal there
    carries a way to the host's own git login (VS Code's askpass and IPC handle: `remoteEnv` blanks them, but VS Code's
    git extension may set them again in its terminals, #0-330), so start the autopilot's session from `devcontainer exec`, never from it. The firewall starts with the container and tests
@@ -202,15 +201,25 @@ has no item yet: `.ai/context/migration.md`.
    public docs we checked), and the call shape of `parallel()` in `runAll()`. The preflight's isolation
    check stops the run if the first is wrong: it reads the agent type Claude Code gave review-general's probe
    command (backlog #0-252).
-5. Export `FACTORY_NTFY_TOPIC` (a long random string) and `FACTORY_NTFY_SERVER` (e.g. `https://ntfy.sh`) on the host
-   before building the container, for phone notifications: required on the interim path, where the owner works the
+5. For phone notifications, on the host: export `FACTORY_NTFY_SERVER` (e.g. `https://ntfy.sh`) before building the
+   container, and write the topic, a long random name, to the file `ntfy-topic` beside the app's token (step 2). In a
+   terminal of your own, never in a session, whose transcript would keep what it prints:
+
+   ```bash
+   (umask 077 && mkdir -p ~/.local/state/profitbuild-autopilot && openssl rand -hex 16 > ~/.local/state/profitbuild-autopilot/ntfy-topic)
+   cat ~/.local/state/profitbuild-autopilot/ntfy-topic    # subscribe to this name in the phone's ntfy app
+   ```
+
+   The container sees the file at `/run/factory-token/ntfy-topic`, and a new topic needs no rebuild. The topic is the
+   channel's only secret, so it is never a variable (backlog #0-336): `devcontainer up` and `docker inspect` print the
+   container's environment, and `check-autopilot-config.sh` refuses `FACTORY_NTFY_TOPIC` in `devcontainer.json`.
+   Notifications are required on the interim path, where the owner works the
    factory from the phone (ADR-0066, "From the phone" below), optional otherwise. Check it inside the container with
-   `plugins/autopilot/scripts/notify.sh test 0`. The container passes both on; the server's
+   `plugins/autopilot/scripts/notify.sh test 0`. The server's
    host is written into the image at build time (`build.args`, `/etc/factory-firewall/extra-hosts`), the one host the
    firewall adds to its list. It has no default since backlog #0-283: without `FACTORY_NTFY_SERVER` no host is opened
    and `notify.sh` answers that it cannot send. A server changed later takes a rebuild ("Rebuild Container"), and
-   until then notifications fail while the firewall still comes up. The topic stays out of the image (a build
-   argument is readable in its history). Only event names and item/PR numbers are sent.
+   until then notifications fail while the firewall still comes up. Only event names and item/PR numbers are sent.
 
 ## Build VM
 

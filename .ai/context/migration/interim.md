@@ -20,8 +20,9 @@ it from today's old path to the owner's week, in phases, each with its exit.
 - Each phase's record (done, why, not done, why not) goes under its heading here, in the PR that finishes it.
 
 ## Phase 0: set-up, no code (the owner)
-- ntfy: the phone's app, a topic, `FACTORY_NTFY_TOPIC` and `FACTORY_NTFY_SERVER` on the host, the devcontainer
-  rebuilt, `scripts/factory/notify.sh test 0` (`docs/ai-factory.md` "Setup" 5).
+- ntfy: the phone's app, a topic, `FACTORY_NTFY_TOPIC` (since #0-336 the file `ntfy-topic` beside the app's token, no
+  variable) and `FACTORY_NTFY_SERVER` on the host, the devcontainer rebuilt, `scripts/factory/notify.sh test 0`
+  (`docs/ai-factory.md` "Setup" 5).
 - Remote Control from the devcontainer's session reaches the phone (`claude --remote-control`, the Claude app's Code
   tab).
 - GitHub Mobile on the phone, signed in with the owner's own account, its notifications on for review requests and
