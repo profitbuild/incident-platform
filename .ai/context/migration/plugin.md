@@ -396,7 +396,8 @@ failure mode and a source decided in the session):**
   `onFailure: block`), as designed; the rest of the change was written through Bash.
 - **Not done, and where:** the `--agent` keys in step 4b (#0-347); #0-353 (done with #0-236, profitbuild/factory#68), #0-354, #0-210; from the review's rounds 1
   and 2 (non-blocking, the owner: to the backlog): #0-357 (one profile resolver, one hook-name rule), #0-358 (a whole
-  host in `verifierDomains`; done, profitbuild/factory#64), #0-359 (the profile's hook list without an integrity check).
+  host in `verifierDomains`; done, profitbuild/factory#64), #0-359 (the profile's hook list without an
+  integrity check; closed with no code, left to #0-116's isolation).
 - **Live test (2026-12-04, #0-73, run `20261204-194452`, PR #755, merged as `f1bc97b1`):** the first run with the
   profile's guards: the preflight passed, the implementer's edits and Maven calls went through `profile-hook.sh` to the
   spring-boot profile's hooks, the gate green (1059 tests), the six dimensions APPROVE, the architect's ADR-0074. The

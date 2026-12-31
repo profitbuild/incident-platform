@@ -88,8 +88,9 @@ match resolves `//` and `/./` first (review round 3: `git log --output=.ai/runs/
 session's hooks are files of the working tree, so a switch to an older branch, a new branch from an older start point, `--detach` or `--orphan` would check out an older commit's
 `plugins/` and run its guards from then on, or none. No agent needs another form: a run's branch is made and resumed by
 the factory's scripts (ADR-0051): `start-item.sh` makes it from the base commit, and `resume-item.sh` switches to it
-only when its `plugins/` equals the base's (its other protected entries, `.claude/` among them, are not compared:
-#0-398); and `main`'s `plugins/` is the base's: the preflight fast-forwards `main`, no allow rule moves it back, and the
+only when its `plugins/` equals the base's (since #0-398 its `.ai/rules/`, its `.claude/` and its `CLAUDE.md` outside
+the `agent-editable` blocks too; the other protected entries are not compared); and `main`'s `plugins/` is the
+base's: the preflight fast-forwards `main`, no allow rule moves it back, and the
 guards refuse an agent's writes to `plugins/` (an agent can still commit on `main`, which changes none of it). Code run
 through `./mvnw` is outside all of this: it can write `plugins/` or run git itself (#0-116). A guard that parses every
 option of `git switch` and compares the trees was the alternative: more code for forms no agent runs. The exemption of
