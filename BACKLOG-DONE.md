@@ -261,6 +261,7 @@ resolvable.
 | 0-397 | The owner's research and ship skills are the plugin's: `/autopilot:research` (profitbuild/factory#38) and `/autopilot:ship`, which commits, runs the gate and the secret scan on that commit, and only then pushes (profitbuild/factory#71); `/research` and `/myship` are gone; follow-up #0-431; details in [the section](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | PR #861 |
 | 0-398 | `resume-item.sh` refuses, before the switch, a branch whose `.ai/rules/`, `.claude/` or `CLAUDE.md` outside its `agent-editable` blocks differs from the base, as it did for `plugins/`; measured on the pin: a session reads its `--settings` once, ADR-0052 amended (profitbuild/factory#74); details in [the section](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | PR #865 |
 | 0-359 | Closed with no code (the owner, option C): a check in the working tree is in reach of its one known writer, code run through `./mvnw`; left to #0-116's isolation; details in [the section](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | PR #865 |
+| 0-373 | `factory.md` has rules for where a limit on an agent lives, a new app or key, and an empty answer; the preflight takes "no CI run" only from a workflow that shows a run (profitbuild/factory#73); `check-autopilot-config.sh` holds every key of `devcontainer.json` to a list and refuses a `LABEL` in its Dockerfile; details in [the section](#0-373-factorymd-has-no-rule-for-an-agents-instruction-in-an-agent-editable-file-or-a-hooks-copy-of-a-configured-value) | PR #872 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -9018,3 +9019,53 @@ isolation is the fix.
 AC1. In the autopilot's session, a `profile.json` or a profile hook changed in the working tree after the run's base
      refuses the call (or the approach chosen records why it need not), with a case in `test-hooks.sh`.
 AC2. The owner's session is unchanged: it runs the working tree's plugin, as for every hook.
+
+### 0-373. `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #872 (2026-12-31). From the rule gaps of review rounds 1 and 2 of #0-348 step 4c.1
+(2026-12-05, security and architecture).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-348
+**Touches:** factory (`plugins/autopilot/rules/review/factory.md`, `plugins/autopilot/scripts/preflight.sh`,
+`plugins/autopilot/schemas/autopilot.schema.json`, `plugins/autopilot/tests/test-preflight.sh`, `plugins/autopilot/README.md`,
+`.factory/plugin.pin`, `.github/scripts/check-autopilot-config.sh`, `.github/scripts/test-check-autopilot-config.sh`: owner-only),
+docs (`README.md`, `.ai/decisions/`)
+
+**Problem.** Two kinds of drift the review rules do not name, both met in #0-348:
+1. **An instruction an agent follows, in a file an agent may write.** 4c.1 moved how to run a test from the Owner-only
+   `implementer.md` to `CLAUDE.md`'s `agent-editable` "Commands" block, which an autopilot branch may change and
+   `changed-paths.sh` does not compare. Round 1 caught the prohibitions moving there too (they went back to
+   `.ai/rules/implementation.md`); the rest stays there by the owner's D2, the test form included: an implementer
+   could drop `-am` from it on its branch, seen only in the owner's review of the PR (an independent review of 4c.1). No FAC rule says which instructions may live
+   in an agent-editable block, so a reviewer finds such a move only by chance.
+2. **A hook's own copy of a value the configuration names.** `_lib.sh`'s `GH_LABELS_ALLOWED` holds this product's labels
+   while the shipper now takes `.factory/autopilot.json`'s (#0-372 AC4 fixes this one); the base-branch pattern is in
+   the workflow, `_config.sh` and the schema. Nothing compares them, and FAC-A01 ("one list per control") is read for
+   lists, not for a value a hook hard-codes.
+
+**Found by the analysis (`/autopilot:research`, 2026-12-31).** The draft had seven criteria. The labels of the problem's
+second case are read from the configuration already (`gh_labels_load`), and the two hand copies of `factory`'s scripts
+name their originals. A rule that no check backs carries no label (`_common.md`): "Backed by" names a check, never
+review. The core's rules name no product, so what is this product's alone (its devcontainer's check) is code here, not
+a rule there. `/autopilot:challenge` covers part of the first and the last criterion, when the owner runs it.
+
+**Decided (the owner, 2026-12-31, option B of the analysis).** Three new rules, one extended, and the two checks the rules
+would otherwise only ask for. Not taken: a rule for each criterion of the draft (three are cases of FAC-A01 or held
+already), and the two rules of the title alone (they leave out the empty answer, which came back most often: #0-330,
+#0-407, #0-408). `factory`'s part is profitbuild/factory#73.
+
+**Acceptance criteria.**
+AC1. FAC-S08: an instruction that limits an agent lives where that agent cannot write, never only in an `agent-editable`
+     block, which holds the forms of commands, and paths. It is read when a limit moves out of an Owner-only file:
+     `CLAUDE.md` is not on that list, so a line already in the block, weakened there, does not bring `factory.md` in.
+AC2. FAC-A01 also covers a value the configuration names (read from it, or compared by a check) and a script made after
+     another one (compared, or for such a script alone its header names the original); `test-preflight.sh` puts the same
+     names to the three patterns of a branch name (the validator's, the schema's, the workflow's).
+AC3. FAC-S09: a new app, token, key or bypass actor has the least power, and README "Infrastructure Hardening" says where
+     its key lies and what it reaches.
+AC4. FAC-A07: an empty answer is not a pass until the same read has shown that it sees what it looks for; and the
+     preflight takes "no CI run of the base branch" for an answer only when the workflow shows a run of some branch.
+AC5. `check-autopilot-config.sh` reads every key of `devcontainer.json` as an allow list (its rule 7), and refuses a
+     `LABEL` in its Dockerfile, with a failing case for each refusal in its test; what it does not judge is in its header.
+AC6. This product's pin of the plugin is at factory#73's merge or later, and README's known gap of the preflight's empty
+     CI answer goes with it.
