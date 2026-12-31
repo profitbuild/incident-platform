@@ -183,7 +183,7 @@ Who writes and who reads each file. One writer per file per stage; `progress.md`
 | `.ai/decisions/NNNN-*.md` | architect (`Proposed`, reversible decisions only), owner (`Accepted`) | implementer, reviewers |
 | `.ai/rules/**`, `plugins/autopilot/rules/**` (the core rules since #0-348 step 4c.2) | **owner only** (deny rules + CODEOWNERS; `plugins/` is Owner-only); audits only recommend | reviewers, implementer, architect, auditors |
 | `.ai/rules/protected-paths.md` | **owner only** | the agents above; `changed-paths.sh` and `next-item.sh` (from the base commit), `check-queue.sh` (the base with `--ref`, the working tree in CI); `check-protected-paths.sh` (CI) compares the deny rules, the shell-write hook and CODEOWNERS with it |
-| `.ai/work/<item>/progress.md` | every stage, append-only | autopilot on resume, every stage |
+| `.ai/work/<item>/progress.md` | every stage, append-only | implementer (the plan), `audit-pipeline`, owner; `resume-item.sh` checks only that it exists |
 | `.ai/work/<item>/handoff.md` | implementer | reviewers, acceptance-reviewer |
 | `.ai/work/<item>/proofs.md` | implementer | acceptance-reviewer |
 | `.ai/runs/<item>/` (gitignored) | the test gate (`run-tests.sh`: test logs, the gate's artifact `gate-r*.json` and `dependency-tree-r*.txt`, also under `.ai/runs/manual/` for `/autopilot:review`), autopilot | reviewers, acceptance-reviewer and the verifier (the artifact their task names, #0-160; the verifier reads nothing else, not even the logs, `read-scope.sh --name`); owner when debugging |

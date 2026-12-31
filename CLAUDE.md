@@ -170,7 +170,7 @@ it — read that file before changing code in its area (`.ai/README.md` has the 
 Work from `BACKLOG.md` can run unattended through the autopilot (`/autopilot:backlog-autopilot`, a dynamic
 workflow in `plugins/autopilot/workflows/`), in the order of the approved queue `.ai/plan/queue.md`
 (`/autopilot:plan-backlog` proposes it). Its agents, rules and limits are described in `.ai/README.md` and
-`docs/ai-factory.md`. Three things matter in any session:
+`docs/ai-factory.md`. Four things matter in any session:
 
 - `.ai/rules/` and `.ai/plan/` are human-owned: agents read them and never edit them (the planner only
   proposes, in a PR). Changes to them, to `.claude/` and to `.github/` go through the owner
@@ -184,6 +184,10 @@ workflow in `plugins/autopilot/workflows/`), in the order of the approved queue 
   irreversible or ambiguous one). That definition is the `autopilot` plugin's (`plugins/autopilot/agents/`, run as
   `autopilot:<agent>`; ADR-0070, `.ai/context/migration/plugin.md`, step 4b.1), or `factory`'s plugin's
   (`factory:<agent>`, ADR-0060 D5) on the dispatcher's path, which reads this product as below.
+- What an earlier run or session wrote (`.ai/work/<item>/`, a BLOCKED item's status, a draft PR) says what was true
+  then. Before you report it as the current state or build on it, check it against the code, the latest gate's artifact
+  or the run's record, and say when it is stale (backlog #0-257: a session told the owner to resolve a cause that was
+  already fixed).
 
 ### This product, for the factory's agents (`factory:*`)
 
