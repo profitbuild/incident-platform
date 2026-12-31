@@ -1,7 +1,8 @@
 # ADR-0051: An autopilot item starts and resumes in code; the picker only reads
 
 - **Status:** Proposed; point 1 amended by #0-253 (2026-12-02, the owner: the resume also refuses a branch whose
-  `scripts/factory/` differs from the base)
+  `scripts/factory/` differs from the base) and by #0-398 (2026-12-31: or whose `.ai/rules/`, `.claude/` or `CLAUDE.md`
+  outside its `agent-editable` blocks does; ADR-0052's amendment says why)
 - **Backlog:** #0-215 (records #0-209's decision too, which had no ADR)
 - **Date:** 2026-11-10
 - **Author:** human (owner's decision on the options of #0-215, option B, drafted in an interactive session)
@@ -25,8 +26,9 @@ branch's shape: the hook does not know `args.branch`, so another item's branch w
    an agent's command: the start (`start-item.sh <base> <item> <branch> <run>`, #0-209) and the switch of a resumed
    run (`resume-item.sh <base> <branch>`, #0-215: a clean `main` at the base, a branch named `<type>/0-<n>-<slug>`
    that exists locally and holds `.ai/work/0-<n>/progress.md`, and since #0-253 whose `scripts/factory/` is the base's,
-   or guard-factory-scripts.sh would refuse every factory script after the switch, the run's unlock included; the
-   item is the one the branch names). A refusal
+   or guard-factory-scripts.sh would refuse every factory script after the switch, the run's unlock included, and since
+   #0-398 whose `.ai/rules/`, `.claude/` and `CLAUDE.md` outside its `agent-editable` blocks are the base's, or its
+   agents would follow the older text; the item is the one the branch names). A refusal
    changes nothing, or undoes what it made, and the workflow stops the item at `pick`, recorded and notified.
 2. The workflow checks a resume's arguments before anything moves: a `branch` that is not an item's, or an `item`
    that is not the branch's, is `NOT_STARTED`.

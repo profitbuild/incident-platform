@@ -4947,6 +4947,15 @@ factory script runs, not in a hook's call.
   base's.
 - (C) Leave it to #0-116's sandbox (`denyWrite` on `plugins/`), which binds what `./mvnw` runs too.
 
+**Decided (the owner, 2026-12-31, with #0-398 in package 13): option C, closed with no code.** Every hook of the plugin,
+not only `profile-hook.sh` and its `profile.json`, runs from the working tree at each call, so the item is one case of
+"who can write `plugins/` can switch off any guard". The only known writer is code run through `./mvnw` (#0-116), and
+it can rewrite the hook that would check, so a check in the tree guards only against an accident nothing can cause:
+no agent writes `plugins/` (its denies, the guards, the protected entry). What bounds it: the gate stops a build that
+changed the tree, and `factory_scripts_intact` refuses the next factory script once `plugins/` differs from the base, so
+the run stops BLOCKED and nothing of it ships. Option A was measured at about 28 ms a call and not taken. #0-116's
+isolation is the fix.
+
 **Acceptance criteria (draft).**
 AC1. In the autopilot's session, a `profile.json` or a profile hook changed in the working tree after the run's base
      refuses the call (or the approach chosen records why it need not), with a case in `test-hooks.sh`.
@@ -5622,6 +5631,17 @@ checked out in the middle of the session. The session's own rules do not change 
 file once, at its start (ADR-0052, the spike of 2026-11-12 on 2.1.295). Not measured: a later version, and the files
 that spike did not cover (`.claude/settings.json`, `CLAUDE.md`, `.claude/skills/`).
 
+**Decided (the owner, 2026-12-31, its `/autopilot:research` with #0-359, package 13).** Measured first (AC1), on the
+pinned Claude Code 2.1.328 and the host's 2.1.358: a session reads its `--settings` file once (after `git switch` a
+rule the branch's file adds was denied; a session started on the branch ran it; ADR-0052 amended). By Claude Code's
+docs, not measured: each subagent reads `CLAUDE.md` as it starts, and `.claude/skills/` applies live. So
+`resume-item.sh` refuses a branch whose `.ai/rules/`, `.claude/` or `CLAUDE.md` outside its `agent-editable` blocks
+differs from the base (AC2, AC3), read by one function, `claude_md_outside_blocks_differ` (`_common.sh`, which
+`changed-paths.sh` uses too); not `.ai/plan/`. AC2's twin is changed on purpose in its comment only:
+`factory_scripts_intact` keeps `plugins/` alone, since no agent changes the others during a run (the path gate) and
+comparing them would cost every factory script's call. Done in profitbuild/factory#74 (merged 2026-12-31 as 1f2130d,
+one review round, all approved).
+
 **Acceptance criteria (draft).**
 AC1. First measured, as in ADR-0052 and on the pinned Claude Code: which of these files a running session reads again
      after a switch. When none is, the item is closed with that record.
@@ -6113,6 +6133,19 @@ AC2. The owner decided whether `.gitignore` is a protected path, or the `git add
 AC3. The preflight's check of the old places also refuses a symlink (`[ -e ] || [ -L ]`), and a test covers a
      `--separate-git-dir` clone.
 AC4. The pin moves here.
+
+**Also (the review of profitbuild/factory#74, #0-398, 2026-12-31, non-blocking; left for this item).** The comments of
+`resume-item.sh` and `factory_scripts_intact` say no agent can change `.ai/rules/`, `.claude/` or `CLAUDE.md` during a
+run: the path gate stops such a change at the gate, not at the write (code run through the build, #0-116; `CLAUDE.md`
+outside its blocks is not under the Edit denies). The comment calls the compared set "the rest of what steers" a
+session, while `.ai/README.md` and `.ai/context/` are read too and not compared (rightly: agents edit them). The
+architect and the shipper may read `.factory/autopilot.json` from a resumed branch's tree, which is not compared.
+`claude_md_outside_blocks_differ` reads a missing `awk` as no text difference (as `changed-paths.sh` did before). Rule
+gap (architecture): no rule says what a resumed branch must equal on the base before the switch. From the review of the
+pin's pull request (architecture, 2026-12-31, non-blocking): `resume-item.sh` names the compared paths by hand, with no
+tie to `.ai/rules/protected-paths.md`, so a new entry there that steers a session is not compared until someone adds it
+(FAC-A01); `_cm_strip` and `_cm_markers`, defined inside `claude_md_outside_blocks_differ`, become global functions of
+every script that sources `_common.sh` (ARC-02, a naming hazard only).
 
 ---
 

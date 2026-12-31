@@ -1,6 +1,6 @@
 # ADR-0052: The preflight refuses a run outside the devcontainer, not the bot's, or not on main's settings files
 
-- **Status:** Proposed
+- **Status:** Proposed; amended 2026-12-31 by #0-398 (what a running session reads again, measured on the pin)
 - **Backlog:** #0-194 (R-2026-11-11-pipeline-01)
 - **Date:** 2026-11-12
 - **Author:** human (owner's decision on the options of `/research 0-194`, drafted in an interactive session)
@@ -111,3 +111,16 @@ preflight's comparison is unchanged.)
   since in `dontAsk` a workflow not allowed cannot run, and the phone has no other way. A run whose lock is released, or
   taken over, stops at its next heartbeat without releasing or recording anything, and every release of a run's own
   lock names its run, so it never removes another run's.
+
+## Amendment (2026-12-31, backlog #0-398)
+
+Measured again, on the pinned Claude Code 2.1.328 and on the host's 2.1.358 (`claude -p`, `--settings`,
+`--permission-mode dontAsk`, a throwaway repository): a session reads its `--settings` file once. After `git switch`
+to a branch whose file allows one more command, that command was denied; a session started on the branch ran it.
+What does steer a running session from its working tree, by Claude Code's documentation (not measured: `claude -p` in
+an untrusted directory loads neither): every subagent reads the project's `CLAUDE.md` as it starts (unless its
+definition sets `omitClaudeMd`, which no agent of the plugin does), and a change of `.claude/skills/` applies within
+the running session. So `resume-item.sh` refuses to switch to a branch whose `.ai/rules/`, `.claude/` or `CLAUDE.md`
+outside its `agent-editable` blocks differs from the base (profitbuild/factory#74), as it did for `plugins/` since
+#0-253; `factory_scripts_intact` keeps comparing `plugins/` alone, since no agent changes the others during a run
+(the path gate stops such a change). The decision here is unchanged: the preflight still checks the settings' hash.
