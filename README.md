@@ -1554,11 +1554,11 @@ Open items from the audit and earlier, most important first within each area. Ea
 - **GitHub and CI**
   - No static analysis has ever run: Snyk Code is not enabled and CodeQL is not set up: backlog #0-68.
   - The Snyk dependency scan is red on every run, so a new finding changes nothing: backlog #0-69. What has a fix
-    within Spring Boot 3.5 is overridden in the root POM (Jackson, the PostgreSQL driver, Netty, 2026-11-13); most of
+    within Spring Boot 3.5 is overridden in the root POM (Jackson, the PostgreSQL driver, Netty, Logback); most of
     the rest is in lines whose open-source releases have ended (Spring 6.2, Security 6.5, spring-kafka 3.3), fixed
     only by Spring Boot 4 (#0-158).
-  - Spring Boot 3.5 is out of open-source support, and the ignores in `.snyk` that wait for 4.x wait on a migration
-    no one has decided: backlog #0-158.
+  - Spring Boot 3.5 is out of open-source support, and the findings only 4.x fixes wait on a migration no one has
+    decided: backlog #0-158.
   - The root POM's security version overrides (`tomcat.version`, `postgresql.version`, ...) are bumped by hand, and
     nothing fails when one is lower than what the Spring Boot parent manages: backlog #0-159.
   - No status check is required before merging to `main`: backlog #0-2.
@@ -1809,7 +1809,7 @@ Job B: Code scan (SAST) → SARIF upload to GitHub Security tab (not running, ba
 - Dependency scan failures fail the workflow, but it is red on every run today, so a new finding changes
   nothing (backlog #0-69), and no check is required to merge (backlog #0-2); SAST findings are reported as
   alerts only (manual review required before enforcing)
-- Unfixable CVEs documented in `.snyk` with reason and expiry date
+- Unfixable CVEs are documented in `.snyk` with a reason and an expiry date (none today, backlog #0-69)
 - The CLI is a pinned standalone binary, checksum-verified before it runs, and the token reaches
   only the scan step (backlog #0-61, see [Infrastructure Hardening](#infrastructure-hardening))
 
