@@ -136,7 +136,8 @@ Changed at the move, with the owner:
   the named volumes, the images, the SSH agent); until #0-116 the autopilot runs only under the owner's watch.
 - **Left out on purpose:** what waits for auto-merge or Issues (#0-153, #0-264, #0-265,
   #0-331); #0-392, deferred; this repository's own CI, rules and tests (#0-112, #0-214, #0-224, #0-230 to #0-232, #0-255,
-  #0-256, #0-316, #0-337, #0-371, #0-375); the dispatcher and its VM, with #0-311 and #0-399; #0-334 and #0-418, deferred (below).
+  #0-256, #0-316, #0-337, #0-371, #0-375); the dispatcher and its VM, with #0-311 and #0-399; #0-334, #0-355 and
+  #0-418, deferred (below).
 
 Changed after the move, with the owner (2026-12-21, the analysis of package 6):
 - package 6 is #0-415: before a claim the verifier cannot settle ships as the owner's decision, the implementer tries to
@@ -147,6 +148,13 @@ Changed after the move, with the owner (2026-12-21, the analysis of package 6):
 - #0-369 folded into #0-415 (package 23 keeps #0-376): one round turns a claim into a test, not two mechanisms;
 - #0-334 deferred, Low, out of the queue: it comes back when a third `needs-decision` PR needs a change, or when a new
   product starts.
+
+Changed with the owner on 2026-12-29 (the `/autopilot:research` of package 14):
+- package 14 is #0-358 alone, smaller than written: the configuration's validator refuses a whole host, and no second
+  check repeats it (its AC2 dropped). Done in profitbuild/factory#64;
+- #0-355 deferred, Low, out of the queue: none of the 14 claims left unsettled so far was about what it would add
+  (Docker, the JDK, Maven's plugins). It comes back at the first claim #0-415's test does not settle and a reference
+  page would.
 
 ## The profile's contract
 
@@ -387,7 +395,7 @@ failure mode and a source decided in the session):**
   `onFailure: block`), as designed; the rest of the change was written through Bash.
 - **Not done, and where:** the `--agent` keys in step 4b (#0-347); #0-353, #0-354, #0-210; from the review's rounds 1
   and 2 (non-blocking, the owner: to the backlog): #0-357 (one profile resolver, one hook-name rule), #0-358 (a whole
-  host in `verifierDomains`), #0-359 (the profile's hook list without an integrity check).
+  host in `verifierDomains`; done, profitbuild/factory#64), #0-359 (the profile's hook list without an integrity check).
 - **Live test (2026-12-04, #0-73, run `20261204-194452`, PR #755, merged as `f1bc97b1`):** the first run with the
   profile's guards: the preflight passed, the implementer's edits and Maven calls went through `profile-hook.sh` to the
   spring-boot profile's hooks, the gate green (1059 tests), the six dimensions APPROVE, the architect's ADR-0074. The

@@ -663,8 +663,9 @@ security boundary, so every rule that matters is also enforced outside the model
   approves, to a `verifier` agent that never sees the diff: it reads only the test gate's
   artifacts in `.ai/runs/` (not its logs, nor a file with a second hard link; `read-scope.sh`, wired in the plugin's `hooks.json` on its
   `agent_type`) and fetches only `https` URLs under six path prefixes (OSV, GitHub advisories, Maven
-  Central, Tomcat's and Spring's security pages), with no query string — `plugins/autopilot/hooks/webfetch-allowlist.sh`,
-  a session-level hook keyed on the agent's `agent_type`, refuses every other agent and URL in autopilot
+  Central, Tomcat's and Spring's security pages; the configuration's validator refuses an entry that is a whole host,
+  backlog #0-358, and who else can write under a prefix is the review's to judge, FAC-S02), with no query
+  string — `plugins/autopilot/hooks/webfetch-allowlist.sh`, a session-level hook keyed on the agent's `agent_type`, refuses every other agent and URL in autopilot
   sessions; in the owner's sessions (`/autopilot:review`, `--interactive`) it checks the verifier's fetches only, and every
   other fetch is the owner's to approve, as before (in auto mode, Claude Code's classifier's), so no skill or command may
   pre-approve one (`check-hook-entries.rb`, #0-397; `/research` did until then). A refuted claim blocks like a finding; every verdict is in the PR. One it
