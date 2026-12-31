@@ -255,6 +255,8 @@ resolvable.
 | 0-236 | The run's state (lock, `state.json`, factory-ops marks, seed and isolation records, stop switch) is in git's own directory, `.git/autopilot/`, out of reach of the agents' git commands on the tree; the preflight refuses state left at its old place (profitbuild/factory#68; ADR-0054 amended); follow-up #0-427; details in [the section](#0-236-the-factorys-runtime-state-lives-in-the-working-tree-the-agents-git-commands-act-on) | PR #853 |
 | 0-353 | The record that the plugin's hooks are live names its session and counts for no other; one writer for both hooks (profitbuild/factory#68); details in [the section](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | PR #853 |
 | 0-383 | Every ready item holds one `**Approach (decided).**` paragraph, which the owner confirms at `/autopilot:ready` and the architect plans, or stops the item when it cannot hold (profitbuild/factory#69); details in [the section](#0-383-items-of-some-size-reach-the-autopilot-without-an-architectural-direction-the-owner-saw) | PR #855 |
+| 0-226 | A resumed run measures its scope against the item's Touches on the base commit, and a BLOCKED one records the scope measured so far; on a resume, risk and complexity are low only when the base commit's backlog says so too (profitbuild/factory#70); follow-up #0-428; details in [the section](#0-226-a-resumed-run-records-no-scope) | PR #858 |
+| 0-228 | The scope a run records is always a category, `not-measured` until a test gate passes; the audit reads any other text as `scope:unreadable` (profitbuild/factory#70); details in [the section](#0-228-a-blocked-draft-writes-scope-not-measured-and-the-audit-reads-scopenot) | PR #858 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -8777,3 +8779,58 @@ says they do.
 cases (3 of 4), which meets #0-121's trigger for a ready-stage analyst; this item is the owner's answer instead
 (R-2026-12-08-pipeline-01, owner note). The analysis read the three: a Touches line's form, a wrong inventory and a
 criterion checked by hand. A decided approach would have caught none of them.
+
+---
+
+### 0-226. A resumed run records no scope
+
+**Track:** Factory – bug naprawa
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #858 (2026-12-31) (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. Split from #0-195's second case (owner, 2026-11-12).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, possibly plugins/autopilot/scripts/next-item.sh, plugins/autopilot/tests/test-autopilot-workflow.mjs), root (BACKLOG.md)
+
+**Problem.** A run started with `branch` (resume) skips `next-item.sh` and the plan, so `record.scope =
+scopeOf(next?.modules, plannedModules, lastPaths?.areas)` (`backlog-autopilot.js`) gets no Touches and no plan: PR #576
+said "Scope: not-measured — Touches none · plan none" though #0-192 has a Touches line. The audits then miss the item's
+predicted reach. `next-item.sh <base> <item>` cannot simply be asked on resume: its own draft PR is a lock, so it
+answers "in progress or blocked".
+
+**Decided** (the owner, 2026-12-27 and 2026-12-31). `resume-item.sh` reads the item from the base commit with
+`backlog_json`; `next-item.sh` is not asked, its lock would refuse the item's own draft PR. The architect's plan is not
+rebuilt from `progress.md`, an agent's free text: the cost is that a resumed run cannot show that the plan was off.
+Scope stays a measurement, never a gate.
+
+**Acceptance criteria.**
+AC1. A resumed run measures its scope against the item's Touches as the base commit holds them (a test of the workflow).
+AC2. A Touches that is missing, unreadable or names an unknown module gives `modules: null` with the reason; the run goes
+     on and records `not-measured` (a test with a line of #0-361's kind, as in PR #761).
+AC3. The pull request of a resumed run says that the plan was skipped, and `Picked:` says it was resumed.
+AC4. A run BLOCKED after a test gate that passed records the scope measured so far; one BLOCKED earlier records
+     `not-measured` with the Touches and the plan known by then.
+AC5. On a resume, risk and complexity count as low only when both the item on the base commit and the picker say so. An
+     item that cannot be read there, or is not `Autopilot: ready` there, counts as high risk: the run goes on and the
+     owner merges (SF-2026-05 of the factory's `docs/security-findings.md`).
+
+---
+
+### 0-228. A BLOCKED draft writes "Scope: not measured." and the audit reads `scope:not`
+
+**Track:** Factory – bug naprawa
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #858 (2026-12-31) (unblocked: the plugin's path is the target since ADR-0070, as for #0-210; pipeline audit 2026-12-08, PR #767 / #761 / #753, R-2026-12-08-pipeline-01); was Blocked — superseded by migration stage 4, ADR-0055, 2026-11-13. Found while implementing #0-220 (2026-11-12), on PR #581.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
+**Touches:** ci (plugins/autopilot/scripts/audit-data.sh, plugins/autopilot/tests/test-audit-data.sh), factory (plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md)
+
+**Problem.** The draft PR of an item BLOCKED before any scope was measured says `Scope: not measured.` in prose (#581),
+where `ship-record` writes the category, `not-measured`. `audit-data.sh` reads `Scope: ([a-z-]+)`, so it takes `not`,
+which is no clean category, and the case carries the signal `scope:not`: noise for the analyst, and a case for a run
+that may have no other signal.
+
+**Approach (decided by the owner, 2026-12-27).** The workflow's record always holds a category, `not-measured` until a test
+gate passes, so the shipper has one to copy; `ship-record`/`shipper.md` say it is copied, never described; and
+`audit-data.sh` gives a scope that is no known category its own signal (`scope:unreadable`) instead of a fragment of a
+word. One pull request with #0-226 (factory#70): the cause is one.
+
+**Acceptance criteria.**
+AC1. A BLOCKED draft with no measured scope records `Scope: not-measured`.
+AC2. `test-audit-data.sh` shows a PR body with `Scope: not measured.` and one with an unknown category: neither yields
+`scope:not` or a category the scope table (`audit.md`) does not name.
