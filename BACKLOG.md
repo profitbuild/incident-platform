@@ -6001,17 +6001,29 @@ AC3. The guard's header and ADR-0075's amendment say what it now refuses; the pi
 a throwaway clone at the pull request's base, the change applied there uncommitted and its new files marked with
 `git add -N` by the owner, and the brief went unchanged.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-377 (the skill), #0-376
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/challenge/SKILL.md`, its `brief.md`; here: the pin and the pinned copy: owner-only)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/challenge/SKILL.md`, its `brief.md`,
+`plugins/autopilot/skills/review/SKILL.md` (step 6), `CONTRIBUTING.md`; here: the pin and the pinned copy: owner-only)
 
 **Problem.** The skill says it is for "every change of the factory", and its step 1 stops when the tree it runs in has
 no change. A factory pull request is reviewed here as files (`/autopilot:review factory#<n>`), never checked out, so
 the challenge had no patch to freeze, and its brief names a base the subagent's repository does not hold.
+And the process the sessions follow leaves it out: factory's `CONTRIBUTING.md` goes from review to ready and merge, and
+`/autopilot:review`'s step 6 for a `factory#<n>` names `gh pr ready` and the owner's merge as what follows a clean round.
+On 2026-12-31 factory#63 went through it, by hand, and it found 7 findings five rounds of the panel had passed (#0-423
+among them). The owner, 2026-12-31: every change of the factory's code gets the
+challenge after a clean review; a change of text alone (a description, documentation) does not.
 
 AC1. `/autopilot:challenge factory#<n>` freezes the pull request's change at its head (base and patch from
      `profitbuild/factory`, in a throwaway clone the skill names), and the brief's `{base}` is a commit of that clone.
 AC2. The brief stays one text for both, read from the base branch; what differs is only the values the skill puts in.
 AC3. The report line for the pull request's description names the challenged head.
-AC4. The pin moves here.
+AC4. The skill's "Use it on every change of the factory" says which: every change of the factory's code (scripts, hooks,
+     checks, `bin/`, workflows, the steps of skills and agents), not one of text alone (the owner, 2026-12-31).
+AC5. Factory's `CONTRIBUTING.md` has the step between the review and ready: a change of code is challenged after its
+     clean round, and its findings, when taken, get a further round before ready.
+AC6. `/autopilot:review`'s step 6, for a `factory#<n>` that changes code, names `/autopilot:challenge factory#<n>` as
+     the next step instead of `gh pr ready`.
+AC7. The pin moves here.
 
 ---
 
