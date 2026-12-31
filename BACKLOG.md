@@ -1752,7 +1752,10 @@ and an allow-list only. Checked as `dev` through `docker`: a `--network host` or
 `example.com`, and one reaching the Mac's `127.0.0.1`, are rejected; `iptables` flushes and writes to the VM's `/etc` do
 not reach the VM; the gate passes (639 tests). `create.sh` checks the boundary on every VM. Left open: code still reads
 what `factory` holds (the devcontainer's volumes with the bot's token and Claude Code's login, stage 4 of ADR-0055),
-and on the Mac nothing changed. This item closes with #0-238's AC5, once the autopilot runs only in the build VM.
+and on the Mac nothing changed. It was to close with #0-238's AC5, once the autopilot ran only in the build VM; that path is paused (ADR-0066).
+**The owner, 2026-12-15:** done right after package 11 of the plan "Before a new product" (group 11a of
+`.ai/plan/queue.md`): the autopilot's devcontainer inside a VM of its own, still on the owner's subscription (option C).
+Its reasons are in `.ai/context/migration/plugin.md`; until it is done the autopilot runs only under the owner's watch.
 
 **Problem.** The devcontainer's firewall (`.devcontainer/init-firewall.sh`) is `iptables` in the same network
 namespace the agents run in, and it holds only while nothing there is root. Testcontainers needs Docker, so
@@ -5372,7 +5375,7 @@ AC2. The profile's guard refuses each of Gradle's ways to skip the tests, with a
 **Track:** Factory – pomiary i audyt
 **Type:** ci · **Priority:** Low · **Status:** Open. From the analysis of 100x-engineer-skill
 (github.com/DeadInternetStudios/100x-engineer-skill v0.1.7, 2026-12-09): its `100x-bakeoff` and `evals/PROTOCOL.md`.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-350 (the fixture repository) · **Related:** #0-259 (another model: measured on seeds, not on whole items), #0-386 (seeds per dimension)
+**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** #0-350 (the fixture repository), #0-405 (its token) · **Related:** #0-259 (another model: measured on seeds, not on whole items), #0-386 (seeds per dimension)
 **Touches:** factory (the fixture repository `lukaszplawiak/autopilot-fixture-spring`, a protocol under `.ai/audit/benchmark/`: owner-only), docs (`docs/ai-factory.md`)
 
 **Problem.** The audits measure the panel against seeds and the owner's labels (escapes, false alarms, rounds), and the
@@ -5484,7 +5487,7 @@ AC4. Moved to #0-425 (its AC2 and AC5; the owner, 2026-12-31): the same step of 
 possible ready for a new product, as little redundant configuration as possible. Takes in #0-364 and #0-217 (the owner,
 2026-12-13), whose files AC2 moves into the plugin; both close with this item. It keeps the pinned copy: the install
 from a marketplace is deferred (#0-392).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-393 · **Related:** #0-333, #0-387 (a profile brings its starter files), #0-394 (a product file `init` would know), #0-383 (the architecture file the owner writes)
+**Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-393, #0-405 (AC6's run on the fixture) · **Related:** #0-333, #0-387 (a profile brings its starter files), #0-394 (a product file `init` would know), #0-383 (the architecture file the owner writes)
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (bin, a new templates/, schemas, scripts, profiles, README); the fixture; here the pin and the files that leave: owner-only)
 
 **Problem.** A product is connected by the eleven steps of the plugin's README ("Starting a new product"), done by
@@ -5590,7 +5593,7 @@ AC4. In the same pull request, the plugin's `README.md` (about line 93) stops sa
 
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Low · **Status:** Open. Found while planning #0-330's third pull request (owner, 2026-12-15).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-330, #0-389
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-330, #0-388 and #0-395 (each needs a run on the fixture)
 **Touches:** factory (the fixture repository `autopilot-fixture-spring`, `.ai/context/migration/plugin.md`: owner-only)
 
 **Problem.** Since #0-330 the plugin's preflight runs only on a GitHub App's installation token that reaches the
@@ -5599,7 +5602,7 @@ has no app: its devcontainer still logs `gh` in with a PAT, so its next run is r
 
 **Acceptance criteria (draft).**
 AC1. The fixture runs the autopilot on an app's token: its own app on its account, or the fixture moved under
-     `profitbuild` (#0-389) with an installation there, minted by `dev-token.mjs` with its options.
+     `profitbuild` with an installation there, minted by `dev-token.mjs` with its options.
 AC2. Its devcontainer mounts the token as this product's does, and keeps no `gh` login; one run on it is recorded in
      `plugin.md`.
 AC3. The old bot account is gone from it: its Write on the fixture and its entry in `writers`, and its name in the
@@ -6072,10 +6075,11 @@ implementation follows an efficient path to the product's end point; in the owne
 senior lead developer whose task is that the items are done at the right time and in the right order, for the best use
 of the resources (sessions, time, the agents' tokens).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** — · **Related:** #0-121 (the
-pipeline audit, same cadence), #0-383 (an item's architectural direction before its run), #0-388 (whether the autopilot
+pipeline audit), #0-221 (unique recommendation ids: this report's too), #0-383 (an item's architectural direction before its run), #0-388 (whether the autopilot
 ships better changes), #0-204 (tokens and time per agent call), #0-402 and #0-403 (the queue and its view)
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/rules/audit.md`, a new agent `plugins/autopilot/agents/audit-direction.md`,
-`plugins/autopilot/skills/audit/`, `plugins/autopilot/rules/planning.md`, `plugins/autopilot/skills/plan-backlog/`, their
+**Touches:** factory (`profitbuild/factory`: a new skill `plugins/autopilot/skills/direction/`, a new agent
+`plugins/autopilot/agents/audit-direction.md`, a new script for the facts, `plugins/autopilot/bin/autopilot-backlog`,
+`plugins/autopilot/rules/audit.md`, `plugins/autopilot/rules/planning.md`, `plugins/autopilot/skills/apply-audit/`, their
 tests; here: the pin and the pinned copy: owner-only), `.ai/plan/queue.md` (owner), docs (`docs/ai-factory.md`)
 
 **Problem.** Work on the backlog keeps adding items "along the way": every review, challenge and research names
@@ -6098,33 +6102,49 @@ The cost is time and the agents' tokens spent on work that is correct but not on
 The role this asks for is a lead's: one that sees the whole plan and the work in flight, judges what should come next
 and why, and tells the owner, who decides.
 
-**What the target is.** The product's target shape, written down by the owner and read from the base branch: for the
-factory, ADR-0055's target and the plan "Before a new product" (`.ai/plan/queue.md`, `.ai/context/migration.md`); for a
-product, the file its configuration names. Without one written, the audit says so and judges nothing.
+**What the target is.** One target at a time, written down by the owner and read from the base branch: for the factory,
+the plan "Before a new product" (`.ai/plan/queue.md`; its reasons in `.ai/context/migration/plugin.md`), with ADR-0055's
+target as background, since that migration is paused. Without one written, the command says so and judges nothing.
 
-Acceptance criteria (draft):
-AC1. `/autopilot:audit` has a third target, `direction`, run by a new read-only agent written as a lead (an architect
-     or senior lead developer of the project, judging the plan as a whole): on the same cadence as the others (the
-     preflight's "audit due"), and by hand after a number of items the owner sets (10 by default).
-AC2. It reads the target (above), the items done since the last `direction` report (`BACKLOG-DONE.md` and their pull
-     requests), the items they added, the queue, and the code of the areas they touched.
-AC3. Per item done: toward the target, sideways or away, with the evidence (the goal of the plan it served, or none).
-AC4. Per item added since: the queue row it belongs to and why, or "outside the plan" with why, or a duplicate of or a
-     symptom of another item; an item with no row is named.
-AC5. The order of what comes next: for the next open groups of the queue, whether their order still costs least,
-     with why (a real dependency, files two groups would change at once, what unblocks the most, rework one would cause
-     another), and the reorder it proposes; an item started too early or left too late is named.
-AC6. Drift of the code: where the code of the touched areas no longer matches the decided shape (an ADR, the target),
-     named with the files, so the next research starts from the decision and not from the drift.
-AC7. One report under `.ai/audit/`, at most 8 recommendations (the audit's format: severity, confidence, evidence, a
-     decision box): move or strike an item, merge two, reorder or serialize groups, revisit an ADR, correct the path. The agent applies nothing; the
-     owner decides, and `/autopilot:apply-audit` carries out what was taken.
-AC8. When an item is added along the way (a review's follow-up, a research's or a challenge's), whoever adds it proposes
-     its place in the queue or says it is outside the plan, in the same change (`rules/planning.md`,
-     `/autopilot:plan-backlog`); the `direction` audit counts the ones that did not.
-AC9. Once #0-204 records tokens and time per agent call, the report gives what the items judged "sideways" or "away"
-     cost.
-AC10. The pin moves here; `docs/ai-factory.md` names the target and when it runs.
+**Analysis (`/autopilot:research`, 2026-12-31).** The first draft made this a third target of `/autopilot:audit`. That would not
+run for the work it is about: "audit due" counts only items the autopilot shipped (`state.sh`), `audit.js` stops with
+`NOTHING_TO_AUDIT` when no autopilot pull request or case is in the period, and the factory is built in the owner's
+sessions. In December 95 items were added and 81 closed; of the 46 added and still open, 25 had no row in the queue.
+So it is a command of the owner's, with a script for what can be counted and one read-only agent for what must be judged.
+
+**Trial (2026-12-31, by hand: such a script and one agent, on December).** About 3.5 minutes and 221,000 tokens. It judged 60
+of the 81 closed items toward the target, 21 outside the plan for a reason, none sideways or away (a triage: about 20
+sections opened). Its use was in the order and the queue's texts: #0-116 decided and never given a row, #0-404, #0-405,
+#0-408, #0-421 and #0-432 without a place, three rows whose text was not their item's. The owner took these the same day.
+Left from it: no autopilot pull request since #826, while the plugin's workflow, scripts and hooks changed by about 1,500
+added lines, so a ready item is to be run once the pending pins land.
+
+Acceptance criteria (draft, after the trial):
+AC1. `/autopilot:direction [<since>]`, a skill only the owner starts, in an ordinary session: by default since its last
+     report. It changes nothing but its report.
+AC2. A script gives the facts, and the agent does not recount them: the items closed and added in the period with their
+     flag, priority and merge commit; each open one's row or group, or that no plan file names it.
+AC3. A read-only agent (`audit-direction`, its guard a hook of the plugin) reads the target, the facts, the queue and the items'
+     sections. Of the closed items it names only those sideways or away, with the evidence, and gives the rest as counts;
+     an item reasonable when it was chosen is not sideways for being outside the plan.
+AC4. Of the added items: a duplicate, a symptom of a cause another item covers, or one that bears on the target and has
+     neither a row nor a written reason for having none.
+AC5. The order of the next open groups: a real dependency the wrong way round, two groups that would cause each other
+     rework, what unblocks the most and stands late, a decision of the owner's no row carries, and a row whose text no
+     longer matches its item; with the reorder it proposes.
+AC6. Drift only where code or a document contradicts a named ADR or the target, with file and line.
+AC7. One report under `.ai/audit/`, at most 8 recommendations in the audit's format with a decision box, what it considered and
+     dropped, and what it did not check. One hard fact (a dependency, a contradiction, work done twice) is enough for a
+     recommendation, where the audits of the agents need three cases (`rules/audit.md` says so). `/autopilot:apply-audit`
+     carries out what the owner took, and does not reset the autopilot's audit counter for this report.
+AC8. Whoever adds an item along the way (a review's follow-up, a research's or a challenge's) proposes its place in the
+     queue, or says why it has none, in the same change (`rules/planning.md`); AC2's script names those that did not.
+AC9. `autopilot-backlog` says that a `direction` report is due after 20 items closed since the last one (a number the
+     owner sets; about a week at December's pace). It reminds and blocks nothing.
+AC10. The pin moves here; `docs/ai-factory.md` names the target and when the command runs.
+
+**Not in it:** the cost of items judged sideways or away (the first draft's AC9): only the autopilot's runs leave a trace
+(#0-204), and most of this work is done in sessions.
 
 ---
 
