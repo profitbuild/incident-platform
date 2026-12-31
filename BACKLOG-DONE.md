@@ -245,6 +245,7 @@ resolvable.
 | 0-403 | `plugins/autopilot/bin/autopilot-backlog [n]`, the queue as it stands: each row done, in progress, can start or waits, with why; `check-queue.sh` first, `why()` shared as `WHY_JQ`, a factory pull request found by "backlog #0-N" in its title, a warning for two rows sharing a file (profitbuild/factory#55); details in [the section](#0-403-nothing-shows-the-queue-its-progress-and-what-can-start-now) | PR #833 |
 | 0-414 | `next-item.sh` names the owner's human-only rows it passes over as one `skipped` entry, `#<first> … #<last>` in the queue's order with their count, its header stating the contract, and `test-queue.sh` covers it (profitbuild/factory#57); details in [the section](#0-414-every-run-names-each-of-the-owners-queue-rows-it-passes-over-about-52-on-todays-queue) | PR #839 |
 | 0-415 | Before a claim the verifier cannot settle ships as the owner's decision, the implementer tries once to settle it by a new test, judged by the dimensions that raised it; a failed round is taken back and the claims ship as before; ADR-0037 amended (profitbuild/factory#56, #59, #61); details in [the section](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | PR #843 |
+| 0-330 | The autopilot pushes and opens pull requests as its own GitHub App, `profitbuild-autopilot`, on a token that lives an hour (PR #813, profitbuild/factory#43, PR #819; first run PR #826); the old bot account's classic PATs are revoked and its Write removed; ADR-0034 amended; details in [the section](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | PR #844 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -8263,3 +8264,53 @@ AC6. #0-361's `ver-4d6982f5` (the class's own `@TestPropertySource` wins over a 
 AC7. The agent budget (`MAX_AGENT_CALLS`, 45) still holds a run with three review rounds, an acceptance fix and this
      round, or is raised with the reason.
 AC8. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here to the factory commit that does it.
+
+---
+
+### 0-330. The autopilot pushes and opens pull requests with the bot's classic PAT
+
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Medium · **Status:** Done, PR #844 (2026-12-31); was Open (ADR-0066, 2026-11-30; phase 3 of
+`.ai/context/migration/interim.md`); the three pull requests are done: the app and its ruleset (PR #813, 2026-12-13),
+`factory` PR #43 (merged as `1ef82b41`, 2026-12-15) and the pin with the devcontainer (2026-12-15). AC2's run on
+the new token is PR #826 (2026-12-21); AC5 done 2026-12-31.
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
+**Touches:** factory (`.github/repository-settings/`, `.devcontainer/`, `.factory/autopilot.json`, `.factory/plugin.pin`,
+`.github/scripts/check-factory-copies.rb` and its test, and in `profitbuild/factory` `dispatcher/bin/dev-token.mjs`, `plugins/autopilot/scripts/preflight.sh`,
+`plugins/autopilot/agents/shipper.md` and their tests: owner-only), docs (`docs/ai-factory.md` "Setup", README
+"Infrastructure Hardening", ADR-0034 and ADR-0052 as amended)
+
+**Problem.** In the devcontainer the autopilot uses the bot's classic PAT (`repo`, `read:org`, held in the volume
+`incident-platform-gh`), next to code an agent runs (#0-116). The bot has Write on this repository only, so that is what
+the token reaches today, and any repository the bot is later invited to. Stolen, it works until it expires (90 days are
+advised, nothing enforces it), and the bot's role lets it rewrite or delete the owner's own branches.
+
+**Decided (the owner, 2026-12-13): an app of the autopilot's own, `profitbuild-autopilot`.** Not builder-app, as this item
+first proposed: its token gets an empty list of `autopilot-stop` issues and no error, and a fourth permission would
+stop the paused dispatcher. The probes and the rejected options are in ADR-0034, "Amendment (#0-330)".
+
+**Work, in three pull requests:**
+1. Here (done): the app as a file, and the ruleset `factory` names it. Then a probe of writing: its push to
+   `factory/**` passes and one to another branch is refused, and its draft pull request starts CI.
+2. `profitbuild/factory`: `dev-token.mjs` mints this app's token, with its five permissions; the preflight (AC1, AC4);
+   `shipper.md` takes a commit's type from the item's **Type:**, not from the branch's prefix.
+3. Here: the pin; the devcontainer reads the token from a file the host keeps fresh, mounted read-only, as `factory`'s
+   does, and holds no `gh` login; `branchPrefixes` gives `factory` for every type (one with a slash, `factory/fix`, is
+   refused by the configuration's check, the push guard and the branch pattern); the commit identity; the docs.
+
+**Acceptance criteria.**
+AC1. The devcontainer holds no classic PAT; `git` and `gh` there use a token of `profitbuild-autopilot` that reaches
+     this repository alone, and the preflight refuses any other (a test: a user's token, a token of two repositories).
+     The app's private key never enters the container, nor a directory that holds it: `dev-token.mjs` refuses to write
+     the token beside the key, and a check refuses a mount of the key's directory in `devcontainer.json`.
+AC2. A run pushes its branch and opens its PR under that token, CI runs on it, and the ruleset still requires the
+     owner's approval (a run recorded in the PR).
+AC3. `docs/ai-factory.md` "Setup" and the ADRs say how the token is minted and renewed, and what a run does when the
+     host stops renewing it.
+AC4. The preflight never takes an empty list for "no stop": it reads the issues with the stop label in every state,
+     refuses when there is none at all (the token may not see them, or the product never had one) and when one is
+     open (tests of the three). `autopilot-init` (#0-395) gives a new product its first one, closed.
+AC5. A week after the switch the bot's PAT is revoked and the bot's Write removed (`writers` in `repository.json`): only
+     that takes the owner's branches out of its reach.
+AC6. The app's permissions are one list on both sides: `check-factory-copies.rb` holds `dev-token.mjs`'s equal to
+     `apps/profitbuild-autopilot.json`'s, as it does builder-app's (ADR-0061, G2; a test).
