@@ -248,6 +248,8 @@ resolvable.
 | 0-330 | The autopilot pushes and opens pull requests as its own GitHub App, `profitbuild-autopilot`, on a token that lives an hour (PR #813, profitbuild/factory#43, PR #819; first run PR #826); the old bot account's classic PATs are revoked and its Write removed; ADR-0034 amended; details in [the section](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | PR #844 |
 | 0-358 | The configuration's validator and the schema refuse a `verifierDomains` entry that is a whole host (profitbuild/factory#64); AC2, the same check in `check-web-access.sh`, dropped; details in [the section](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | PR #845 |
 | 0-336 | The ntfy topic is a file beside the app's token, read by `notify.sh`, never a variable of the devcontainer, whose name `check-autopilot-config.sh` refuses (profitbuild/factory#65; ADR-0034 amended); details in [the section](#0-336-devcontainer-up-prints-the-ntfy-topic) | PR #847 |
+| 0-363 | An agent's commit can no longer skip the pre-commit hook by a spelling of `--no-verify`: one closed form of `git commit` (`guard-commit.sh`, profitbuild/factory#60), delivered by #0-396; details in [the section](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | PR #850 |
+| 0-396 | One commit format for the factory's agents and `/myship` (`plugins/autopilot/rules/commit-format.md`, checked by `bin/check-commit-message` before the commit exists, in `guard-commit.sh` and `/myship`), the closed form of `git commit`, the architect's read of `Constraint:` and `Rejected:`, and `check-agent-commands.rb` rule 5 (profitbuild/factory#60, #63); follow-ups #0-423 to #0-425; details in [the section](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | PR #850 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -8365,3 +8367,169 @@ AC2. `notify.sh` reads the topic from the mounted file, and answers `{"sent":fal
      is absent.
 AC3. A check refuses `FACTORY_NTFY_TOPIC` in `containerEnv`; tests show both; the runbook's "Setup" 5 says where the
      file goes.
+
+---
+
+### 0-363. An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read
+
+**Type:** security · **Priority:** Medium · **Status:** Done, PR #850 (2026-12-31), with #0-396 (its AC5 and AC6, 2026-12-13), which
+delivered both (factory#60, pinned 2026-12-30). Was Blocked, superseded by #0-396; before that Open. From
+the security review of #0-156 (round 1, non-blocking and ruleGap; the owner, 2026-12-05: to the backlog).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** #0-156
+**Touches:** factory (`plugins/autopilot/hooks/guard-tests.sh`, `plugins/autopilot/hooks/test-hooks.sh`, `.ai/rules/review/factory.md`: owner-only)
+
+**Problem.** Since #0-156 the devcontainer's pre-commit hook is the primary control against a secret in an agent's
+commit, and `guard-tests.sh` is what keeps agents from skipping it: it refuses `git commit --no-verify` and a separate
+`-n`. It does not read combined short flags (`git commit -anm x`) or an abbreviation git accepts (`--no-veri`), and
+both match the allow rule `Bash(git commit *)`. The test gate and the push guard still catch such a commit, but as a
+stop for the owner instead of a fix by the implementer. Also, no review rule names git configuration that makes a
+repository's content executable (`core.hooksPath`, `core.fsmonitor`, `include.path`, filter and diff drivers) set at
+system or global level in the devcontainer: #0-156's round-1 finding sec-a7d2 rested on FAC-S01's general wording.
+
+**Approach (to decide).** Parse `git commit`'s options as git does (short flags combined, unique long-option prefixes)
+and refuse any that means `--no-verify`, or allow only a closed form of `git commit` for the implementers as the
+architect's is (`readonly-bash.sh --architect`). A FAC-S rule for executable git configuration in the image.
+
+**Acceptance criteria (draft).**
+AC1. `git commit -anm x`, `git commit --no-veri -m x` and every other spelling of skipping the hooks are refused in
+     the autopilot's session; cases in `test-hooks.sh`.
+AC2. `factory.md` holds a rule naming git configuration that runs repository content, which a reviewer can cite.
+
+---
+
+### 0-396. A commit does not say why, nor name its item in a form code can read
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #850 (2026-12-31), with profitbuild/factory#60 and #63; was Open. The owner, 2026-12-12: a well-prepared commit template for the
+factory, better structured and saying more. The closed form of `git commit` is done (AC4 to AC6: factory#60, pinned
+2026-12-30); the format and AC13 are done too (factory#63, pinned by the fourth pull request). Takes in #0-363 (the owner, 2026-12-13), which closes with this item; #0-212, taken in
+the same day, went to #0-204 on 2026-12-27.
+**Autopilot:** human-only · **Risk:** high (from #0-363: the pre-commit secret scan can be skipped) · **Complexity:** high · **Depends on:** #0-390 (the same `test-hooks.sh`) · **Related:** #0-204 (the stage and round of a commit, in the run's record), #0-302 (the paused dispatcher's commits), #0-397 (`ship` writes this format)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (rules, the committing agents, `start-item.sh`, the architect's definition, the workflow, `hooks/` (a new `guard-commit.sh`, `_lib.sh`, `guard-tests.sh`, `readonly-bash.sh`, `guard-protected-bash.sh`'s hint, `hooks.json`, `test-hooks.sh`), a new `check-commit-message.sh`, `rules/review/factory.md`); here CLAUDE.md "Conventions", GEN-23, `.claude/skills/myship/`, `.github/`: owner-only)
+
+**Problem.** Of the last 300 commits on `main` (2026-12-12, merges left out), 127 have a subject over 72 characters,
+often for its `(backlog #0-N)`. The item is in the subject or in the body, with or without its `#`, so no script can
+read it safely. An autopilot's code commit may say one line and no reason (#0-360's `ed45e8ee`), while an interactive
+one runs to 591 words. A run adds four technical commits (start, plan, close, record PR) to one or two of code. Of the
+bot's last 48 commits of code, 23 have a subject over 72 characters and 20 a body of at most 20 words; read without a
+label to ask for it, their first paragraph says what changed, not why.
+
+Two more gaps of the same command:
+- **Who wrote it (#0-212).** Every commit of a run has the bot as its author, and its only attribution is a trailer the
+  agent writes itself, which proves nothing.
+- **The secret scan can be skipped (#0-363).** `guard-tests.sh` refuses `git commit --no-verify` and a separate `-n`, not
+  combined flags (`git commit -anm x`) nor an abbreviation git accepts (`--no-veri`), and the allow rule
+  `Bash(git commit *)` lets both through. Run on 2026-12-13: each skips the hook on git 2.43 (the devcontainer's) and 2.54,
+  and `guard-tests.sh` lets each through.
+
+**Approach (the owner, 2026-12-13, `/research`).** One closed form of `git commit` for every committing agent, as the
+architect's is (`readonly-bash.sh --architect`), not a parser of git's options: `git commit`, `-m "…"` and
+`--trailer "…"`, nothing else, so every spelling of `--no-verify` is refused. One function in `_lib.sh`
+(`commit_unsafe`) holds it for a new `guard-commit.sh` and for `readonly-bash.sh --architect`, whose own pattern goes.
+It reads the command as bash does (`shell_words`' parser), but not from `shell_words`' output: that is one word per
+line, and a message here has lines, so `git commit -m "x" --no-verify` and a message whose second line is `--no-verify`
+come out the same (run on 2026-12-13; the class of sec-4e1a, which the other callers avoid by refusing a newline in a
+word). The words need a separator no message can hold. And what is a commit is decided before its form: every command
+that runs `git commit`, not only one that begins with it. The message is judged by one script,
+`check-commit-message.sh`, before the commit exists (the hook, `/myship`), and again in CI: found only there, a bad
+message needs the branch's history rewritten, which no agent may do. The workflow gives each agent its `Factory-Run`
+and `Factory-Agent` lines as text, and the hook compares them with the facts.
+- **Decided after `/autopilot:research` (the owner, 2026-12-27), over the text above where they differ:**
+  - the form is one pattern of the whole command, `ARCHITECT_COMMIT` made general, not `shell_words` with a new
+    separator; `--amend` is outside it;
+  - `Factory-Run` and `Factory-Agent` go to #0-204;
+  - the format is checked by the hook and `/myship`, not in CI; the secret scan in CI stays;
+  - a technical commit is known by its files, not by its agent: everything staged is under `.ai/` or is `BACKLOG*.md`.
+- **Accepted:** an agent commits in a command of its own (no `git add … && git commit …`), with no `$` and no backtick
+  inside double quotes (`shell_words` refuses them).
+- **Not chosen:** a better pattern in `guard-tests.sh` alone (it misses the next spelling); the hook adding the trailers
+  itself (`updatedInput`: hooks run in parallel, and the documentation does not say whether the others see the changed
+  command); a git `commit-msg` hook (it does not know the agent, `--no-verify` skips it too, and every product's image
+  is rebuilt); CI alone.
+
+**The format (the owner, 2026-12-13).** The example is #0-199's `1bd4d2a7`, shortened; its `Rejected` line is made up:
+
+```
+fix(shared): authenticate every OPTIONS but a CORS preflight
+
+Why: an anonymous OPTIONS reached any explicit OPTIONS handler, because
+the shared chain permitted the method on every path.
+
+- CorsFilter answers a valid preflight; every other OPTIONS is authenticated.
+- Constraint: the shared CORS source is matched by bean name, never by type.
+- Rejected: permitting OPTIONS per path; each service would keep its own list.
+
+Backlog: #0-199
+Factory-Run: 20261102-113931
+Factory-Agent: autopilot:implementer
+Co-Authored-By: <name> <noreply@anthropic.com>
+```
+
+- **Subject:** what changes, at most 72 characters, with no `(backlog #0-N)` at its end. A number that is the content
+  stays (`docs(backlog): add #0-395`).
+- **`Why:`** the problem and its effect, one or two sentences. The label stays because without it the agents write what
+  changed, and a script can see that it is missing. No `What:` label: the subject, the list and the diff say it.
+- **The list:** at least one point, at most about five: what the diff does not show by itself. `Constraint:` (what the
+  next change must not break) and `Rejected:` (what was not chosen, and why) only when there is one. One point at least,
+  because git reads a one-line `Why:` with nothing after it as a trailer.
+- **Trailers** (`Factory-Run` and `Factory-Agent` only if #0-204 keeps them): known keys only, read with
+  `git log --format='%(trailers:key=Backlog,valueonly)'`; one `Backlog:` line per item. `Factory-Run` and `Factory-Agent` are on a run's commits only. No `ADR:` key: nothing would read it, and the text
+  can name the ADR.
+- **Not in it:** files, test results, review verdicts, rounds, the author's confidence: the diff and the pull request hold
+  them, or they are a claim with nothing behind it (the stage and the round are #0-204's). What an ADR says is not
+  repeated.
+- **About 100 words** besides the trailers: the owner's choice, not a measured limit, so it is a warning.
+- A `Constraint:` whose breach breaks the code also has its Javadoc or its test: an agent meets those every time, a
+  commit only when it asks.
+
+**What it rests on.** Commits written for agents are proposed (Lore, arXiv 2603.15566: constraints and rejected
+alternatives; QAC: four fields, since most of Lore's would be empty), not measured; that the history of a change helps a
+repair agent is measured (HAFixAgent, arXiv 2511.01047), its messages were not. And ours do not read them: of 5007 Bash
+calls in the autopilot's transcripts, 43 were `git log` and none `git blame`, so the format comes with a reader (AC11)
+and a check that it is used (AC12).
+
+**Acceptance criteria (draft), in four pull requests (the owner, 2026-12-27: security first, then the format):**
+1. `profitbuild/factory`: the closed form (AC4 to AC6). Done, factory#60.
+2. Here: the pin's move to it, and the documents that name the old guard. Done with the pin of 2026-12-30.
+3. `profitbuild/factory`, after #0-415's part b2 (the same files): the format (AC1, AC2, AC9, AC11), and AC13. Done,
+   factory#63 (reviewed in five rounds and by `/autopilot:challenge`: 7 findings, 7 taken; its follow-ups #0-423 and
+   #0-424, and a note in #0-204).
+4. Here: the pin (of factory#63, `cdc3445`), CLAUDE.md "Conventions", GEN-23 and `/myship`; it closes this item and
+   #0-363. Two texts its review found stale in the plugin (the architect's refusal hint, `review-procedure`'s
+   `--oneline` read) are fixed in factory#67 (`c361215`, 2026-12-31); its pin is left to the next move of the pin (the
+   owner, 2026-12-31: three other sessions' pull requests, #66, #68 and #69, came before it on factory's `main`). A
+   third is not fixed yet: `rules/commit-format.md`, `bin/check-commit-message`'s header and the plugin's `README.md`
+   say the owner's ship step "is to" run the check, which `/myship` does since this pull request (review round 2 of it,
+   docs); the factory change that moves the pin next makes them say it does.
+
+AC10 and AC12 are the owner's, on their own.
+
+AC1. One file of the plugin holds the format; the committing agents, `/myship`, CLAUDE.md "Conventions" and GEN-23
+     point to it and do not repeat it.
+AC2. `check-commit-message.sh` refuses a code commit with no `Why:` or no point in its list, a subject over 72 characters
+     or ending in `(backlog #…)`, and a trailer block with a key it does not know; a technical commit is a subject and its
+     trailers. It warns past about 100 words. Its tests hold a one-line `Why:` with no list.
+AC3. Struck (the owner, 2026-12-27): it was the same script in CI on a pull request's own commits. The hook and `/myship`
+     check a message before its commit exists; found in CI, it needs history rewritten.
+AC4. (Done, factory#60.) The committing agents' command lists show the form, and `test-hooks.sh` lets each one's commit
+     through, the architect's included, whose cases pass against the shared function.
+AC5. (Done, factory#60; #0-363 AC1) In the autopilot's session a `git commit` outside the closed form is refused;
+     `test-hooks.sh` has `git commit -anm x`, `git commit --no-veri -m x` and the other spellings of skipping the hooks. Refused too:
+     `--no-verify` after a `-m` of several lines; `git add x && git commit …`; `env` or an assignment before `git`;
+     `git -c core.hooksPath=/dev/null commit …`. Let through: a message with a line that begins with `--`.
+     `guard-protected-bash.sh`'s hint, which names `git commit -F <file>` today, names the closed form.
+AC6. (Done, factory#60: FAC-S07; #0-363 AC2) `factory.md` holds a rule naming git configuration that runs a
+     repository's content (`core.hooksPath`, `core.fsmonitor`, `include.path`, filter and diff drivers), which a reviewer can cite.
+AC7, AC8. Moved to #0-204 (its AC8 and AC9; the owner, 2026-12-27).
+AC9. The four technical commits of a run stay, each with its trailers: each records a stage of its own, and AC10 takes
+     them out of the list a reader sees.
+AC10. A merge commit's title on `main` is its pull request's (`merge_commit_title: PR_TITLE`, a repository setting, the
+     owner's), tried on the fixture first, so that `git log --first-parent` reads as a list of changes. No script reads
+     today's titles (checked 2026-12-13). Merges stay merge commits: a squash would drop the trailers (#0-204).
+AC11. The architect reads, before it plans, the constraints and the rejected ways of the files it will change:
+     `git log --grep='^- Constraint:' --grep='^- Rejected:' --format='%h %s%n%b' -- <files>`, which its guard lets through.
+AC12. After ten runs, the count of the architect's calls that returned such lines and of the plans that used one is
+     recorded; if no plan did, `Constraint:`, `Rejected:` and AC11 are removed.
+AC13. (The review of the pin's pull request, 2026-12-30.) A check fails when an allow rule of the session would match a
+     command that runs a commit `commit_unsafe` does not see (a shell, a wrapper, `Bash(git *)`): since AC5 the allow
+     rules alone hold those (ADR-0075's amendment).

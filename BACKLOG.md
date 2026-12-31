@@ -1,7 +1,8 @@
 # Backlog
 
 Known work that is not done yet: defects, design decisions still to be made, and tech debt.
-Code, Javadoc, config comments and commits reference items as `backlog #N`.
+Code, Javadoc and config comments reference items as `backlog #N`; a commit names its item in a `Backlog: #0-N` trailer
+(`plugins/autopilot/rules/commit-format.md`, backlog #0-396).
 
 ## Conventions
 
@@ -219,7 +220,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Low | Open |
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
-| [0-363](#0-363-an-agent-can-commit-past-the-pre-commit-hook-with-a-form-of---no-verify-the-guard-does-not-read) | An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read | security | Medium | Blocked (superseded, #0-396) |
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Blocked (superseded, #0-395) |
 | [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
@@ -238,7 +238,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-392](#0-392-the-plugin-is-installed-as-a-copy-in-the-products-tree-not-from-a-marketplace) | The plugin is installed as a copy in the product's tree, not from a marketplace | security | Low | Open (deferred) |
 | [0-394](#0-394-a-product-has-no-place-for-the-core-rules-calibration) | A product has no place for the core rules' calibration | ci | Low | Open |
 | [0-395](#0-395-starting-a-product-copies-by-hand-what-is-the-same-in-every-product) | Starting a product copies by hand what is the same in every product | ci | Medium | Open |
-| [0-396](#0-396-a-commit-does-not-say-why-nor-name-its-item-in-a-form-code-can-read) | A commit does not say why, nor name its item in a form code can read | ci | Medium | Open |
 | [0-397](#0-397-the-owners-research-and-ship-skills-live-in-one-product) | The owner's research and ship skills live in one product | ci | Medium | Open |
 | [0-398](#0-398-a-resumed-branch-is-compared-with-the-base-on-plugins-alone) | A resumed branch is compared with the base on `plugins/` alone | security | Low | Open |
 | [0-399](#0-399-a-pipe-into-grep--q-can-miss-what-it-looks-for-in-the-build-vms-scripts) | A pipe into `grep -q` can miss what it looks for in the build VM's scripts | ci | Low | Open |
@@ -255,6 +254,9 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-420](#0-420-planningmd-still-forbids-two-items-that-share-a-file-to-run-at-once) | `planning.md` still forbids two items that share a file to run at once | docs | Low | Open |
 | [0-421](#0-421-the-claim-settling-round-takes-the-implementers-free-text-and-leaves-three-loose-ends) | The claim-settling round takes the implementer's free text, and leaves three loose ends | ci | Low | Open |
 | [0-422](#0-422-autopilot-backlog-shows-can-start-for-an-item-another-session-works-on-in-its-own-clone) | `autopilot-backlog` shows "can start" for an item another session works on in its own clone | ci | Medium | Open |
+| [0-423](#0-423-guard-mavensh-lets-a-plugin-goal-through-when-it-is-named-by-its-coordinates) | `guard-maven.sh` lets a plugin goal through when it is named by its coordinates | security | Medium | Open |
+| [0-424](#0-424-autopilotchallenge-cannot-freeze-a-factory-pull-request-that-is-already-committed) | `/autopilot:challenge` cannot freeze a factory pull request that is already committed | ci | Low | Open |
+| [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
 
 ---
 
@@ -2517,7 +2519,9 @@ AC7. A value that could not be read is recorded as `not measured`, never as zero
 **From #0-396 (the owner, 2026-12-27): who wrote a commit.** `Factory-Run` and `Factory-Agent` (#0-212, for two weeks
 #0-396's AC7 and AC8) are decided here: nothing reads them today, and this item records the run, its agent calls and each
 commit's stage. To settle first: whether the record alone is enough (AC1's rows name the commits a call added). If it is,
-AC8 and AC9 are struck and #0-212 closes with this item.
+AC8 and AC9 are struck and #0-212 closes with this item. Since #0-396 every commit of a run names its item in a
+`Backlog: #0-N` trailer, and `check-commit-message` checks only its form: the record decides whether a trailer that names
+another item than the run's is refused (the review of factory#63, round 5).
 AC8. (#0-212 AC1) Every commit a run writes carries `Factory-Run` and `Factory-Agent`; one whose `Factory-Agent` is not
      the call's `agent_type`, or whose `Factory-Run` is not the run in the lock, is refused; `test-hooks.sh` shows both
      refusals and an allowed commit for each committing agent. `start-item.sh` writes its own commit, out of reach of
@@ -5082,33 +5086,6 @@ AC2. The owner's session is unchanged: it runs the working tree's plugin, as for
 
 ---
 
-### 0-363. An agent can commit past the pre-commit hook with a form of --no-verify the guard does not read
-
-**Type:** security · **Priority:** Medium · **Status:** Blocked — superseded by #0-396 (2026-12-13, its AC5 and AC6), which
-delivered both (factory#60, pinned 2026-12-30); closes with it. Was Open. From
-the security review of #0-156 (round 1, non-blocking and ruleGap; the owner, 2026-12-05: to the backlog).
-**Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** #0-156
-**Touches:** factory (`plugins/autopilot/hooks/guard-tests.sh`, `plugins/autopilot/hooks/test-hooks.sh`, `.ai/rules/review/factory.md`: owner-only)
-
-**Problem.** Since #0-156 the devcontainer's pre-commit hook is the primary control against a secret in an agent's
-commit, and `guard-tests.sh` is what keeps agents from skipping it: it refuses `git commit --no-verify` and a separate
-`-n`. It does not read combined short flags (`git commit -anm x`) or an abbreviation git accepts (`--no-veri`), and
-both match the allow rule `Bash(git commit *)`. The test gate and the push guard still catch such a commit, but as a
-stop for the owner instead of a fix by the implementer. Also, no review rule names git configuration that makes a
-repository's content executable (`core.hooksPath`, `core.fsmonitor`, `include.path`, filter and diff drivers) set at
-system or global level in the devcontainer: #0-156's round-1 finding sec-a7d2 rested on FAC-S01's general wording.
-
-**Approach (to decide).** Parse `git commit`'s options as git does (short flags combined, unique long-option prefixes)
-and refuse any that means `--no-verify`, or allow only a closed form of `git commit` for the implementers as the
-architect's is (`readonly-bash.sh --architect`). A FAC-S rule for executable git configuration in the image.
-
-**Acceptance criteria (draft).**
-AC1. `git commit -anm x`, `git commit --no-veri -m x` and every other spelling of skipping the hooks are refused in
-     the autopilot's session; cases in `test-hooks.sh`.
-AC2. `factory.md` holds a rule naming git configuration that runs repository content, which a reviewer can cite.
-
----
-
 ### 0-364. The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact
 
 **Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-395 (2026-12-13, its AC2 and AC7); was Open. From
@@ -5720,137 +5697,6 @@ AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that ho
 
 ---
 
-### 0-396. A commit does not say why, nor name its item in a form code can read
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: a well-prepared commit template for the
-factory, better structured and saying more. The closed form of `git commit` is done (AC4 to AC6: factory#60, pinned
-2026-12-30); the format is next. Takes in #0-363 (the owner, 2026-12-13), which closes with this item; #0-212, taken in
-the same day, went to #0-204 on 2026-12-27.
-**Autopilot:** human-only · **Risk:** high (from #0-363: the pre-commit secret scan can be skipped) · **Complexity:** high · **Depends on:** #0-390 (the same `test-hooks.sh`) · **Related:** #0-204 (the stage and round of a commit, in the run's record), #0-302 (the paused dispatcher's commits), #0-397 (`ship` writes this format)
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/` (rules, the committing agents, `start-item.sh`, the architect's definition, the workflow, `hooks/` (a new `guard-commit.sh`, `_lib.sh`, `guard-tests.sh`, `readonly-bash.sh`, `guard-protected-bash.sh`'s hint, `hooks.json`, `test-hooks.sh`), a new `check-commit-message.sh`, `rules/review/factory.md`); here CLAUDE.md "Conventions", GEN-23, `.claude/skills/myship/`, `.github/`: owner-only)
-
-**Problem.** Of the last 300 commits on `main` (2026-12-12, merges left out), 127 have a subject over 72 characters,
-often for its `(backlog #0-N)`. The item is in the subject or in the body, with or without its `#`, so no script can
-read it safely. An autopilot's code commit may say one line and no reason (#0-360's `ed45e8ee`), while an interactive
-one runs to 591 words. A run adds four technical commits (start, plan, close, record PR) to one or two of code. Of the
-bot's last 48 commits of code, 23 have a subject over 72 characters and 20 a body of at most 20 words; read without a
-label to ask for it, their first paragraph says what changed, not why.
-
-Two more gaps of the same command:
-- **Who wrote it (#0-212).** Every commit of a run has the bot as its author, and its only attribution is a trailer the
-  agent writes itself, which proves nothing.
-- **The secret scan can be skipped (#0-363).** `guard-tests.sh` refuses `git commit --no-verify` and a separate `-n`, not
-  combined flags (`git commit -anm x`) nor an abbreviation git accepts (`--no-veri`), and the allow rule
-  `Bash(git commit *)` lets both through. Run on 2026-12-13: each skips the hook on git 2.43 (the devcontainer's) and 2.54,
-  and `guard-tests.sh` lets each through.
-
-**Approach (the owner, 2026-12-13, `/research`).** One closed form of `git commit` for every committing agent, as the
-architect's is (`readonly-bash.sh --architect`), not a parser of git's options: `git commit`, `-m "…"` and
-`--trailer "…"`, nothing else, so every spelling of `--no-verify` is refused. One function in `_lib.sh`
-(`commit_unsafe`) holds it for a new `guard-commit.sh` and for `readonly-bash.sh --architect`, whose own pattern goes.
-It reads the command as bash does (`shell_words`' parser), but not from `shell_words`' output: that is one word per
-line, and a message here has lines, so `git commit -m "x" --no-verify` and a message whose second line is `--no-verify`
-come out the same (run on 2026-12-13; the class of sec-4e1a, which the other callers avoid by refusing a newline in a
-word). The words need a separator no message can hold. And what is a commit is decided before its form: every command
-that runs `git commit`, not only one that begins with it. The message is judged by one script,
-`check-commit-message.sh`, before the commit exists (the hook, `/myship`), and again in CI: found only there, a bad
-message needs the branch's history rewritten, which no agent may do. The workflow gives each agent its `Factory-Run`
-and `Factory-Agent` lines as text, and the hook compares them with the facts.
-- **Decided after `/autopilot:research` (the owner, 2026-12-27), over the text above where they differ:**
-  - the form is one pattern of the whole command, `ARCHITECT_COMMIT` made general, not `shell_words` with a new
-    separator; `--amend` is outside it;
-  - `Factory-Run` and `Factory-Agent` go to #0-204;
-  - the format is checked by the hook and `/myship`, not in CI; the secret scan in CI stays;
-  - a technical commit is known by its files, not by its agent: everything staged is under `.ai/` or is `BACKLOG*.md`.
-- **Accepted:** an agent commits in a command of its own (no `git add … && git commit …`), with no `$` and no backtick
-  inside double quotes (`shell_words` refuses them).
-- **Not chosen:** a better pattern in `guard-tests.sh` alone (it misses the next spelling); the hook adding the trailers
-  itself (`updatedInput`: hooks run in parallel, and the documentation does not say whether the others see the changed
-  command); a git `commit-msg` hook (it does not know the agent, `--no-verify` skips it too, and every product's image
-  is rebuilt); CI alone.
-
-**The format (the owner, 2026-12-13).** The example is #0-199's `1bd4d2a7`, shortened; its `Rejected` line is made up:
-
-```
-fix(shared): authenticate every OPTIONS but a CORS preflight
-
-Why: an anonymous OPTIONS reached any explicit OPTIONS handler, because
-the shared chain permitted the method on every path.
-
-- CorsFilter answers a valid preflight; every other OPTIONS is authenticated.
-- Constraint: the shared CORS source is matched by bean name, never by type.
-- Rejected: permitting OPTIONS per path; each service would keep its own list.
-
-Backlog: #0-199
-Factory-Run: 20261102-113931
-Factory-Agent: autopilot:implementer
-Co-Authored-By: <name> <noreply@anthropic.com>
-```
-
-- **Subject:** what changes, at most 72 characters, with no `(backlog #0-N)` at its end. A number that is the content
-  stays (`docs(backlog): add #0-395`).
-- **`Why:`** the problem and its effect, one or two sentences. The label stays because without it the agents write what
-  changed, and a script can see that it is missing. No `What:` label: the subject, the list and the diff say it.
-- **The list:** at least one point, at most about five: what the diff does not show by itself. `Constraint:` (what the
-  next change must not break) and `Rejected:` (what was not chosen, and why) only when there is one. One point at least,
-  because git reads a one-line `Why:` with nothing after it as a trailer.
-- **Trailers** (`Factory-Run` and `Factory-Agent` only if #0-204 keeps them): known keys only, read with
-  `git log --format='%(trailers:key=Backlog,valueonly)'`; one `Backlog:` line per item. `Factory-Run` and `Factory-Agent` are on a run's commits only. No `ADR:` key: nothing would read it, and the text
-  can name the ADR.
-- **Not in it:** files, test results, review verdicts, rounds, the author's confidence: the diff and the pull request hold
-  them, or they are a claim with nothing behind it (the stage and the round are #0-204's). What an ADR says is not
-  repeated.
-- **About 100 words** besides the trailers: the owner's choice, not a measured limit, so it is a warning.
-- A `Constraint:` whose breach breaks the code also has its Javadoc or its test: an agent meets those every time, a
-  commit only when it asks.
-
-**What it rests on.** Commits written for agents are proposed (Lore, arXiv 2603.15566: constraints and rejected
-alternatives; QAC: four fields, since most of Lore's would be empty), not measured; that the history of a change helps a
-repair agent is measured (HAFixAgent, arXiv 2511.01047), its messages were not. And ours do not read them: of 5007 Bash
-calls in the autopilot's transcripts, 43 were `git log` and none `git blame`, so the format comes with a reader (AC11)
-and a check that it is used (AC12).
-
-**Acceptance criteria (draft), in four pull requests (the owner, 2026-12-27: security first, then the format):**
-1. `profitbuild/factory`: the closed form (AC4 to AC6). Done, factory#60.
-2. Here: the pin's move to it, and the documents that name the old guard. Done with the pin of 2026-12-30.
-3. `profitbuild/factory`, after #0-415's part b2 (the same files): the format (AC1, AC2, AC9, AC11), and AC13.
-4. Here: the pin, CLAUDE.md "Conventions", GEN-23 and `/myship`; it closes this item and #0-363.
-
-AC10 and AC12 are the owner's, on their own.
-
-AC1. One file of the plugin holds the format; the committing agents, `/myship`, CLAUDE.md "Conventions" and GEN-23
-     point to it and do not repeat it.
-AC2. `check-commit-message.sh` refuses a code commit with no `Why:` or no point in its list, a subject over 72 characters
-     or ending in `(backlog #…)`, and a trailer block with a key it does not know; a technical commit is a subject and its
-     trailers. It warns past about 100 words. Its tests hold a one-line `Why:` with no list.
-AC3. Struck (the owner, 2026-12-27): it was the same script in CI on a pull request's own commits. The hook and `/myship`
-     check a message before its commit exists; found in CI, it needs history rewritten.
-AC4. (Done, factory#60.) The committing agents' command lists show the form, and `test-hooks.sh` lets each one's commit
-     through, the architect's included, whose cases pass against the shared function.
-AC5. (Done, factory#60; #0-363 AC1) In the autopilot's session a `git commit` outside the closed form is refused;
-     `test-hooks.sh` has `git commit -anm x`, `git commit --no-veri -m x` and the other spellings of skipping the hooks. Refused too:
-     `--no-verify` after a `-m` of several lines; `git add x && git commit …`; `env` or an assignment before `git`;
-     `git -c core.hooksPath=/dev/null commit …`. Let through: a message with a line that begins with `--`.
-     `guard-protected-bash.sh`'s hint, which names `git commit -F <file>` today, names the closed form.
-AC6. (Done, factory#60: FAC-S07; #0-363 AC2) `factory.md` holds a rule naming git configuration that runs a
-     repository's content (`core.hooksPath`, `core.fsmonitor`, `include.path`, filter and diff drivers), which a reviewer can cite.
-AC7, AC8. Moved to #0-204 (its AC8 and AC9; the owner, 2026-12-27).
-AC9. The four technical commits of a run stay, each with its trailers: each records a stage of its own, and AC10 takes
-     them out of the list a reader sees.
-AC10. A merge commit's title on `main` is its pull request's (`merge_commit_title: PR_TITLE`, a repository setting, the
-     owner's), tried on the fixture first, so that `git log --first-parent` reads as a list of changes. No script reads
-     today's titles (checked 2026-12-13). Merges stay merge commits: a squash would drop the trailers (#0-204).
-AC11. The architect reads, before it plans, the constraints and the rejected ways of the files it will change:
-     `git log --grep='^- Constraint:' --grep='^- Rejected:' --format='%h %s%n%b' -- <files>`, which its guard lets through.
-AC12. After ten runs, the count of the architect's calls that returned such lines and of the plans that used one is
-     recorded; if no plan did, `Constraint:`, `Rejected:` and AC11 are removed.
-AC13. (The review of the pin's pull request, 2026-12-30.) A check fails when an allow rule of the session would match a
-     command that runs a commit `commit_unsafe` does not see (a shell, a wrapper, `Bash(git *)`): since AC5 the allow
-     rules alone hold those (ADR-0075's amendment).
-
----
-
 ### 0-397. The owner's research and ship skills live in one product
 
 **Track:** Factory – ulepszenia
@@ -6361,3 +6207,73 @@ AC7. `CLAUDE.md` "Branch first" and factory's `CONTRIBUTING.md` say that a branc
 AC8. `test-autopilot-backlog.sh` covers AC1 to AC5 on clones it makes; `next-item.sh`'s choices do not change
      (`test-queue.sh` passes as it is).
 AC9. The pin moves here.
+
+---
+
+### 0-423. `guard-maven.sh` lets a plugin goal through when it is named by its coordinates
+
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Medium · **Status:** Open. From the independent review of #0-396's third pull request
+(`/autopilot:challenge`, factory#63, 2026-12-31; the owner: to the backlog).
+**Autopilot:** human-only · **Risk:** high (an agent's commit can skip the pre-commit secret scan) · **Complexity:** low · **Depends on:** — · **Related:** #0-116 (`./mvnw *` runs the build's own code), #0-396 (AC13), #0-363
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/profiles/spring-boot/hooks/guard-maven.sh`, its cases in `plugins/autopilot/hooks/test-hooks.sh`; here: the pin and the pinned copy: owner-only), `.ai/decisions/0075-commits-are-scanned-for-secrets-before-the-push.md`
+
+**Problem.** `guard-maven.sh` refuses a Maven goal that runs code no POM declared by its prefix (`exec:`, `antrun:`,
+`groovy:`). The same goal given by its coordinates is let through:
+`./mvnw -q org.codehaus.gmaven:groovy-maven-plugin:2.1.1:execute -Dsource="…"` passed every hook of the implementer and
+matched `Bash(./mvnw *)`, and its script can run `git commit -n`, which skips the pre-commit scan unseen by
+`guard-commit.sh`. `scm:checkin`, in either form, commits too (with the hooks on, outside the format). The push guard and
+CI still scan what such a commit holds; `check-agent-commands.rb` rule 5 names `./mvnw *` as its one known exception
+(ADR-0075's amendment of 2026-12-31).
+
+AC1. `guard-maven.sh` refuses a goal given by coordinates (`group:artifact[:version]:goal`) whose artifact runs code or
+     commits: `exec-maven-plugin`, `maven-antrun-plugin`, `groovy-maven-plugin`, `gmavenplus-plugin`,
+     `maven-scm-plugin`; and `scm:` by its prefix.
+AC2. `test-hooks.sh` has each refused form, with and without a version, and a goal by coordinates it lets through
+     (`org.apache.maven.plugins:maven-surefire-plugin:test`).
+AC3. The guard's header and ADR-0075's amendment say what it now refuses; the pin moves here.
+
+---
+
+### 0-424. `/autopilot:challenge` cannot freeze a factory pull request that is already committed
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. From the challenge of factory#63 (2026-12-31): the skill freezes
+`git diff HEAD` of the tree it runs in, and a factory pull request is commits in another repository; the owner allowed
+a throwaway clone at the pull request's base, the change applied there uncommitted and its new files marked with
+`git add -N` by the owner, and the brief went unchanged.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-377 (the skill), #0-376
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/challenge/SKILL.md`, its `brief.md`; here: the pin and the pinned copy: owner-only)
+
+**Problem.** The skill says it is for "every change of the factory", and its step 1 stops when the tree it runs in has
+no change. A factory pull request is reviewed here as files (`/autopilot:review factory#<n>`), never checked out, so
+the challenge had no patch to freeze, and its brief names a base the subagent's repository does not hold.
+
+AC1. `/autopilot:challenge factory#<n>` freezes the pull request's change at its head (base and patch from
+     `profitbuild/factory`, in a throwaway clone the skill names), and the brief's `{base}` is a commit of that clone.
+AC2. The brief stays one text for both, read from the base branch; what differs is only the values the skill puts in.
+AC3. The report line for the pull request's description names the challenged head.
+AC4. The pin moves here.
+
+---
+
+### 0-425. Reviewers say the base has no `_calibration.md` when it has one
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. From the reviews of #0-396's third and fourth pull requests
+(2026-12-31; the owner: to the backlog): in rounds 1 and 5 of factory#63 and in round 1 of the pin's change, the
+general, security and architecture reviewers wrote that the base branch has no `.ai/rules/review/_calibration.md`, and
+judged without it; `git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md` reads it.
+**Autopilot:** human-only · **Risk:** medium (a calibration the owner wrote is not applied, R-2026-12-08-02 among them) · **Complexity:** low · **Depends on:** — · **Related:** #0-394 (the core rules' calibration), #0-351 AC5
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review-procedure/SKILL.md`, the agents that preload it (`agents/review-*.md`); here: the pin and the pinned copy: owner-only)
+
+**Problem.** `review-procedure` step 1 reads "the product's `.ai/rules/review/_calibration.md` when the base has one".
+The reviewers did not find it, so a claim the repository settles went to `unverified` (the calibration's
+R-2026-12-08-02 says it must not), and the verifier, which cannot read the repository, returned it unverifiable. The
+cause is not known yet: the path they tried, or how they listed the base.
+
+AC1. The cause is found from the reviewers' transcripts of these reviews (which command, which path).
+AC2. `review-procedure` names the one command that reads it (`git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md`),
+     and a reviewer whose read fails says so in its report instead of "there is none".
+AC3. A case for the audit (`plugins/autopilot/rules/audit.md`) counts a review that missed an existing calibration.
+AC4. The pin moves here.

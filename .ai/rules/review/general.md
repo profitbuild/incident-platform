@@ -78,10 +78,10 @@ gates (backlog #0-57) only prove lines were executed; whether they were checked 
   (`<Class>SecurityTest`), and Spring's generated `<Service>ApplicationTests` stays as it is. Helpers without tests
   of their own (`*TestSupport`, `*TestConfig`, a test application) carry no `Test` suffix, so the runner does not
   take them for tests. Check: a new test file's name and package.
-- **GEN-23 A commit message is a Conventional Commit with a scope** (`fix(incident-service): …`,
-  `docs(factory): …`), and names the backlog item when one applies (`backlog #N`, CLAUDE.md "Conventions"). Check:
-  `git log --oneline <mergeBase>..HEAD`; a manual `/autopilot:review` of uncommitted changes has no commit yet, so say so
-  instead of a finding.
+- **GEN-23 A commit message keeps the format of `plugins/autopilot/rules/commit-format.md`** (backlog #0-396): a
+  Conventional Commit with a scope (`fix(incident-service): …`, CLAUDE.md "Conventions"), and the rest as that file
+  says; it is not repeated here. Check: `git log <mergeBase>..HEAD` (the full messages), each against that file; a
+  manual `/autopilot:review` of uncommitted changes has no commit yet, so say so instead of a finding.
 - **GEN-24 The change stays inside its item.** Unrelated edits (reformatting, drive-by refactors, a "while I was
   here" fix) are findings, even when correct. Check: each file and hunk of the diff against the item's acceptance
   criteria.
