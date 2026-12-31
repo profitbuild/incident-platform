@@ -62,7 +62,8 @@ written here, its first version could be passed by quoting, line continuations a
 
 - A new command `/review` or `/accept` needs is added to `allowed-tools` exactly, or it prompts.
 - Not covered: `/research` (`git log/show/diff *`) and `/myship` (`git diff *`) keep their wildcards until #0-167
-  (since #0-397, 2026-12-13, only `/myship`: `/autopilot:research`, which replaced `/research`, lists no git command);
+  (since #0-397, 2026-12-13, only `/myship`: `/autopilot:research`, which replaced `/research`, lists no git command;
+  then none: `/autopilot:ship`, which replaced `/myship`, pre-approves nothing; what #0-167 keeps is the missing hook);
   a reviewer that ignores the instruction and reads a rule file from the branch (seen in this change's own round 2:
   one reviewer read `_common.md` with the Read tool); `scripts/factory/local-review.sh`, the advisory second
   opinion, which still reads `_common.md` and `general.md` from the working tree; a branch's session-steering

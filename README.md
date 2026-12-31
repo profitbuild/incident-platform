@@ -1073,9 +1073,10 @@ without it; an agent started any other way (a plain prompt in the owner's sessio
 factory-ops call is the workflow's own `state.sh` command) has no such check; and the autopilot's implementer, implementer-light and shipper have no guard
 of their own: in an interactive session (not the autopilot's) only that session's denies and hooks bound them
 (#0-186); the reviewers read the rules from `origin/main` by instruction (`review-procedure`), which no hook
-enforces (#0-165); `/myship` still pre-approves `git diff *` (`/research` did, and `git log/show *`, until
-`/autopilot:research` replaced it, #0-397), and no
-hook of the owner's session refuses `--output`, `--ext-diff`, `--textconv` (#0-167);
+enforces (#0-165); no
+hook of the owner's session refuses git's `--output`, `--ext-diff`, `--textconv` (#0-167): since #0-397 no skill
+pre-approves a git command with a wildcard, so such a command meets the owner's permission mode, but no check
+keeps a later skill from it;
 the autopilot's settings allow the Grep and Glob tools, which no secret deny rule (`Read(…)` only) or hook names:
 harmless while Claude Code gives them to no agent with Bash, unchecked if a version does (#0-225; in the
 build VM the clone holds none of the owner's, ADR-0056, but the gitignored files a task itself creates there remain); `factory`'s copies are compared from

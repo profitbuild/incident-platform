@@ -55,6 +55,8 @@ agent's `git commit --no-verify`/`-n`: the factory was built for git hooks, and 
    file, line, rule; never the value), and the push guard refuses the push. A scan that cannot run stops both, except
    the gate with `--working-tree` (the owner's `/review` on a host), where it is a line of the summary. The gate's answer
    keeps `factory`'s `gate.schema.json`.
+   (Since #0-397 `/autopilot:ship` runs the gate with `--working-tree` too, after its commit and before its push: it
+   reads that line and pushes nothing. The skill's text holds this, not a script; a field of the answer is #0-395 AC7.)
 5. **An allow marker carries its reason:** a line the change adds with an allow marker whose reason is missing (the
    form is `gitleaks:allow: <reason>`, or `betterleaks:allow: <reason>`) fails, named by commit (or "the staged change")
    and file. What the reason says is the
@@ -131,5 +133,6 @@ spellings (`git commit -anm x`, `--no-veri`), and each skipped the pre-commit sc
   code, and a plugin's goal can run `git commit -n`. `guard-maven.sh` refuses the goals it names, not one given by its
   coordinates (backlog #0-423); the push guard and CI still scan what such a commit holds.
 - **The message, before the commit:** `guard-commit.sh` now also holds the message of the closed form to
-  `plugins/autopilot/rules/commit-format.md`, through `plugins/autopilot/bin/check-commit-message`; `/myship` runs the
-  same check on the owner's. It adds no control against a secret: what a commit holds is still the scan's.
+  `plugins/autopilot/rules/commit-format.md`, through `plugins/autopilot/bin/check-commit-message`; `/myship`
+  (since #0-397 `/autopilot:ship`) runs the same check on the owner's.
+  It adds no control against a secret: what a commit holds is still the scan's.

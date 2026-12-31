@@ -7,7 +7,7 @@ Each step is one pull request and keeps its record here: done, why, not done, wh
 
 **Rules of this plan:**
 - Every step is `human-only`: it touches owner-only paths. The owner runs it in an interactive session, `/review`s it
-  and ships it (`/myship`).
+  and ships it (`/autopilot:ship`; `/myship` until #0-397).
 - Every step from 2 to 5 keeps the autopilot's behaviour. Factory guards shows it, and so does one real backlog item
   run through the autopilot after the merge, recorded under the step. The live items are small backend items made
   `ready` by `/ready`: two or three before step 2, more as they are used.
@@ -439,7 +439,7 @@ pinned 2.1.328, the same results in both):**
 - **D2, the new names only.** The owner's commands become `/autopilot:<name>` (`/autopilot:review`,
   `/autopilot:backlog-autopilot`, …); no alias is kept under the old names (a second entry would drift). The owner's
   own skills (`myship`, `research`) stay the product's. (Reversed by #0-397,
-  2026-12-13: `research` is the plugin's, `ship` follows; ADR-0070.)
+  2026-12-13: `research` is the plugin's, and so is `ship`, in place of `myship`; ADR-0070.)
 
 **4b.1, the agents (2026-12-04; the owner: D1, D2):**
 - **Done:**
@@ -501,7 +501,7 @@ exact commands of the list run unasked, every other asks the owner).
 
 **4b.2, the workflows and the skills (2026-12-05; the owner: D1, D2, and Q1–Q3 of the analysis):**
 - **Done:** `git mv` of the five workflows to `plugins/autopilot/workflows/` and the nine factory skills to
-  `plugins/autopilot/skills/` (`/autopilot:<name>`); the owner's `myship` and `research` stay in `.claude/skills/`. (Until #0-397, as above.)
+  `plugins/autopilot/skills/` (`/autopilot:<name>`); the owner's `myship` and `research` stayed in `.claude/skills/`. (Until #0-397, as above.)
   `settings.autopilot.json` allows `Workflow(autopilot:<name>)` (4b.0: a bare name is not the plugin's workflow), and
   its hash is recomputed (ADR-0052). `/autopilot:autopilot-continuous` runs `autopilot:backlog-autopilot`. Every path
   that named `.claude/workflows/`, `.claude/skills/<factory skill>` or `.claude/scripts/` now names the plugin's; the
@@ -758,7 +758,8 @@ and the profile needs modules in subdirectories and a JaCoCo report per module),
     written without its colon, older than the rule here, so harmless in this repository's history): fixed in the
     fixture; here with its copy in `profitbuild/factory` (#0-268), #0-372 AC8;
   - the skills `ready` and `plan-backlog` end with `/myship`, this product's own skill, and the factory's commits are
-    scoped `factory`, this product's word (#0-372 AC7; the README's step 11 says how a product ships meanwhile).
+    scoped `factory`, this product's word (#0-372 AC7; the README's step 11 says how a product ships meanwhile). (Since #0-397 they end with
+    `/autopilot:ship`, the plugin's.)
 - **Why:** ADR-0070 step 6, the plugin's neutrality proven outside the repository it is made in, before step 8 moves it.
 - **Not done, and where:** a Gradle product (#0-387); the plugin installed from a marketplace (step 8, #0-372 AC6).
 

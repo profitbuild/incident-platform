@@ -255,6 +255,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-428](#0-428-on-a-resume-the-picker-alone-checks-an-items-status-type-and-dependencies) | On a resume the picker alone checks an item's status, type and dependencies | security | Low | Open |
 | [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
 | [0-430](#0-430-a-command-of-many-paths-can-run-a-bash-guard-into-its-timeout-on-a-loaded-machine) | A command of many paths can run a Bash guard into its timeout on a loaded machine | ci | Low | Open |
+| [0-431](#0-431-autopilotship-runs-the-branchs-code-before-it-looks-at-the-branch-and-does-not-show-an-allowed-secret) | `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret | ci | Low | Open |
 
 ---
 
@@ -2171,16 +2172,17 @@ review found the first version of the hook passable
 **Touches:** factory (plugins/autopilot/hooks/ (a session-level Bash guard, `_lib.sh`), plugins/autopilot/hooks/readonly-bash.sh,
 plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/guard-factory-scripts.sh, scripts/factory/local-review.sh,
 plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.autopilot.json,
-.claude/skills/myship/SKILL.md, plugins/autopilot/checks/check-hook-entries.rb, plugins/autopilot/checks/test-hook-entries.sh),
+plugins/autopilot/checks/check-hook-entries.rb, plugins/autopilot/checks/test-hook-entries.sh),
 .ai/rules/review/factory.md (owner, FAC-S03), .ai/decisions/, docs (README.md "Infrastructure Hardening",
 .ai/context/security.md, docs/ai-factory.md)
 
 **Problem.** `git diff`, `git show` and `git log` take `--output=<file>` (writes anywhere) and `--ext-diff`/
 `--textconv` (run a program git's configuration names). In autopilot sessions too (#0-131, review round 3): `Bash(git log *)` and its
 siblings are allowed there, and since #0-131 `guard-protected-bash.sh` refuses those options only in their plain
-form, so a spliced form could still write `.ai/runs/LOCK`, the run's branch the push guard trusts. `/myship` pre-approves `git diff *` (`/research` did, with
-`git log *` and `git show *`, until #0-397), and the owner's session has no Bash hook, so text the session reads (a
-diff, a backlog item, a web page) that steers it into such a command runs without a prompt. #0-165 removed the
+form, so a spliced form could still write `.ai/runs/LOCK`, the run's branch the push guard trusts. `/myship` pre-approved `git diff *` (and `/research`, with
+`git log *` and `git show *`), both until #0-397: text the session read (a diff, a backlog item, a web page) could steer
+it into such a command, which then ran without a prompt. Since #0-397 no skill pre-approves one, so Claude Code asks for
+it (measured on 2.1.346, default mode); the owner's session still has no Bash hook that refuses it. #0-165 removed the
 wildcards from `/review` and `/accept` only. `readonly-bash.sh` refuses the options for the reviewers by matching
 the raw text, which quoting inside a word or a line continuation can split.
 
@@ -2192,7 +2194,8 @@ pre-approved the variable case under `Bash(git log *)` (spike, 2026-10-25).
 
 **Approach (to analyse).** Either a guard that reads a command as bash does (continuations, quotes, heredocs,
 expansions; failing closed on what it cannot read) with mutation-tested cases for each shape above, or exact
-`allowed-tools` in `/research` and `/myship` too (cheaper; `/research` then prompts for most git reads). Also decide
+`allowed-tools` in `/research` and `/myship` too (cheaper; `/research` then prompts for most git reads). The second is
+done with #0-397, which replaced both skills; the check that keeps it so is left (AC1). Also decide
 `readonly-bash.sh`'s raw-text match.
 
 **Also (round 2 of the review of #0-165, 2026-10-25; non-blocking there).** `scripts/factory/local-review.sh` reads
@@ -2206,7 +2209,8 @@ unambiguous ref, nor one listing the files of a branch that steer the owner's se
 AC1. No skill of the owner's session pre-approves a git command that can carry `--output`, `--ext-diff` or
 `--textconv`, or a hook of every session refuses them, shown by test cases for each shape of round 1 of #0-165.
 (`/research` is done, #0-397: `/autopilot:research` lists no git command, and the plain reads then run unasked all the
-same, so the cost named in the approach above does not hold. `/myship` is left, until `/autopilot:ship` replaces it.)
+same, so the cost named in the approach above does not hold. `/myship` is gone too: `/autopilot:ship` pre-approves nothing. So
+no skill does it now, by reading them; what is left is a check that keeps it so, or the hook.)
 AC2. `readonly-bash.sh` refuses those options however the word is quoted or continued, shown by test cases.
 AC3. README "Infrastructure Hardening" no longer lists this gap.
 
@@ -5538,6 +5542,9 @@ AC6. The fixture, made anew by the command and pinned to `profitbuild/factory`, 
      request; the files still written by hand are recorded.
 AC7. (#0-364) The gate's artifact says whether the secret scan ran, on which range, and with what result; the scanner is
      taken from a fixed path in the container, not from `$BETTERLEAKS` or PATH as an agent's environment sets them.
+     The gate's answer says it too, in a field of its own, and `/autopilot:ship` decides on that field: today it pushes
+     nothing only because it reads the words `the secret scan did not run` in `summary`, under a `status` of `pass`
+     (review of #0-397's pin, 2026-12-31, architecture).
 AC8. (#0-392 AC4, #0-351 AC8) The verifier's stack-specific hints have a home in the profile.
 AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that hold in every product, as one file of its
      own, and `autopilot-init` puts them in the new product's `CLAUDE.md`: a starter `CLAUDE.md` with them when there is
@@ -5554,7 +5561,8 @@ AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that ho
 **Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-12: both in the factory. It reverses #0-347
 step 4b.2, which left `myship` and `research` in the product as the owner's own (`.ai/context/migration/plugin.md`).
 `research` is done (2026-12-13, factory PR #38 and the pull request that moves the pin here: AC1, AC4, AC5 and AC6 for
-it, and AC8); `ship` is left, and AC7.
+it, and AC8). `ship` is done too (factory PR #71, `13ca70a`, and the pull request that moves the pin here: AC2 to AC6,
+AC9 and AC10); AC7 is left, and closes the item.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Order:** `research` any time; `ship` after #0-396, whose format it writes
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/`, its README and the skills that name the ship step; here the pin, `.claude/skills/`, `.github/scripts/`), root (CLAUDE.md, README.md "Infrastructure Hardening"), docs (docs/ai-factory.md), .ai/README.md
 
@@ -5574,6 +5582,16 @@ With `Bash(git diff *)` allowed, `--output` wrote a file outside the repository 
 devcontainer's pin (2.1.328). By the documentation, a skill's `allowed-tools` grants without asking, forbids nothing,
 and ends with the owner's next message.
 
+**Decided for `ship` (the owner, 2026-12-30, after `/autopilot:research`).** The order is commit, gate, push: the secret
+scan reads commits, so a gate before the commit passes over a secret in an uncommitted file (measured with a fake one).
+No `allowed-tools`: on 2.1.358 `Bash(git commit -m *)` ran `--no-verify` unasked, and an allow rule cannot express
+#0-396's closed form. AC2, AC3 and AC4 below say so since then. `profitbuild/factory` itself is out of scope: it has no
+`.factory/autopilot.json`, and its CI is its gate.
+**From the three review rounds of factory PR #71:** `ship` asks before the gate runs when the base is not origin's
+default branch, a commit is another's, or the branch changes `.factory/`, `plugins/` or the scan script (so on every move
+of the pin). Left open, knowingly: that look does not name `ci.yml`, whose scanner version the scan reads; a version that
+is not the installed one makes the scan fail, and then nothing is pushed.
+
 **Acceptance criteria (draft), one pull request of the plugin per skill.**
 AC1. `/autopilot:research` keeps the five steps and stays analysis only. What the product is, and what it decided and
      rejected, it reads where the product's `CLAUDE.md` says (the architecture, the ADRs); it names no year. It asks who
@@ -5583,14 +5601,16 @@ AC1. `/autopilot:research` keeps the five steps and stays analysis only. What th
 AC2. `/autopilot:ship` (the plugin's namespace keeps it apart from Claude Code's own `/ship`) does what `myship` does,
      and stays the one step that commits, pushes and opens the pull request, only when the owner types it. Its test
      step is the plugin's gate (`scripts/run-tests.sh --working-tree`), which the profile already gives its build and
-     the affected modules, not a build command in the skill.
-AC3. It reads the base branch and the branch prefixes from `.factory/autopilot.json`, and the commit's form from
-     #0-396's file. It also ships a branch whose change is already committed (PR #802 was one).
+     the affected modules, not a build command in the skill. The gate runs after the commit, on the clean tree, and
+     before the push; a failing test, a secret or a scan that did not run pushes nothing.
+AC3. It reads the base branch from `.factory/autopilot.json`, a branch's prefix from the product's `CLAUDE.md`
+     (`branchPrefixes` is the autopilot's), and the commit's form from #0-396's file. It also ships a
+     branch whose change is already committed (PR #802 was one).
 AC4. Neither pre-approves a git command with a wildcard that can carry `--output`, `--ext-diff` or `--textconv`
      (#0-167's gap, which would otherwise reach every product); `research` pre-approves `WebSearch` alone: not `WebFetch`,
      which with the pages it reads would open a way out for a secret (the security review of factory PR #38), nor
-     `Read`, which then reads outside the repository unasked. `ship` pre-approves the
-     commit, in #0-396's closed form, not the push nor the pull request, which leave the machine. #0-167 and README
+     `Read`, which then reads outside the repository unasked. `ship` pre-approves
+     nothing, not even the commit. #0-167 and README
      "Infrastructure Hardening" then say what is left of it.
 AC5. Both have `disable-model-invocation: true`, and the plugin's neutrality check passes on them (on 2026-12-13 it refused
      both texts as they were).
@@ -6284,3 +6304,61 @@ AC3. A commit message that fills the 4,096 bytes is still read and allowed (a ca
 AC4. The timing cases of `test-hooks.sh` hold the shapes of AC1 and pass on the owner's loaded Mac.
 AC5. The pin moves here; README "Infrastructure Hardening", ADR-0039 and `.ai/context/security.md` say what changed, the
      last one's "so a long command cannot hold one until its timeout" among it.
+
+---
+
+### 0-431. `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. From `/autopilot:review 267` of #0-397's pin (2026-12-31, round 1:
+security and architecture, non-blocking), and from `/autopilot:challenge` of the same pin (patch `9c3c16c77f55`, the same
+day: AC5 to AC9).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-397 (the skill), #0-395 (AC2 moves the scan into the plugin, AC7 gives the gate's answer a field for it), #0-167 (AC1's check of the skills' `allowed-tools`)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/ship/SKILL.md`, `plugins/autopilot/scripts/run-tests.sh`, `plugins/autopilot/checks/check-hook-entries.rb`, their tests; here: the pin and the pinned copy, `.github/scripts/secret-scan.sh` and its test (AC6): owner-only)
+
+**Problem.** Loose ends of the ship step. The first four, from the review, let no secret out by themselves:
+- **The order.** Step 4 looks at whose commits the branch holds and whether it changes the scanner "since the gate runs
+  its code on this machine". Step 3 has by then run the branch's `plugins/autopilot/bin/check-commit-message` and, on a
+  clone that opted in, its `.githooks/pre-commit`. The plugin's hooks load live from the branch anyway, so for `plugins/`
+  the look comes late in any order; the text promises more than it does.
+- **An allowed secret is not shown.** A `gitleaks:allow: <reason>` line the branch adds is a `::warning` of the scan.
+  `run-tests.sh` keeps only the `::error` lines, so the ship step pushes without a word of it. CI shows the warning, after
+  the push. Older than #0-397.
+- **Nothing keeps the skill the owner's.** `ship` has `disable-model-invocation: true`, so only the owner starts it, but
+  no check fails when the line is lost.
+- **A second list.** The look names `.factory/`, `plugins/` and the scan's script by hand, beside `trustedPaths` of
+  `.factory/adapter.json`; nothing compares the two.
+
+Five more, from the challenge; the first two were run again in a scratch repository, each with the same result:
+- **An amended commit's message is checked against the wrong files.** A fix of an earlier try goes into the same commit
+  (`git commit --amend`), but `check-commit-message` on stdin reads the staged files, which are then the fix alone. A
+  code commit amended with only `BACKLOG.md` staged passed with no `Why:`; `check-commit-message HEAD` refused it after.
+  A technical commit amended for its message alone, with nothing staged, is refused for no reason.
+- **Nothing scans a message for a secret.** The skill calls the gate "the only thing that reads its commits before they
+  are public", but the scan reads what the commits add to files: a made-up token in a commit's message passed, the same
+  one in a file was found. CI runs the same script. The pull request's title and body are not scanned either, the model
+  writes all three, and the repository is public. Older than #0-397; the claim is new.
+- **A branch made from a stale local base is not refused.** `git merge-base --is-ancestor origin/<base> HEAD` is asked
+  only of a branch that exists already; made on a local `<base>` behind origin's, it is tested without the current base.
+- **A fork's pull request can be taken for this branch's.** `gh pr list --head <branch>` filters by the branch's name
+  alone, so one from a fork with that name would be found, and none opened. Not run; the repository has no fork today.
+- **The gate builds files git ignores.** `git status --short` does not show them, so the build is not of the commit
+  alone: a new class in a package named `logs` (`.gitignore`) would compile here and be missing from the commit. CI
+  finds it, after the push.
+
+**Acceptance criteria (draft).**
+AC1. `ship` looks at the branch's commits and paths before it runs anything of the branch, or its text says what has run
+     by then and why that is accepted.
+AC2. The gate's `summary` names each allow marker the branch adds (commit, file, line, reason; never the value), shown by
+     a test, and `ship` shows them to the owner before the push.
+AC3. `check-hook-entries.rb` fails when a skill meant for the owner alone has no `disable-model-invocation: true`, shown
+     by a test. How it knows such a skill (a list, or a skill that commits or pushes) is decided with the item.
+AC4. After #0-395 AC2, the look names no script of its own; the paths left are `trustedPaths`, or the skill says why it
+     keeps its own list.
+AC5. After an amend, `ship` checks the message with `check-commit-message HEAD`, before the gate.
+AC6. The skill says what the scan does not read (the commits' messages, the pull request's title and body) and has them
+     read for a secret before the commit and before `gh pr create`. Whether the scan reads the messages too, here and in
+     CI, is decided with the item, and shown by a test if it does.
+AC7. The check that the branch holds `origin/<base>` is asked of a branch `ship` makes too.
+AC8. A pull request from a fork is not taken for the branch's own (`isCrossRepository` of `gh pr list --json`).
+AC9. `ship` names the ignored files under the changed modules' sources before the gate, or its text states the limit.

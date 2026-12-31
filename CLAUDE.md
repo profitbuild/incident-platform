@@ -198,8 +198,8 @@ source. This part says where things are, not what they say. The task names the i
 - **What stops an item, and what no agent writes:** `plugins/autopilot/rules/ready.md` (point 3), `plugins/autopilot/rules/implementation.md`
   and `.ai/rules/protected-paths.md`.
 - **Commands:** the "Commands" block of this file. **The gate:** the `gate` of `.factory/adapter.json`.
-- **The owner's ship step:** `/myship` (`.claude/skills/myship`), the command the plugin's skills name as the step after
-  a review (backlog #0-372 AC7).
+- **The owner's ship step:** `/autopilot:ship`, the plugin's, the step after a review (backlog #0-397; `/myship` until
+  then).
 - **Commits:** on the dispatcher's path the dispatcher commits, from your answer's `commitMessage` (M2.4); you do not
   commit, whatever a rule file written for the old path says.
 
@@ -228,7 +228,7 @@ here, for every agent of either plugin and for whoever readies an item:
 ## Conventions
 
 - **Comment culture**: classes and non-obvious decisions carry Javadoc explaining *why*, including the bug or backlog item that motivated them (`<h2>Fixed (backlog #75): ...</h2>`). Match this density — a change that reverses an earlier decision should say so where the old reasoning lived. Backlog items are referenced as `backlog #N` in Javadoc and config comments, and in a commit by its `Backlog: #0-N` trailer (backlog #0-396); open items are recorded in `BACKLOG.md`, finished ones in `BACKLOG-DONE.md` (new items are `backlog #0-1`, `#0-2`, ...; the older `backlog #1`–`#82` exist only as references in code). A `TODO` must cite an item — add it to `BACKLOG.md` first.
-- **Commits**: Conventional Commits with a service scope — `fix(incident-service): ...`, `feat(oncall): ...`, `refactor: ...`. The message's format is `plugins/autopilot/rules/commit-format.md`, one file for the factory's agents, `/myship` and this session (backlog #0-396): read it there, it is not repeated here; `/myship` checks a message with `plugins/autopilot/bin/check-commit-message` before it commits. Branches: `fix/…`, `feat/…`, `refactor/…`, `docs/…`, `ci/…`, `perf/…` (an autopilot item's is `factory/<item>-<slug>` whatever its Type, the one prefix its GitHub App may push, backlog #0-330; its commits and PR title still take the Conventional type from the Type); work lands on `main` via PR.
+- **Commits**: Conventional Commits with a service scope — `fix(incident-service): ...`, `feat(oncall): ...`, `refactor: ...`. The message's format is `plugins/autopilot/rules/commit-format.md`, one file for the factory's agents, `/autopilot:ship` and this session (backlog #0-396): read it there, it is not repeated here; `/autopilot:ship` checks a message with `plugins/autopilot/bin/check-commit-message` before it commits. Branches: `fix/…`, `feat/…`, `refactor/…`, `docs/…`, `ci/…`, `perf/…` (an autopilot item's is `factory/<item>-<slug>` whatever its Type, the one prefix its GitHub App may push, backlog #0-330; its commits and PR title still take the Conventional type from the Type); work lands on `main` via PR.
 - **Branch names**: `<prefix>/<item>-<short-name>`, for example `fix/0-226-scope-record`. A branch always names the
   backlog item it works on, right after the prefix, and every one of them when there are several:
   `fix/0-226-0-228-scope-record`. The same holds in a clone of profitbuild/factory. Name it before the first edit; when
@@ -271,7 +271,8 @@ here, for every agent of either plugin and for whoever readies an item:
   spike where one script and one file were enough).
 - **Branch first.** A change starts on its own branch, created from a `main` that is clean and up to date with
   `origin/main` (`git switch -c <prefix>/<item>-<name>`, named as "Conventions" says), before the first edit; `main` stays
-  equal to `origin/main`. `/myship` ships the branch it finds; `/autopilot:ready` and `/autopilot:plan-backlog` create theirs (2026-12-03).
+  equal to `origin/main`. `/autopilot:ship` ships the branch it finds; `/autopilot:ready` and `/autopilot:plan-backlog` create
+  theirs (2026-12-03).
 - **A clone of its own.** More than one session works on this repository at once, so a session that changes files does
   it in a clone of its own (`git clone https://github.com/profitbuild/incident-platform.git <a new directory>`), never in
   another session's checkout: it does not switch that checkout's branch, edit its files or stash its changes. Claude

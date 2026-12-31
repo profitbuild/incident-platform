@@ -8507,7 +8507,7 @@ and a check that it is used (AC12).
    owner, 2026-12-31: three other sessions' pull requests, #66, #68 and #69, came before it on factory's `main`). A
    third is not fixed yet: `rules/commit-format.md`, `bin/check-commit-message`'s header and the plugin's `README.md`
    say the owner's ship step "is to" run the check, which `/myship` does since this pull request (review round 2 of it,
-   docs); the factory change that moves the pin next makes them say it does.
+   docs); factory#71 (`13ca70a`, #0-397) makes them say it does, of `/autopilot:ship`, which replaces `/myship`.
 
 AC10 and AC12 are the owner's, on their own.
 
