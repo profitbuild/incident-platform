@@ -195,7 +195,6 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-321](#0-321-nothing-holds-the-vms-contract-files-to-what-the-pinned-factory-reads) | Nothing holds the VM's contract files to what the pinned `factory` reads | ci | Low | Open |
 | [0-322](#0-322-nothing-tells-the-owner-a-newer-claude-code-is-out-and-a-bump-is-hours-of-hand-work) | Nothing tells the owner a newer Claude Code is out, and a bump is hours of hand work | design | Medium | Open |
 | [0-325](#0-325-incident-platform-nothing-stops-a-new-tolowercase-or-touppercase-without-a-locale) | incident-platform: nothing stops a new `toLowerCase()` or `toUpperCase()` without a locale | ci | Low | Open |
-| [0-330](#0-330-the-autopilot-pushes-and-opens-pull-requests-with-the-bots-classic-pat) | The autopilot pushes and opens pull requests with the bot's classic PAT | security | Medium | Open |
 | [0-331](#0-331-a-bug-reaches-the-autopilot-only-through-a-pull-request-to-backlogmd) | A bug reaches the autopilot only through a pull request to `BACKLOG.md` | ci | Medium | Open |
 | [0-333](#0-333-the-autopilot-has-no-gate-and-no-review-rules-for-a-frontend) | The autopilot has no gate and no review rules for a frontend | design | Medium | Open |
 | [0-334](#0-334-a-shipped-needs-decision-pr-cannot-be-resumed-by-the-autopilot) | A shipped `needs-decision` PR cannot be resumed by the autopilot | ci | Low | Open |
@@ -3855,7 +3854,7 @@ workflow are rewritten, not cut (M4.1).
 **Acceptance criteria.**
 AC1. No file references a removed workflow, agent, skill or script (`git grep`, and Factory guards and `check-protected-paths.sh` green), and one `/seed-bugs` run and one `/audit` run still complete.
 AC2. The dispatcher has no code for a `factory.rollback` container or the rollback's volumes, and its tests pass without them; the bot's `gh` login and Claude Code's login on the VM are logged out or revoked and their volumes deleted in this item (recorded).
-AC3. The bot's write access is gone from `.github/repository-settings/` and `repository-settings.rb check` agrees; ADR-0052 and ADR-0034 are amended, ADR-0053 says it is superseded by ADR-0060.
+AC3. The bot's write access is gone from `.github/repository-settings/` and `repository-settings.rb check` agrees (done, #0-330 AC5); ADR-0052 and ADR-0034 are amended, ADR-0053 says it is superseded by ADR-0060.
 AC4. #0-213, #0-217 (taken in by #0-395 since 2026-12-13: closed here only if still open), #0-225, #0-226, #0-228, #0-234, #0-236, #0-251, #0-253 and #0-254 are closed, each with the reason; one more item runs through the dispatcher after the removal (recorded in `m4.md`).
 
 ### 0-291. The queue has no schema in GitHub and no rule for whose text a dispatcher reads (migration step M5)
@@ -4795,54 +4794,6 @@ be a new module. A new build plugin is a supply-chain change (`review-k8s`, the 
 AC1. `./mvnw verify` fails on a call of `toLowerCase()` or `toUpperCase()` without a locale in any module's main
 code, shown on a throwaway branch or by a test of the configuration.
 AC2. The plugin's version is pinned the way the root POM pins its other plugins, and Renovate tracks it.
-
-### 0-330. The autopilot pushes and opens pull requests with the bot's classic PAT
-
-**Track:** Factory – ulepszenia
-**Type:** security · **Priority:** Medium · **Status:** Open (ADR-0066, 2026-11-30; phase 3 of
-`.ai/context/migration/interim.md`); the three pull requests are done: the app and its ruleset (PR #813, 2026-12-13),
-`factory` PR #43 (merged as `1ef82b41`, 2026-12-15) and the pin with the devcontainer (2026-12-15). Left: AC2's run on
-the new token, and AC5 a week after it.
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (`.github/repository-settings/`, `.devcontainer/`, `.factory/autopilot.json`, `.factory/plugin.pin`,
-`.github/scripts/check-factory-copies.rb` and its test, and in `profitbuild/factory` `dispatcher/bin/dev-token.mjs`, `plugins/autopilot/scripts/preflight.sh`,
-`plugins/autopilot/agents/shipper.md` and their tests: owner-only), docs (`docs/ai-factory.md` "Setup", README
-"Infrastructure Hardening", ADR-0034 and ADR-0052 as amended)
-
-**Problem.** In the devcontainer the autopilot uses the bot's classic PAT (`repo`, `read:org`, held in the volume
-`incident-platform-gh`), next to code an agent runs (#0-116). The bot has Write on this repository only, so that is what
-the token reaches today, and any repository the bot is later invited to. Stolen, it works until it expires (90 days are
-advised, nothing enforces it), and the bot's role lets it rewrite or delete the owner's own branches.
-
-**Decided (the owner, 2026-12-13): an app of the autopilot's own, `profitbuild-autopilot`.** Not builder-app, as this item
-first proposed: its token gets an empty list of `autopilot-stop` issues and no error, and a fourth permission would
-stop the paused dispatcher. The probes and the rejected options are in ADR-0034, "Amendment (#0-330)".
-
-**Work, in three pull requests:**
-1. Here (done): the app as a file, and the ruleset `factory` names it. Then a probe of writing: its push to
-   `factory/**` passes and one to another branch is refused, and its draft pull request starts CI.
-2. `profitbuild/factory`: `dev-token.mjs` mints this app's token, with its five permissions; the preflight (AC1, AC4);
-   `shipper.md` takes a commit's type from the item's **Type:**, not from the branch's prefix.
-3. Here: the pin; the devcontainer reads the token from a file the host keeps fresh, mounted read-only, as `factory`'s
-   does, and holds no `gh` login; `branchPrefixes` gives `factory` for every type (one with a slash, `factory/fix`, is
-   refused by the configuration's check, the push guard and the branch pattern); the commit identity; the docs.
-
-**Acceptance criteria.**
-AC1. The devcontainer holds no classic PAT; `git` and `gh` there use a token of `profitbuild-autopilot` that reaches
-     this repository alone, and the preflight refuses any other (a test: a user's token, a token of two repositories).
-     The app's private key never enters the container, nor a directory that holds it: `dev-token.mjs` refuses to write
-     the token beside the key, and a check refuses a mount of the key's directory in `devcontainer.json`.
-AC2. A run pushes its branch and opens its PR under that token, CI runs on it, and the ruleset still requires the
-     owner's approval (a run recorded in the PR).
-AC3. `docs/ai-factory.md` "Setup" and the ADRs say how the token is minted and renewed, and what a run does when the
-     host stops renewing it.
-AC4. The preflight never takes an empty list for "no stop": it reads the issues with the stop label in every state,
-     refuses when there is none at all (the token may not see them, or the product never had one) and when one is
-     open (tests of the three). `autopilot-init` (#0-395) gives a new product its first one, closed.
-AC5. A week after the switch the bot's PAT is revoked and the bot's Write removed (`writers` in `repository.json`): only
-     that takes the owner's branches out of its reach.
-AC6. The app's permissions are one list on both sides: `check-factory-copies.rb` holds `dev-token.mjs`'s equal to
-     `apps/profitbuild-autopilot.json`'s, as it does builder-app's (ADR-0061, G2; a test).
 
 ### 0-331. A bug reaches the autopilot only through a pull request to `BACKLOG.md`
 
@@ -6115,6 +6066,8 @@ AC1. The fixture runs the autopilot on an app's token: its own app on its accoun
      `profitbuild` (#0-389) with an installation there, minted by `dev-token.mjs` with its options.
 AC2. Its devcontainer mounts the token as this product's does, and keeps no `gh` login; one run on it is recorded in
      `plugin.md`.
+AC3. The old bot account is gone from it: its Write on the fixture and its entry in `writers`, and its name in the
+     devcontainer's environment (its PAT is revoked since 2026-12-31, #0-330 AC5).
 
 ---
 

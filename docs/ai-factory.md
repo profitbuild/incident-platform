@@ -66,7 +66,7 @@ from it.
 | 1 | Use the panel by hand: `/autopilot:review` (same agents and rules as the autopilot; it runs the same test gate on the working tree first) | you trust its findings on your own changes |
 | 1b | Plan the order: `/autopilot:plan-backlog` proposes `.ai/plan/queue.md` (order, Touches, why); you edit and merge it | a queue you agree with is on `main` |
 | 2 | **Shadow mode** (default): `/autopilot:backlog-autopilot` opens PRs, never merges; you merge, and label the bot's PRs from your own account (#0-126) (`human:agree`, `human:fp-<dim>`, `human:missed-<dim>`; optionally `human:introduced-<stage>`) | ~10 PRs, and you agreed with the merge decision in ≥ 9 |
-| 3 | Auto-merge, after #0-116 (code an agent runs must not be able to drop the devcontainer's firewall) and the decision on which paths need the owner's review (#0-153: `.dockerignore`, `.ai/context/`, `.ai/decisions/`); #0-113's bot account and rulesets are in place: set `allow_auto_merge` to `true` in `.github/repository-settings/repository.json`, set `required_approving_review_count` to 0 in `rulesets/main.json`, and remove the shadow-mode `*` line of `.github/CODEOWNERS` (#0-153 decides which paths stay owned; a PR touching none then merges on green checks), and `apply` them (Setup step 3), after checking that the autopilot's app still holds no Workflows permission (`.github/repository-settings/apps/profitbuild-autopilot.json`, which `repository-settings.rb check` compares with GitHub: with it, the app could push a workflow whose token reports a required check, ADR-0034), in the plugin's `plugins/autopilot/settings/core.json` remove `Bash(gh pr merge *)` from `deny` (keep the `--admin` deny) and add `Bash(gh pr merge * --squash --auto)` to `allow`, then run `plugins/autopilot/bin/autopilot-settings`; run with `{"shadow": false}` | — |
+| 3 | Auto-merge, after #0-116 (code an agent runs must not be able to drop the devcontainer's firewall) and the decision on which paths need the owner's review (#0-153: `.dockerignore`, `.ai/context/`, `.ai/decisions/`); #0-113's rulesets and the autopilot's app (#0-330) are in place: set `allow_auto_merge` to `true` in `.github/repository-settings/repository.json`, set `required_approving_review_count` to 0 in `rulesets/main.json`, and remove the shadow-mode `*` line of `.github/CODEOWNERS` (#0-153 decides which paths stay owned; a PR touching none then merges on green checks), and `apply` them (Setup step 3), after checking that the autopilot's app still holds no Workflows permission (`.github/repository-settings/apps/profitbuild-autopilot.json`, which `repository-settings.rb check` compares with GitHub: with it, the app could push a workflow whose token reports a required check, ADR-0034), in the plugin's `plugins/autopilot/settings/core.json` remove `Bash(gh pr merge *)` from `deny` (keep the `--admin` deny) and add `Bash(gh pr merge * --squash --auto)` to `allow`, then run `plugins/autopilot/bin/autopilot-settings`; run with `{"shadow": false}` | — |
 | 4 | Audits every 10 items (the preflight stops with "audit due"): `/autopilot:audit` runs both targets — `reviewers` (one analyst per dimension) and `pipeline` (backlog #0-121: every case traced from the stage that introduced it to the one that detected it, with why each stage between let it through) — one report each | acceptance of recommendations stays in 40–80% |
 | 5 | Later: cloud runs; a stage of the pipeline audit gets its own analyst only when the data shows it produces most of the cases. Never: two items at once (#0-114, decided against) | — |
 
@@ -162,10 +162,10 @@ has no item yet: `.ai/context/migration.md`.
    nothing to set by hand. git reads no `~/.gitconfig` in the container (`GIT_CONFIG_GLOBAL=/dev/null`), so a credential
    helper an IDE writes there never sees the token. At the switch from the bot's PAT, delete its old volume, which the
    container no longer mounts but code with Docker could (#0-116): `docker volume rm incident-platform-gh`; the PAT
-   itself is revoked a week later (#0-330 AC5). The app may push only branches under `factory/` (the ruleset `factory`), so every item's
+   itself is revoked and the bot's Write removed since 2026-12-31 (#0-330 AC5). The app may push only branches under `factory/` (the ruleset `factory`), so every item's
    branch is `factory/<item>-<slug>` (`.factory/autopilot.json` `branchPrefixes`), and a branch of yours cannot be
-   pushed from this container: ship your own work from the host. You work in the same container as the bot: a commit
-   you make there is the bot's too. `.claude/settings.local.json` is personal: its allow rules would merge into the
+   pushed from this container: ship your own work from the host. You work in the same container as the app's bot: a commit
+   you make there is that bot's too. `.claude/settings.local.json` is personal: its allow rules would merge into the
    autopilot's `dontAsk` session, so the preflight refuses to start while it exists in the workspace (the
    container mounts the same directory). It is gitignored and never committed; keep it out of the workspace
    (rules you want on the host belong in `~/.claude/settings.json` there, which the container does not
@@ -174,7 +174,7 @@ has no item yet: `.ai/context/migration.md`.
    permissions of its file in `.github/repository-settings/apps/` (#0-330; `check-factory-copies.rb` holds them equal
    to what `factory`'s `dev-token.mjs` asks for); one issue labelled `autopilot-stop`, opened and closed once: the
    preflight refuses while it sees none in any state, since an empty list could also mean a token that may not read
-   issues (#0-330 AC4). Until #0-330 AC5 (a week after the switch) the old bot account keeps its Write; the labels listed in
+   issues (#0-330 AC4). The labels listed in
    #0-113 (created 2026-10-09), and `needs-decision` since #0-227 (`gh label create needs-decision --color D93F0B
    --description "autopilot: acceptance left a question"`: the preflight refuses until it exists). The rest is files in `.github/repository-settings/`, never set in the UI:
    the ruleset `main` (a PR with your approval of its last push: `.github/CODEOWNERS` names you for every path

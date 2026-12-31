@@ -1017,7 +1017,8 @@ by PRs #671, #672, #673, #674 and `factory` PRs #18, #19, and done 2026-11-21 wi
   `check-factory-copies.rb` (#0-268) compares with that tag instead of `factory@main`.
 - **Exit:** three items from the queue (each the next one `next-item.sh` gives, named by the owner), each a PR opened by builder-app, reviewed and accepted, merged by the owner.
   Then: ADR-0053 marked superseded by ADR-0060; #0-236, #0-251, #0-253, #0-213, #0-217, #0-226, #0-228, #0-234 closed
-  as done by stage 4; the bot account and `factory-ops` kept for the rollback until stage 5's exit;
+  as done by stage 4; `factory-ops` kept for the rollback until stage 5's exit (the bot account too, as first planned; its access went
+  2026-12-31, #0-330 AC5);
   `.ai/context/migration.md` and this file record the runs (as `stage-3.md` does).
 
 **Record (4.7):** not started.

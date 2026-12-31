@@ -5,7 +5,7 @@
   branch and of the tags, the writers list; "Amendment (#0-272)" below; its second pull request, 2026-11-20: the ruleset
   `factory` and the organization's app installations as files). Title changed by that amendment: it named one
   ruleset guarding `main`. Amended by #0-330 (2026-12-13: the autopilot's own app writes `factory/**` too;
-  "Amendment (#0-330)" below).
+  "Amendment (#0-330)" below; the bot account's access to this repository removed 2026-12-31, its last point).
 - **Backlog:** #0-113 (follow-ups #0-153, #0-154; amended by #0-272, #0-330)
 - **Date:** 2026-10-18
 - **Author:** human (owner chose one ruleset, every CI job as a required check, and that only their own account may bypass it, at merge; written up by Claude Code in the owner's session)
@@ -321,3 +321,10 @@ fails (a deny list was got past five ways in the reviews of the third pull reque
   containers and the SSH agent; until #0-116 the owner runs the autopilot only under watch, by the rules of Setup step
   1 (README "Infrastructure Hardening"). A VM around the devcontainer (#0-116) takes Docker's reach away, not the tests'
   (review round 3 of #0-330's third pull request).
+- **The bot account has no access to this repository any more (2026-12-31, #0-330 AC5).** Both its classic PATs are
+  revoked (the autopilot's, and one made for the build VM and never used), its Write on this repository is removed, and
+  `writers` is empty, so the bypass of the role Write in `branches` and `renovate` reaches the
+  owner alone. Where this ADR names the bot as an actor, it tells what held until then. `apply` changes no
+  collaborator: the owner removed it by hand, and `check` with the owner's token compares the list. Before it, a run on
+  the app's token opened PR #826 (AC2), and nothing was found that still used the PAT but the fixture product's
+  configuration (#0-405).

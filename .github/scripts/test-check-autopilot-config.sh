@@ -160,7 +160,7 @@ expect fail "a volume whose name holds a variable" "$NOT_ALLOWED"
 fresh ghlogin;       mounts 'm + ["source=gh-login,target=/home/dev/.config/gh,type=volume"]'
 expect fail "a volume where gh keeps a login (the old bot token)" "where gh would keep a login"
 fresh oldpat;        mounts 'm + ["source=incident-platform-gh,target=/home/dev/old,type=volume"]'
-expect fail "the old PAT's volume anywhere" "holds the classic PAT of the bot"
+expect fail "the old PAT's volume anywhere" "held the classic PAT of the bot"
 fresh ghparent;      mounts 'm + ["source=gh,target=/home/dev/.config,type=volume"]'
 expect fail "a volume above the place gh keeps a login" "where gh would keep a login"
 fresh ghcase;        mounts 'm + ["source=gh,target=/home/dev/.Config/GH,type=volume"]'

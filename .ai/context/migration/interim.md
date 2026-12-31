@@ -25,7 +25,7 @@ it from today's old path to the owner's week, in phases, each with its exit.
 - Remote Control from the devcontainer's session reaches the phone (`claude --remote-control`, the Claude app's Code
   tab).
 - GitHub Mobile on the phone, signed in with the owner's own account, its notifications on for review requests and
-  mentions. The merge and the `human:*` labels must be the owner's (the session holds the bot's token and never
+  mentions. The merge and the `human:*` labels must be the owner's (the session holds the app's token and never
   merges, ADR-0066), and its review request on a `pr-ready` PR reaches the phone through it. A BLOCKED draft mentions
   no one: ntfy's push carries its link (#0-328). ntfy stays the one channel the factory itself sends on; GitHub's
   pushes come on top, from GitHub.
@@ -165,7 +165,7 @@ item after each of its steps; phase 3's items are done in the plugin's form only
 | 10 | #0-236 | the run's state out of the working tree (reopened by the owner on 2026-12-13, before its PR) |
 | 11 | #0-316 | a lean `CLAUDE.md`: every agent call reads it, and on a subscription each read draws on the limits |
 | 12 | #0-212 | each commit says which run and agent wrote it: with #0-204 (open) since 2026-12-27; #0-396 had taken it in on 2026-12-13 |
-| 13 | #0-330 | an app's token that lives an hour instead of the bot's classic PAT (its own app, not builder-app: 2026-12-13); in use since 2026-12-15, AC2's run and AC5 left |
+| 13 | #0-330 | an app's token that lives an hour instead of the bot's classic PAT (its own app, not builder-app: 2026-12-13); in use since 2026-12-15; done 2026-12-31: a run on it (PR #826), the bot's PAT revoked and its Write removed |
 | 14 | #0-331 | the queue in GitHub Issues: a bug from the phone, with no pull request |
 | 15 | #0-263 | a bug fix's test is run on the code before the fix |
 | 16 | #0-264 | a green PR is not merged on a base that moved under it |
