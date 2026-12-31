@@ -255,6 +255,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-419](#0-419-nothing-lets-an-agent-propose-an-entry-to-the-factorys-log-of-security-findings) | Nothing lets an agent propose an entry to the factory's log of security findings | security | Low | Open |
 | [0-420](#0-420-planningmd-still-forbids-two-items-that-share-a-file-to-run-at-once) | `planning.md` still forbids two items that share a file to run at once | docs | Low | Open |
 | [0-421](#0-421-the-claim-settling-round-takes-the-implementers-free-text-and-leaves-three-loose-ends) | The claim-settling round takes the implementer's free text, and leaves three loose ends | ci | Low | Open |
+| [0-422](#0-422-autopilot-backlog-shows-can-start-for-an-item-another-session-works-on-in-its-own-clone) | `autopilot-backlog` shows "can start" for an item another session works on in its own clone | ci | Medium | Open |
 
 ---
 
@@ -6328,3 +6329,64 @@ AC5. After a round that is taken back, a file the implementer left untracked nei
      commit (a test).
 AC6. `_common.md` "Rounds" describes the claim-settling round, and `SETTLE_NOTE` does not contradict it.
 AC7. The pin moves here.
+
+---
+
+### 0-422. `autopilot-backlog` shows "can start" for an item another session works on in its own clone
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2026-12-31: the view said that #0-226 can start while a
+session was working on it.
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-403, #0-420 (the same script's header)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/tests/test-autopilot-backlog.sh`, `CONTRIBUTING.md`; here: the pin and the pinned copy: owner-only), root (`CLAUDE.md`), docs (`docs/ai-factory.md`)
+
+**Problem.** Every session works in a clone of its own (`CLAUDE.md`, "A clone of its own"), and pushes when its change is
+reviewed. `autopilot-backlog` finds work in progress in three places: the open pull requests' branches here, the local
+branches of the clone it runs in, and the titles of the open pull requests of `profitbuild/factory`. So an item is "can
+start" from the first edit until its pull request, which is most of the work. Its last lines say that it does not see
+work not pushed in another clone, but the row itself says "can start". On 2026-12-31, of five items in progress in the
+clones beside this one it saw two:
+
+| Clone | Branch | Item | The view |
+|---|---|---|---|
+| `factory-0-226` | `fix/autopilot-scope-record` | #0-226 | can start (wrong) |
+| `factory-0-397` | `feat/autopilot-ship` | #0-397 | can start (wrong) |
+| `factory-0-236` | `feat/autopilot-state-in-git-dir` | #0-236 | can start (wrong; with 5 groups shown) |
+| `factory-0-396` | `feat/autopilot-commit-format` | #0-396 | in progress, by factory#63's title |
+| `factory-0-336` | `feat/autopilot-ntfy-topic-file` | #0-336 | in progress, by factory#65's title |
+
+None of the five branches names its item; every directory does.
+
+**Options.**
+- **A. The view reads the clones beside this one** (recommended). The work shows from the moment its branch exists, with
+  no push, no CI run and no step a session must remember. It sees one machine only, where all the sessions are today.
+- **B. A draft pull request when the work starts** (the owner's first idea). Seen from everywhere, and the view reads its
+  title already, several items included. It needs an empty commit, starts CI, leaves drafts of abandoned work, and
+  goes against the owner's rule that a pull request opens after the review, with `/myship`.
+- **C. The branch pushed when the work starts.** Seen from everywhere and without a pull request, but a session has to
+  remember it, and the view has to read the branches of both repositories.
+
+**Approach (draft, A).** For each directory beside the clone's root that is a clone of this product's repository or of the
+one `.factory/plugin.pin` names, and that is not on its base branch, the items its branch or its directory names are in
+progress, with the clone's name as the note. One rule goes with it: a branch names every item it works on
+(`fix/0-226-0-228-scope-record`), since a directory often names only the first. The match is the view's own, as
+`TITLE_ITEMS_JQ` is: `next-item.sh`'s lock (`LOCKED_BY_JQ`) does not change, so a leftover clone never holds the
+autopilot back.
+
+Known limits, to say in the script's header: a clone left on the branch of an item that is still Open (one pull request
+of several merged) shows it in progress until the clone is moved to its base branch; work on another machine is not seen.
+
+**Acceptance criteria (draft).**
+AC1. An item named by the branch or by the directory of a clone beside this one, of this repository or of the plugin's, is
+     in progress, and the row names the clone. A clone on its base branch, or of another repository, says nothing.
+AC2. An item in `BACKLOG-DONE.md` stays done, whatever clone names it.
+AC3. A branch that names several items (`fix/0-226-0-228-scope-record`) marks each of them; #0-4 is never #0-40 (cases as
+     `item-pr-titles.tsv`'s).
+AC4. The view still writes nothing, and runs nothing that another clone's configuration names (its hooks, its
+     `core.fsmonitor`): it reads that clone's branch and the address of its origin only.
+AC5. A clone it cannot read is named in the output, and does not stop the view.
+AC6. The legend, the script's header and `docs/ai-factory.md` say what is read and what is still not seen.
+AC7. `CLAUDE.md` "Branch first" and factory's `CONTRIBUTING.md` say that a branch names every item it works on.
+AC8. `test-autopilot-backlog.sh` covers AC1 to AC5 on clones it makes; `next-item.sh`'s choices do not change
+     (`test-queue.sh` passes as it is).
+AC9. The pin moves here.
