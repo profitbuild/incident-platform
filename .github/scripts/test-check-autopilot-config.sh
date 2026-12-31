@@ -94,6 +94,11 @@ fresh scanup;        change .factory/autopilot.json '.secretScan.command = "a/..
 expect fail "a secretScan command with .." "secretScan is not {command: <a path in the repository>}"
 fresh scandash;      change .factory/autopilot.json '.secretScan.command = "-x.sh"'
 expect fail "a secretScan command git or bash would read as an option" "secretScan is not {command: <a path in the repository>}"
+# verifierDomains (backlog #0-358): a host and the start of a path. The other spellings are the plugin's own tests'.
+fresh wholehost;     change .factory/autopilot.json '.verifierDomains += ["github.com/"]'
+expect fail "a whole host in the verifier's fetch list" "each a host and the start of a path, never a whole host"
+fresh hostpath;      change .factory/autopilot.json '.verifierDomains += ["example.org/security-"]'
+expect pass "a host and the start of a path in the verifier's fetch list"
 fresh noprofile;     change .factory/autopilot.json '.profile = "quarkus"'
 expect fail "a profile the plugin does not hold" "plugins/autopilot/profiles/quarkus/profile.json: cannot read it as JSON"
 fresh noscript;      rm "$R/plugins/autopilot/profiles/spring-boot/build.sh"

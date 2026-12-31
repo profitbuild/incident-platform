@@ -217,7 +217,7 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
 | [0-353](#0-353-the-record-that-the-plugins-hooks-are-live-is-not-tied-to-one-call) | The record that the plugin's hooks are live is not tied to one call | ci | Low | Open |
-| [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Medium | Open |
+| [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Low | Open |
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
 | [0-358](#0-358-no-check-refuses-a-verifierdomains-entry-that-is-a-whole-host) | No check refuses a `verifierDomains` entry that is a whole host | security | Low | Open |
 | [0-359](#0-359-the-profiles-hook-list-is-read-from-the-working-tree-at-every-call-with-no-integrity-check) | The profile's hook list is read from the working tree at every call, with no integrity check | security | Low | Open |
@@ -5014,56 +5014,48 @@ AC3. `test-hooks.sh` and `test-preflight.sh` cover a record of another call and 
 ### 0-355. The verifier has no source for a claim about a dependency's own code
 
 **Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the live test of #0-346 step 4a.2a (#0-86, 2026-12-04, the owner).
-Option B (a dependency's sources, no new network) moved to #0-415 (the owner, 2026-12-21), then to #0-418 (2026-12-22): what
-is left here is A, the web sources, for what is not code (reference docs).
+**Type:** ci · **Priority:** Low · **Status:** Open, deferred (the owner, 2026-12-29, the `/autopilot:research` of
+package 14). It comes back at the first claim that #0-415's round does not settle by a test and a reference page would.
+From the live test of #0-346 step 4a.2a (#0-86, 2026-12-04, the owner). A dependency's sources (option B, no new network)
+moved to #0-415 (2026-12-21), then to #0-418 (2026-12-22): what is left here is the web sources, for what is not code.
 **Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-346 (step 4a.2b: the verifier's domains are `.factory/autopilot.json`'s, read from the base)
-**Touches:** factory (`.factory/autopilot.json` `verifierDomains`, `.claude/settings.autopilot.json` `WebFetch(domain:…)`, `.devcontainer/init-firewall.sh` `ALLOWED_DOMAINS`, `.claude/agents/verifier.md`: owner-only; option B's files are #0-418's), docs (ADR-0037 amended or a new ADR, `docs/ai-factory.md`), root (README.md "Infrastructure Hardening")
+**Touches:** factory (`.factory/autopilot.json` `verifierDomains`, `.claude/settings.autopilot.json` `WebFetch(domain:…)` (generated), `.devcontainer/init-firewall.sh` `ALLOWED_DOMAINS`, `scripts/factory-admin/build-vm/provision.sh`'s copy of it; in `profitbuild/factory`: `plugins/autopilot/agents/verifier.md`, then `.factory/plugin.pin` here: owner-only), docs (ADR-0037 amended or a new ADR, `docs/ai-factory.md`), root (README.md "Infrastructure Hardening")
 
-**Problem.** #0-86 stopped BLOCKED twice (draft PR #753) on four claims about Spring Boot's own code
-(`AutoConfigurationExcludeFilter`, `TestTypeExcludeFilter`, `AnnotatedClassFinder` and what a test did on main's code):
-the reviewers cannot read a dependency's code, and the verifier's six sources (OSV, GitHub advisories, Maven Central
-metadata, Tomcat's and Spring's security pages) are advisories and versions, not code or reference docs. The owner
-settled each by hand (`javap` of the jars in `~/.m2`, a test run on main), so every such item costs a resume per round
-and the owner's time, and a claim accepted unread is a hole. A backend product's claims are mostly of this kind
-(Spring, Hibernate, Kafka, Flyway, Testcontainers, the JDK, Maven's plugins, a base image).
+**Problem.** #0-86 stopped BLOCKED twice (draft PR #753) on four claims, three about Spring Boot's own code and one
+about a test run on main's code: the reviewers cannot read a dependency's code, and the verifier's six sources (OSV,
+GitHub advisories, Maven Central metadata, Tomcat's and Spring's security pages) are advisories and versions, not code or
+reference docs. The owner settled each by hand.
+Since then #0-367 stopped such a claim from blocking, and #0-415's round tries to settle it by a test.
 
-**Approach (to decide; FAC-S02: an allow-list entry is a host *and* path prefix nobody but its owner can write under,
-https, no query string).**
-- (A) More web sources, each pinned to the version the gate resolved (`dependency-tree-r<n>.txt`), as path prefixes:
-  - Spring's sources at a tag, `github.com/spring-projects/<repo>/blob/` (spring-boot, spring-framework,
-    spring-security, spring-kafka): github.com is open in the firewall and the settings already; a `blob/` path under the
-    vendor's organisation holds only its tagged code (not `github.com/spring-projects/` whole: issues and pull requests
-    are anyone's text).
-  - Reference docs by version: `docs.spring.io/spring-boot/`, `docs.spring.io/spring-framework/reference/`;
-    `docs.jboss.org/hibernate/orm/`; `kafka.apache.org/documentation/`; `documentation.red-gate.com/fd/` (Flyway);
-    `java.testcontainers.org/`; `docs.oracle.com/en/java/javase/21/docs/api/` (the JDK); `www.postgresql.org/docs/16/`.
-  - Maven: `maven.apache.org/surefire/`, `maven.apache.org/plugins/` (the plugins' parameters); Maven Central is there
-    (`repo1.maven.org/maven2/`), but a `-sources.jar` is binary, which WebFetch cannot read.
-  - Docker: `docs.docker.com/reference/` (the Dockerfile and Compose reference); the official images' definitions,
-    `github.com/docker-library/official-images/blob/` and `github.com/docker-library/<image>/blob/` (what a tag such as
-    `postgres:16-alpine` is built from). Docker Hub's pages are rendered by script and its API pages by query string:
-    neither fits.
-  Every new host is a new egress: `init-firewall.sh` opens it for every process of the container, by IP (FAC-S02), so
-  each is a decision of its own; a docs host can carry data in a path to its own logs only.
-- (B) No new network (moved to #0-418, 2026-12-22, where the local repository is measured to hold no `-sources.jar`, so
-  the sources are downloaded): the gate (or a profile script) copies the sources of the classes a claim names, from the
-  resolved version's `-sources.jar` in the local Maven repository (or `javap -p` output where none is published), into
-  `.ai/runs/`, where the verifier's read scope already reaches (a new `--name` pattern). Exact to the resolved version,
-  no new egress, but a step of the gate that has to know the claimed classes (the reviewers name them in `unverified`,
-  or the verifier asks for them in a second step), and stack-specific (the spring-boot profile's).
-- (C) Both: B for a dependency's own code, A for reference docs that are not code (a Dockerfile instruction, a JDK
-  contract, a Maven plugin's parameter).
+**Why it waits (2026-12-29, measured on every autopilot PR so far).** 14 claims were left unsettled, in 5 pull requests:
+8 about how Spring's code behaves (a test, #0-415, then its sources, #0-418), 4 about rendered k8s manifests (#0-368), one
+CI result and one test run on main's code. None was about Docker, the JDK or a Maven plugin, what this item would add.
+Spring's reference pages were read for the claims about its code: they settle half of one (the listener's order constant).
+ADR-0037 adds a host only when a claim needs it.
+
+**What an entry must hold (FAC-S02), and what the first draft of this item got wrong.**
+- **GitHub's `blob/` is not the vendor's alone.** `github.com/<owner>/<repo>/blob/<sha>/` also serves the commits of
+  anyone's fork, and so does `blob/v`: `v<anything>-<n>-g<sha>`, a name `git describe` prints, is served as that commit
+  (measured on `spring-projects/spring-boot`, 2026-12-29 and 2026-12-31; SF-2026-03 in `profitbuild/factory`). Whether a
+  whole tag with its slash (`blob/v3.5.16/`) holds is not measured: open. Until it is, no `blob/` prefix.
+- **Version-pinned pages only (AC2).** Versioned: `docs.spring.io/spring-boot/3.5/` (by minor, not by patch),
+  `kafka.apache.org/39/`, `www.postgresql.org/docs/16/`, `docs.oracle.com/en/java/javase/21/`. Serving the current version
+  only, so refused: `docs.docker.com/reference/`, `maven.apache.org/plugins/`, `kafka.apache.org/documentation/`.
+- **Hosts move:** `docs.jboss.org/hibernate/` now redirects to `docs.hibernate.org`, and WebFetch does not follow a
+  redirect to another host.
+- **Every new host is a new egress** for every process of the container, by IP. `docs.spring.io` has the addresses of
+  `spring.io`, and `maven.apache.org` and `kafka.apache.org` those of `tomcat.apache.org` (2026-12-29), so they open
+  none; each other host is a decision of its own.
 
 **Acceptance criteria (draft).**
-AC1. The three claims about Spring Boot's code of #0-86's two runs (`ver-9c34e863`, `ver-ea96cf8d`, `ver-7f620d0c`;
-     `ver-b9a7449d` was about a test run on main's code, a gate's matter) are answered `verified` with a source and a
-     quote, by the verifier, in a replay on their claims.
-AC2. Every new source is version-pinned (a tag, a version path, or the resolved artifact), and the verifier's definition
-     says to use the version of the gate's `dependency-tree`.
-AC3. A new web prefix is in `verifierDomains`, the settings' `WebFetch(domain:…)` and the firewall, and
-     `check-web-access.sh` passes; no prefix lets anyone but the vendor write under it (no issues, pull requests,
-     comments, gists or user content), and the README "Infrastructure Hardening" names each new egress.
+AC1. The claim that brought this item back is answered `verified` with a source and a quote, by the verifier, in a replay
+     of it.
+AC2. Every new source is version-pinned (a version path), and the verifier's definition says to use the version of the
+     gate's `dependency-tree`.
+AC3. A new web prefix is in `verifierDomains`, the settings' `WebFetch(domain:…)`, the firewall and the build VM's copy of
+     it, and `check-web-access.sh` and `check-allowlists.sh` pass; no prefix lets anyone but the vendor write under it (no
+     issues, pull requests, forks' commits, comments, gists or user content), and the README "Infrastructure Hardening"
+     names each new egress.
 AC4. (Moved with option B to #0-415 AC3, 2026-12-21, then to #0-418, 2026-12-22.)
 
 ---
@@ -5096,7 +5088,7 @@ AC2. One rule for a hook's name, the schema's (a `.sh` file name, no `..`, uniqu
 **Track:** Factory – migracja kompromisowa
 **Type:** security · **Priority:** Low · **Status:** Open. From review rounds 1 and 2 of #0-346 step 4a.2b (security, FAC-S02 and its rule gap; the owner, 2026-12-04: to the backlog).
 **Autopilot:** human-only · **Risk:** high · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`plugins/autopilot/scripts/_config.sh` `CONFIG_CHECK_JQ`, `plugins/autopilot/schemas/autopilot.schema.json`, `.github/scripts/check-web-access.sh`, `.github/scripts/test-check-autopilot-config.sh`, `.github/scripts/test-web-access.sh`)
+**Touches:** factory (`plugins/autopilot/scripts/_config.sh` `CONFIG_CHECK_JQ`, `plugins/autopilot/schemas/autopilot.schema.json`, `.github/scripts/test-check-autopilot-config.sh`)
 
 **Problem.** FAC-S02 says an allow-list entry is a host and a path prefix, never a whole host. Since step 4a.2b the
 verifier's list is `.factory/autopilot.json`'s `verifierDomains`, read by `webfetch-allowlist.sh` from the base, and
@@ -5107,7 +5099,8 @@ the rule is held by review alone. `.factory/` is Owner-only, so only the owner's
 **Acceptance criteria (draft).**
 AC1. `config_load` refuses a `verifierDomains` entry with nothing after the host's `/` (and the schema's pattern says
      the same); `test-check-autopilot-config.sh` has the case.
-AC2. `check-web-access.sh` fails on such an entry too, with a case in `test-web-access.sh`.
+AC2. Dropped (the owner, 2026-12-29): `check-web-access.sh` would repeat the rule, and `check-autopilot-config.sh` already
+     runs `config_load`'s validator on the same file in the same job (Factory guards).
 
 ---
 
@@ -6291,8 +6284,9 @@ AC3. A proposed entry that would describe a way past a control before its fix is
 (`.ai/context/migration/plugin.md`, "Sessions at once"): 56 of the last 60 pull requests merged by then changed
 `BACKLOG.md`. The plugin's `planning.md`, "Touches", still says that two items that share a file should not be worked on
 at the same time, so a session that reads it puts work in a row that could run side by side. The same paragraph says
-that no script compares two items' Touches, which is untrue since #0-403: `autopilot-backlog` does, and warns. The header
-of `autopilot-backlog` says that the owner runs up to two sessions, a number that no longer holds.
+that the plugin's copy is not compared, which is true only of `plugins/autopilot` named as a whole: `autopilot-backlog`
+compares a file or a directory in it, and a path with one above or below it (the challenge of #0-358's pin, 2026-12-31).
+The header of `autopilot-backlog` says that the owner runs up to two sessions, a number that no longer holds.
 
 **Approach (draft).** Change the text in `profitbuild/factory` and move the pin here. The rule there names no product:
 its examples are general (a shared module, a message's contract, a table), not this repository's.
@@ -6301,10 +6295,12 @@ its examples are general (a shared module, a message's contract, a table), not t
 AC1. `planning.md` says that two items do not run at once when they change the same behaviour or one changes what the
      other builds on, even in different files; that sharing a file is fine when the edits are independent; and that the
      one that merges second takes in the base branch, runs its checks again and checks its numbers.
-AC2. `planning.md` says that `autopilot-backlog` compares the Touches of the queue's rows and warns, and that the warning
-     blocks nothing.
+AC2. (Done with #0-358's pin, profitbuild/factory#62.) `planning.md` says that `autopilot-backlog` compares the Touches of
+     the queue's rows and warns, and that the warning blocks nothing.
 AC3. The header of `autopilot-backlog` names no number of sessions.
 AC4. The pin moves here, and the sentence of `.ai/context/migration/plugin.md` that names this item goes.
+AC5. `planning.md` says that only the plugin's copy named as a whole is left out of that comparison, and that a file or a
+     directory in it is compared, as is a path with one above or below it.
 
 ---
 
