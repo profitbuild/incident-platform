@@ -253,10 +253,10 @@ Code, Javadoc, config comments and commits reference items as `backlog #N`.
 | [0-410](#0-410-nothing-checks-the-index-annotations-of-incident--escalation--oncall--and-postmortem-service) | Nothing checks the `@Index` annotations of incident-, escalation-, oncall- and postmortem-service | tech-debt | Low | Open |
 | [0-411](#0-411-nothing-checks-a-stored-enums-values-against-its-columns-check) | Nothing checks a stored enum's values against its column's `CHECK` | bug | Medium | Open |
 | [0-412](#0-412-the-path-gate-does-not-see-a-file-whose-name-git-quotes) | The path gate does not see a file whose name git quotes | bug | Low | Open |
-| [0-415](#0-415-an-unverifiable-claim-reaches-the-owner-without-anyone-trying-to-settle-it) | An unverifiable claim reaches the owner without anyone trying to settle it | ci | Medium | Open |
 | [0-418](#0-418-a-claim-about-a-dependencys-code-has-no-source-the-verifier-can-read) | A claim about a dependency's code has no source the verifier can read | ci | Low | Open |
 | [0-419](#0-419-nothing-lets-an-agent-propose-an-entry-to-the-factorys-log-of-security-findings) | Nothing lets an agent propose an entry to the factory's log of security findings | security | Low | Open |
 | [0-420](#0-420-planningmd-still-forbids-two-items-that-share-a-file-to-run-at-once) | `planning.md` still forbids two items that share a file to run at once | docs | Low | Open |
+| [0-421](#0-421-the-claim-settling-round-takes-the-implementers-free-text-and-leaves-three-loose-ends) | The claim-settling round takes the implementer's free text, and leaves three loose ends | ci | Low | Open |
 
 ---
 
@@ -6262,102 +6262,6 @@ AC4. The pin moves here to the factory commit that does it.
 
 ---
 
-### 0-415. An unverifiable claim reaches the owner without anyone trying to settle it
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open; part a done (factory#56, pinned 2026-12-25: `rewind-branch.sh`,
-the profile's `testPaths`, `deltaOutsideTests`); part b1 done (factory#59, pinned 2026-12-30: `run-tests.sh --clean`, only
-an added regular file is a new test, the hooks read the lock's first line); part b2 (the round in the workflow) next.
-From the analysis of package 6 (#0-356, #0-334; the owner, 2026-12-21). It takes over #0-356 (whose stop #0-367 removed) and #0-369 (a claim about the
-change's own behaviour becomes a test: one round for both, review round 1 of this reshaping, ARC-02). Narrowed to a test
-by its `/autopilot:research` (the owner, 2026-12-22): a dependency's sources, #0-355's option B, are #0-418, after this
-round's counts.
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (in `profitbuild/factory`: `plugins/autopilot/workflows/backlog-autopilot.js`,
-`plugins/autopilot/agents/implementer.md` and `implementer-light.md`, a script under `plugins/autopilot/scripts/` that
-resets the branch, `plugins/autopilot/profiles/spring-boot/profile.json` and `plugins/autopilot/schemas/profile.schema.json`
-(the profile's test paths), `plugins/autopilot/skills/ship-record/SKILL.md`, `plugins/autopilot/rules/audit.md`, their
-tests under `plugins/autopilot/tests/`; `.factory/plugin.pin` here: owner-only), docs (`docs/ai-factory.md`, ADR-0037
-amended)
-
-**Problem.** Since #0-367 a claim the verifier answers `unverifiable` no longer stops the run: it goes on to acceptance
-and ships a ready PR labelled `needs-decision`, the claim quoted first. Nobody tries to settle it before: the implementer
-never gets it, acceptance does not see it, and the owner settles it alone at review. Every such claim so far was about
-how a dependency's code behaves (#0-86: three about Spring Boot's classes; #767: Spring Boot's listener order), and the
-owner settled each with a test or the dependency's code (`javap`, a real start); #767's own tests already showed it.
-The verifier has no source for that (#0-355): it reads the gate's artifact and six advisory hosts.
-
-**Decided (the owner, 2026-12-21).** Before the run ships a claim as a decision, the implementer tries to settle it,
-with no new network. An agent with web search is not part of it: a page or a search result is anyone's text, so it
-could at most add evidence for the owner, never settle a claim; it comes only if this round settles too few (to measure
-on the runs).
-
-**Decided (the owner, 2026-12-22, its `/autopilot:research`).**
-- **A test only.** A test shows the behaviour of the version the change resolves, in this product, which a source can
-  only suggest, and each of the four claims so far could be (PR #767's own tests already showed its claim). A dependency's sources (#0-355's option B)
-  are #0-418, started only when this round's counts (AC4) show claims a test did not settle: they add a download, a
-  checksum, files the verifier reads and a wider read scope, for a case not seen yet.
-- **The round is outside the limit of three**, after the panel approves in any round, and the delta is judged under the
-  round-3 rules (only correctness and security can still block), with no fix after it: the precedent of the acceptance
-  fix (`backlog-autopilot.js`, its `fix-acceptance` branch), not a second kind of round.
-- **The dimensions that raised the claims, plus security and general**, judge the delta, as in every round 2+: the
-  new test runs in the gate.
-- **Who decides that a test settles a claim:** the dimension that raised it, by leaving it out of `unverified` on the
-  re-run; `openClaims()` already reads each dimension's latest word, so no new mechanism. The verifier reads only the
-  gate's files, not the branch's test code. A claim counts as settled only when both hold: the implementer named a test
-  for its id and the dimension left it out; either alone ships it as the owner's decision (fail closed, review round 1
-  of this narrowing, FAC-A02).
-- **Never worse than today.** The delta may change only the profile's test paths. Any other path, a red gate, a
-  blocking finding, or an implementer that gives no answer, a malformed one or throws: a script resets the branch to
-  the head before the round (it is not pushed yet) and the claims ship as `needs-decision`, as today (#0-367). So do a
-  reviewer's `NEEDS_HUMAN`, an upheld dispute or an invalid verdict on the round's delta, and a verifier with no answer
-  in the round: the delta is dropped, so what they objected to is gone (review round 3 of this narrowing, FAC-A02).
-  After a reset the claims that ship are those of the verification before the round: the round's verdicts do not count
-  for `openClaims()`, or a claim a dimension dropped for the test the reset removed would be lost (review round 4). A claim
-  the verifier refutes in the round stops the item, as after the acceptance fix (`backlog-autopilot.js`, its
-  verification after `fix-acceptance`): the change rests on a fact shown false, which a reset would hide (review
-  round 2 of this narrowing, FAC-A02).
-- **Once per item, before acceptance.** The round runs after the panel's approval only; claims the verification after
-  an acceptance fix leaves unsettled ship as today, with no second round (the agent budget, AC7), and the acceptance
-  fix's review sees the round's tests as part of the change (review round 2, ARC-02).
-- Measured for it: the local Maven repository holds no `-sources.jar` (a build never downloads one), so option B
-  downloads, never copies (#0-418).
-
-**Acceptance criteria.**
-AC1. When the verifier answers `unverifiable` on an approved round, the run gives those claims, by id, to the
-     implementer once (a mode of its own), then runs the gate, the dimensions that raised them plus security and
-     general on the delta under the round-3 rules, and the verifier; a claim still `unverifiable` reaches the PR's
-     decision. The round does not count toward the limit of three rounds, and runs after an approval in round 3 too;
-     it runs once per item, before acceptance, never after an acceptance fix (a test of the workflow with a fake
-     agent()).
-AC2. The implementer settles a claim only by a test the gate runs, or leaves it with a reason; it never rewrites a claim.
-     Its answer names, per claim id, the test or the reason. A claim is settled only when the implementer named a test
-     for its id and every dimension that raised it left it out of `unverified` on the re-run; a test named for a claim
-     a dimension still lists, or a claim dropped with no test named, ships as the owner's decision. A reworded claim cannot be
-     told from a new one, so a dimension whose re-run adds any claim settles none of its old ones: a claim it rewords
-     reaches the decision in both wordings, never as settled by the test named for the old one. After the round, every
-     later `openClaims()`, the verification after an acceptance fix included, applies this rule: a claim a dimension
-     dropped counts as settled only with a test named for its id (review round 5 of this narrowing, FAC-A02; a test of
-     each).
-AC3. The round's delta touches only the profile's test paths (a field of `profile.json`, `src/test/` for spring-boot);
-     on any other path, a gate that does not pass, a blocking finding, or an implementer's answer missing, malformed or
-     thrown, a reviewer's `NEEDS_HUMAN`, an upheld dispute or an invalid verdict on the delta, or a verifier with no
-     answer in the round, a script resets the branch to the head before the round and the run ships the claims as
-     today, the claims of the verification before the round, never fewer (the round's verdicts do not count for
-     `openClaims()` after a reset); a claim the verifier refutes in the round stops the item (a test for each).
-AC4. The PR's record (`ship-record`) says, for each claim, whether the round settled it and by which test, or why not,
-     and the audit's stage table (`plugins/autopilot/rules/audit.md`) has the round, so the audit counts how many
-     claims it settles (what decides #0-418 and an agent with web search).
-AC5. #767's claim (`ver-65689f6d`, Spring Boot's listener order) is settled by a test of the round, in a replay of its
-     claims.
-AC6. #0-361's `ver-e9fab8e2` (the class's own `@TestPropertySource` wins over a composed one on a conflicting key, a
-     claim about the change's own behaviour, #0-369's AC2) is settled by a test of the round, in a replay of its claims.
-AC7. The agent budget (`MAX_AGENT_CALLS`, 45) still holds a run with three review rounds, an acceptance fix and this
-     round, or is raised with the reason.
-AC8. ADR-0037 and `docs/ai-factory.md` say it; the pin moves here to the factory commit that does it.
-
----
-
 ### 0-418. A claim about a dependency's code has no source the verifier can read
 
 **Track:** Factory – ulepszenia
@@ -6448,3 +6352,52 @@ AC2. `planning.md` says that `autopilot-backlog` compares the Touches of the que
      blocks nothing.
 AC3. The header of `autopilot-backlog` names no number of sessions.
 AC4. The pin moves here, and the sentence of `.ai/context/migration/plugin.md` that names this item goes.
+
+---
+
+### 0-421. The claim-settling round takes the implementer's free text, and leaves three loose ends
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. Found by `/autopilot:review 1267` of factory#61 (#0-415 part b2,
+round 2, 2026-12-30): security's non-blocking SEC-21 and its rule gap; part b1's `testPaths` point, left by the owner in
+round 1. The three loose ends: `/autopilot:review 67` of the pin here (2026-12-30), architecture, non-blocking.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/workflows/backlog-autopilot.js`,
+`plugins/autopilot/scripts/rewind-branch.sh`, `plugins/autopilot/rules/review/factory.md`,
+`plugins/autopilot/rules/review/_common.md`, their tests; here: the pin and the pinned copy: owner-only)
+
+**Problem.** In the claim-settling round (#0-415) the implementer names, per claim, the test that settles it or a
+reason, and both reach every reviewer of the round's delta as text (cut at 300 characters). It is the implementer's own
+words, so they could ask a reviewer to drop a claim; a claim dropped that way ships as settled, without the owner's
+decision. The trust is the same as the delta's own (the implementer writes both, and a reviewer cannot send anything
+out), so it is not blocking. Two more points of the same round: no `FAC-S` rule of `factory.md` says how one agent's free
+text may enter another's prompt, so a reviewer has nothing to judge it by; and `testPaths` (spring-boot's
+`^([^/]+/)?src/test/java/`) admits any file under the test root, not only source files.
+
+**Three loose ends of the round.**
+- **The budget.** The test of #0-415's AC7 calls its run the longest, but its rounds 1 and 2 fail on blocking findings, so
+  they never call the verifier, and one dimension raises its claims. With claims refuted in rounds 1 and 2 and unsettled
+  ones from all seven dimensions, the review estimated about 47 calls (not measured) against `MAX_AGENT_CALLS`, 45: such
+  an item would stop on the budget, where without the round it would have shipped.
+- **Untracked files.** `rewind-branch.sh` keeps them (`git reset --hard`), and `run-tests.sh` refuses a tree that is not
+  clean: a test the implementer wrote and did not commit stops the gate after an acceptance fix, or goes into that fix's
+  commit.
+- **The rules.** `_common.md` "Rounds" does not describe the round: what its reviewers block, and that they repeat an open
+  claim word for word, is only in the workflow's prompt (`SETTLE_NOTE`). It fails safe: the round is taken back.
+
+**Approach (draft).** Accept `test` only as a path that the round's delta adds under `testPaths` (else the claim is left,
+with no text shown); a `FAC-S` rule on agent text in another agent's prompt (bounded, typed where it can be, shown as
+data); decide whether `testPaths` takes only source files. For the budget, the test first: it builds the longest run and
+counts it, then the limit is raised or the round's panel bounded.
+
+**Acceptance criteria (draft).**
+AC1. A `test` that is not a file the round's delta adds under `testPaths` settles nothing, and its text reaches no prompt
+     (a test of the workflow).
+AC2. `factory.md` has a `FAC-S` rule on one agent's free text in another agent's prompt.
+AC3. The owner decided whether `testPaths` admits only source files, and the profile follows.
+AC4. The AC7 test's run has claims refuted in rounds 1 and 2 and unsettled ones from every dimension, as far as the
+     workflow allows, and stays within `MAX_AGENT_CALLS`, raised with its reason if needed.
+AC5. After a round that is taken back, a file the implementer left untracked neither stops the next gate nor reaches a
+     commit (a test).
+AC6. `_common.md` "Rounds" describes the claim-settling round, and `SETTLE_NOTE` does not contradict it.
+AC7. The pin moves here.

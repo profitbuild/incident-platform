@@ -141,7 +141,8 @@ Changed at the move, with the owner:
 Changed after the move, with the owner (2026-12-21, the analysis of package 6):
 - package 6 is #0-415: before a claim the verifier cannot settle ships as the owner's decision, the implementer tries to
   settle it by a test; no new network. Narrowed by its `/autopilot:research` (2026-12-22): a dependency's sources
-  (#0-355's option B) are #0-418, Low, out of the queue until #0-415's counts show a claim a test did not settle;
+  (#0-355's option B) are #0-418, Low, out of the queue until #0-415's counts show a claim a test did not settle.
+  Done in three factory pull requests (#56, #59, #61; closed 2026-12-31);
 - #0-356 closed: since #0-367 a reworded claim no longer stops a resume, it reaches the PR's decision;
 - #0-369 folded into #0-415 (package 23 keeps #0-376): one round turns a claim into a test, not two mechanisms;
 - #0-334 deferred, Low, out of the queue: it comes back when a third `needs-decision` PR needs a change, or when a new
@@ -239,7 +240,7 @@ review rounds):**
   lists as `deltaOutsideTests` every file the delta changes or deletes and every one it adds outside it (null without a
   previous commit): the claim-settling round of #0-415's part b may only add test code. Part a also brought
   `scripts/rewind-branch.sh`, which takes the run's branch back to a commit of its own (never the lock's base or older,
-  never past what origin holds), for that round when it fails; no run calls it until part b.
+  never past what origin holds), for that round when it fails; part b2 (factory#61, pinned 2026-12-30) calls it.
 
 ## Step 3: the spring-boot profile (#0-345)
 
