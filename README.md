@@ -621,12 +621,14 @@ security boundary, so every rule that matters is also enforced outside the model
   unless it is review-general's (backlog #0-252, ADR-0058; before, the check read the agent's own answers, which the
   model could decline, #0-248). The workflow starts an
   item in code (`plugins/autopilot/scripts/start-item.sh`, backlog #0-209) and switches a resumed run to the owner's branch in
-  code (`plugins/autopilot/scripts/resume-item.sh`, #0-215), so the picker writes nothing: it has no file-writing tool, the
-  `mkdir -p .ai/work/*` and `cp .ai/work/_template/* .ai/work/*` allow rules are gone, and its Bash is
-  `readonly-bash.sh --picker` (read-only git, one `gh pr list` form, `ls .ai/work/0-<n>`; no branch, switch, commit or push,
-  though it reads PR titles an outsider can write). The architect commits in one form only, `-m "<subject>"` with the
-  attribution trailer: `-F`/`--file` would let it put any file it can read into a commit message the shipper pushes
-  (backlog #0-203). The `/autopilot:seed-bugs`
+  code (`plugins/autopilot/scripts/resume-item.sh`, #0-215), so the picker writes nothing. On a resume that script also
+  answers the item's risk, complexity and `Autopilot:` field from the base commit, so the picker's word alone no longer
+  opens the way to an auto-merge (backlog #0-226; the item's status, type and dependencies still rest on it, #0-428). The
+  picker has no file-writing tool, the `mkdir -p .ai/work/*` and `cp .ai/work/_template/* .ai/work/*` allow rules are
+  gone, and its Bash is `readonly-bash.sh --picker` (read-only git, one `gh pr list` form, `ls .ai/work/0-<n>`; no
+  branch, switch, commit or push, though it reads PR titles an outsider can write). The architect commits in one form
+  only, `-m "<subject>"` with the attribution trailer: `-F`/`--file` would let it put any file it can read into a commit
+  message the shipper pushes (backlog #0-203). The `/autopilot:seed-bugs`
   defect-seeder runs the reviewers' read-only Bash (no branch, no commit, no redirect) and edits only the files of the
   change it plants in (`write-scope.sh --seed`, from the run's record `SEED` in `.git/autopilot/`); a factory script commits its
   edit (backlog #0-172, ADR-0047). They read files with the Read tool and

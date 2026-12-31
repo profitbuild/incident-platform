@@ -254,6 +254,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
 | [0-426](#0-426-autopilot-backlog-skips-a-clone-whose-address-differs-in-letter-case-and-prints-a-directorys-name-as-it-is) | `autopilot-backlog` skips a clone whose address differs in letter case, and prints a directory's name as it is | ci | Low | Open |
 | [0-427](#0-427-no-rule-says-that-moving-the-factorys-state-moves-every-reader-and-every-switch-in-force) | No rule says that moving the factory's state moves every reader and every switch in force | ci | Low | Open |
+| [0-428](#0-428-on-a-resume-the-picker-alone-checks-an-items-status-type-and-dependencies) | On a resume the picker alone checks an item's status, type and dependencies | security | Low | Open |
 | [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
 
 ---
@@ -2817,9 +2818,21 @@ said "Scope: not-measured — Touches none · plan none" though #0-192 has a Tou
 predicted reach. `next-item.sh <base> <item>` cannot simply be asked on resume: its own draft PR is a lock, so it
 answers "in progress or blocked".
 
-**Proposed, to decide with the item.** Read the item's Touches from the base commit on resume (a mode of
-`next-item.sh` that skips the lock check, or `backlog_json` through another script), and say in the record that the plan
-was skipped, not that it predicted nothing.
+**Decided** (the owner, 2026-12-27 and 2026-12-31). `resume-item.sh` reads the item from the base commit with
+`backlog_json`; `next-item.sh` is not asked, its lock would refuse the item's own draft PR. The architect's plan is not
+rebuilt from `progress.md`, an agent's free text: the cost is that a resumed run cannot show that the plan was off.
+Scope stays a measurement, never a gate.
+
+**Acceptance criteria.**
+AC1. A resumed run measures its scope against the item's Touches as the base commit holds them (a test of the workflow).
+AC2. A Touches that is missing, unreadable or names an unknown module gives `modules: null` with the reason; the run goes
+     on and records `not-measured` (a test with a line of #0-361's kind, as in PR #761).
+AC3. The pull request of a resumed run says that the plan was skipped, and `Picked:` says it was resumed.
+AC4. A run BLOCKED after a test gate that passed records the scope measured so far; one BLOCKED earlier records
+     `not-measured` with the Touches and the plan known by then.
+AC5. On a resume, risk and complexity count as low only when both the item on the base commit and the picker say so. An
+     item that cannot be read there, or is not `Autopilot: ready` there, counts as high risk: the run goes on and the
+     owner merges (SF-2026-05 of the factory's `docs/security-findings.md`).
 
 ---
 
@@ -2835,9 +2848,10 @@ where `ship-record` writes the category, `not-measured`. `audit-data.sh` reads `
 which is no clean category, and the case carries the signal `scope:not`: noise for the analyst, and a case for a run
 that may have no other signal.
 
-**Approach (to decide).** `ship-record`/`shipper.md` write `Scope: not-measured` when the record has no scope (the
-category the workflow's `scopeOf` already uses), and `audit-data.sh` gives a scope that is no known category its own
-signal (`scope:unreadable`) instead of a fragment of a word.
+**Approach (decided by the owner, 2026-12-27).** The workflow's record always holds a category, `not-measured` until a test
+gate passes, so the shipper has one to copy; `ship-record`/`shipper.md` say it is copied, never described; and
+`audit-data.sh` gives a scope that is no known category its own signal (`scope:unreadable`) instead of a fragment of a
+word. One pull request with #0-226 (factory#70): the cause is one.
 
 **Acceptance criteria.**
 AC1. A BLOCKED draft with no measured scope records `Scope: not-measured`.
@@ -6146,6 +6160,42 @@ AC2. The owner decided whether `.gitignore` is a protected path, or the `git add
 AC3. The preflight's check of the old places also refuses a symlink (`[ -e ] || [ -L ]`), and a test covers a
      `--separate-git-dir` clone.
 AC4. The pin moves here.
+
+---
+
+### 0-428. On a resume the picker alone checks an item's status, type and dependencies
+
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Low · **Status:** Open. From the reviews of factory#70 (2026-12-31: the independent
+review's finding 1; security and architecture, rounds 1 and 2).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-226
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/` `resume-item.sh`, `_backlog.sh`, `next-item.sh`,
+`start-item.sh`, `check-queue.sh`, `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/workflows/backlog-autopilot.js`,
+their tests, `docs/security-findings.md`; here: the pin and the pinned copy, docs, README: owner-only)
+
+**Problem.** On a fresh run code refuses an item that is not Open, is a design item, waits for another or names a
+protected path in its Touches (`WHY_JQ` in `_backlog.sh`, used by `next-item.sh`). A resume does not run it: since #0-226
+`resume-item.sh` reads the item from the base commit, but the workflow takes only `ready`, risk and complexity from it,
+and the rest is the picker's word (SF-2026-05, "What stays open"). Measured in the independent review: for a base item of
+type design, On hold, `human-only`, with an open dependency and `.github/workflows/ci.yml` in its Touches the script
+answered `ok: true`, risk `low`. Low, because only the owner starts a resume, shadow mode denies the merge, and the path
+gate stops a diff into a protected path.
+
+The same reading (the configuration, the protected-path expression, `backlog_json`) stands in five places: the four
+scripts above and `autopilot-backlog`.
+
+**Approach (to decide at /research).** `resume-item.sh` runs `WHY_JQ` with no locks (the item's own draft PR and branch
+are expected on a resume) and answers the reason; the workflow takes any reason as high risk, in place of its own
+`ready` check. One function in `_backlog.sh` does the reading for the five.
+
+**Acceptance criteria (draft).**
+AC1. On a resume an item that `next-item.sh` would refuse for anything but a lock counts as high risk, with the reason in
+     the record; the run goes on, as in #0-226.
+AC2. The rule has one definition: the workflow holds no readiness check of its own.
+AC3. The reading has one definition, and the tests of the five callers pass unchanged.
+AC4. `rules/review/factory.md` says that a decision the workflow takes in code (risk, merge mode) rests on a value a script
+     reads from the base commit, never on a model's answer alone (the `ruleGap` of factory#70's security review).
+AC5. SF-2026-05 says that this is closed; the pin moves here, with README and `docs/ai-factory.md`.
 
 ---
 

@@ -436,6 +436,10 @@ switch to the branch is code, before the picker (`plugins/autopilot/scripts/resu
 item's (`<type>/0-<n>-<slug>`) that exists locally and holds that item's `.ai/work/0-<n>/progress.md`, from a clean
 `main` at the base commit. The item is the one the branch names; an `item` that names another is refused before
 anything moves.
+The script also reads the item from the base commit, never from the branch: its Touches for the scope, and its risk,
+complexity and `Autopilot:` field (backlog #0-226). Risk and complexity are low only when the picker says so too, as on
+a fresh run; an item that is not `ready` there, or cannot be read, counts as high risk, so you merge it. Its status, type
+and dependencies are still checked by the picker alone (#0-428).
 
 **Which item.** Code decides, not an agent: `plugins/autopilot/scripts/next-item.sh` reads `BACKLOG.md`,
 `BACKLOG-DONE.md` and `.ai/plan/queue.md` on the run's base commit and the open PRs, and takes, in order:
@@ -568,7 +572,12 @@ stops the item (BLOCKED) instead.
 architect's modules (predicted just before implementing) and the areas the diff reached, with a
 category — `consistent`, `backlog-estimate-off`, `plan-off`, `implementation-drift`, `unclear-item`
 (`plugins/autopilot/rules/audit.md` explains each). A prediction holds when the diff stays within it; which one failed
-says which stage was off. Nothing is blocked on it. Touches is an experiment with
+says which stage was off. Nothing is blocked on it.
+A resumed run has no plan to compare (`skipped` in its PR) and is measured against Touches alone: `within-touches` or
+`diff-outside-touches` (backlog #0-226). A BLOCKED draft shows the scope of the last commit a test gate passed, or
+`not-measured` before one. When no `Scope:` line names a known category, the audit gets `scope:unreadable`
+(backlog #0-228).
+Touches is an experiment with
 an exit criterion (`plugins/autopilot/rules/planning.md`): if it never teaches anything, it goes.
 
 **Stopping it**: create the stop switch, `.git/autopilot/STOP` in the clone (`touch "$(git rev-parse --git-path autopilot)/STOP"`; `.ai/STOP` was its place before backlog #0-236, and the preflight refuses a run while one is there), or open an issue labelled `autopilot-stop` (works from a
