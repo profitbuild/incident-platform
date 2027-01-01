@@ -246,6 +246,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-433](#0-433-decide-whether-autopilotresearch-checks-the-pinned-claude-code) | Decide whether `/autopilot:research` checks the pinned Claude Code | design | Low | Open |
 | [0-435](#0-435-what-a-resumed-branch-must-equal-on-the-base-is-a-list-kept-by-hand-and-its-comments-promise-more) | What a resumed branch must equal on the base is a list kept by hand, and its comments promise more | ci | Low | Open |
 | [0-436](#0-436-a-secret-in-a-commit-message-or-in-a-pull-requests-title-and-body-passes-every-scan) | A secret in a commit message, or in a pull request's title and body, passes every scan | security | Medium | Open |
+| [0-437](#0-437-the-challenge-of-a-factory-pull-request-runs-its-code-with-the-owners-credentials-in-reach) | The challenge of a factory pull request runs its code with the owner's credentials in reach | security | Medium | Open |
 | [0-438](#0-438-forms-the-bash-guards-let-through-stage-or-print-a-secret-without-naming-it) | Forms the Bash guards let through stage or print a secret without naming it | security | Medium | Open |
 | [0-439](#0-439-a-change-of-the-factory-can-only-be-reviewed-after-it-is-pushed-and-its-ci-has-ended) | A change of the factory can only be reviewed after it is pushed and its CI has ended | ci | Medium | Open |
 
@@ -5576,7 +5577,7 @@ AC7. The pin moves here.
 a throwaway clone at the pull request's base, the change applied there uncommitted and its new files marked with
 `git add -N` by the owner, and the brief went unchanged.
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-377 (the skill), #0-376
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/challenge/SKILL.md`, its `brief.md`,
+**Touches:** factory (here: `scripts/factory-admin/challenge-factory-pr.sh` and its test `.github/scripts/test-challenge-factory-pr.sh`, Factory guards' step for it, ADR-0076 amended, README "Infrastructure Hardening"; `profitbuild/factory`: `plugins/autopilot/skills/challenge/SKILL.md`, its `brief.md`,
 `plugins/autopilot/skills/review/SKILL.md` (step 6), `CONTRIBUTING.md`; here: the pin and the pinned copy: owner-only)
 
 **Problem.** The skill says it is for "every change of the factory", and its step 1 stops when the tree it runs in has
@@ -5587,6 +5588,20 @@ And the process the sessions follow leaves it out: factory's `CONTRIBUTING.md` g
 On 2026-12-31 factory#63 went through it, by hand, and it found 7 findings five rounds of the panel had passed (#0-423
 among them). The owner, 2026-12-31: every change of the factory's code gets the
 challenge after a clean review; a change of text alone (a description, documentation) does not.
+
+**Decided (the owner, 2026-12-31, its `/autopilot:research`).** An owner's script beside `fetch-factory-pr.sh`,
+`scripts/factory-admin/challenge-factory-pr.sh <n> --head <sha>` (here, with its test in Factory guards), freezes the pull request:
+open, from a branch of `profitbuild/factory` and not a fork, opened by the owner's `gh` login or the app, its head the reviewed one (review round 1 of factory#82, security: commit authors alone are what a pusher writes), into `main` (the challenge of factory#82: another branch's base is one no review read), fetched for its review with its CI green and against a base that gives the same change (the challenge of this item's pull request here), and, a second line, every commit's author and committer the owner or the factory's app (`profitbuild-factory-dev[bot]`, whose token
+only the owner's devcontainer holds; the address the owner's `git var` gives is no proof there, since the app makes
+every commit of a factory pull request), a clone of its own in the system's temporary directory (outside this tree, so
+no tool of the session meets a nested repository), its patch from the merge base to the head. The skill takes its
+`{repo, base, head, patch, hash}` in a `factory#<n>` mode, checks in its Step 4 that the head did not move, and names
+the head in the description's line; the brief gains one value, `{repo}`, the repository its worktree is made in (this
+one's root otherwise), and stays one text (profitbuild/factory, the skill, the brief, `/autopilot:review`'s step 6 and
+`CONTRIBUTING.md`). Rejected: the skill cloning by itself (ten model-run steps no test holds, none of them pre-approved
+anyway) and the manual way written down (the toil this item removes). Until its pin lands here, the mode is not yet in
+this product's copy: a factory pull request's challenge stays factory#63's way, a session in a throwaway clone started
+with `claude --plugin-dir ./plugins/autopilot` (the factory's repository registers no marketplace).
 
 AC1. `/autopilot:challenge factory#<n>` freezes the pull request's change at its head (base and patch from
      `profitbuild/factory`, in a throwaway clone the skill names), and the brief's `{base}` is a commit of that clone.
@@ -6000,6 +6015,32 @@ AC2. CI's secret scan reads the commits' messages of a pull request too. README 
 AC3. A test shows a made-up token in a commit message refused, and the same message without it let through; the same for a
      title and a body.
 AC4. The pin moves here; README "Infrastructure Hardening" says what is scanned.
+
+---
+
+### 0-437. The challenge of a factory pull request runs its code with the owner's credentials in reach
+
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Medium · **Status:** Open. From the panel's security finding on factory#82's fixes
+(2026-12-31) and from that pull request's challenge (patch `374a0f321bab`, 2027-01-01: AC6).
+**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-424 · **Related:** #0-116, #0-377
+**Touches:** factory (here: `scripts/factory-admin/challenge-factory-pr.sh` and its test, ADR-0076, README "Infrastructure Hardening"; `profitbuild/factory`: `plugins/autopilot/skills/challenge/`, `plugins/autopilot/rules/review/factory.md`, `README.md`, `CONTRIBUTING.md`; here: the pin and the pinned copy: owner-only)
+
+**Problem.** `/autopilot:challenge factory#<n>` runs a pull request's tests on the owner's host, as the owner. A test
+that carries an injected payload reaches the owner's `gh` login, git's credential helper and the apps' keys; no deny
+sees what a test starts. Accepted knowingly in ADR-0076 (amendment of #0-424) until this item. The factory's own
+devcontainer does not meet AC2 as it is: it holds the app's token, which pushes branches.
+
+**Acceptance criteria (draft).**
+AC1. The code of a factory pull request under challenge runs only where none of these can be read: the owner's `gh`
+     login, git's credential helper, the apps' private keys.
+AC2. From there, the network reaches only what the factory's build and checks need, and nothing can push to
+     `profitbuild/factory` or create a tag.
+AC3. A test shows each of AC1 and AC2 by trying it from a pull request's test and failing.
+AC4. The owner still sees the subagent's whole report, tied to the patch's id and the head.
+AC5. FAC-S01, ADR-0076 and both READMEs say what now holds, and ADR-0076's acceptance is marked superseded.
+AC6. The checks on the pinned Ruby and the dispatcher's tests (Linux, `/usr/bin/flock`, the pinned Node) run there, so
+     the challenge reports none of them as "not run".
 
 ---
 
