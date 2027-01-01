@@ -273,19 +273,35 @@ here, for every agent of either plugin and for whoever readies an item:
   deny rules beside the hooks, fail-closed exits), which is kept. Simple is not a shortcut: it is the fewest parts that are still production-correct. The owner,
   2026-12-07 (the analysis of #0-349 proposed new configuration fields, a schema change, an image seed and a
   spike where one script and one file were enough).
-- **Branch first.** A change starts on its own branch, created from a `main` that is clean and up to date with
-  `origin/main` (`git switch -c <prefix>/<item>-<name>`, named as "Conventions" says), before the first edit; `main` stays
-  equal to `origin/main`. `/autopilot:ship` ships the branch it finds; `/autopilot:ready` and `/autopilot:plan-backlog` create
-  theirs (2026-12-03).
-- **A clone of its own.** More than one session works on this repository at once, so a session that changes files does
-  it in a clone of its own (`git clone https://github.com/profitbuild/incident-platform.git <a new directory>`), never in
-  another session's checkout: it does not switch that checkout's branch, edit its files or stash its changes. Claude
-  Code shows the files that changed in the session's directory after each command as that command's edits, and the
-  autopilot plugin's hooks and agents load live from that directory's `plugins/`, so in a shared checkout another
-  session's uncommitted work shows up as this session's and runs as its guards (the owner, 2026-12-25: a read-only `gh`
-  command was shown editing `.factory/plugin.pin` and the plugin, written by the session preparing #0-415's pin).
-- **Git commands ready to paste.** When a change is done, give me the exact
-  `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
+- **The owner's workflow: one session, one clone, a branch per item** (the owner, 2027-01-01). The owner takes an item
+  from its analysis to its pull request in one terminal and one session, and the session works where it was started:
+    1. `/autopilot:research #0-N`; the owner accepts the approach.
+    2. **Branch first:** the session switches to `main`, clean and brought up to `origin/main`, and creates the item's
+       branch in this same clone before the first edit (`git switch -c <prefix>/<item>-<name>`, named as "Conventions"
+       says). It implements and tests there, commits nothing, and ends with the exact review command.
+    3. `/autopilot:review <digits>`, as many rounds as the owner wants, the fixes agreed between them.
+    4. `/autopilot:challenge` for a change of the factory's code, then its fixes.
+    5. `/autopilot:ship`: the commit, the gate, the push and the pull request, from the branch it finds.
+    6. After the merge: back to `main`, the branch deleted (below), and the next item is a new branch in the same clone.
+
+  Steps 3 to 5 act on the directory the session was started in, so **an item never gets a second clone**: for #0-116 it
+  did, and the owner had to open another session to review it. Only an item's part in `profitbuild/factory` is written in
+  a clone of that repository; its pull request is reviewed from this session, `/autopilot:review factory#<n> <digits>`.
+  `main` stays equal to `origin/main`.
+  `/autopilot:ready` and `/autopilot:plan-backlog` create their own branches (2026-12-03).
+- **A clone of its own.** The clone is one session's alone. A session beside it, for an item at the same time, is another
+  terminal with its own standing clone (`git clone https://github.com/profitbuild/incident-platform.git <a new
+  directory>`, then `claude` started in it; not a worktree). No session switches the branch of another's checkout, edits
+  its files or stashes its changes: Claude Code shows the files that changed in the session's directory after each
+  command as that command's edits, and the autopilot plugin's hooks and agents load live from that directory's
+  `plugins/`, so in a shared checkout another session's uncommitted work shows up as this session's and runs as its
+  guards (the owner, 2026-12-25: a read-only `gh` command was shown editing `.factory/plugin.pin` and the plugin, written
+  by the session preparing #0-415's pin). A session started in the wrong directory finds this out before its first edit:
+  it says so and names the clone to start in. `/cd` does not move it, since the plugin's hooks stay the old directory's
+  (measured 2027-01-01, Claude Code 2.1.358).
+- **Git commands ready to paste, when I ask for them.** In the workflow above `/autopilot:ship` makes the commit, so a
+  finished change ends with the next command of the workflow, not with git commands. When I ask to commit by hand, give
+  me the exact `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
   per service, the message in the format of "Conventions" — not just a description of what to do.
 - **Name the owner's next command.** When a session waits only for a command that only the owner may type (a skill
   with `disable-model-invocation`, such as the ship step or `/autopilot:challenge`; `/autopilot:review …`; a merge

@@ -5320,10 +5320,11 @@ AC8. (#0-392 AC4, #0-351 AC8) The verifier's stack-specific hints have a home in
 AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that hold in every product, as one file of its
      own, and `autopilot-init` puts them in the new product's `CLAUDE.md`: a starter `CLAUDE.md` with them when there is
      none, and when there is one, it is not overwritten and the command prints the section to add. Among them, from
-     the start, "A clone of its own" (this repository's `CLAUDE.md`, "Working style"): a session that changes files
-     does it in a clone of its own, never in another session's checkout; and what an earlier run wrote is checked before
-     it is reported or built on (#0-257, "AI factory" there). `--check` (AC4) fails when the product's
-     copy of that section differs from the plugin's.
+     the start, "The owner's workflow" and "A clone of its own" (this repository's `CLAUDE.md`, "Working style"): one
+     session in one clone of its own, a branch per item, from the analysis to the pull request, never in another
+     session's checkout; and what an earlier run wrote is checked before it is reported or built on (#0-257, "AI
+     factory" there). The plugin's text is general: no item, repository or path of this product in it (#0-348).
+     `--check` (AC4) fails when the product's copy of that section differs from the plugin's.
 
 ---
 
