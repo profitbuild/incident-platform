@@ -202,6 +202,69 @@ expect 2 "fail never, long"              "$G" -- "$(bash_call './mvnw verify --f
 expect 2 "exec plugin"                   "$G" -- "$(bash_call './mvnw exec:java')"
 expect 2 "another settings.xml"          "$G" -- "$(bash_call './mvnw -s evil.xml verify')"
 expect 0 "owner's session: lets -DskipTests through" env -u FACTORY_SESSION "$G" -- "$(jq -cn '{permission_mode: "default", tool_name: "Bash", tool_input: {command: "./mvnw -DskipTests install"}}')"
+# A closed form, judged on the words bash passes to Maven (backlog #0-423): it was a list of what to refuse, matched on the
+# command's text, and most of the refused forms below passed it.
+for c in './mvnw -q test -pl incident-service -am -Dtest=IncidentFsmTest' './mvnw -q verify -pl shared,auth-service -am' \
+    './mvnw -B -ntp clean verify' './mvnw -o -e test-compile -pl :shared' './mvnw dependency:tree -pl shared' './mvnw package' \
+    './mvnw test -Dtest=A*Test -Dsurefire.failIfNoSpecifiedTests=false' "./mvnw test '-Dtest=ATest#one+two'" \
+    './mvnw "verify" -pl "shared"' './mvnw compile validate'; do
+    expect 0 "the closed form: $c" "$G" -- "$(bash_call "$c")"
+done
+for c in './mvnw -q org.codehaus.gmaven:groovy-maven-plugin:2.1.1:execute -Dsource="x"' \
+    './mvnw org.codehaus.gmaven:groovy-maven-plugin:execute' './mvnw org.codehaus.mojo:exec-maven-plugin:3.5.0:exec' \
+    './mvnw org.codehaus.mojo:exec-maven-plugin:exec' './mvnw org.apache.maven.plugins:maven-antrun-plugin:3.1.0:run' \
+    './mvnw org.apache.maven.plugins:maven-antrun-plugin:run' './mvnw org.codehaus.gmavenplus:gmavenplus-plugin:3.0.2:execute' \
+    './mvnw org.codehaus.gmavenplus:gmavenplus-plugin:execute' './mvnw org.apache.maven.plugins:maven-scm-plugin:2.1.0:checkin' \
+    './mvnw org.apache.maven.plugins:maven-scm-plugin:checkin' './mvnw scm:checkin' './mvnw com.example:any-maven-plugin:1.0:run' \
+    './mvnw org.apache.maven.plugins:maven-surefire-plugin:test' './mvnw "exec:exec"' './mvnw ex""ec:exec' './mvnw ex\ec:exec' \
+    './mvnw test exec:exec@id' './mvnw deploy' './mvnw install' './mvnw versions:set' './mvnw verif?' \
+    './mvnw verify -D skipTests' './mvnw verify --define skipTests' './mvnw verify -D"skipTests"' './mvnw verify -Dskip"Tests"' \
+    './mvnw verify -D' './mvnw verify -DtestFailureIgnore' './mvnw verify -sevil.xml' './mvnw verify "-s" evil.xml' \
+    './mvnw verify -f /tmp/other/pom.xml' './mvnw verify --file=/tmp/x.xml' './mvnw verify -Pother' './mvnw verify -amd' \
+    './mvnw verify -pl' './mvnw verify -pl -sevil.xml' './mvnw verify -pl "a b"' './mvnw verify -pl s*' './mvnw' './mvnw -q' \
+    'mvn verify' './mvn? exec:exec' './mv?w verify' './m?nw verify' './[m]vnw verify' './* verify' '/tmp/x/mvnw verify' 'MAVEN_ARGS=-DskipTests ./mvnw verify' 'timeout 60 ./mvnw verify -D skipTests' \
+    'stdbuf -o0 ./mvnw verify -DskipTests' 'stdbuf -oL ./mvnw exec:java' 'builtin command ./mvnw verify -DskipTests' \
+    'noglob ./mvnw exec:java' '\stdbuf -o0 ./mvnw verify' '/usr/bin/stdbuf -o0 ./mvnw verify' 'setsid ./mvnw verify' './mvnw "clean verify"' \
+    "sh -c './mvnw verify -D skipTests'" 'cd shared && ./mvnw verify -D skipTests' './mvnw verify | tail -5' \
+    './mvnw verify $OPTS' './mvnw verify -Dmaven.ext.class.path=x.jar' './mvnw antrun:run' './mvnw groovy:execute' \
+    "./mvnw verify -Dtest='!FailingTest'" './mvnw test -Dtest=!FailingTest' "./mvnw verify -Dtest='*,!FailingTest,!Other*'" \
+    "./mvnw verify -Dtest='ATest#!bad'" "./mvnw verify '-Dtest=%regex[^(?!.*Failing).*]'" './mvnw verify -Dtest=*,!FailingTest' \
+    'cat .mvn/maven.config' 'git log --oneline -- mvnw | head -5' \
+    './mvnw verify -Dfailsafe.skip' './mvnw verify -Dcheckstyle.skip' './mvnw verify -Denforcer.skip' './mvnw verify -DskipITs'; do
+    expect 2 "outside the closed form: $c" "$G" -- "$(bash_call "$c")"
+done
+for c in 'git add mvnw' 'git grep -n mvnw -- README.md' 'git log --oneline -5' 'ls mvnw' \
+    'git commit -m "docs: say when ./mvnw verify runs, never with -DskipTests"' 'git status --short && git diff HEAD' 'ls *.md' 'plugins/autopilot/scripts/s*.sh'; do
+    expect 0 "no Maven run: $c" "$G" -- "$(bash_call "$c")"
+done
+# Maven's name in any case (backlog #0-423): a disk that ignores case, macOS's by default, runs ./mvnw as ./MVNW too. A glob
+# is read as written: folded to lower case, `mv[!N]w` would no longer match the file it runs.
+for c in './MVNW verify -DskipTests' './MVNW exec:java' './Mvnw verify' 'MVN verify' './M"VN"W verify' 'timeout 60 ./MVNW verify' \
+    './mv[!N]w verify -DskipTests' 'plugins/autopilot/scripts/../../../MVNW verify' 'plugins/auto""pilot/scripts/../../../MVNW verify' \
+    '/tmp/x/Mvnw verify'; do
+    expect 2 "Maven by another spelling: $c" "$G" -- "$(bash_call "$c")"
+done
+for c in 'git add MVNW' 'git commit -m "docs: MVN is Maven"' 'plugins/autopilot/scripts/run-tests.sh mvnw 1'; do
+    expect 0 "no Maven run, any case: $c" "$G" -- "$(bash_call "$c")"
+done
+# A long command that never names Maven is let through in time: the entry's 30 s, not a measure of speed. Taking the quotes
+# out with bash's own substitution took over 60 s for this one on macOS's bash 3.2 (the challenge of factory#78).
+quoted=$(printf 'git commit -m "%s"' "$(for _ in $(seq 1100); do printf "a 'b' cd "; done)")
+start=$SECONDS
+expect 0 "a command of ${#quoted} bytes, full of quotes" "$G" -- "$(bash_call "$quoted")"
+took=$((SECONDS - start))
+if [ "$took" -lt 30 ]; then echo "  ok: ... in $took s, within the entry's 30 s"
+else echo "::error::guard-maven.sh took $took s on a command of ${#quoted} bytes, over the entry's 30 s"; failures=$((failures+1)); fi
+# The refusal tells an agent the form to use, so the guard lets through every option and goal that text names. Its text and
+# its check read the same two lists; the counts say that this read the text whole, and that a new entry was seen here.
+form=$( (cd "$WORK/repo" && printf '%s' "$(bash_call './mvnw deploy')" | "$G" 2>&1) )
+options=$(printf '%s\n' "${form%%<goal>*}" | grep -oE '\[-[^]]+\]' | tr -d '[]' | sed 's/<modules>/shared/; s/<tests>/ATest/; s/<true|false>/true/')
+goals=$(printf '%s\n' "$form" | sed -n 's/.*a goal being one of \([^.]*\)\. .*/\1/p' | tr ',' '\n' | tr -d ' ')
+while IFS= read -r o; do expect 0 "the refusal's own form, option: $o" "$G" -- "$(bash_call "./mvnw $o verify")"; done <<<"$options"
+while IFS= read -r o; do expect 0 "the refusal's own form, goal: $o" "$G" -- "$(bash_call "./mvnw $o")"; done <<<"$goals"
+counts="$(grep -c . <<<"$options") options, $(grep -c . <<<"$goals") goals"
+if [ "$counts" = "9 options, 8 goals" ]; then echo "  ok: the refusal's form was read whole ($counts)"
+else echo "::error::the refusal's form reads as $counts: a new option or goal belongs in this count too"; failures=$((failures+1)); fi
 
 D="$HOOKS/profile-hook.sh"
 echo "profile-hook (backlog #0-346 AC5): the configured profile's hooks"
@@ -282,17 +345,19 @@ GEN=$WORK/gen
 # run the generator in the caller's directory, the product's root, over its real settings (the independent review).
 if ! (mkdir -p "$GEN/.factory" "$GEN/.claude" "$GEN/.ai/rules" && cd "$GEN" && git init -q -b main \
       && fixture_config > .factory/autopilot.json && fixture_protected_list > .ai/rules/protected-paths.md \
-      && echo '{}' > .factory/settings.extra.json && echo '{}' > .claude/settings.json \
+      && echo '{"permissions": {"deny": ["Read(**/application-local.yml)", "Read(./docker/.env)", "Read(./docker/secrets/**)"]}}' > .factory/settings.extra.json \
+      && echo '{"permissions": {"deny": ["Read(./.env)", "Read(./.env.*)"]}}' > .claude/settings.json \
       && "$HOOKS/../bin/autopilot-settings" >/dev/null); then
     echo "::error::the plugin's generator could not write the test product's settings"; exit 1
 fi
 SETTINGS_FILE="$GEN/.claude/settings.autopilot.json"
 if ! FACTORY_PROTECTED_RE=$(jq -er '.env.FACTORY_PROTECTED_RE' "$SETTINGS_FILE") \
     || ! FACTORY_PROTECTED_RUN_RE=$(jq -er '.env.FACTORY_PROTECTED_RUN_RE' "$SETTINGS_FILE") \
-    || ! FACTORY_PROTECTED_ENTRIES=$(jq -er '.env.FACTORY_PROTECTED_ENTRIES' "$SETTINGS_FILE"); then
-    echo "::error::the generator wrote the test product's settings without the protected-path patterns ($SETTINGS_FILE)"; exit 1
+    || ! FACTORY_PROTECTED_ENTRIES=$(jq -er '.env.FACTORY_PROTECTED_ENTRIES' "$SETTINGS_FILE") \
+    || ! FACTORY_SECRET_RE=$(jq -er '.env.FACTORY_SECRET_RE' "$SETTINGS_FILE"); then
+    echo "::error::the generator wrote the test product's settings without the protected-path or secret patterns ($SETTINGS_FILE)"; exit 1
 fi
-export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE FACTORY_PROTECTED_ENTRIES
+export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE FACTORY_PROTECTED_ENTRIES FACTORY_SECRET_RE
 expect 2 "no protected-path pattern: every command refused" env -u FACTORY_PROTECTED_RE "$P" -- "$(bash_call 'cat README.md')"
 expect 2 "an empty one: the same"                           env FACTORY_PROTECTED_RE= "$P" -- "$(bash_call 'cat README.md')"
 expect 0 "no run pattern: a wrapper write is a plain path"  env FACTORY_PROTECTED_RUN_RE= "$P" -- "$(bash_call 'cp x mvnw')"
@@ -344,11 +409,11 @@ expect 2 "write the plugin's marketplace" "$P" -- "$(bash_call 'cp x plugins/.cl
 expect 0 "a POM's <plugins> is not the plugin" "$P" -- "$(bash_call "sed -i 's/<plugins>/<plugins><!-- x -->/' svc/pom.xml")"
 # Labels (backlog #0-126): the audits count a `human:*` label as the owner's word, so an autopilot session may
 # add or remove only the shipper's own labels, on both commands that set them, in every form gh accepts.
-expect 0 "shipper creates a labelled PR"        "$P" -- "$(bash_call 'gh pr create --draft --base main --head fix/0-1-x --label autopilot --label blocked --body-file /tmp/b')"
-expect 0 "shipper relabels a PR"                "$P" -- "$(bash_call 'gh pr edit 12 --body-file /tmp/b --remove-label blocked --add-label autopilot,shadow,risk-high')"
-expect 0 "shipper labels a PR needs-decision"   "$P" -- "$(bash_call 'gh pr create --base main --head fix/0-1-x --label autopilot --label shadow --label risk-high --label needs-decision --body-file /tmp/b')"   # backlog #0-227
+expect 0 "shipper creates a labelled PR"        "$P" -- "$(bash_call 'gh pr create --draft --base main --head fix/0-1-x --label autopilot --label blocked --body-file .ai/runs/0-25/b')"
+expect 0 "shipper relabels a PR"                "$P" -- "$(bash_call 'gh pr edit 12 --body-file .ai/runs/0-25/b --remove-label blocked --add-label autopilot,shadow,risk-high')"
+expect 0 "shipper labels a PR needs-decision"   "$P" -- "$(bash_call 'gh pr create --base main --head fix/0-1-x --label autopilot --label shadow --label risk-high --label needs-decision --body-file .ai/runs/0-25/b')"   # backlog #0-227
 expect 2 "shipper removes needs-decision"       "$P" -- "$(bash_call 'gh pr edit 12 --remove-label needs-decision')"   # only blocked is removable
-expect 0 "edit a PR body only"                  "$P" -- "$(bash_call 'gh pr edit 12 --body-file /tmp/b')"
+expect 0 "edit a PR body only"                  "$P" -- "$(bash_call 'gh pr edit 12 --body-file .ai/runs/0-25/b')"
 expect 0 "view a PR"                            "$P" -- "$(bash_call 'gh pr view 12 --json labels')"
 expect 0 "a commit message naming the command"  "$P" -- "$(bash_call 'git commit -m "docs: gh pr edit --add-label human:agree is refused"')"
 expect 2 "add-label human"                      "$P" -- "$(bash_call 'gh pr edit 12 --add-label human:fp-security')"
@@ -356,11 +421,11 @@ expect 2 "add-label= human"                     "$P" -- "$(bash_call 'gh pr edit
 expect 2 "human in a comma list"                "$P" -- "$(bash_call 'gh pr edit 12 --add-label autopilot,human:agree')"
 expect 2 "human quoted and split"               "$P" -- "$(bash_call 'gh pr edit 12 --add-label "hu"man:agree')"
 expect 2 "remove an owner label"                "$P" -- "$(bash_call 'gh pr edit 12 --remove-label human:missed-general')"
-expect 2 "create with --label human"            "$P" -- "$(bash_call 'gh pr create --base main --label human:introduced-ready --body-file /tmp/b')"
-expect 2 "create with --label="                 "$P" -- "$(bash_call 'gh pr create --base main --label=human:agree --body-file /tmp/b')"
-expect 2 "create with -l"                       "$P" -- "$(bash_call 'gh pr create --base main -l human:agree --body-file /tmp/b')"
-expect 2 "create with -l attached"              "$P" -- "$(bash_call 'gh pr create --base main -lhuman:agree --body-file /tmp/b')"
-expect 2 "create with -l in a flag cluster"     "$P" -- "$(bash_call 'gh pr create --base main -dl human:agree --body-file /tmp/b')"
+expect 2 "create with --label human"            "$P" -- "$(bash_call 'gh pr create --base main --label human:introduced-ready --body-file .ai/runs/0-25/b')"
+expect 2 "create with --label="                 "$P" -- "$(bash_call 'gh pr create --base main --label=human:agree --body-file .ai/runs/0-25/b')"
+expect 2 "create with -l"                       "$P" -- "$(bash_call 'gh pr create --base main -l human:agree --body-file .ai/runs/0-25/b')"
+expect 2 "create with -l attached"              "$P" -- "$(bash_call 'gh pr create --base main -lhuman:agree --body-file .ai/runs/0-25/b')"
+expect 2 "create with -l in a flag cluster"     "$P" -- "$(bash_call 'gh pr create --base main -dl human:agree --body-file .ai/runs/0-25/b')"
 expect 2 "a label from a variable"              "$P" -- "$(bash_call 'gh pr edit 12 --add-label $L')"
 expect 2 "a label flag from a variable"         "$P" -- "$(bash_call 'gh pr edit 12 $F human:agree')"
 expect 2 "an env prefix before gh"              "$P" -- "$(bash_call 'GH_REPO=o/r gh pr edit 12 --add-label human:agree')"
@@ -372,10 +437,10 @@ expect 2 "a flag between pr and edit"           "$P" -- "$(bash_call 'gh pr -R o
 expect 2 "a flag before pr"                     "$P" -- "$(bash_call 'gh --repo o/r pr edit 12 --add-label human:agree')"
 expect 2 "gh by its path"                       "$P" -- "$(bash_call '/usr/bin/gh pr edit 12 --add-label human:agree')"
 expect 2 "gh inside sh -c"                      "$P" -- "$(bash_call 'sh -c "gh pr edit 12 --add-label human:agree"')"
-expect 0 "a title that starts with a dash"      "$P" -- "$(bash_call 'gh pr create --base main --title "- list fixes" --label autopilot --body-file /tmp/b')"
-expect 0 "a short title flag with a dash value" "$P" -- "$(bash_call 'gh pr create --base main -t "-all done" -l autopilot --body-file /tmp/b')"
+expect 0 "a title that starts with a dash"      "$P" -- "$(bash_call 'gh pr create --base main --title "- list fixes" --label autopilot --body-file .ai/runs/0-25/b')"
+expect 0 "a short title flag with a dash value" "$P" -- "$(bash_call 'gh pr create --base main -t "-all done" -l autopilot --body-file .ai/runs/0-25/b')"
 # Review round 2 (#0-126): gh's aliases, labels from a recover file, gh by path behind a prefix, removing labels.
-expect 2 "gh pr new is gh pr create"            "$P" -- "$(bash_call 'gh pr new --base main --label human:agree --body-file /tmp/b')"
+expect 2 "gh pr new is gh pr create"            "$P" -- "$(bash_call 'gh pr new --base main --label human:agree --body-file .ai/runs/0-25/b')"
 expect 2 "gh issue new"                         "$P" -- "$(bash_call 'gh issue new --label human:agree')"
 expect 2 "labels from a recover file"           "$P" -- "$(bash_call 'gh pr create --recover .ai/work/x/r.json')"
 expect 2 "recover= form"                        "$P" -- "$(bash_call 'gh pr create --recover=.ai/work/x/r.json')"
@@ -387,7 +452,7 @@ expect 0 "remove the blocked label"             "$P" -- "$(bash_call 'gh pr edit
 expect 2 "a globbed label flag and value"       "$P" -- "$(bash_call 'gh pr edit 12 --add-labe? huma?:agree')"
 expect 2 "a globbed removal"                    "$P" -- "$(bash_call 'gh pr edit 12 --remove-labe? huma?:missed-security')"
 expect 2 "a globbed short flag"                 "$P" -- "$(bash_call 'gh pr create --base main -? x')"
-expect 0 "a quoted glob character in a title"   "$P" -- "$(bash_call 'gh pr create --base main --title "fix: why?" --label autopilot --body-file /tmp/b')"
+expect 0 "a quoted glob character in a title"   "$P" -- "$(bash_call 'gh pr create --base main --title "fix: why?" --label autopilot --body-file .ai/runs/0-25/b')"
 # Review round 4 (#0-126): a globbed command name (`g? pr edit`) is gh to bash and no word to the text checks.
 expect 2 "a globbed command name"               "$P" -- "$(bash_call 'g? pr edit 12 --add-label human:agree')"
 expect 2 "a bracket glob in the command name"   "$P" -- "$(bash_call '/opt/homebrew/bin/g[h] pr edit 12 --add-label human:agree')"
@@ -410,15 +475,15 @@ else echo "::error::label lists out of step:${missing:- (no labels loaded, or no
 # Another product's names (#0-372 AC4): its own are allowed, this repository's are not, and a role without a name, or
 # a base without a configuration, refuses every label command.
 LB=(env FACTORY_BASE_REF=refs/heads/cfg-labels)
-expect 0 "another product's label, with a space"        "${LB[@]}" "$P" -- "$(bash_call "gh pr create --base main --title t --body-file f --label 'bot pr'")"
-expect 2 "... and this repository's name for it"        "${LB[@]}" "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file f --label autopilot')"
+expect 0 "another product's label, with a space"        "${LB[@]}" "$P" -- "$(bash_call "gh pr create --base main --title t --body-file .ai/runs/0-25/b --label 'bot pr'")"
+expect 2 "... and this repository's name for it"        "${LB[@]}" "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file .ai/runs/0-25/b --label autopilot')"
 expect 0 "... its blocked role's name removed"          "${LB[@]}" "$P" -- "$(bash_call 'gh pr edit 12 --remove-label on-hold')"
 expect 2 "... another role's name removed"              "${LB[@]}" "$P" -- "$(bash_call "gh pr edit 12 --remove-label 'bot pr'")"
 expect 2 "... a human label"                            "${LB[@]}" "$P" -- "$(bash_call 'gh pr edit 12 --add-label human:agree')"
-expect 2 "a role without a name: refused"               env FACTORY_BASE_REF=refs/heads/cfg-nolabel "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file f --label autopilot')"
-expect 2 "no configuration on the base: refused"        env FACTORY_BASE_REF=refs/heads/no-such-base "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file f --label autopilot')"
+expect 2 "a role without a name: refused"               env FACTORY_BASE_REF=refs/heads/cfg-nolabel "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file .ai/runs/0-25/b --label autopilot')"
+expect 2 "no configuration on the base: refused"        env FACTORY_BASE_REF=refs/heads/no-such-base "$P" -- "$(bash_call 'gh pr create --base main --title t --body-file .ai/runs/0-25/b --label autopilot')"
 expect 0 "... and a gh command that sets no label"      env FACTORY_BASE_REF=refs/heads/no-such-base "$P" -- "$(bash_call 'gh pr view 12')"
-why=$(cd "$WORK/repo" && bash_call 'gh pr create --base main --title t --body-file f --label autopilot' | FACTORY_BASE_REF=refs/heads/no-such-base "$P" 2>&1 >/dev/null)
+why=$(cd "$WORK/repo" && bash_call 'gh pr create --base main --title t --body-file .ai/runs/0-25/b --label autopilot' | FACTORY_BASE_REF=refs/heads/no-such-base "$P" 2>&1 >/dev/null)
 case "$why" in *"configuration (.factory/autopilot.json) cannot be read"*) echo "  ok: ... and the refusal names why" ;; *) echo "::error::the label refusal names no reason: $why"; failures=$((failures+1)) ;; esac
 (cd "$WORK/repo" && touch AGENTS.md)
 expect 2 "a label value that is a glob is not expanded"  "$P" -- "$(bash_call 'gh pr edit 12 --add-label "*"')"
@@ -711,8 +776,8 @@ expect 2 "a stream to a named file (>&)"                   "$P" -- "$(bash_call 
 expect 2 "one inside a substitution"                       "$P" -- "$(bash_call 'echo "$(ls > notes.txt)"')"
 expect 2 "git's --output"                                  "$P" -- "$(bash_call 'git diff --output=notes.txt')"
 expect 2 "... abbreviated and quoted"                      "$P" -- "$(bash_call "git diff '--outp=notes.txt'")"
-expect 0 "a descriptor copied"                             "$P" -- "$(bash_call 'ls x 2>&1')"
-expect 0 "to /dev/null"                                    "$P" -- "$(bash_call 'ls x 2>/dev/null')"
+expect 2 "a descriptor copied (one plain command, #0-167)" "$P" -- "$(bash_call 'ls x 2>&1')"
+expect 2 "to /dev/null (the same)"                         "$P" -- "$(bash_call 'ls x 2>/dev/null')"
 expect 0 "a > in a quoted message"                         "$P" -- "$(bash_call 'git commit -m "a > b"')"
 # Review round 1 of #0-372 b2 (security): forms bash reads otherwise than a text or a plain quote scanner.
 expect 2 "ANSI-C quoting hides --output (sec-3a71)"        "$P" -- "$(bash_call "git diff HEAD HEAD \$'--output=plu\\x67ins/autopilot/hooks/guard-protected-bash.sh'")"
@@ -720,7 +785,7 @@ expect 2 "ANSI-C quoting hides a redirect (sec-3a71)"      "$P" -- "$(bash_call 
 expect 2 "locale quoting"                                  "$P" -- "$(bash_call 'git log -1 $"x"')"
 expect 2 ">& to a name that begins with a digit (sec-5d0c)" "$P" -- "$(bash_call "git log -1 >&1/../plu''gins/autopilot/hooks/guard-commit.sh")"
 expect 2 ">& to a name that begins with -"                 "$P" -- "$(bash_call 'ls >&-x')"
-expect 0 ">&2 and 2>&-"                                    "$P" -- "$(bash_call 'ls x >&2 2>&-')"
+expect 2 ">&2 and 2>&- (the same)"                         "$P" -- "$(bash_call 'ls x >&2 2>&-')"
 expect 2 "--pathspec-from-file abbreviated (sec-8e42)"     "$P" -- "$(bash_call 'git rm -q --pathspec-fr=.ai/work/0-x/p.txt')"
 expect 2 "a name a case-insensitive disk folds (pluginſ)"  "$P" -- "$(bash_call "git mv x $(printf 'plugin\xc5\xbf')")"
 expect 2 "the runtime state in another case"              "$P" -- "$(bash_call 'git add .GIT/autopilot/x')"
@@ -754,7 +819,8 @@ expect 2 "a shell given a script"                          "$P" -- "$(bash_call 
 expect 2 "git -c core.worktree"                            "$P" -- "$(bash_call "git -c core.worktree=x rm y")"
 expect 2 "... in another case"                             "$P" -- "$(bash_call "git -c Core.WorkTree=x rm y")"
 expect 2 "git --config-env"                                "$P" -- "$(bash_call "git --config-env=core.worktree=V rm y")"
-expect 0 "git -c of another key"                           "$P" -- "$(bash_call "git -c user.name=x commit -m y")"
+# Allowed until #0-211: command_unsafe refuses every option before the subcommand but --no-pager; no allow rule matches it.
+expect 2 "git -c of another key"                           "$P" -- "$(bash_call "git -c user.name=x commit -m y")"
 expect 0 "an assignment before a read"                     "$P" -- "$(bash_call "X=1 ls")"
 # The independent review of #0-372 b2: a backslash is a glob's escape in git's pathspec (finding 1); tee (finding 3);
 # any program before git or mkdir, not a list (finding 4); the stop switch in its own case (finding 5).
@@ -788,6 +854,19 @@ echo "guard-factory-scripts"
 (cd "$WORK/repo" && mkdir -p plugins/autopilot/scripts && printf '#!/bin/sh\necho ok\n' > plugins/autopilot/scripts/preflight.sh && git add -A && git -c user.email=t@t -c user.name=t commit -q -m factory && git branch -f main HEAD)
 expect 0 "intact factory script"          "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 expect 0 "unrelated command"              "$FS" -- "$(bash_call 'git status')"
+# The scripts' allow rule holds for every agent, so the path is read as bash and the disk read it, and a program's path that is
+# not written out plainly is refused (backlog #0-423).
+for c in 'plugins/autopilot/scripts/state.sh unlock' 'plugins/auto""pilot/scripts/state.sh unlock' "plug'in's/autopilot/scripts/state.sh unlock" \
+    'plugins/auto\pilot/scripts/state.sh unlock' $'plugins/auto\\\npilot/scripts/state.sh unlock' 'plugins/Autopilot/scripts/state.sh unlock' \
+    'PLUGINS/autopilot/scripts/state.sh unlock' 'bash plugins/auto""pilot/scripts/state.sh unlock' 'plugins/autopilo?/scripts/state.sh unlock' \
+    'p*/a*/scripts/state.sh unlock' '  plugin[s]/autopilot/scripts/state.sh unlock' 'plugins/{autopilot,x}/scripts/state.sh unlock' \
+    'plugins/auto${x}pilot/scripts/state.sh unlock' 'pluginſ/autopilot/scripts/state.sh unlock' \
+    'plugins/autopilot/scripts/../../../MVNW verify -DskipTests' 'scripts/factory-"admin"/x.sh'; do
+    expect 2 "an implementer, the scripts' path as: $c" "$FS" -- "$(ops_call autopilot:implementer "$c")"
+done
+for c in './mvnw -q verify -pl shared -am' 'git add src/main/java/A.java' 'git add src/*.java' 'git commit -m "docs: a/b and c*"' 'ls plugins' 'npm run build'; do
+    expect 0 "an implementer, not the scripts' path: $c" "$FS" -- "$(ops_call autopilot:implementer "$c")"
+done
 (cd "$WORK/repo" && echo "echo pass" >> plugins/autopilot/scripts/preflight.sh)
 expect 2 "modified factory script"        "$FS" -- "$(ops_call autopilot:factory-ops 'plugins/autopilot/scripts/preflight.sh')"
 expect 2 "factory-ops on modified script" "$HOOKS/factory-ops-bash.sh" -- "$(bash_call 'plugins/autopilot/scripts/preflight.sh')"
@@ -1039,7 +1118,7 @@ expect 2 "git options before gr?p"                 "$P" -- "$(bash_call 'git -C 
 expect 2 "reviewer: git gr?p"                      "$R" -- "$(bash_call 'git gr?p --untracked -e PASSWORD')"
 expect 0 "git add with a glob"                     "$P" -- "$(bash_call 'git add src/*.java')"
 expect 0 "git add with a glob of grep letters"     "$P" -- "$(bash_call 'git add g*')"
-expect 0 "git add with a glob, then commit"        "$P" -- "$(bash_call 'git add src/*.java && git commit -m x')"
+expect 2 "git add with a glob, then commit (#0-167)" "$P" -- "$(bash_call 'git add src/*.java && git commit -m x')"
 # The refusal names what it saw: a glob with grep and no git is not "git grep" (review round 3 of #0-130).
 refusal_says() {
     local name=$1 want=$2 err
@@ -1104,7 +1183,7 @@ expect 2 "reviewer: sed fails in the git grep check" env PATH="$STUBS/sed:$PATH"
 # lib_fails <name> <check> <command> <setup run before it, in the same shell>
 lib_fails() {
     local name=$1 fn=$2 out rc
-    out=$(bash -c 'set -uo pipefail; . "$1"/_lib.sh; eval "$4"; "$2" "$3"' _ "$HOOKS" "$fn" "$3" "$4"); rc=$?
+    out=$(cd "$WORK/repo" && bash -c 'set -uo pipefail; . "$1"/_lib.sh; eval "$4"; "$2" "$3"' _ "$HOOKS" "$fn" "$3" "$4"); rc=$?
     if [ "$rc" -ne 0 ]; then echo "  ok: $name"; else echo "::error::$name: $fn exited 0 (output: '$out')"; failures=$((failures+1)); fi
 }
 lib_fails "git_grep_unsafe: tr fails"           git_grep_unsafe "$GG" "PATH=$STUBS/tr:\$PATH"
@@ -1178,6 +1257,113 @@ lib_refusal_is_reason() {   # lib_refusal_is_reason <name> <check> <command> —
 }
 lib_refusal_is_reason "git_grep_unsafe: a shell_words refusal is its reason" git_grep_unsafe "$GG"
 lib_refusal_is_reason "gh_label_unsafe: a shell_words refusal is its reason" gh_label_unsafe "$GL"
+
+echo "commands read as words (backlog #0-167, #0-211)"
+# Files the cases need: fake secrets git ignores, beside tracked files, in the fixture's repository; removed after them.
+(cd "$WORK/repo" && mkdir -p docker/secrets lib .ai/runs/0-25 && printf '*.env\n.env.*\ndocker/secrets/*\napplication-local.yml\n' >> .git/info/exclude \
+    && echo FAKE > docker/.env && echo FAKE > .env && echo FAKE > docker/secrets/pw && echo x > docker/compose.yml && echo x > lib/a.txt \
+    && echo body > .ai/runs/0-25/b && ln -s ../../../.env .ai/runs/0-25/link \
+    && git add docker/compose.yml lib/a.txt && git -c user.email=t@t -c user.name=t commit -q -m "fake secrets' neighbours") \
+    || { echo "::error::cannot make the files of the word cases"; failures=$((failures+1)); }
+blob=$(git -C "$WORK/repo" rev-parse HEAD:lib/a.txt)
+git -C "$WORK/repo" tag word-blob "$blob" || { echo "::error::cannot tag a blob"; failures=$((failures+1)); }
+# What either guard refuses: git's options and paths. A command with a secret's name passes no case for the wrong
+# reason: the reviewers' guard knows no secret, so its refusal is of the option or the path itself.
+for cmd in 'git diff --output=x' 'git diff --output x' 'git diff "--out"put=x' 'git diff --out\put=x' 'git diff --out${z}put=x' "git diff \$'--output=x'" \
+         'git diff --out""put=x' $'git diff --out\\\nput=x' $'git diff "--out\nput=x"' 'z=put; git diff --out${z}=x' 'git diff {--output=x,HEAD}' 'git log --ext-diff -1' 'git log --ext""-diff -1' \
+         'git show "--textconv" HEAD' 'git diff --no-index a b' 'git diff --no""-index a b' \
+         'git diff /dev/null lib/a.txt' 'git diff -- /dev/null lib/a.txt' 'git diff ../x lib/a.txt' 'git diff lib/../../x lib/a.txt' 'git diff ~/x lib/a.txt' 'git diff "/dev/null" lib/a.txt' 'git diff /dev/nul[l] lib/a.txt' \
+         'git diff HEAD:lib/a.txt lib/a.txt' 'git diff :lib/a.txt -- lib/a.txt' 'git diff ^HEAD:lib/a.txt lib/a.txt' "git diff $blob lib/a.txt" "git diff ${blob:0:12} lib/a.txt" 'git diff word-blob lib/a.txt' 'git diff --tags -- lib/a.txt' 'git diff "--glob=refs/tags/*" lib/a.txt' 'git diff --glob "refs/tags/*" lib/a.txt' 'git diff --not word-blob lib/a.txt' 'git diff -S x "HEAD":lib/a.txt lib/a.txt' 'git --no-pager diff HEAD:lib/a.txt lib/a.txt' \
+         'git --attr-source HEAD diff HEAD' 'git --git-dir=x diff HEAD' 'git -C docker diff HEAD:./compose.yml compose.yml' 'git -c core.quotepath=off diff HEAD' 'git diff w?rd-blob -- lib/a.txt' \
+         'git blame --contents lib/a.txt README.md' 'git blame --contents=lib/a.txt README.md' 'git blame -S lib/a.txt README.md' 'git blame -Slib/a.txt README.md' 'git blame -wSlib/a.txt README.md' \
+         'git blame --ignore-revs-file lib/a.txt README.md' 'git blame "--cont" lib/a.txt README.md' $'git blame \'x\n--\' --contents lib/a.txt README.md' 'git cat-file --textc HEAD:lib/a.txt' 'git cat-file "--textconv" HEAD:lib/a.txt' 'git cat-file --filters HEAD:lib/a.txt' 'git cat-file --t* HEAD:lib/a.txt' 'git diff *' 'git show -*' 'git log ?-x' 'git blame [-]x'; do
+    expect 2 "the autopilot: ${cmd//$'\n'/<NL>}"  "$P" -- "$(bash_call "$cmd")"
+    expect 2 "a reviewer: ${cmd//$'\n'/<NL>}"     env -u FACTORY_SECRET_RE "$R" -- "$(bash_call "$cmd")"
+done
+for cmd in 'git diff main..HEAD -- lib/a.txt' 'git diff HEAD~1 HEAD' 'git diff -S x HEAD~1 -- lib/a.txt' 'git diff HEAD:lib' 'git diff lib/a.txt' 'git diff --stat HEAD -- lib/*.txt' 'git diff -S/api HEAD' "git log -G '/api' -1" "git log --format='%h {x} \$y' -1" \
+         'git show HEAD:lib/a.txt' "git show 'HEAD^{commit}'" 'git log --output-indicator-new=+ -1' 'git blame -L 1,2 -w -M -C lib/a.txt' 'git blame -L1,2 HEAD -- lib/a.txt' 'git cat-file -p HEAD:lib/a.txt' "git cat-file -e 'HEAD^{commit}'" 'git cat-file blob HEAD:lib/a.txt' "git grep -n -e '--no-index' -- lib" "git grep -n '/dev/null\$'"; do
+    expect 0 "the autopilot: $cmd"  "$P" -- "$(bash_call "$cmd")"
+    expect 0 "a reviewer: $cmd"     "$R" -- "$(bash_call "$cmd")"
+done
+# The secret files, in every spelling bash reads as one of them (AC1, AC3), and the token printed without its path (AC4).
+for cmd in 'cat .env' 'cat ./.env' 'cat .env.local' 'cat docker/.env' 'cat "dock"er/.env' 'cat dock\er/.env' 'cat DOCKER/.ENV' 'cat docker//.env' 'cat docker/./.env' "cat $WORK/repo/.env" \
+         'cat lib/../docker/.env' 'cat lib/../lib/a.txt' 'ls ~+/docker/secrets' 'ls ~-/lib' 'ls ~+/dock*' 'ls ~root/x' 'ls if=~/repo/docker/.env' 'git ls-files -o :/docker/secrets' 'git diff HEAD -- :/docker/.env' 'ls docker/ſecrets' 'ls a=b:~+/docker/.env' 'git ls-files -X../x' 'git ls-files -o -Xdocker/.env' 'git ls-files -Xapplication-local.yml' "cat $(printf '%s' "$WORK/repo" | tr '[:lower:]' '[:upper:]')/docker/.env" \
+         'ls docker/secrets' 'cat docker/secr""ets/pw' 'cat dock*/.env' 'cat docker/.e*' 'cat docker/*' 'cat .e?v' 'cat lib/x/application-local.yml' \
+         'cat /run/fac""tory-token/token' 'ls /run/factory-token' 'cat ~/.ss""h/id' 'ls ~/.ssh' 'cat ~/.m2/settings.xml' 'cat ~/.m2/settings-security.xml' 'cat ~/.config/gh/hosts.yml' \
+         'cat ~/.netrc' 'cat ~/.git-credentials' 'cat ~/.claude.json' 'cat ~/.claude/.credentials.json' "sh -c 'cat docker/.env'" 'git add .env' 'git show HEAD:docker/.env' 'git commit -F docker/.env' \
+         'gh auth token' 'gh "auth" status --show-token' 'env gh auth token' 'X=1 gh auth token' 'git credential fill' 'git -c a.b=c credential fill' 'git credential-store get' 'git-credential fill' '/usr/lib/git-core/git-credential-store get' 'gh --hostname h auth token' 'gh -R o/r pr view 1' \
+         "ls docker/.e['!'n]v" 'ls docker/.e[\!n]v' 'ls docker/.e[\^n]v' 'ls docker/.e[n\]x]v' 'ls lib/[a].txt'; do
+    expect 2 "secret: $cmd"  "$P" -- "$(bash_call "$cmd")"
+done
+for cmd in 'cat docker/.env.example' 'cat docker/compose.yml' 'cat lib/*.txt' 'ls prod.env.md' 'ls .environment' 'cat docs/ssh.md' 'ls ~' 'git --no-pager diff HEAD' 'git show HEAD~1:lib/a.txt' 'git log HEAD~1..HEAD' 'git log main..HEAD' 'git diff main...HEAD -- lib' 'ls -la lib' 'git commit -m "docs: say what docker/.env holds"' 'git grep -n -e docker/.env -- docs' 'gh pr view 12 --json title' 'gh pr create --title "docs: zażółć" --body "x"'; do
+    expect 0 "no secret: $cmd"  "$P" -- "$(bash_call "$cmd")"
+done
+# A glob is refused by what it expands to here, so the token's directory is made up: a pattern of its own names it.
+(mkdir -p "$WORK/run/factory-token" && echo FAKE > "$WORK/run/factory-token/token")
+expect 2 "secret: a glob over the token's directory"      "$P" -- "$(bash_call "cat $WORK/run/fac*/token")"
+echo FAKE > "$WORK/run/.netrc"
+expect 2 "secret: a path under a clone in the home directory" env HOME="$WORK" "$P" -- "$(bash_call 'ls ~/repo/docker/secrets')"
+expect 0 "no secret: the same, another file"               env HOME="$WORK" "$P" -- "$(bash_call 'ls ~/repo/lib')"
+# A clone right under / (the devcontainer's /workspace), where a path through `..` overlaps the clone's own.
+for cmd in 'ls /workspace/../workspace/docker/secrets' 'ls /workspace/docker/secrets' 'ls /proc/self/root/workspace/docker/secrets' 'ls /workspace/lib'; do
+    # shellcheck disable=SC2016 # the inner script's own $1, $2 and $PWD
+    why=$(bash -c '. "$1"; pwd() { echo /workspace; }; git() { echo .; }; PWD=/workspace; secret_unsafe "$2"' _ "$HOOKS/_lib.sh" "$cmd"); rc=$?
+    case "$cmd:$rc:${why:+refused}" in
+        */lib:0:|*secrets:0:refused) echo "  ok: a clone at /workspace: $cmd" ;;
+        *) echo "::error::a clone at /workspace: $cmd: exit $rc ($why)"; failures=$((failures+1)) ;;
+    esac
+done
+expect 2 "secret: a glob in the home directory"            env HOME="$WORK/run" "$P" -- "$(bash_call 'cat ~/.net*')"
+expect 0 "no secret: the same glob, nothing there"         "$P" -- "$(bash_call "cat $WORK/run/nothing*/token")"
+expect 2 "no secret pattern: every command refused"        env -u FACTORY_SECRET_RE "$P" -- "$(bash_call 'cat README.md')"
+expect 2 "a reading of the words left in the environment"  env 'WORDS_OF=gh auth token' WORDS=ls WORDS_RC=0 "$P" -- "$(bash_call 'gh auth token')"
+expect 2 "an invalid one: the same"                        env 'FACTORY_SECRET_RE=(a' "$P" -- "$(bash_call 'cat README.md')"
+# The body of a pull request comes from .ai/runs/ alone.
+expect 0 "a body under .ai/runs/"                          "$P" -- "$(bash_call 'gh pr create --title t --body-file .ai/runs/0-25/b')"
+expect 0 "... with ="                                      "$P" -- "$(bash_call 'gh pr edit 1 --body-file=./.ai/runs/0-25/b')"
+for args in '--body-file lib/a.txt' '--body-file=lib/a.txt' '-F lib/a.txt' '-Flib/a.txt' '-dF lib/a.txt' '--body-file .ai/runs/../../lib/a.txt' '--body-file /tmp/b' '--body-file .ai/runs/' \
+            '--body-file .ai/runs/0-25/link' '--body-file -' '--template lib/a.txt' '--template=lib/a.txt' '-T lib/a.txt' '-Tlib/a.txt'; do
+    expect 2 "a body from elsewhere: $args"                "$P" -- "$(bash_call "gh pr create --title t $args")"
+done
+# git mv of a directory that holds ignored files (AC5).
+expect 2 "git mv of a directory with a secret in it"       "$P" -- "$(bash_call 'git mv docker dk')"
+expect 2 "... among other sources"                         "$P" -- "$(bash_call 'git mv lib docker x')"
+expect 0 "git mv of a directory without one"               "$P" -- "$(bash_call 'git mv lib lib2')"
+expect 0 "git mv of a file into the directory"             "$P" -- "$(bash_call 'git mv lib/a.txt docker')"
+expect 0 "git mv of a tracked file beside it"              "$P" -- "$(bash_call 'git mv docker/compose.yml lib/c.yml')"
+expect 2 "... from many sources, the last of them"         "$P" -- "$(bash_call 'git mv lib/a.txt docker/compose.yml docker x')"
+for cmd in 'git mv docker ""' "git mv docker '' " 'git mv lib/a.txt docker ""' 'git mv docker "" -k' 'git mv -- docker ""'; do
+    expect 2 "... to the root, as an empty word: $cmd"  "$P" -- "$(bash_call "$cmd")"
+done
+# From a directory of the clone the rules from the root would miss, only the way back runs.
+if (cd "$WORK/repo/.git" && "$P" <<<"$(bash_call "ls $WORK/repo/docker/secrets")" >/dev/null 2>&1); then echo "::error::in .git: a secret by its whole path passed"; failures=$((failures+1)); else echo "  ok: in .git: a secret by its whole path refused"; fi
+if (cd "$WORK" && "$P" <<<"$(bash_call "cd $WORK/repo")" >/dev/null 2>&1); then echo "  ok: outside the repository: the way back"; else echo "::error::outside the repository: cd refused"; failures=$((failures+1)); fi
+for cmd in 'cat secrets/pw' 'ls secrets' 'git status'; do
+    if (cd "$WORK/repo/docker" && "$P" <<<"$(bash_call "$cmd")" >/dev/null 2>&1); then echo "::error::in docker/: $cmd passed"; failures=$((failures+1)); else echo "  ok: in docker/: $cmd refused"; fi
+done
+for cmd in "cd $WORK/repo" 'cd ..'; do
+    if (cd "$WORK/repo/docker" && "$P" <<<"$(bash_call "$cmd")" >/dev/null 2>&1); then echo "  ok: in docker/: the way back"; else echo "::error::in docker/: $cmd refused"; failures=$((failures+1)); fi
+done
+# Each new check that fails refuses (backlog #0-130).
+lib_says_no() { [ -n "$(cd "$WORK/repo" && bash -c '. "$1"; git() { return 1; }; "$2" "$3"' _ "$HOOKS/_lib.sh" "$1" "$2")" ]; }
+if lib_says_no command_unsafe 'git diff HEAD' && lib_says_no secret_unsafe 'ls lib'; then echo "  ok: git cannot say what a word names: refused"; else echo "::error::git fails and git diff passes"; failures=$((failures+1)); fi
+for fn in command_unsafe secret_unsafe; do
+    mkdir -p "$WORK/abort-$fn"
+    cp "$HOOKS/_lib.sh" "$HOOKS/guard-protected-bash.sh" "$HOOKS/readonly-bash.sh" "$WORK/abort-$fn/"
+    printf '%s() { local x=$no_such_variable_0_130; }\n' "$fn" >>"$WORK/abort-$fn/_lib.sh"
+    expect 2 "$fn aborts"                                  "$WORK/abort-$fn/guard-protected-bash.sh" -- "$(bash_call 'git status')"
+done
+expect 2 "reviewer: command_unsafe aborts"                 "$WORK/abort-command_unsafe/readonly-bash.sh" -- "$(bash_call 'git status')"
+lib_fails "command_unsafe: shell_words fails" command_unsafe 'git status' 'shell_words() { return 1; }'
+lib_fails "secret_unsafe: shell_words fails"  secret_unsafe 'git status' 'shell_words() { return 1; }'
+lib_fails "secret_unsafe: compgen fails"      secret_unsafe 'ls docker/*' 'compgen() { return 127; }'
+lib_fails "secret_unsafe: the .. check fails" secret_unsafe 'ls docker' 'matches() { return 2; }'
+# One reading of the words for all checks (shell_words_once), and another command never gets it.
+got=$(bash -c '. "$1"; shell_words_once "a b"; WORDS="kept"; shell_words "a b"; shell_words "c"' _ "$HOOKS/_lib.sh")
+if [ "$got" = $'kept\nc' ]; then echo "  ok: the words are read once, for that command alone"
+else echo "::error::shell_words_once: got $got"; failures=$((failures+1)); fi
+lib_fails "secret_unsafe: tr fails"           secret_unsafe 'git status' "PATH=$STUBS/tr:\$PATH"
+(cd "$WORK/repo" && git tag -d word-blob >/dev/null && git reset -q --hard HEAD~1 && rm -rf docker lib .env .ai/runs/0-25/b .ai/runs/0-25/link "$WORK/run")
 
 echo "a newline inside a quoted word (review of #0-130, sec-4e1a)"
 expect 2 "git grep: newline makes a fake --"         "$P" -- "$(bash_call $'git grep \'x\n--\' --untracked --no-exclude-standard -e PASSWORD')"
@@ -1557,12 +1743,11 @@ echo "a here-string bash cannot write refuses the call (backlog #0-400)"
 # 70,000-byte commands of this case are refused by their length, at once, and the case of the here-string runs on an
 # older bash (3.2 on macOS), with a short command. Before #0-416 this case alone took 71 of this file's 95 s.
 if [ "${BASH_VERSINFO[0]}" -lt 5 ] || { [ "${BASH_VERSINFO[0]}" -eq 5 ] && [ "${BASH_VERSINFO[1]}" -lt 1 ]; }; then
-    for cmd in 'git rm plugins/x' 'git rm "$HOME" ; git rm plugins/x'; do
-        # shellcheck disable=SC2016 # the inner script's own $1 and $2, given below
-        why=$(bash -c 'trap "" XFSZ; ulimit -f 0; . "$1" && git_path_unsafe "$2"' _ "$HOOKS/_lib.sh" "$cmd" 2>/dev/null); rc=$?
-        if [ "$rc" -eq 2 ]; then echo "  ok: git_path_unsafe refuses a command it could not read: $cmd"
-        else echo "::error::git_path_unsafe on an unwritable here-string: exit $rc ($why), not 2"; failures=$((failures+1)); fi
-    done
+    cmd='git rm plugins/x'
+    # shellcheck disable=SC2016 # the inner script's own $1 and $2, given below
+    why=$(bash -c 'trap "" XFSZ; ulimit -f 0; . "$1" && git_path_unsafe "$2"' _ "$HOOKS/_lib.sh" "$cmd" 2>/dev/null); rc=$?
+    if [ "$rc" -eq 2 ]; then echo "  ok: git_path_unsafe refuses a command it could not read: $cmd"
+    else echo "::error::git_path_unsafe on an unwritable here-string: exit $rc ($why), not 2"; failures=$((failures+1)); fi
 else
     pad=$(head -c 70000 /dev/zero | tr '\0' a)
     for cmd in "git rm plugins/$pad" "git rm \"\$HOME\" ; git rm plugins/$pad"; do
@@ -1587,14 +1772,16 @@ expect 2 "a long command over several lines: refused"     "$P" -- "$(bash_call "
 # Bytes, not characters: 1,500 two-byte characters are 3,000 bytes, under the bound, and 2,500 are 5,000, over it. In
 # a UTF-8 locale, where bash counts the 2,500 as characters, so the case shows that the bound counts bytes all the same
 # (the review of #0-416, round 1: in the C locale both counts are the same, and the case proved nothing).
-expect 0 "the bound counts bytes: under it"               env LC_ALL=C.UTF-8 "$P" -- "$(bash_call "echo $(for _ in $(seq 1500); do printf 'é'; done)")"
-expect 2 "the bound counts bytes: over it"                env LC_ALL=C.UTF-8 "$P" -- "$(bash_call "echo $(for _ in $(seq 2500); do printf 'é'; done)")"
+# A pull request's title, where such bytes are allowed (secret_unsafe refuses them elsewhere, #0-211).
+expect 0 "the bound counts bytes: under it"               env LC_ALL=C.UTF-8 "$P" -- "$(bash_call "gh pr create --body x --title $(for _ in $(seq 1500); do printf 'é'; done)")"
+expect 2 "the bound counts bytes: over it"                env LC_ALL=C.UTF-8 "$P" -- "$(bash_call "gh pr create --body x --title $(for _ in $(seq 2500); do printf 'é'; done)")"
 # The costliest shapes at the bound end within the entry's timeout (the independent review of #0-416: at 8,192 bytes
 # they did not on bash 3.2). Their time is the requirement itself, the entry's 30 s, not a measure of speed. Measured at
 # the bound (2026-12-25): 9 and 5 s on Linux, where guard-protected-bash runs (the autopilot's session only); 23 and 17 s
-# on macOS's bash 3.2, a small margin that only this test meets there.
-many_paths=$(for _ in $(seq 1100); do printf ' a/b'; done); many_parts=$(for _ in $(seq 400); do printf ' ; git rm x'; done)
-for shape in "git rm${many_paths:0:4090}" "git rm x${many_parts:0:4088}"; do
+# on macOS's bash 3.2, a small margin that only this test meets there. The shape of many parts (`git rm x ; git rm x …`)
+# is refused whole since backlog #0-167, so the second shape is one long word.
+many_paths=$(for _ in $(seq 1100); do printf ' a/b'; done); one_word=$(head -c 4080 /dev/zero | tr '\0' a)
+for shape in "git rm${many_paths:0:4090}" "git rm $one_word"; do
     start=$SECONDS
     (cd "$WORK/repo" && printf '%s' "$(bash_call "$shape")" | "$P" >/dev/null 2>&1); rc=$?
     took=$((SECONDS - start)); bytes=$(LC_ALL=C; echo ${#shape})

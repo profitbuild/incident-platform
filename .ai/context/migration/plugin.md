@@ -383,7 +383,8 @@ failure mode and a source decided in the session):**
 - **Done:**
   - AC5: the stack's guards are the spring-boot profile's (`plugins/autopilot/profiles/spring-boot/hooks/`):
     `guard-maven.sh` (Maven's and Surefire's skips, `exec:`/`antrun:`/`groovy:`, another `settings.xml`, an extension
-    class path; they were `guard-tests.sh`'s) and `guard-migrations.sh` (moved). The core's `guard-tests.sh` keeps the
+    class path; they were `guard-tests.sh`'s; since #0-423, factory#78 and #85, one allowed form of `./mvnw` in place of that
+    list) and `guard-migrations.sh` (moved). The core's `guard-tests.sh` keeps the
     stack-neutral ones (`--no-verify`, `git commit -n`). Since 2026-12-30 (#0-396, factory#60) it is
     `guard-commit.sh`: one allowed form of `git commit`; since 2026-12-31 (factory#63) it also holds the message to
     `plugins/autopilot/rules/commit-format.md`, and `check-agent-commands.rb` rule 5 holds the allow rules.
@@ -705,7 +706,7 @@ step 6 shows the session starting before the plugin is loaded; the preflight ref
   product would copy 140 rules and keep them in step with its lists by hand (the drift #0-168 and #0-211 record).
 - **Not done, and where:** the plugin installed from outside this repository, `enabledPlugins` in the generated file
   and the README (5b); #0-210 (the dead `Write(…)` denies and the label rules: now one line of the generator and one
-  of the core; done 2026-12-11), and #0-211 (one list of secret paths for the rules and the hook), its own item; the core still
+  of the core; done 2026-12-11), and #0-211 (one list of secret paths for the rules and the hook), its own item (done with #0-167, ADR-0078); the core still
   names `plugins/autopilot/scripts/*` by the path it has in this repository (#0-372 AC6, with 5b).
 
 - **Reviewed:** `/autopilot:review 1267`, one round, no blocking finding: the core's `$comment` described the output, not
@@ -920,9 +921,21 @@ install from a `github` marketplace, which takes the copy out of the tree, is #0
   owner); AC5, the bot's PAT revoked and its Write removed (2026-12-31).
 - **Not done, and where:** the review's notes on `factory` PR #43: #0-404 (the
   Type to commit-type table as prose, and three small texts), #0-211 (the secret paths kept twice, and matched before
-  quote removal); the fixture product, #0-405; Docker's reach to the token, #0-116.
+  quote removal; done, profitbuild/factory#84, below); the fixture product, #0-405; Docker's reach to the token, #0-116.
   Done since, by #0-373 (profitbuild/factory#73): an empty answer of the CI read stops the preflight unless the workflow
   shows a run of some branch, and FAC-A01 covers a hand copy of `factory`'s scripts.
+
+## After step 8: the shell guards read words (#0-167, #0-211)
+
+- **Done:** in `factory` (PR #84) both Bash guards read a command's words, one plain command per call, and the guard's
+  pattern of the secret files is written from the `Read(...)` denies; here the pin at its merge, the settings written
+  again, and `check-protected-paths.sh` with the new pattern and two commands that must pass (ADR-0078).
+- **Why:** the guards matched text, so a quoted path or a git form no list named reached a secret file, and the files were
+  named in two lists that had drifted.
+- **Changed on the way:** the first independent review found `git diff` of a blob, after three clean rounds of the panel.
+- **Not done, and where:** a check that no skill pre-approves a git command with a wildcard, #0-431; code the build runs,
+  #0-116; the time of a command of many words, #0-430; that Claude Code runs a hook in the shell's current directory, on
+  which the refusal outside the repository's root rests, is to be seen in the first autopilot session on this pin.
 
 ## After step 8: the install from a marketplace (#0-392), deferred
 

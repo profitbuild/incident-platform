@@ -11,7 +11,9 @@
 #     file in it: the text patterns; not `echo x > <path>`, which the hook refuses for any path since #0-372 AC9, so
 #     it would pass on a pattern that misses the entry) and a `git rm -r` of it spelt past the text (`A''GENTS.md`: the
 #     entries it reads as words, backlog #0-372 AC9) — tested by running the hook with what the settings carry (env.FACTORY_PROTECTED_RE,
-#     FACTORY_PROTECTED_RUN_RE and FACTORY_PROTECTED_ENTRIES, backlog #0-372 AC1), not by reading them;
+#     FACTORY_PROTECTED_RUN_RE, FACTORY_PROTECTED_ENTRIES and, since #0-211, FACTORY_SECRET_RE), not by reading them. The hook
+#     refuses every command when one of them is missing, and every probe here expects a refusal, so first the same two
+#     commands on a path no list names must pass: a hook that refuses all would otherwise read as one that covers all;
 #   - for the "protected" list: in .github/CODEOWNERS the rule GitHub applies — the LAST one that matches
 #     (`*`, "/<path>", or "/<dir>/" above it) — names at least one owner, so a PR changing it needs one. A
 #     later, narrower line without an owner would take the review away, and fails here. Patterns without a
@@ -45,13 +47,21 @@ FACTORY_PROTECTED_RUN_RE=$(jq -r '.env.FACTORY_PROTECTED_RUN_RE // empty' "$sett
 FACTORY_PROTECTED_ENTRIES=$(jq -r '.env.FACTORY_PROTECTED_ENTRIES // empty' "$settings" 2>/dev/null)
 # The same for the entries: without them the hook refuses every path write, so the git rm probes would pass on nothing.
 [ -n "$FACTORY_PROTECTED_ENTRIES" ] || { echo "::error::$settings carries no env.FACTORY_PROTECTED_ENTRIES, the entries the hook reads a path write against: run plugins/autopilot/bin/autopilot-settings"; exit 1; }
-export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE FACTORY_PROTECTED_ENTRIES
+# The hook's pattern of the secret files (backlog #0-211), without which it refuses every command.
+FACTORY_SECRET_RE=$(jq -r '.env.FACTORY_SECRET_RE // empty' "$settings" 2>/dev/null)
+[ -n "$FACTORY_SECRET_RE" ] || { echo "::error::$settings carries no env.FACTORY_SECRET_RE, the hook's pattern of the secret files: run plugins/autopilot/bin/autopilot-settings"; exit 1; }
+export FACTORY_PROTECTED_RE FACTORY_PROTECTED_RUN_RE FACTORY_PROTECTED_ENTRIES FACTORY_SECRET_RE
 [ -n "$deny" ] || { echo "::error::$settings has no deny rules"; exit 1; }
 owned=$(protected_paths protected) || { echo "::error::cannot read the protected list of $PROTECTED_PATHS_FILE"; exit 1; }
 owner_rules=$(grep -vE '^[[:space:]]*(#|$)' "$codeowners" 2>/dev/null) \
     || { echo "::error::cannot read $codeowners"; exit 1; }
 
 failures=0
+# The control of the probes below (backlog #0-211): the same commands on a path of no list pass.
+for c in 'cp x protected-paths-control.txt' "git rm -r p''rotected-paths-control.txt"; do
+    why=$(jq -cn --arg c "$c" '{tool_name: "Bash", tool_input: {command: $c}}' | FACTORY_SESSION=autopilot bash "$hook" 2>&1 >/dev/null) \
+        || { echo "::error::$hook refuses '$c', which no list names, so its refusals below prove nothing: ${why:-no reason given}"; exit 1; }
+done
 while IFS= read -r p; do
     [ -n "$p" ] || continue
     case "$p" in */) rule="./$p**"; probe="${p}protected-paths-probe.txt" ;; *) rule="./$p"; probe=$p ;; esac
