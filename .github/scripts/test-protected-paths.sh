@@ -86,6 +86,15 @@ expect_msg "the entries missing one fails" 'lets git rm -r AGENTS\.md through' "
 jq 'del(.env.FACTORY_PROTECTED_ENTRIES)' "$SETTINGS" > "$WORK/no-entries.json"
 expect_msg "settings without the entries fail, not pass on a hook that refuses every path write" 'carries no env.FACTORY_PROTECTED_ENTRIES' "$WORK/no-entries.json"
 
+# The hook's pattern of the secret files (backlog #0-211): without it, or with one it cannot use, the hook refuses every
+# command, and every probe would pass on nothing.
+jq 'del(.env.FACTORY_SECRET_RE)' "$SETTINGS" > "$WORK/no-secrets.json"
+expect_msg "settings without the secret files' pattern fail, not pass on a hook that refuses all" 'carries no env.FACTORY_SECRET_RE' "$WORK/no-secrets.json"
+jq '.env.FACTORY_SECRET_RE = "("' "$SETTINGS" > "$WORK/bad-secrets.json"
+expect_msg "a pattern the hook cannot use fails" 'which no list names, so its refusals below prove nothing' "$WORK/bad-secrets.json"
+printf '#!/usr/bin/env bash\ncat >/dev/null\nexit 2\n' > "$WORK/closed-hook.sh"
+expect_msg "a hook that refuses everything fails" 'which no list names, so its refusals below prove nothing' "$SETTINGS" "$WORK/closed-hook.sh"
+
 echo '{"permissions":{"deny":[]}}' > "$WORK/empty.json"
 expect 1 "settings without deny rules fail" "$WORK/empty.json"
 

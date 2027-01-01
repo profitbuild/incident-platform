@@ -227,8 +227,9 @@ here, for every agent of either plugin and for whoever readies an item:
 - **a frozen architecture-test store** is ArchUnit's frozen store, in `architecture-tests/` once #0-108 adds it (none
   yet);
 - **a shared module holding code** is `shared`; **a build-only parent** is `service-parent`;
-- **the build's skip flags** are the ones `plugins/autopilot/profiles/spring-boot/hooks/guard-maven.sh` refuses
-  (`-DskipTests`, `-Dmaven.test.skip`, `-DskipITs` and the rest of its list).
+- **the build's skip flags** are `-DskipTests`, `-Dmaven.test.skip`, `-DskipITs` and any other option that leaves a
+  check out; `plugins/autopilot/profiles/spring-boot/hooks/guard-maven.sh` lets an agent run Maven in one form, which
+  has none of them (backlog #0-423).
 
 ## Conventions
 

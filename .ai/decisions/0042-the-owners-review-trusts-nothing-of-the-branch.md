@@ -1,6 +1,7 @@
 # ADR-0042: The owner's review trusts nothing of the branch it reviews: `/review` and `/accept` pre-approve exact commands, and the reviewers read their rules from origin/main (backlog #0-165)
 
-- **Status:** Accepted (2026-10-25); amended by #0-347 (2026-12-05): decision 3's paths include `plugins/` (below)
+- **Status:** Accepted (2026-10-25); amended by #0-347 (2026-12-05): decision 3's paths include `plugins/` (below);
+  amended by #0-167 (2027-01-01, ADR-0078): the hook for every session is not built
 - **Backlog:** #0-165
 - **Date:** 2026-10-25
 - **Author:** human (owner chose 1C + 2A of the research and a written session rule, then moved the hook of 1C to
@@ -45,6 +46,8 @@ nothing promises that a session started on `main` keeps main's definitions after
 The session-level hook that refuses those git options in every session (the research's 1C) is moved to #0-167:
 written here, its first version could be passed by quoting, line continuations and words built at run time
 (round 1 of this review), and a parser that reads a command as bash does is an item of its own.
+Since 2027-01-01 #0-167 is closed without that hook (ADR-0078): only the autopilot's and the reviewers' guards read a
+command's words, and a check that no skill pre-approves a git command with a wildcard is #0-431's.
 
 ## Alternatives considered
 
@@ -63,7 +66,8 @@ written here, its first version could be passed by quoting, line continuations a
 - A new command `/review` or `/accept` needs is added to `allowed-tools` exactly, or it prompts.
 - Not covered: `/research` (`git log/show/diff *`) and `/myship` (`git diff *`) keep their wildcards until #0-167
   (since #0-397, 2026-12-13, only `/myship`: `/autopilot:research`, which replaced `/research`, lists no git command;
-  then none: `/autopilot:ship`, which replaced `/myship`, pre-approves nothing; what #0-167 keeps is the missing hook);
+  then none: `/autopilot:ship`, which replaced `/myship`, pre-approves nothing; the owner's session still has no such hook, and #0-167 closed without one,
+  ADR-0078: the check that keeps the skills so is #0-431's);
   a reviewer that ignores the instruction and reads a rule file from the branch (seen in this change's own round 2:
   one reviewer read `_common.md` with the Read tool); `scripts/factory/local-review.sh`, the advisory second
   opinion, which still reads `_common.md` and `general.md` from the working tree; a branch's session-steering

@@ -107,10 +107,11 @@
       "Edit(./.node-version)",
       "Edit(./.git/**)",
       "Read(~/.m2/settings*.xml)",
-      "Read(**/application-local.yml)",
-      "Read(**/application-local.yaml)",
-      "Read(./docker/.env)",
-      "Read(./docker/secrets/**)",
+      "Read(**/application-local*)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/docker/secrets/**)",
+      "Read(~/.claude.json*)",
       "Bash(scripts/factory-admin/*)",
       "Bash(./scripts/factory-admin/*)"
     ]
@@ -125,7 +126,8 @@
     "FACTORY_PROTECTED_RE": "((^|^/|[^</]|[^<]/)\\.ai/rules(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.ai/plan(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|\\.ai/audit/decisions\\.md|(^|^/|[^</]|[^<]/)\\.claude(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.github(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)architecture-tests(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|AGENTS\\.md|(^|^/|[^</]|[^<]/)scripts/factory-admin(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.devcontainer(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.factory(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)plugins(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.githooks(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|(^|^/|[^</]|[^<]/)\\.mvn(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$)|mvnw\\.cmd|\\.ruby-version|\\.node-version|(^|^/|[^</]|[^<]/)\\.git(/|[[:space:];&|'\"*?{},()<>`$\\\\[]|$))",
     "FACTORY_PROTECTED_RUN_RE": "(mvnw)",
     "FACTORY_PROTECTED_ENTRIES": ".ai/rules/:.ai/plan/:.ai/audit/decisions.md:.claude/:.github/:architecture-tests/:AGENTS.md:scripts/factory-admin/:.devcontainer/:.factory/:plugins/:.githooks/:.mvn/:mvnw:mvnw.cmd:.ruby-version:.node-version:.git/",
-    "FACTORY_SETTINGS_SHA256": "9d7e1f9d4828071caff6f9cf70648940c017b374d28fcd410a251b8a2da341c4"
+    "FACTORY_SECRET_RE": "((^|:/|[^[:alnum:]_./-])(-[[:alpha:]]+)?(\\./)*\\.env([^[:alnum:]_.-]|$)|(^|:/|[^[:alnum:]_./-])(-[[:alpha:]]+)?(\\./)*\\.env\\.[^/]*([^[:alnum:]_.-]|$)|(^|:/|[^[:alnum:]_./-])(-[[:alpha:]]+)?(\\./)*docker/\\.env([^[:alnum:]_.-]|$)|(^|:/|[^[:alnum:]_./-])(-[[:alpha:]]+)?(\\./)*docker/secrets([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.claude/\\.credentials\\.json([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.claude\\.json([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.claude\\.json[^/]*([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.config/gh([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.env([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.env\\.local([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.git-credentials([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.m2/settings[^/]*\\.xml([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.netrc([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?\\.ssh([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?application-local[^/]*([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?docker/secrets([^[:alnum:]_.-]|$)|(^|[^[:alnum:]_.-])(-[[:alpha:]]+)?run/factory-token([^[:alnum:]_.-]|$))",
+    "FACTORY_SETTINGS_SHA256": "b525dbd68f219308ddf8fa9ac00d13c481fd07cedc596a725713a6ba233844b6"
   },
   "extraKnownMarketplaces": {
     "incident-platform": {

@@ -46,8 +46,8 @@ an edited `.gitignore` makes a plain `git add .ai/runs` stage it; `git mv .//.ai
 exemptions, not safe prefixes. `git_runtime_unsafe` (`_lib.sh`, from `guard-protected-bash.sh`) refuses their plain
 forms: `git add -f` in every spelling, a `git add`/`rm`/`mv` path that resolves (`//`, `.`, `..`, from the
 repository's root: `git -C` and `--work-tree` match no allow rule and are forms Claude Code refuses) into the state
-or, for `mv`, above it, an unresolvable path, a glob that can reach a dot directory, part by part in a compound command
-and on the unquoted text of a part it cannot split. No form of `git switch` is refused; since backlog #0-391 the one
+or, for `mv`, above it, an unresolvable path, a glob that can reach a dot directory; a compound command, read part by part until ADR-0078
+(2027-01-01), is refused whole. No form of `git switch` is refused; since backlog #0-391 the one
 form allowed is `git switch main` (amendment below). The shell guard's protected
 match resolves `//` and `/./` first (review round 3: `git log --output=.ai/runs//LOCK` overwrote the lock). It is a heuristic: each review round found another form, and the
 `.gitignore` route needs no option at all. The fix is the state out of the working tree (#0-236).

@@ -130,12 +130,32 @@ spellings (`git commit -anm x`, `--no-veri`), and each skipped the pre-commit sc
   than the factory's scripts', or runs git with an option before its subcommand or a subcommand outside a closed list
   that runs no commit of its own. It holds together with rule 4's closed `SAFE_PREFIXES`, not alone.
 - **One rule still commits unseen, knowingly:** `Bash(./mvnw *)`, rule 4's exemption (#0-116), runs the build's own
-  code, and a plugin's goal can run `git commit -n`. `guard-maven.sh` refuses the goals it names, not one given by its
-  coordinates (backlog #0-423); the push guard and CI still scan what such a commit holds.
+  code, and a plugin's goal can run `git commit -n`. `guard-maven.sh` refused the goals it named, not one given by its
+  coordinates (until backlog #0-423, the amendment below); the push guard and CI still scan what such a commit holds.
 - **The message, before the commit:** `guard-commit.sh` now also holds the message of the closed form to
   `plugins/autopilot/rules/commit-format.md`, through `plugins/autopilot/bin/check-commit-message`; `/myship`
   (since #0-397 `/autopilot:ship`) runs the same check on the owner's.
   It adds no control against a secret: what a commit holds is still the scan's.
+
+## Amendment (backlog #0-423, 2026-12-31): an agent runs Maven in one closed form
+
+- **What was wrong:** `guard-maven.sh` was a list of what to refuse, matched on the command's text, and Maven and bash
+  take more spellings than a list holds: a goal by its coordinates, a goal in quotes, a plugin the list did not name,
+  `-D skipTests`, `-sevil.xml`, another POM.
+- **Decision (the owner):** as for `git commit` above, one form is allowed and the rest is refused (`profitbuild/factory`#78 and #85):
+  `./mvnw` as the command itself, a few options, `-pl`, `-Dtest`, `-Dsurefire.failIfNoSpecifiedTests`, the phases up to
+  `verify` that an agent needs, and `dependency:tree`. The refusal gives the form. A goal by its coordinates is refused
+  whatever its plugin, Surefire's too: an agent has `test`.
+- **A program before `./mvnw` is refused by the hook, not left to the allow rules:** Claude Code takes `timeout`,
+  `stdbuf` and a few more off before it matches a rule, so `stdbuf ./mvnw ...` would be `Bash(./mvnw *)` to it.
+- **Maven's name counts in any case** (#85): on a disk that ignores case, macOS's by default, `./MVNW` is `./mvnw`; the
+  review of this pin found that #78's guard let it through.
+- **Weaker, knowingly:** the hook does not see a Maven name that bash puts together (`timeout 60 ./mv?w`), nor what git
+  and gh run themselves (`git bisect run ./mvnw ...`, an alias). No allow rule of the session matches one.
+- **What stays open:** the build's own code, a test or a plugin's execution an agent writes, can still run
+  `git commit -n` (#0-116). And `-Dtest` and `-pl` choose what runs, so an agent can leave a test out; the test gate
+  runs them all with its own command.
+- **Not chosen:** adding the five plugins the item named to the list (the next one is missed again).
 
 ## Amendment (backlog #0-436, 2027-01-01): the scan reads the commits' messages, and a text before it is published
 

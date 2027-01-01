@@ -67,7 +67,10 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   both ways since #0-168, a copy holding a path the list lacks fails too; the hook's patterns are the settings'
   `env.FACTORY_PROTECTED_RE`/`FACTORY_PROTECTED_RUN_RE`, and `FACTORY_PROTECTED_ENTRIES`, which it reads a path write
   against as words (#0-372 AC9), written from the list by `autopilot-settings` and held by its `--check`, and the hook
-  is run on every entry, backlog #0-372; the autopilot's runtime state is its third list). The WebFetch
+  is run on every entry, backlog #0-372; the autopilot's runtime state is its third list). The secret files: the
+  `Read(...)` denies of the plugin's core, the profile, `.factory/settings.extra.json` and `.claude/settings.json`, from
+  which `autopilot-settings` writes the shell guard's pattern, `env.FACTORY_SECRET_RE` (ADR-0078): a new secret is a Read
+  deny, never a line of the hook. The WebFetch
   allow-list: `.factory/autopilot.json`'s `verifierDomains`, which `webfetch-allowlist.sh` reads from the base (backlog
   #0-346 step 4a.2b; its copies — the autopilot's
   `WebFetch(domain:…)` rules, the firewall's `ALLOWED_DOMAINS`, the prefixes in `verifier.md` — checked by
@@ -98,7 +101,7 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   `add`/`rm`/`mv`/`switch` are such exemptions: they act on the working tree the state lives in, and
   `git_path_unsafe` refuses the forms of `add`/`rm`/`mv` it reads as words (since #0-372 also against the protected
   entries, with `checkout`, `restore` and `mkdir`) until the state leaves it (#0-236). `/review` and `/accept` pre-approve exact commands only (git's `--output`, `--ext-diff`, `--textconv`
-  write or run; a hook for the skills that keep wildcards is #0-167), and reviewers
+  write or run; no skill keeps a wildcard since #0-397, and the check that holds it is #0-431's), and reviewers
   read `.ai/rules/review/` from `refs/remotes/origin/HEAD`, the base branch (the full name: a local branch called
   `origin/HEAD` would win; `origin/main` until #0-372), never from the branch under review (#0-165). The devcontainer's firewall opens hosts by IP for every process
   in it, and binds the agents' commands, not the code they run through Docker (#0-116). In the autopilot's VM (ADR-0079)

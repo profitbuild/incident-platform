@@ -3,4 +3,4 @@
 # its --check, in Factory guards, fails a copy that is not exactly this commit's. A change of the plugin is a pull
 # request in profitbuild/factory, then a pull request here that moves this commit.
 PLUGIN_SOURCE=https://github.com/profitbuild/factory.git
-PLUGIN_COMMIT=932a5f1b38422dced0f7010376ed439dc6c047b4
+PLUGIN_COMMIT=19c3496e0ed4a4c5bc32cbbc39d1ea6e2060adce

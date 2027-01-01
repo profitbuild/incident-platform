@@ -128,7 +128,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-193](#0-193-four-forked-security-chains-do-not-add-apikeyauthfilter-as-sec-12-says-they-do) | Four forked security chains do not add `ApiKeyAuthFilter`, as SEC-12 says they do | security | Medium | Open |
 | [0-202](#0-202-the-owner-and-the-bot-share-one-working-tree) | The owner and the bot share one working tree | design | Low | Open |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
-| [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Medium | Open |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, #0-395) |
 | [0-218](#0-218-no-seeded-pattern-measures-security-on-a-weakened-forked-chain-or-an-idor) | No seeded pattern measures security on a weakened forked chain or an IDOR | ci | Low | Open |
@@ -206,7 +205,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-155](#0-155-a-scan-that-cannot-run-on-main-alerts-no-one) | A scan that cannot run on `main` alerts no one | ci | Medium | Open |
 | [0-158](#0-158-spring-boot-35-is-out-of-open-source-support-decide-the-move-to-4x) | Spring Boot 3.5 is out of open-source support; decide the move to 4.x | design | High | Open |
 | [0-159](#0-159-security-version-overrides-in-the-root-pom-are-bumped-and-checked-by-hand) | Security version overrides in the root POM are bumped and checked by hand | ci | Medium | Open |
-| [0-167](#0-167-no-hook-of-the-owners-session-refuses-gits-writing-options) | No hook of the owner's session refuses git's writing options | security | Medium | Open |
 | [0-337](#0-337-no-review-rule-names-how-an-event-contract-may-change) | No review rule names how an event contract may change | ci | Low | Open |
 | [0-342](#0-342-build-test--coverage-builds-the-seven-services-one-after-another) | Build, Test & Coverage builds the seven services one after another | ci | Low | Open |
 | [0-352](#0-352-an-authenticated-only-route-admits-every-principal-type) | An authenticated-only route admits every principal type | design | Low | Open |
@@ -239,17 +237,16 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-418](#0-418-a-claim-about-a-dependencys-code-has-no-source-the-verifier-can-read) | A claim about a dependency's code has no source the verifier can read | ci | Low | Open |
 | [0-419](#0-419-nothing-lets-an-agent-propose-an-entry-to-the-factorys-log-of-security-findings) | Nothing lets an agent propose an entry to the factory's log of security findings | security | Low | Open |
 | [0-421](#0-421-the-claim-settling-round-takes-the-implementers-free-text-and-leaves-three-loose-ends) | The claim-settling round takes the implementer's free text, and leaves three loose ends | ci | Low | Open |
-| [0-423](#0-423-guard-mavensh-lets-a-plugin-goal-through-when-it-is-named-by-its-coordinates) | `guard-maven.sh` lets a plugin goal through when it is named by its coordinates | security | Medium | Open |
 | [0-424](#0-424-autopilotchallenge-cannot-freeze-a-factory-pull-request-that-is-already-committed) | `/autopilot:challenge` cannot freeze a factory pull request that is already committed | ci | Low | Open |
 | [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
-| [0-427](#0-427-no-rule-says-that-moving-the-factorys-state-moves-every-reader-and-every-switch-in-force) | No rule says that moving the factory's state moves every reader and every switch in force | ci | Low | Open |
-| [0-428](#0-428-on-a-resume-the-picker-alone-checks-an-items-status-type-and-dependencies) | On a resume the picker alone checks an item's status, type and dependencies | security | Low | Open |
 | [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
 | [0-430](#0-430-a-command-of-many-paths-can-run-a-bash-guard-into-its-timeout-on-a-loaded-machine) | A command of many paths can run a Bash guard into its timeout on a loaded machine | ci | Low | Open |
 | [0-431](#0-431-autopilotship-runs-the-branchs-code-before-it-looks-at-the-branch-and-does-not-show-an-allowed-secret) | `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret | ci | Low | Open |
 | [0-432](#0-432-autopilot-backlog-shows-can-start-for-work-merged-in-the-plugins-repository-and-not-yet-pinned) | `autopilot-backlog` shows "can start" for work merged in the plugin's repository and not yet pinned | ci | Medium | Open |
 | [0-433](#0-433-decide-whether-autopilotresearch-checks-the-pinned-claude-code) | Decide whether `/autopilot:research` checks the pinned Claude Code | design | Low | Open |
+| [0-435](#0-435-what-a-resumed-branch-must-equal-on-the-base-is-a-list-kept-by-hand-and-its-comments-promise-more) | What a resumed branch must equal on the base is a list kept by hand, and its comments promise more | ci | Low | Open |
 | [0-436](#0-436-a-secret-in-a-commit-message-or-in-a-pull-requests-title-and-body-passes-every-scan) | A secret in a commit message, or in a pull request's title and body, passes every scan | security | Medium | Open |
+| [0-438](#0-438-forms-the-bash-guards-let-through-stage-or-print-a-secret-without-naming-it) | Forms the Bash guards let through stage or print a secret without naming it | security | Medium | Open |
 
 ---
 
@@ -2188,59 +2185,6 @@ AC2. A root POM property lower than the version the Spring Boot parent manages f
 
 ---
 
-### 0-167. No hook of the owner's session refuses git's writing options
-
-**Track:** Factory – ulepszenia
-**Type:** security · **Priority:** Medium · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 6a, ADR-0055, 2026-11-13 — moved out of #0-165 (2026-10-25), whose round-1
-review found the first version of the hook passable
-**Autopilot:** human-only · **Risk:** high · **Complexity:** medium · **Depends on:** #0-165
-**Touches:** factory (plugins/autopilot/hooks/ (a session-level Bash guard, `_lib.sh`), plugins/autopilot/hooks/readonly-bash.sh,
-plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/guard-factory-scripts.sh, scripts/factory/local-review.sh,
-plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json, .claude/settings.autopilot.json,
-plugins/autopilot/checks/check-hook-entries.rb, plugins/autopilot/checks/test-hook-entries.sh),
-.ai/rules/review/factory.md (owner, FAC-S03), .ai/decisions/, docs (README.md "Infrastructure Hardening",
-.ai/context/security.md, docs/ai-factory.md)
-
-**Problem.** `git diff`, `git show` and `git log` take `--output=<file>` (writes anywhere) and `--ext-diff`/
-`--textconv` (run a program git's configuration names). In autopilot sessions too (#0-131, review round 3): `Bash(git log *)` and its
-siblings are allowed there, and since #0-131 `guard-protected-bash.sh` refuses those options only in their plain
-form, so a spliced form could still write `.ai/runs/LOCK`, the run's branch the push guard trusts. `/myship` pre-approved `git diff *` (and `/research`, with
-`git log *` and `git show *`), both until #0-397: text the session read (a diff, a backlog item, a web page) could steer
-it into such a command, which then ran without a prompt. Since #0-397 no skill pre-approves one, so Claude Code asks for
-it (measured on 2.1.346, default mode); the owner's session still has no Bash hook that refuses it. #0-165 removed the
-wildcards from `/review` and `/accept` only. `readonly-bash.sh` refuses the options for the reviewers by matching
-the raw text, which quoting inside a word or a line continuation can split.
-
-**What round 1 of #0-165 found in the first version** (a word split as bash splits it, then compared): an option
-spliced with empty quotes or a backslash, a backslash-newline continuation, a quote spanning lines (a newline
-reset the quote state), a word built at run time from variables set in the same command, and a hook that ignored
-its check's exit status. Claude Code's own permission check refused brace expansion, `$( )` and `$'…'` but
-pre-approved the variable case under `Bash(git log *)` (spike, 2026-10-25).
-
-**Approach (to analyse).** Either a guard that reads a command as bash does (continuations, quotes, heredocs,
-expansions; failing closed on what it cannot read) with mutation-tested cases for each shape above, or exact
-`allowed-tools` in `/research` and `/myship` too (cheaper; `/research` then prompts for most git reads). The second is
-done with #0-397, which replaced both skills; the check that keeps it so is left (AC1). Also decide
-`readonly-bash.sh`'s raw-text match.
-
-**Also (round 2 of the review of #0-165, 2026-10-25; non-blocking there).** `scripts/factory/local-review.sh` reads
-`_common.md` and `general.md` from the working tree (`cat`), not from main; the autopilot's reviewers could read
-the rules at the recorded `mergeBase` instead of `refs/remotes/origin/main`; `docs/ai-factory.md` "What isolates
-what" does not describe #0-165 yet; and `factory.md` has no rule that a control reading the base names an
-unambiguous ref, nor one listing the files of a branch that steer the owner's session (`.claude/`, `CLAUDE.md`,
-`.ai/context/`).
-
-**Acceptance criteria.**
-AC1. No skill of the owner's session pre-approves a git command that can carry `--output`, `--ext-diff` or
-`--textconv`, or a hook of every session refuses them, shown by test cases for each shape of round 1 of #0-165.
-(`/research` is done, #0-397: `/autopilot:research` lists no git command, and the plain reads then run unasked all the
-same, so the cost named in the approach above does not hold. `/myship` is gone too: `/autopilot:ship` pre-approves nothing. So
-no skill does it now, by reading them; what is left is a check that keeps it so, or the hook.)
-AC2. `readonly-bash.sh` refuses those options however the word is quoted or continued, shown by test cases.
-AC3. README "Infrastructure Hardening" no longer lists this gap.
-
----
-
 ### 0-171. A `/seed-bugs` run that measured nothing leaves no record
 
 **Track:** Factory – pomiary i audyt
@@ -2507,51 +2451,6 @@ the control for a reason that is not authentication.
 test keeping its literal exempt set and its context (a new inter-module test dependency: owner); (b) keep five copies
 and add a check that they are equal (a test or a Factory guard comparing the method bodies); (c) leave it, and record in
 ADR-0048 why. Whether the positive controls should agree on `isNotEqualTo(401)` alone is part of it.
-
-### 0-211. Two lists of secret paths, and nothing keeps them equal
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium (raised 2026-12-15: since #0-330 the lists guard the app's hour token, `/run/factory-token`) · **Status:** Open (unblocked by the owner, 2026-12-13: the plugin's path is the target since ADR-0070, as for #0-210); was Blocked — superseded by migration stage 6c, ADR-0055, 2026-11-13. From the security reviewer's rule gap in review round 1 of #0-207
-(2026-11-06).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** —
-**Touches:** factory (plugins/autopilot/hooks/guard-protected-bash.sh, plugins/autopilot/hooks/test-hooks.sh, .claude/settings.json,
-.claude/settings.autopilot.json, possibly .github/scripts/ for a check), root (BACKLOG.md)
-
-**Problem.** The secret files an agent must not reach are named twice: as `Read(…)` deny rules (`settings.json`:
-`./docker/.env`, `./docker/secrets/**`, `./.env`, `./.env.*`; `settings.autopilot.json` adds `application-local.y*ml`,
-`~/.config/gh/**`, `~/.claude/.credentials.json`, `~/.claude.json`, `~/.ssh/**`, `~/.netrc`, `~/.git-credentials`,
-`~/.m2/settings*.xml`) and as the `secrets` regex of `guard-protected-bash.sh`, which stops a Bash command naming one
-(a deny rule on Read does not cover `cat` or `cp`). The two have drifted: the regex names `settings-security.xml` but
-not `~/.m2/settings.xml`, nor the root `.env`/`.env.*`. Today a Bash copy of `~/.m2/settings.xml` is refused only
-because Claude Code refuses a source outside the working directory (#0-207's round 1). The root `.env` is inside it,
-yet in review round 2 of #0-207 the same `dontAsk` session refused `cp .ai/work/_template/handoff.md .env
-.ai/work/0-999/` and the same with `.env.local` (both files present, nothing copied). Which layer refused them is not
-shown (no control run): possibly `settings.json`'s `Read(./.env)`/`Read(./.env.*)` deny applied to a `cp` source, so
-the hook's gap is not open today, but it rests on Claude Code, not on the hook. The same shape as FAC-A01: one
-control, two lists, no check.
-
-**Acceptance criteria (draft).**
-AC1. The regex names every path the Read deny rules of both settings files name, or a comment says why one is left
-     out; `test-hooks.sh` has a refused case for each added path.
-AC2. A check (Factory guard or `test-hooks.sh`) derives the list from the deny rules and fails when the regex misses
-     one, so the next added secret cannot drift.
-AC3. The regex is matched on the command's words after shell quote removal, as the guards that read words do
-     (`shell_words`): today `cat /run/fac""tory-token/token`, or `gh pr create --body-file` with such a path, pass it,
-     and the shipper may run the second (`git commit -F`, named here too, is refused since #0-396; review round 1 of #0-330's third pull request, security, finding 1, and
-     its rule gap), nor a glob (`cat /run/fac*/token`, round 3); `test-hooks.sh` has a refused case for a quoted and a
-     globbed secret path.
-     The plugin's README (item 10) then says what the guard stops, as the product's README does since #0-330.
-AC4. The guard also refuses the commands that print a mounted token without naming its path: `gh auth token`,
-     `gh auth status --show-token`, `git credential fill`, the app token's helper called directly. Today the session's
-     settings keep them away (`Bash(gh auth *)` denied, `git credential` allowed to no agent), and nothing records that
-     a wider allow rule would open them (the independent review of #0-330's third pull request, finding 3). Now in the plugin
-     (`plugins/autopilot/settings/core.json` and `hooks/guard-protected-bash.sh`, in `profitbuild/factory`).
-AC5. A secret file cannot be moved out from under its Read deny. Today `git mv docker dk` passes the guard, since it names
-     no secret, and git moves the directory's ignored files with it (reproduced on git 2.54): `dk/.env` and `dk/secrets/`
-     match neither `Read(./docker/.env)` nor `Read(./docker/secrets/**)`, and `.gitignore`'s `docker/secrets/*` no longer
-     ignores the second, so a plain `git add .` would stage it. Either `git_path_unsafe` refuses a `git mv` of a directory
-     that holds a secret path, or the denies and the ignore rules are patterns that hold wherever the file is;
-     `test-hooks.sh` has the case. The gap is older than #0-236, whose pin's review named it (security, sec-3d6a).
 
 ### 0-214. The agents' command lists are not run through Claude Code's own permission check
 
@@ -5313,14 +5212,22 @@ AC7. (#0-364) The gate's artifact says whether the secret scan ran, on which ran
      nothing only because it reads the words `the secret scan did not run` in `summary`, under a `status` of `pass`
      (review of #0-397's pin, 2026-12-31, architecture).
 AC8. (#0-392 AC4, #0-351 AC8) The verifier's stack-specific hints have a home in the profile.
-AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that hold in every product, as one file of its
-     own, and `autopilot-init` puts them in the new product's `CLAUDE.md`: a starter `CLAUDE.md` with them when there is
-     none, and when there is one, it is not overwritten and the command prints the section to add. Among them, from
-     the start, "The owner's workflow" and "A clone of its own" (this repository's `CLAUDE.md`, "Working style"): one
-     session in one clone of its own, a branch per item, from the analysis to the pull request, never in another
-     session's checkout; and what an earlier run wrote is checked before it is reported or built on (#0-257, "AI
-     factory" there). The plugin's text is general: no item, repository or path of this product in it (#0-348).
-     `--check` (AC4) fails when the product's copy of that section differs from the plugin's.
+AC9. (The owner, 2026-12-25; 2027-01-01: included, not copied.) The plugin holds the owner's working rules that hold in
+     every product, as one file of its own, `plugins/autopilot/rules/owner-workflow.md`, and a product's `CLAUDE.md`
+     includes it with one line, `@plugins/autopilot/rules/owner-workflow.md`, which Claude Code loads at the start of a
+     session: the rules change once, in the plugin, and reach a product with its pin.
+     - In the file, from the start: "The owner's workflow" and "A clone of its own" (this repository's `CLAUDE.md`,
+       "Working style"): one session in one clone of its own, a branch per item, from the analysis to the pull request,
+       never in another session's checkout; and what an earlier run wrote is checked before it is reported or built on
+       (#0-257, "AI factory" there). Its text is general: no item, repository or path of this product in it (#0-348).
+     - `autopilot-init` writes a starter `CLAUDE.md` with that line when there is none; an existing one is not
+       overwritten, and the command prints the line to add.
+     - Here, the two bullets of `CLAUDE.md` become that line and what is this product's own (the clone's address, the
+       part in `profitbuild/factory`, the examples), so that no rule stands in both.
+     - `--check` (AC4) fails when `CLAUDE.md` lacks the line or the file is not there: Claude Code's documentation does
+       not say what a missing included file does (read 2027-01-01).
+     - Rejected: a copy of the section in each product's `CLAUDE.md`, compared by `--check` (this criterion until
+       2027-01-01): the plugin is in the product already.
 
 ---
 
@@ -5660,31 +5567,6 @@ AC7. The pin moves here.
 
 ---
 
-### 0-423. `guard-maven.sh` lets a plugin goal through when it is named by its coordinates
-
-**Track:** Factory – ulepszenia
-**Type:** security · **Priority:** Medium · **Status:** Open. From the independent review of #0-396's third pull request
-(`/autopilot:challenge`, factory#63, 2026-12-31; the owner: to the backlog).
-**Autopilot:** human-only · **Risk:** high (an agent's commit can skip the pre-commit secret scan) · **Complexity:** low · **Depends on:** — · **Related:** #0-116 (`./mvnw *` runs the build's own code), #0-396 (AC13), #0-363
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/profiles/spring-boot/hooks/guard-maven.sh`, its cases in `plugins/autopilot/hooks/test-hooks.sh`; here: the pin and the pinned copy: owner-only), `.ai/decisions/0075-commits-are-scanned-for-secrets-before-the-push.md`
-
-**Problem.** `guard-maven.sh` refuses a Maven goal that runs code no POM declared by its prefix (`exec:`, `antrun:`,
-`groovy:`). The same goal given by its coordinates is let through:
-`./mvnw -q org.codehaus.gmaven:groovy-maven-plugin:2.1.1:execute -Dsource="…"` passed every hook of the implementer and
-matched `Bash(./mvnw *)`, and its script can run `git commit -n`, which skips the pre-commit scan unseen by
-`guard-commit.sh`. `scm:checkin`, in either form, commits too (with the hooks on, outside the format). The push guard and
-CI still scan what such a commit holds; `check-agent-commands.rb` rule 5 names `./mvnw *` as its one known exception
-(ADR-0075's amendment of 2026-12-31).
-
-AC1. `guard-maven.sh` refuses a goal given by coordinates (`group:artifact[:version]:goal`) whose artifact runs code or
-     commits: `exec-maven-plugin`, `maven-antrun-plugin`, `groovy-maven-plugin`, `gmavenplus-plugin`,
-     `maven-scm-plugin`; and `scm:` by its prefix.
-AC2. `test-hooks.sh` has each refused form, with and without a version, and a goal by coordinates it lets through
-     (`org.apache.maven.plugins:maven-surefire-plugin:test`).
-AC3. The guard's header and ADR-0075's amendment say what it now refuses; the pin moves here.
-
----
-
 ### 0-424. `/autopilot:challenge` cannot freeze a factory pull request that is already committed
 
 **Track:** Factory – ulepszenia
@@ -5763,129 +5645,6 @@ AC3. After the pin of factory#80, the transcripts of at least 30 reviewer runs s
 AC4. The pin moves here, to factory#80, which carries factory#76 (one pin; the owner, 2026-12-31).
 AC5. (From #0-394's AC4; the owner, 2026-12-31.) The review agents' definitions ("Common rules") name the file beside
      `_common.md` (the independent review of #0-351 8b).
-
----
-
-### 0-427. No rule says that moving the factory's state moves every reader and every switch in force
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Low · **Status:** Open. From the review of profitbuild/factory#68 (#0-236, #0-353,
-2026-12-31): three rule gaps the panel named and three of security's non-blocking points of round 2, left out of the pull
-request so as not to start a third round.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/rules/review/factory.md`, `plugins/autopilot/scripts/_config.sh`,
-`plugins/autopilot/tests/test-preflight.sh`; here: the pin and the pinned copy: owner-only), docs (`README.md`)
-
-**Problem.** Round 1 of factory#68 found a reader of the moved state that the change missed (`run-tests.sh`, arc-3b71),
-its tests blind to it because two refusals shared their words; and the stop switch and the breaker's count would have
-been passed over in silence at the switch-over (arc-9c24). No `FAC-A`/`FAC-S` rule asks a change that moves runtime
-state to move every reader, nor to keep a stop or a count in force across the move: a miss can only be found as a
-non-blocking point. `.gitignore` is not protected, so the `git add -f` refusal is one line against staging ignored
-secrets, not the control; no rule says which holds. Security's round 2 also named: the preflight's check of the old
-places uses `[ -e ]`, which a dangling symlink passes, and leaves out the old `SEED` and factory-ops marks (records of
-a run in progress, which fail closed); only a linked worktree is tested, not `--separate-git-dir`.
-
-**Acceptance criteria (draft).**
-AC1. `factory.md` has a rule: a change that moves a piece of runtime state names every reader and writer it moved (a
-     search the review can repeat) and keeps any stop, lock or count in force across the move (refused, migrated or
-     named for the owner).
-AC2. The owner decided whether `.gitignore` is a protected path, or the `git add -f` refusal's reason says it is not the
-     control (it does since factory#68) and `factory.md` names what is.
-AC3. The preflight's check of the old places also refuses a symlink (`[ -e ] || [ -L ]`), and a test covers a
-     `--separate-git-dir` clone.
-AC4. The pin moves here.
-
-**Also (the review of profitbuild/factory#74, #0-398, 2026-12-31, non-blocking; left for this item).** The comments of
-`resume-item.sh` and `factory_scripts_intact` say no agent can change `.ai/rules/`, `.claude/` or `CLAUDE.md` during a
-run: the path gate stops such a change at the gate, not at the write (code run through the build, #0-116; `CLAUDE.md`
-outside its blocks is not under the Edit denies). The comment calls the compared set "the rest of what steers" a
-session, while `.ai/README.md` and `.ai/context/` are read too and not compared (rightly: agents edit them). The
-architect and the shipper may read `.factory/autopilot.json` from a resumed branch's tree, which is not compared.
-`claude_md_outside_blocks_differ` reads a missing `awk` as no text difference (as `changed-paths.sh` did before). Rule
-gap (architecture): no rule says what a resumed branch must equal on the base before the switch. From the review of the
-pin's pull request (architecture, 2026-12-31, non-blocking): `resume-item.sh` names the compared paths by hand, with no
-tie to `.ai/rules/protected-paths.md`, so a new entry there that steers a session is not compared until someone adds it
-(FAC-A01); `_cm_strip` and `_cm_markers`, defined inside `claude_md_outside_blocks_differ`, become global functions of
-every script that sources `_common.sh` (ARC-02, a naming hazard only).
-
-**Also (the challenge of factory#73, #0-373, after its merge, 2026-12-31: 888442337205, 6 findings; none holds its pin).**
-AC5. FAC-S08 says what it does not see: `factory.md` is read only when the diff touches an Owner-only path, so a limit
-     that a change only adds to an `agent-editable` block or to `.ai/context/` meets no reviewer of this rule (one moved
-     out of an Owner-only file does). Not a wider trigger: every ordinary change of `.ai/context/` would load the file.
-AC6. The validator refuses a `baseBranch` that ends in a line break, as the schema's and the workflow's patterns do (jq's
-     `$` also matches before a final one), and `test-preflight.sh`'s comparison of the three has that name.
-AC7. `test-preflight.sh` has a case with another `ciWorkflow` that reaches the preflight's second read of the CI runs:
-     without its `--workflow`, or with `ci.yml` written in, every case still passes.
-AC8. FAC-A07 names the jq its example is true of: `jq -e` on no input exits 0 in jq 1.6 and 4 in 1.7 and 1.8.2 (measured
-     2026-12-31).
-
-**Also (the third review round of factory#77, #0-374, architecture, non-blocking, 2026-12-31).**
-AC9. FAC-A08's command for a factory pull request searches the old file name too, as the rule asks, not the old path alone.
-AC10. The challenge's brief lets a named check read what it reads itself (`git show origin/main:…`), so that "no other
-      branch" does not make the subagent skip it.
-AC11. FAC-A09's "never one that lets a protected path through" excepts the check that passes the owner's own changes on
-      purpose (`check-factory-guards.sh`).
-
-**Decided (the owner, 2026-12-31, option B of the analysis).** profitbuild/factory#81 (open) does AC1 to AC3 and AC5 to
-AC11, with the differences below. It does not take in the paragraph from factory#74's review above, which came after
-the analysis: that is decided before this item closes.
-- AC1 is no new rule: FAC-A08 (#0-374) already asks for every reader of a moved file, so it takes in the state, its
-  writers and what is in force. Its search asks for the name too (AC9): `run-tests.sh` read `$RUNS_DIR/LOCK`, which a
-  search for `.ai/runs/LOCK` does not find.
-- AC2: `.gitignore` is not protected. One deeper in the tree takes back what the root's hides, so the entry would not
-  hold it, and an ordinary item that adds a line would leave the autopilot. FAC-S05 says what holds: the autopilot's
-  clone with none of the owner's secrets, and the scan of every commit and push. Measured with made-up secrets and an
-  emptied `.gitignore`: the scan stops `docker/.env` (strong and weak passwords) and an `application-local.yml` with
-  `jwt.secret`, and passes `docker/secrets/platform-operator-api-key`, a file that holds a bare key. README
-  "Infrastructure Hardening" names that gap with this item's pin.
-- AC3, the symlink: not done. The code before #0-236 read the stop and the lock with `[ -f ]`, which a dangling link
-  fails, so none was ever in force. The `--separate-git-dir` case is.
-- AC6 is wider: the same line break passed in nearly every field the validator matches, and a NUL hid a label
-  `human:agree` from the ban on the owner's labels (the challenge of factory#81, 87e11fdebde7: 4 findings, 4 taken), so
-  the one function they share, and the schema, refuse every control character.
-- AC10: not done. The brief already allows the output of the checks the subagent runs, and the challenge of factory#73
-  skipped none for this.
-
-**Not done, noted (review round 1 of factory#81, architecture, ARC-02, 2026-12-31).** The configuration's patterns are
-written twice, in the validator (`_config.sh`) and in `autopilot.schema.json`; the tests compare `baseBranch`'s and
-`verifierDomains`' only. No drift is known: on this product's configuration both now refuse a final line break in every
-field with a pattern. A comparison of all of them is worth an item once one drifts.
-
----
-
-### 0-428. On a resume the picker alone checks an item's status, type and dependencies
-
-**Track:** Factory – ulepszenia
-**Type:** security · **Priority:** Low · **Status:** Open. From the reviews of factory#70 (2026-12-31: the independent
-review's finding 1; security and architecture, rounds 1 and 2).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-226
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/` `resume-item.sh`, `_backlog.sh`, `next-item.sh`,
-`start-item.sh`, `check-queue.sh`, `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/workflows/backlog-autopilot.js`,
-their tests, `docs/security-findings.md`; here: the pin and the pinned copy, docs, README: owner-only)
-
-**Problem.** On a fresh run code refuses an item that is not Open, is a design item, waits for another or names a
-protected path in its Touches (`WHY_JQ` in `_backlog.sh`, used by `next-item.sh`). A resume does not run it: since #0-226
-`resume-item.sh` reads the item from the base commit, but the workflow takes only `ready`, risk and complexity from it,
-and the rest is the picker's word (SF-2026-05, "What stays open"). Measured in the independent review: for a base item of
-type design, On hold, `human-only`, with an open dependency and `.github/workflows/ci.yml` in its Touches the script
-answered `ok: true`, risk `low`. Low, because only the owner starts a resume, shadow mode denies the merge, and the path
-gate stops a diff into a protected path.
-
-The same reading (the configuration, the protected-path expression, `backlog_json`) stands in five places: the four
-scripts above and `autopilot-backlog`.
-
-**Approach (to decide at /research).** `resume-item.sh` runs `WHY_JQ` with no locks (the item's own draft PR and branch
-are expected on a resume) and answers the reason; the workflow takes any reason as high risk, in place of its own
-`ready` check. One function in `_backlog.sh` does the reading for the five.
-
-**Acceptance criteria (draft).**
-AC1. On a resume an item that `next-item.sh` would refuse for anything but a lock counts as high risk, with the reason in
-     the record; the run goes on, as in #0-226.
-AC2. The rule has one definition: the workflow holds no readiness check of its own.
-AC3. The reading has one definition, and the tests of the five callers pass unchanged.
-AC4. `rules/review/factory.md` says that a decision the workflow takes in code (risk, merge mode) rests on a value a script
-     reads from the base commit, never on a model's answer alone (the `ruleGap` of factory#70's security review).
-AC5. SF-2026-05 says that this is closed; the pin moves here, with README and `docs/ai-factory.md`.
 
 ---
 
@@ -6097,6 +5856,9 @@ AC10. `ship` clears the commits with the base's scanner, not the branch's: after
      `.factory/`, `plugins/` and the scan's script goes; the one about another's commits stays. A test shows a branch that
      weakens its own scanner and holds a made-up token: refused. (Tried by hand on 2026-12-31 in a throwaway clone: the
      branch's scanner passed the token, the base's found it, in about a second.)
+AC11. From #0-167 (AC1, 2027-01-01): a check fails when a skill's `allowed-tools`, preloaded by an agent or not, pre-approves
+     a git command with a wildcard, which could carry `--output`, `--ext-diff` or `--textconv`; `check-agent-commands.rb`
+     reads only the preloaded skills' today. A test shows `Bash(git diff *)` in a skill: refused.
 
 ---
 
@@ -6164,6 +5926,44 @@ AC2. With B or C: the skill names the command and what it does on `live: false`,
 
 ---
 
+### 0-435. What a resumed branch must equal on the base is a list kept by hand, and its comments promise more
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Low · **Status:** Open. From the reviews of profitbuild/factory#74 (#0-398) and of its pin's pull
+request (2026-12-31, all non-blocking), moved here from #0-427 (the owner, 2027-01-01).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-398
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/resume-item.sh`, `plugins/autopilot/scripts/_common.sh`,
+`plugins/autopilot/hooks/_lib.sh`, `plugins/autopilot/rules/review/factory.md`, their tests; here: the pin and the pinned
+copy: owner-only)
+
+**Problem.** Since #0-398 `resume-item.sh` refuses a branch whose `.ai/rules/`, `.claude/` or `CLAUDE.md` outside its blocks
+differs from the base, as it did for `plugins/`. What the reviews left open:
+1. **The list is kept by hand** (FAC-A01). It has no tie to `.ai/rules/protected-paths.md`, so a new entry there that
+   steers a session is not compared until someone adds it here too. No rule says what a resumed branch must equal on
+   the base before the switch.
+2. **The comments promise more than the code holds.** `resume-item.sh` and `factory_scripts_intact` (`hooks/_lib.sh`) say no
+   agent can change these files during a run. The path gate stops such a change at the gate, not at the write: code run
+   through the build can make it (#0-116), and `CLAUDE.md` outside its blocks is not under the Edit denies. "The rest of
+   what steers" a session leaves out `.ai/README.md` and `.ai/context/`, which are read and rightly not compared: agents
+   edit them.
+3. **`.factory/autopilot.json` of the resumed branch's tree** may be read by the architect and the shipper, and is not
+   compared.
+4. **A missing `awk` reads as no difference** in `claude_md_outside_blocks_differ` (as `changed-paths.sh` did before).
+5. `_cm_strip` and `_cm_markers`, defined inside that function, are global in every script that sources `_common.sh`
+   (ARC-02, a naming hazard only).
+
+**Acceptance criteria (draft).**
+AC1. What a resume compares is derived from `.ai/rules/protected-paths.md`, or a test fails when an entry there is neither
+     compared nor named as not compared, with why. `.factory/` is one of the entries so decided.
+AC2. The comments say what stops a change of these files during a run and when, and which files that steer a session are
+     not compared.
+AC3. `claude_md_outside_blocks_differ` answers "differs" when it cannot read or compare, with a case in its test; its two
+     helpers are not left global, or a comment says why.
+AC4. The owner decided whether `factory.md` gets a rule on what a resumed branch must equal on the base.
+AC5. The pin moves here.
+
+---
+
 ### 0-436. A secret in a commit message, or in a pull request's title and body, passes every scan
 
 **Track:** Factory – ulepszenia
@@ -6199,3 +5999,50 @@ AC2. CI's secret scan reads the commits' messages of a pull request too. README 
 AC3. A test shows a made-up token in a commit message refused, and the same message without it let through; the same for a
      title and a body.
 AC4. The pin moves here; README "Infrastructure Hardening" says what is scanned.
+
+---
+
+### 0-438. Forms the Bash guards let through stage or print a secret without naming it
+
+**Track:** Factory – bezpieczeństwo
+**Type:** security · **Priority:** Medium · **Status:** Open. From the review and the challenge of the pin of #0-167,
+#0-211, #0-423, #0-427 and #0-428 (2027-01-01). For the plan "Before a new product" (the owner, 2027-01-01: a secret can
+really be read this way); its row in `.ai/plan/queue.md` is the owner's to add.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-211 (the secret list), #0-167 (the words), #0-428 (the resume), #0-116 (code the build runs), #0-430 (the same functions)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/_lib.sh`, `hooks/test-hooks.sh`, `settings/core.json`,
+`scripts/start-item.sh`, `tests/test-start-item.sh`; here: the pin and the pinned copy, `.factory/settings.extra.json`:
+owner-only), README "Infrastructure Hardening"
+
+**Problem.** The guards read a command's words (ADR-0078), and these still pass. The first two were run with made-up
+secrets, the command in a scratch repository and the guard's functions on its text:
+- **`git add *` with a file named `-f` at the root.** bash expands the glob to `-f`, and git stages the ignored
+  `docker/.env`; `git diff --cached -- docker` then prints it. `git_path_unsafe` reads the glob as written, and
+  `secret_unsafe` sees `docker`, not what is in it. Older than ADR-0078: its base's guard passed it too.
+- **`jar tf @<file>`.** `jar` takes the file as its arguments and prints their text in its error. `Bash(jar tf *)` is an
+  allow rule, so any file no Read deny names is printed (`/proc/self/environ` was not tried), a copy beside a secret
+  (`docker/.env.bak`) among them.
+- **Another spelling of the clone's path.** A deny from the root (`./x`) is matched only where a word's path begins, and
+  `secret_unsafe` takes out only the clone's own path, so `jar tf @/proc/self/cwd/x` passes (on macOS also
+  `/System/Volumes/Data/<clone>/x`). The product's own denies are `**/x` since 2027-01-01, which closes it for them; left is
+  `Read(./.env.*)` of `.claude/settings.json`.
+- **`git di?f` with a file named `diff` at the root.** `command_unsafe` does not know the subcommand, so none of its
+  `diff` checks run. Read, not run; `secret_unsafe`, `dontAsk` and `readonly-bash.sh` hold it today.
+- **A hard link as `--body-file`.** `body_ok` refuses a symlink, not a second link of a secret under `.ai/runs/`, which
+  takes code of the build to make (#0-116).
+
+And two loose ends of the same change:
+- **`start-item.sh` can make a branch a resume refuses.** A slug that begins with another item's number
+  (`fix/0-25-0-51-follow-up`) passes `ITEM_BRANCH_RE`; `resume-item.sh` refuses it as naming two items. Read, not run.
+- **`Read(~/.claude.json*)` stands in the product's settings**, since the pin could not change the plugin's core: every
+  product needs it, so it is the core's.
+
+AC1. `git add` refuses, before `--`, an unquoted glob that can expand to an option (it begins with `*`, `?`, `[` or `-`);
+     `git add -- *`, `git add ./*`, `git add src/*.java` and a quoted `'*'` pass. Tests show both.
+AC2. A `jar` argument that begins with `@` is refused, shown by a test.
+AC3. An unquoted glob as git's subcommand is refused, shown by a test.
+AC4. `body_ok` refuses a file with more than one link, or one that is not a regular file, shown by a test.
+AC5. `start-item.sh` refuses a branch that names more than one item, by `branchItems`, before it makes it.
+AC6. `Read(~/.claude.json*)` is in `settings/core.json`, and leaves `.factory/settings.extra.json` with the pin.
+AC7. `secret_unsafe` reads a word through `/proc/self/cwd/` or `/proc/<pid>/cwd/` as the clone's path, or refuses it, shown
+     by a test.
+AC8. The pin moves here; README "Known gaps of the autopilot's app" drops what is closed.
