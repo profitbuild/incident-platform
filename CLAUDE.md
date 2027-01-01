@@ -61,7 +61,8 @@ ruby .github/scripts/check-shell.rb "$(command -v shellcheck)"; ruby .github/scr
 plugins/autopilot/tests/run.sh
 # The approved queue as it stands (backlog #0-403): the next n open groups (default 1) of .ai/plan/queue.md on
 # origin/main, each row done, in progress (a /0-N- branch, a profitbuild/factory pull request whose title names
-# "backlog #0-N", or a clone beside this one whose branch, or else directory, names it, #0-422), can start or waits, with
+# "backlog #0-N", or a clone beside this one whose branch names it; the directory too, which only an old clone named
+# after its item does, #0-422), can start or waits, with
 # why; a warning when two rows would write one file (a reason to look, not a ban). No model, writes
 # nothing (`git fetch` first); the owner's command, typed with `!` in a session
 plugins/autopilot/bin/autopilot-backlog [n]
@@ -301,6 +302,13 @@ here, for every agent of either plugin and for whoever readies an item:
   by the session preparing #0-415's pin). A session started in the wrong directory finds this out before its first edit:
   it says so and names the clone to start in. `/cd` does not move it, since the plugin's hooks stay the old directory's
   (measured 2027-01-01, Claude Code 2.1.358).
+  **The clones are numbered seats, not items** (the owner, 2027-01-01: clones named after their items, 52 of them at
+  once, said nothing of which session worked where). Seat `sN` is one session and its two standing clones beside this
+  one: `incident-platform-sN`, where the session starts (`claude` in it, the tab named `/rename sN`), and `factory-sN`,
+  where it writes an item's part in `profitbuild/factory`; an item that changes no factory code leaves that clone alone.
+  Every item, and every pin, is a new branch in the seat's clones, which stay when it merges. A new seat, the next
+  number, is made only for a session that runs beside the others, so three sessions at once are `s1` to `s3`. No clone
+  is named after an item any more; the ones that are go once their work merges.
 - **Git commands ready to paste, when I ask for them.** In the workflow above `/autopilot:ship` makes the commit, so a
   finished change ends with the next command of the workflow, not with git commands. When I ask to commit by hand, give
   me the exact `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
