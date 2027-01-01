@@ -82,6 +82,7 @@ The guard fails closed, as `StructuredLoggingGuard` does, and its message names 
   `application.yml`, either variable in `k8s/base`, staging or prod, a `springdoc` dependency in a service without the
   test, or a profile file used to turn the docs on.
 - The swagger-ui DOMPurify suppression in `owasp-suppressions.xml` stays (the bundle still ships in every jar); its
-  note no longer says the UI is public in every profile.
+  note no longer says the UI is public in every profile. (Removed on 2026-12-31, backlog #0-69: springdoc 2.10.3 brings
+  a DOMPurify with those fixes. The bundle still ships.)
 - Left open: the paths remain in `PUBLIC_PATHS`, so a deployment that sets the two variables serves the docs without a
   token (by design for compose and dev).

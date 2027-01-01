@@ -1558,9 +1558,12 @@ Open items from the audit and earlier, most important first within each area. Ea
 - **GitHub and CI**
   - No static analysis has ever run: Snyk Code is not enabled and CodeQL is not set up: backlog #0-68.
   - The Snyk dependency scan is red on every run, so a new finding changes nothing: backlog #0-69. What has a fix
-    within Spring Boot 3.5 is overridden in the root POM (Jackson, the PostgreSQL driver, Netty, Logback); most of
+    within Spring Boot 3.5 is overridden in the root POM (Jackson, the PostgreSQL driver, Netty, Logback, Log4j); most of
     the rest is in lines whose open-source releases have ended (Spring 6.2, Security 6.5, spring-kafka 3.3), fixed
     only by Spring Boot 4 (#0-158).
+  - The OWASP Dependency-Check job is red only when the scan itself did not work, never on a finding, whatever its CVSS
+    score (`failBuildOnCVSS` is 11 in the root POM): backlog #0-69, AC6. One of its sources, Sonatype OSS Index, is off:
+    it needs a token the job does not have, and the scan only logs it.
   - Spring Boot 3.5 is out of open-source support, and the findings only 4.x fixes wait on a migration no one has
     decided: backlog #0-158.
   - The root POM's security version overrides (`tomcat.version`, `postgresql.version`, ...) are bumped by hand, and
@@ -1790,11 +1793,15 @@ Checkout → Java 21 setup → Run dependency-check:aggregate → Upload HTML re
 ```
 
 - Compares all Maven dependencies against the NVD CVE database
-- Fails the build when any dependency has a CVSS score >= 7.0 (High or Critical)
+- Fails when the scan itself did not work: `owasp-suppressions.xml` not parsed, the NVD or RetireJS data not updated,
+  or the 20-minute limit reached (backlog #0-69: a malformed suppression file went unnoticed from 2026-06-14). Not
+  every part is covered: a source that is switched off is only logged, as Sonatype OSS Index is today (no token)
+- Does not fail on a finding yet, whatever its CVSS score: read the report. The threshold goes back to 7.0 (High or
+  Critical) when backlog #0-69 closes
 - HTML report uploaded as artifact (retained 30 days) — downloadable from the Actions run
 - Runs every Monday at 08:00 and on every `pom.xml` change merged to `main`
 - Known CVEs that cannot be fixed (false positives or awaiting upstream release) are
-  documented in `owasp-suppressions.xml` with a verdict, justification, and expiry date
+  documented in `owasp-suppressions.xml` with a verdict, justification, and expiry date (none today, backlog #0-69)
 
 **Snyk** (`.github/workflows/snyk.yml`):
 

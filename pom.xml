@@ -49,7 +49,9 @@
 
         <kafka.version>3.9.2</kafka.version>
         <testcontainers.version>1.21.4</testcontainers.version>
-        <springdoc.version>2.8.17</springdoc.version>
+        <!-- Backlog #0-69 (B4): 2.10.3 brings swagger-ui 5.36.0 with DOMPurify 3.4.17 (2.8.17: 5.32.2 with 3.3.2). The 2.x
+             line is Spring Boot 3's; 3.x comes with Spring Boot 4 (#0-158). -->
+        <springdoc.version>2.10.3</springdoc.version>
         <mapstruct.version>1.6.3</mapstruct.version>
         <resilience4j.version>2.4.0</resilience4j.version>
         <jjwt.version>0.13.0</jjwt.version>
@@ -84,6 +86,10 @@
              Not reachable before it either: Janino is not in the tree, and StructuredLoggingGuard refuses to start a
              service with a Logback file of its own. Removed with the move to Spring Boot 4 (#0-158). -->
         <logback.version>1.5.38</logback.version>
+        <!-- Backlog #0-69 (B4): Spring Boot 3.5.16 brings Log4j 2.24.3; only log4j-api and log4j-to-slf4j are in the tree
+             (Log4j calls go to Logback). CVE-2026-49844 is in log4j-api itself (GHSA-qv9r-c865-cp47, JSON of a
+             MapMessage), fixed in 2.25.5; 2.25.6 is the newest 2.25. Removed with the move to Spring Boot 4 (#0-158). -->
+        <log4j2.version>2.25.6</log4j2.version>
     </properties>
 
     <dependencyManagement>
@@ -305,9 +311,13 @@
                     <artifactId>dependency-check-maven</artifactId>
                     <version>${owasp.version}</version>
                     <configuration>
-                        <!-- Fail build when CVSS score >= 7.0 (High or Critical) -->
-                        <failBuildOnCVSS>7.0</failBuildOnCVSS>
-                        <failOnError>false</failOnError>
+                        <!-- Backlog #0-69 (B4): the build fails when the scan did not work (owasp-suppressions.xml not
+                             parsed, the NVD or RetireJS data not updated; a source that is switched off, as OSS Index
+                             is without a token, is only logged), and not on a finding: 11 is above any CVSS score.
+                             Today's findings (Spring's, DOMPurify's, docker-java's) would keep it red, and a broken
+                             scan would look the same. Back to 7.0 when #0-69 closes (its AC6). -->
+                        <failBuildOnCVSS>11</failBuildOnCVSS>
+                        <failOnError>true</failOnError>
                         <!-- Generate HTML report in target/ -->
                         <format>HTML</format>
                         <outputDirectory>${project.build.directory}</outputDirectory>

@@ -2,7 +2,8 @@
 # OWASP Dependency-Check
 #
 # Compares all Maven dependencies against the NVD CVE database.
-# Fails when any dependency has a CVSS score >= 7.0 (High/Critical).
+# Red when the scan itself did not work, not yet on what it finds: read the
+# report (backlog #0-69; both are set in the root pom.xml, at the plugin).
 #
 # Runs on:
 #   - Push to main when pom.xml changes
@@ -53,7 +54,6 @@ permissions:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  OWASP_FAIL_THRESHOLD: 7
 
 # Every `uses:` names a full commit SHA, with its tag in a comment (backlog
 # #0-60): a tag can be repointed by whoever controls the action's repository,
@@ -138,33 +138,40 @@ jobs:
         uses: ./.github/actions/restore-maven-caches
 
       # ------------------------------------------------------------
-      # Stable OWASP DB cache (no pom.xml dependency coupling)
+      # OWASP DB cache (no pom.xml dependency coupling)
       # ------------------------------------------------------------
+      # A key per run, restored by prefix (the newest entry): an entry is never
+      # written over, so under the one fixed key it had until #0-69 (B4) the
+      # database never got newer, and the scan of 2026-12-28 downloaded all of
+      # the NVD again. Saved only when the job is green, so a failed update's
+      # database is never kept.
       - name: Cache OWASP DB
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.m2/repository/org/owasp/dependency-check-data
-          key: owasp-db-${{ runner.os }}
+          key: owasp-db-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             owasp-db-
 
       # ------------------------------------------------------------
-      # Security scan (fail only on real CVEs)
-      # Fail-safe enabled for NVD outages
+      # Security scan
       # ------------------------------------------------------------
+      # No `continue-on-error` (backlog #0-69, B4): it hid a suppression file
+      # the scanner had dropped whole from 2026-06-14 to 2026-12-31. An NVD
+      # outage or the timeout is red too: that scan did not see today's CVEs.
+      # The threshold is the root pom.xml's only: a -DfailBuildOnCVSS here
+      # would be ignored, since the POM sets it.
       # Backlog #0-150: the key is an environment variable of this step only,
       # which the plugin reads itself (`nvdApiKeyEnvironmentVariable` in the root
       # pom.xml), never an argument of the Maven process, where any process of
       # the job could read it (/proc/<pid>/cmdline) and Maven's debug log shows
       # it (GHSA-qqhq-8r2c-c3f5).
       - name: Run OWASP Dependency-Check
-        continue-on-error: true
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: |
           timeout 20m ./mvnw dependency-check:aggregate \
-            --no-transfer-progress \
-            -DfailBuildOnCVSS=${{ env.OWASP_FAIL_THRESHOLD }}
+            --no-transfer-progress
 
       # ------------------------------------------------------------
       # Upload report (always preserved even if scan fails)
