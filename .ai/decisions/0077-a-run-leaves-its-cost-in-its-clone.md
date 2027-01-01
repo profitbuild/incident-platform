@@ -1,6 +1,6 @@
 # ADR-0077: An autopilot run leaves its cost as a trace in its clone, computed by a script from Claude Code's transcripts when the run ends
 
-- **Status:** Proposed
+- **Status:** Accepted (the owner, 2026-12-31)
 - **Backlog:** #0-204 (closes #0-212 with it)
 - **Date:** 2026-12-31
 - **Author:** human (the owner's session)
@@ -34,6 +34,8 @@ on every commit, held by a hook and by CI.
 5. **`run-summary.sh` is the plugin's,** so every product has it. `seed-scan.sh`, which reads the same layout, stays in
    this repository with the benchmark it serves; its header names the other reader (the plugin's text names no product's
    script, so the pointer goes one way).
+6. **The audit compares a period with the one of the same length before it,** both counted from the traces
+   (`audit-costs.sh`), not with the previous audit's numbers: no earlier audit's data has to be kept.
 
 ## Alternatives considered
 

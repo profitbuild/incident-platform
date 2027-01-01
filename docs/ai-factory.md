@@ -467,7 +467,9 @@ item does not look there (backlog #0-422). When GitHub does not answer, rows rea
 `check-queue.sh` refuses the queue, it prints that refusal, as the autopilot then starts nothing; two rows that would
 write one file of their Touches are a warning, a reason to look and not a ban. It does not see work whose branch and
 directory name no item, or work not pushed from another machine or from a directory elsewhere; and a clone left on the
-branch of an item still open shows it in progress until it is back on its base branch (backlog #0-403, #0-422).
+branch of an item still open shows it in progress until it is back on its base branch (backlog #0-403, #0-422). A
+branch's or a directory's name is printed as printable ASCII, any other character as `?`: someone else chooses it, and
+it could hold a terminal's codes (#0-426).
 
 A High bug does not wait for that merge: a `/autopilot:backlog-autopilot` started while a queue row's PR is open takes a ready
 High bug next to it, and two High bugs can be open at once. Each starts from `main`, so each is built on reviewed
@@ -722,7 +724,10 @@ The agents' instructions are not a boundary; these are, each with its limit:
   (`$(git rev-parse --git-path autopilot)`), beside `state.json`, whose history entry names the run: per agent call its stage,
   round, model, tokens by kind, time and the commits it added, and the run's totals. `plugins/autopilot/scripts/run-trace.sh`
   makes it from Claude Code's transcripts when the run ends; no agent copies a number. What could not be read is
-  `not measured`, with the reason, never zero. The files are local: a deleted clone takes them with it.
+  `not measured`, with the reason, never zero. The files are local: a deleted clone takes them with it. `/autopilot:audit`
+  reads them (`costs` in its data, from `audit-costs.sh`): the median and the costliest items, tokens and time per stage
+  and per agent, rounds and stops, beside the period of the same length before; `plugins/autopilot/rules/audit.md`
+  "Costs" says how to read them.
 - **One run in more detail** (#0-205): `plugins/autopilot/scripts/run-summary.sh <the run's wf dir>` summarises it from its
   transcripts, per agent call (turns, tokens by kind, model, time, tools, paths read and written, programs, refusals with
   the hook that gave them) and for the run (totals by agent type and model, unanswered calls). It keeps no file content

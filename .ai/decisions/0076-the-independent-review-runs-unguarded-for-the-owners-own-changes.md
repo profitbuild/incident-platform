@@ -1,7 +1,8 @@
 # ADR-0076: The independent review runs the change in the owner's session, unguarded, for the owner's own changes only
 
 - **Status:** Accepted (the owner, 2026-12-11: option A of the security review of #0-377); amended by #0-389 (2026-12-12): no
-  question, the typed command and a check of the branch's authors (below)
+  question, the typed command and a check of the branch's authors; amended by #0-374 (2026-12-31): the exception covers
+  the diff alone, and the brief limits what the subagent reads (both below)
 - **Backlog:** #0-377
 - **Date:** 2026-12-11
 - **Author:** human (the owner's decision, option A of the security review of #0-377), written by the session
@@ -26,11 +27,11 @@ security review of #0-377: a subagent proving a way past a tag deny could push a
    when it cannot run, pointing to `/autopilot:review`, which runs nothing of a change but its gate (until #0-389 the
    skill asked, and stopped on any answer but a plain yes). The
    diff's text is then the owner's own, so the first part of the rule of two (text someone else controls) is absent:
-   this is the exception, and its only ground.
+   this is the exception, and its only ground. Since #0-374 (below) it covers the diff alone.
 2. The brief forbids any command that reaches the repository's remotes, `gh`, or sends the repository's content or a
    credential out; what the product's build and checks fetch themselves (pinned dependencies and images, a clone a
    named check makes) stays allowed, run as the product's `CLAUDE.md` gives it; a guard is tested by feeding its hook
-   the call's JSON (as `test-hooks.sh` does), never by running the real command.
+   the call's JSON (as `test-hooks.sh` does), never by running the real command. Since #0-374 (below) it also limits what the subagent reads.
 3. The brief is read from the base branch (`git show refs/remotes/origin/HEAD:…`), so a change does not set the brief
    it is reviewed by.
 4. README "Infrastructure Hardening" names this as a known, accepted weakening, with this ADR.
@@ -59,11 +60,11 @@ security review of #0-377: a subagent proving a way past a tag deny could push a
 - The brief is read from the base branch, but `SKILL.md` itself loads from the plugin as the session has it, in this
   repository the working tree: a change could edit the instruction to read the base. Inherent to skills, and limited
   to the owner's own changes (point 1).
-- FAC-S01 has no wording for a subagent a skill starts in the owner's session; the rule gap is #0-374 AC5.
+- FAC-S01 names a subagent a skill starts in the owner's session, and this exception, since #0-374 (AC5).
 - The unattended challenger (#0-376) runs in the autopilot's session, under its guards and the devcontainer's
   firewall: this exception does not reach it.
 - A reviewer recognises a violation as: the skill run without its author check, or going on after that check failed
-  (#0-389), a brief that allows a remote command, or a brief read from the working tree when the base has one.
+  (#0-389), a brief that allows a remote command or lacks the reading limit (#0-374), or a brief read from the working tree when the base has one.
 
 ## Amendment (backlog #0-389, 2026-12-12): the typed command is the owner's statement, the branch's authors are checked
 
@@ -83,3 +84,14 @@ the owner's address is public, so the check catches someone else's branch checke
 pass it (a tracked `.mailmap` does not help a forger: `%ae` and `%ce` are the identities as written, tested
 2026-12-12). The
 exception still rests on the owner not running it on either.
+
+## Amendment (backlog #0-374, 2026-12-31): the exception covers the diff alone, and the brief limits what the subagent reads
+
+Point 1 said that the first part of the rule of two is absent because the diff is the owner's own. That holds for the
+diff and for nothing else: a web page, a pull request, an issue or a mail the subagent opens is still text someone else
+may have written, with the owner's account in reach. So FAC-S01 now says that the owner's own change takes the diff out
+of the first part and nothing else, and the brief (point 2) limits the reading: the patch, the base commit's tracked
+files and history, and the output of the checks the subagent runs. No web page or search, pull request, issue, other
+branch, mail, shared document or connector; and a check that itself calls `gh`, or reads pull requests or issues, is
+not run. It is an instruction, not a block, for the reason the network tools were not taken away (Alternatives): Bash
+reaches the network anyway. No test shows that a subagent keeps to it.

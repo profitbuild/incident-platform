@@ -127,10 +127,8 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-190](#0-190-a-failed-seed-bugs-run-leaves-the-tree-on-its-branch-once-the-seeder-has-edited) | A failed `/seed-bugs` run leaves the tree on its branch once the seeder has edited | ci | Low | Open |
 | [0-193](#0-193-four-forked-security-chains-do-not-add-apikeyauthfilter-as-sec-12-says-they-do) | Four forked security chains do not add `ApiKeyAuthFilter`, as SEC-12 says they do | security | Medium | Open |
 | [0-202](#0-202-the-owner-and-the-bot-share-one-working-tree) | The owner and the bot share one working tree | design | Low | Open |
-| [0-204](#0-204-a-runs-record-keeps-no-run-id-no-agent-calls-and-no-stage-of-each-commit) | A run's record keeps no run id, no agent calls and no stage of each commit | ci | Low | Open |
 | [0-208](#0-208-five-route-walks-hold-five-copies-of-isexempt) | Five route walks hold five copies of `isExempt` | tech-debt | Low | Open |
 | [0-211](#0-211-two-lists-of-secret-paths-and-nothing-keeps-them-equal) | Two lists of secret paths, and nothing keeps them equal | ci | Medium | Open |
-| [0-212](#0-212-a-factory-commit-does-not-say-which-run-and-which-agent-wrote-it) | A factory commit does not say which run and which agent wrote it | ci | Low | Blocked (superseded, #0-204) |
 | [0-214](#0-214-the-agents-command-lists-are-not-run-through-claude-codes-own-permission-check) | The agents' command lists are not run through Claude Code's own permission check | ci | Low | Blocked (superseded, ADR-0055) |
 | [0-217](#0-217-start-itemsh-copies-the-work-template-without-checking-it-for-symlinks) | start-item.sh copies the work template without checking it for symlinks | ci | Low | Blocked (superseded, #0-395) |
 | [0-218](#0-218-no-seeded-pattern-measures-security-on-a-weakened-forked-chain-or-an-idor) | No seeded pattern measures security on a weakened forked chain or an IDOR | ci | Low | Open |
@@ -219,7 +217,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
 | [0-368](#0-368-the-gate-does-not-render-the-k8s-manifests-a-change-touches-so-claims-about-them-go-unsettled) | The gate does not render the k8s manifests a change touches, so claims about them go unsettled | ci | Medium | Open |
 | [0-371](#0-371-a-safe_prefixes-entry-that-no-allow-rule-uses-stays-as-a-stale-reason) | A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason | ci | Low | Open |
-| [0-374](#0-374-the-review-panel-does-not-try-to-get-past-a-new-check-nor-compare-a-moved-rule-with-its-source) | The review panel does not try to get past a new check, nor compare a moved rule with its source | ci | Medium | Open |
 | [0-375](#0-375-the-gate-runs-no-test-of-the-factory-so-a-factory-change-reaches-the-panel-and-the-verifier-unproven) | The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven | ci | Low | Open |
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
 | [0-381](#0-381-the-rest-of-0-379-incident-services-incidentwebsocketcontroller-tests) | The rest of #0-379: incident-service's `IncidentWebSocketController` tests | tech-debt | Low | Open |
@@ -245,7 +242,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-423](#0-423-guard-mavensh-lets-a-plugin-goal-through-when-it-is-named-by-its-coordinates) | `guard-maven.sh` lets a plugin goal through when it is named by its coordinates | security | Medium | Open |
 | [0-424](#0-424-autopilotchallenge-cannot-freeze-a-factory-pull-request-that-is-already-committed) | `/autopilot:challenge` cannot freeze a factory pull request that is already committed | ci | Low | Open |
 | [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
-| [0-426](#0-426-autopilot-backlog-skips-a-clone-whose-address-differs-in-letter-case-and-prints-a-directorys-name-as-it-is) | `autopilot-backlog` skips a clone whose address differs in letter case, and prints a directory's name as it is | ci | Low | Open |
 | [0-427](#0-427-no-rule-says-that-moving-the-factorys-state-moves-every-reader-and-every-switch-in-force) | No rule says that moving the factory's state moves every reader and every switch in force | ci | Low | Open |
 | [0-428](#0-428-on-a-resume-the-picker-alone-checks-an-items-status-type-and-dependencies) | On a resume the picker alone checks an item's status, type and dependencies | security | Low | Open |
 | [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
@@ -2468,99 +2464,6 @@ host during a run") with a guard that notices a HEAD move by someone else during
 how the owner reviews the bot's branch (fetch from `origin`), the `--admin` merge from the host, the clean-`main`
 preflight, and the cost of a second Maven/Docker cache.
 
-### 0-204. A run's record keeps no run id, no agent calls and no stage of each commit
-
-**Track:** Factory – pomiary i audyt
-**Type:** ci · **Priority:** Low · **Status:** Open (part 1 of 2 done, see "Results" at the end; built on the plugin's path since 2026-12-13, see "On the plugin's path" below; was migration stage 4's, ADR-0055); Owner, 2026-11-03 (what the factory keeps of a run, for the audits).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
-**Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, plugins/autopilot/scripts/ (state.sh, audit-data.sh, run-summary.sh moved there), plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md, plugins/autopilot/rules/audit.md, scripts/factory-admin/ (run-summary.sh, seed-scan.sh), .github/scripts/test-run-summary.sh, .github/workflows/factory-guards.yml: owner-only), docs (docs/ai-factory.md, .ai/decisions/0077-a-run-leaves-its-cost-in-its-clone.md)
-
-**Migration (ADR-0063, 2026-11-21; until 2026-12-13):** step M3.3; built by #0-306 (the trace per agent call) and closed with it.
-
-**Problem.** The workflow counts the work agents' calls (`calls`, `backlog-autopilot.js:62,77`) and returns them in
-the run's result (`agentCalls`, `:262,700,711`), but `state.sh record` keeps only `t`, `item`, `outcome`, `pr` and
-`stage` (`state.sh`, the `record` filters): no run id, no call count, no time per stage, and nothing that ties a commit
-to the stage and round that wrote it. `progress.md` has one line per stage, but it is a work file the agents write. So
-the pipeline audit (#0-121) cannot say from the record which stage introduced a line, and cost per item is not
-measured at all.
-
-Separately, `docs/ai-factory.md:48` tells phase 3 to allow `gh pr merge * --squash --auto`. A squash merge leaves
-`main` with one commit per PR, so the branch's commits, their trailers (#0-203's extension) and the per-stage ranges
-below no longer exist on `main` (the run's branch is deleted on merge). The repository merges with merge commits
-today.
-
-**Approach (to decide at `/ready`).** The workflow keeps, per agent call, `{agent, stage, round, startedAt,
-durationMs, headBefore, headAfter}`, and passes the list to the shipper with the review record, which puts it into
-the PR body (one more `<details>` block of `ship-record`; `audit-data.sh` already reads PR bodies, so the trace
-reaches the audit durably, like the review record). `state.sh record` gains the run id and the call count, plain
-values that pass the workflow's `SAFE` pattern (`q()`), which a JSON list would not. How the workflow learns the head
-around a call is to decide: the work agents' answers name it (checked against the branch afterwards), or an ops
-call per committing stage (one more `factory-ops` call each). Whether the workflow can know its own `wf_<id>` (the
-transcripts' directory, #0-205) is to check in the runtime. Phase 3's merge becomes `--merge --auto`.
-
-**Acceptance criteria (draft; AC1, AC2, AC4, AC8 and AC9 as decided on 2026-12-31, at the end).**
-AC1. A shipped or blocked PR's body holds the run's trace: one row per agent call with agent, stage, round, duration
-     and the commits it added; a workflow test with a fake `agent()` shows it for a run with a fix-review round.
-AC2. `state.json`'s history entry carries the run id and the agent call count; `test-factory-state.sh` shows both and
-     an old entry without them still reads.
-AC3. `docs/ai-factory.md`'s phase 3 says `--merge --auto`, with the reason (the branch's commits are the audit's
-     evidence).
-
-**Stage 3 (owner, 2026-11-17).** Not done in today's workflow: everything above lives in `backlog-autopilot.js`,
-`state.sh` and the shipper, which stage 4's dispatcher replaces (they stay only as its rollback, `shipBy: shipper`). The
-dispatcher starts and ends each call itself, so it records the trace (agent, stage, round, time, the commits a call
-added) without asking an agent, with #0-212's trailers. Stage 3's baseline is #0-205's, keyed by the run's `wf_<id>`,
-so the run id in `state.json` is not needed for it.
-
-**On the plugin's path (the owner, 2026-12-13).** The dispatcher that was to record this is paused (ADR-0066) and the
-plugin is the target (ADR-0070), so the trace is built in the plugin, without waiting for #0-306. It also takes in
-tokens: what a run costs is needed by the audits before the factory works on a new product. Today only
-`scripts/factory-admin/run-summary.sh` (#0-205) counts them, by hand, from the transcripts, in this repository alone.
-To settle at its analysis: how a run finds its own transcripts (the `wf_<id>` question above);
-and `seed-scan.sh`, which reads the same transcript layout and is to be fixed together with `run-summary.sh`: the two would
-then live in different repositories.
-AC4. Each row of AC1's trace also has the model and the tokens by kind (input, output, cache), and the PR's body has the
-     run's totals of tokens and time.
-AC5. `run-summary.sh` is the plugin's, so that every product has it; it still copies no content, argument or secret
-     (#0-205 AC2), with its tests.
-AC6. `audit-data.sh` gives for the audited period: the median and the costliest items, tokens and time per stage and per
-     agent, rounds, failed gates and the reasons of stops, beside the previous audit's; `rules/audit.md` says how the
-     analysts read them.
-AC7. A value that could not be read is recorded as `not measured`, never as zero or left out, with a test.
-
-**From #0-396 (the owner, 2026-12-27): who wrote a commit.** `Factory-Run` and `Factory-Agent` (#0-212, for two weeks
-#0-396's AC7 and AC8) are decided here: nothing reads them today, and this item records the run, its agent calls and each
-commit's stage. To settle first: whether the record alone is enough (AC1's rows name the commits a call added). If it is,
-AC8 and AC9 are struck and #0-212 closes with this item. Since #0-396 every commit of a run names its item in a
-`Backlog: #0-N` trailer, and `check-commit-message` checks only its form: the record decides whether a trailer that names
-another item than the run's is refused (the review of factory#63, round 5).
-AC8. (#0-212 AC1) Every commit a run writes carries `Factory-Run` and `Factory-Agent`; one whose `Factory-Agent` is not
-     the call's `agent_type`, or whose `Factory-Run` is not the run in the lock, is refused; `test-hooks.sh` shows both
-     refusals and an allowed commit for each committing agent. `start-item.sh` writes its own commit, out of reach of
-     the hook: what its `Factory-Agent` says is decided here.
-AC9. (#0-212 AC2) CI fails a pull request from the bot's account with a commit that lacks either trailer.
-
-**Decided (the owner, 2026-12-31, after `/autopilot:research 0-204`; ADR-0077).**
-- **Where the trace is:** in the clone, `traces/<run id>.json` in git's own directory beside `state.json`, not in the pull
-  request. The body is written before the run ends, so it would lack the shipper's own cost, and an agent would copy the
-  numbers. So AC1 and AC4 read: the trace holds, per agent call, the agent, stage, round, model, tokens by kind, time and
-  commits, and the run's totals. AC2 reads: the history entry carries the run id; the trace holds the calls, so no count
-  is kept beside it.
-- **AC8 and AC9 are struck, and #0-212 closes with this item:** the record is enough. A commit belongs to the call whose
-  time holds it (125 of 125 commits of 27 past runs), and nothing reads the trailers.
-- **A `Backlog:` trailer that names another item than the run's** (left to this item by #0-396) is not refused: the history
-  entry links the run to its item whatever the trailer says.
-- **`seed-scan.sh` stays here**, with the benchmark it serves; its header names `run-summary.sh`, the other reader of the same format.
-- **The past runs:** the summaries of 43 of them are kept in the owner's archive on the Mac, outside the repository.
-
-**Results.**
-- **Part 1, done** (profitbuild/factory#72, pinned here): AC1, AC2, AC4, AC5 and AC7, with the plugin's tests
-  (`test-run-trace.sh`, which also tests the record in `state.sh`, and `test-run-summary.sh`). AC3 was done by #0-396.
-- **Part 2, to be pinned** (profitbuild/factory#75, merged 2026-12-31): AC6. "The previous audit's" became the period of
-  the same length before the audited one, counted from the same traces, so no earlier audit's data has to be kept.
-- **Not yet seen in a run:** an agent of a workflow with `CLAUDE_CODE_SESSION_ID`. The code expects it: the preflight,
-  which such an agent runs, refuses the run without it (`plugin_hooks_live`, #0-353). Without it a trace says `no session id`.
-
 ### 0-208. Five route walks hold five copies of `isExempt`
 
 **Type:** tech-debt · **Priority:** Low · **Status:** Open. From the security reviewer's non-blocking finding on PR #587
@@ -2630,38 +2533,6 @@ AC5. A secret file cannot be moved out from under its Read deny. Today `git mv d
      ignores the second, so a plain `git add .` would stage it. Either `git_path_unsafe` refuses a `git mv` of a directory
      that holds a secret path, or the denies and the ignore rules are patterns that hold wherever the file is;
      `test-hooks.sh` has the case. The gap is older than #0-236, whose pin's review named it (security, sec-3d6a).
-
-### 0-212. A factory commit does not say which run and which agent wrote it
-
-**Type:** ci · **Priority:** Low · **Status:** Blocked — superseded by #0-204 (2026-12-27; since 2026-12-31 its trace answers the question and the trailers are not built, ADR-0077: closes with it; by #0-396 from 2026-12-13 until then); was Open (reopened for the interim path by ADR-0066, 2026-11-30: row 12 of `.ai/context/migration/interim.md`, done on the old path meanwhile; was carried out by migration stage 4, ADR-0055); Split from #0-203 (owner, 2026-11-03; split 2026-11-07, when
-#0-203 shipped the attribution trailer and the architect's commit form).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-204 (the run id in the record)
-**Touches:** ci (the commit guard of each committing agent and its twin in both settings files, `plugins/autopilot/hooks/test-hooks.sh`, `plugins/autopilot/checks/check-hook-entries.rb` if the guard is new, a Factory guards check of the trailers on a factory PR's commits), docs (docs/ai-factory.md).
-
-**Migration (ADR-0063, 2026-11-21):** step M2.4; built by #0-302 (the dispatcher's commits carry the trailers) and closed with it. Paused with the migration (ADR-0066): done on the old path meanwhile, in the simplest way that works there.
-
-**Problem.** Every commit of a run is authored by
-`lukaszplawiakbot`, whichever of picker, architect, implementer (first round, fix-tests, fix-review), self-check or
-shipper wrote it, and the only attribution in it is the trailer the agent writes itself, which proves nothing. So
-`git blame` cannot tell the pipeline audit (#0-121) which agent introduced a line, and the `human:introduced-*`
-labels (`.ai/rules/audit.md`) are its only source. Proposed: every autopilot commit carries `Factory-Run: <runId>` and `Factory-Agent: <agent>`,
-and a hook on `git commit` refuses one whose `Factory-Agent` is not the call's `agent_type` or whose `Factory-Run` is
-not the run in `.ai/runs/LOCK` — the two facts a hook can check. The stage and round (`fix-review r2`) are not
-trailers: a hook does not know them and the agent would only declare them; the workflow records them with the
-commit range of each call (#0-204). `git commit --trailer <key>=<value>` puts a trailer on a one-line command; the
-architect's one allowed commit form (`readonly-bash.sh --architect`, #0-203) must then admit these two. The start
-commit of a run is not an agent's since #0-209: `scripts/factory/start-item.sh` writes it, with no `Co-Authored-By`
-and out of reach of a hook on `git commit` (it runs inside a factory script); it takes `Factory-Run` from its run-id
-argument, and whether its `Factory-Agent` is `start-item.sh` or absent (AC2 then exempts it) is this item's to decide.
-Not done by this item:
-phase 3's `--squash` (`docs/ai-factory.md:48`) would drop the branch's commits and their trailers from `main`'s
-history; #0-204 corrects that line.
-
-**Acceptance criteria (draft).**
-AC1. Every commit an autopilot run writes carries `Factory-Run` and `Factory-Agent`; a commit whose
-     `Factory-Agent` differs from the call's `agent_type`, or whose `Factory-Run` differs from the run in the lock, is
-     refused; `test-hooks.sh` cases show both refusals and an allowed commit for each committing agent.
-AC2. Factory guards fails a PR from the bot's account with a commit that lacks either trailer.
 
 ### 0-214. The agents' command lists are not run through Claude Code's own permission check
 
@@ -5099,63 +4970,6 @@ AC2. The check passes on `main` as it is (any stale prefix it finds is removed i
 
 ---
 
-### 0-374. The review panel does not try to get past a new check, nor compare a moved rule with its source
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): two rounds of
-`/autopilot:review 1267` (four reviewers each) passed it; an independent review by a second session then found what
-they had not.
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-377 (judged again after its first uses) · **Follow-up of:** #0-348 · **Order:** `.ai/plan/queue.md` (the factory's plan, backlog #0-402)
-**Touches:** factory (`.ai/rules/review/general.md`, `.ai/rules/review/factory.md`, `plugins/autopilot/skills/review-procedure/SKILL.md`, their tests: owner-only)
-
-**Problem.** The panel judges a change against its rules, and reads code it cannot run (no Ruby, no shell). Two kinds
-of defect passed it, each in the case below:
-1. **A new check that is not tight.** `check-plugin-neutral.rb` honoured a command-list marker in any file, so prose
-   wrapped in markers in a skill hid the stack from it; a list never closed exempted the rest of the file; its words
-   were matched in one case only and missed `dependency:tree`, `ddl-auto`, `-pl`; its description claimed a history
-   exemption the code did not make. It passed on the tree with eight names of the stack left in it: a false green on
-   the item's own criterion (AC1). No reviewer tried an input that should fail it, nor searched the tree in another
-   case than the check's.
-2. **A rule moved, its meaning changed.** `implementer.md`'s unconditional ban on a new build dependency became a
-   pointer to `.ai/rules/implementation.md`, whose ban holds "without the item asking for it": the move made it
-   conditional, against the item's AC5. Security saw the prohibitions move, not that their text differed.
-
-The rules ask for a test of each behaviour (GEN-01) and for a weaker layer to be named (FAC-A05), but not for a check's
-test to try to get past it, nor for the old and the new text of a moved rule to be compared.
-
-**Acceptance criteria (draft).**
-AC1. A review rule (general or factory): a change that adds or changes a check names the inputs that should get past
-     it (a marker or exemption out of place, another case or spelling, an unclosed block, the check's own description
-     against its code), and each has a failing case in the check's test; a reviewer who finds one without a case
-     raises it as blocking.
-AC2. A review rule: a change that moves a rule, a prohibition or an instruction (to another file, or behind a pointer)
-     quotes the old text and the new one; a reviewer compares them and raises any change of meaning as blocking unless
-     the item asks for it.
-AC3. `review-procedure` tells the reviewers to search the tree for what a new check refuses in more than the check's
-     own spelling, when the check runs on the tree.
-AC4. A replay of #0-348 4c.1's round 1 under the new rules finds the conditional ban (AC2) and at least the marker and
-     case gaps (AC1).
-
-**A third case (review round 1 of #0-348 step 4c.2, architecture's rule gap).** Moving a file leaves its readers'
-paths behind where no check reads them: the moved `_common.md` still told reviewers to read it from the old
-directory, `seed-scan.sh`'s exemption for the rules read from main named only the old one, three agent definitions
-pointed at the old place, and a first wording of `ready.md` point 3 was narrower than the text it replaced. AC2 covers
-the last; a rule for the first three (a moved file's readers are found with a search of its old path, in every case
-and in prose, and each named in the change) belongs here too.
-AC5. FAC-S01 says how the rule of two applies to a subagent a skill starts in the owner's session, with no guard of
-     the plugin: whether the owner's own change lifts its first part (text someone else controls), as ADR-0076 decides
-     for `/autopilot:challenge` (the security review of #0-377, its rule gap).
-
-**A fourth case (#0-335, #0-201, profitbuild/factory#46).** A parser behind a gate that decides whether an item may
-start (`_backlog.sh`, read by `check-queue.sh` and `next-item.sh`) is a check in AC1's sense: it took four review
-rounds, and the fix of round 2's findings opened a new hole (a field line joined to Touches with ` · ` cut it, dropping
-a protected path or a Depends on), found in round 3 only because two reviewers tried inputs against the parser by
-hand, and fixed in a fourth commit with its own case. AC1's rule
-names such a parser too: each odd form it reads (a wrapped line, another field's line under a field, a separator inside
-a value) falls on the refusing side, with a case in its test.
-
----
-
 ### 0-375. The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven
 
 **Type:** ci · **Priority:** Low · **Status:** Open. From #0-348 step 4c.1 (2026-12-05): the verifier answered
@@ -5586,7 +5400,7 @@ AC1. A ` · ` inside an item's Touches (its first line or a continuation) falls 
 AC2. `test-queue.sh` shows it: a protected path after a ` · ` in Touches refuses the item in `check-queue.sh` and in
      `next-item.sh`, and a Touches without one still passes.
 AC3. `factory.md` holds the security review's rule gap as a FAC-S rule (or #0-374 AC1 names it): a parser behind a
-     pre-start gate that drops part of a gated field is a finding.
+     pre-start gate that drops part of a gated field is a finding. (Met by `FAC-A09`, profitbuild/factory#77, #0-374.)
 AC4. This product moves its pin to the merge of AC1-AC3's `factory` pull request.
 
 ---
@@ -5893,7 +5707,7 @@ AC7. The pin moves here.
 general, security and architecture reviewers wrote that the base branch has no `.ai/rules/review/_calibration.md`, and
 judged without it; `git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md` reads it.
 **Autopilot:** human-only · **Risk:** medium (a calibration the owner wrote is not applied, R-2026-12-08-02 among them) · **Complexity:** low · **Depends on:** — · **Related:** #0-394 (the core rules' calibration; its AC4 is here), #0-351 AC5
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review-procedure/SKILL.md`, the agents that preload it (`agents/review-*.md`); here: the pin and the pinned copy: owner-only)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review-procedure/SKILL.md`, the agents that preload it (`agents/review-*.md`), `agents/audit-reviewers.md`, `rules/review/_common.md`, `skills/review/SKILL.md`; here: the pin and the pinned copy: owner-only)
 
 **Problem.** `review-procedure` step 1 reads "the product's `.ai/rules/review/_calibration.md` when the base has one".
 The reviewers did not find it, so a claim the repository settles went to `unverified` (the calibration's
@@ -5905,42 +5719,30 @@ read from their transcripts): none of them ran a command that opens the file or 
 `_common.md` and its dimension's file with `git show refs/remotes/origin/HEAD:<path>`, security and architecture
 `factory.md` too, and went on to the diff. Security and architecture then wrote that the base has no `_calibration.md`,
 which they had not checked; general and docs did not open it either, and did not say so. So in this round it was neither
-a wrong path nor a failed read: "when the base has one" was answered without looking. The rounds named above are still
-to be read (AC1).
+a wrong path nor a failed read: "when the base has one" was answered without looking.
+
+**The cause (AC1), measured 2026-12-31** on the transcripts of the 430 reviewer runs since the instruction came
+(2026-12-13): 412 opened `_common.md`, 417 their dimension's file, 69 the calibration. Every read of it used the right
+path and none failed, and about 70 reports said that the base has none without looking. So the instruction was skipped,
+most likely for its "when the base has one"; `factory.md`, which the task names, was opened in 219 runs of 219.
+
+**Approach (decided, the owner, 2026-12-31).** Plain text: the definitions and the procedure name the file and the
+command, every time, with no condition. Two pull requests: profitbuild/factory#76, and #80 (from a second challenge of
+#76), which has the definitions read it as the base has it, never the branch's copy, and `/autopilot:review` show what
+each reviewer said of it. Not chosen: a new field in the verdict's JSON; a `SubagentStart` hook that hands the file to
+the reviewer, kept for a measure that falls short (AC3).
 
 AC1. The cause is found from the reviewers' transcripts of these reviews (which command, which path).
 AC2. `review-procedure` names the one command that reads it (`git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md`),
-     and a reviewer runs it every time. Every report, one with no finding too, has one line on it: read, the base has none
-     (git says that the path does not exist), or the read failed, with git's error. A base that has none is no
-     `unverified` entry (the noise R-2026-12-08-02 cut).
-AC3. A case for the audit (`plugins/autopilot/rules/audit.md`) counts a review that missed an existing calibration.
-AC4. The pin moves here.
+     and a reviewer runs it every time. A readable report, one with no finding too, has one line on it: read, the base
+     has none (with git's answer), or the read failed, with git's error. A base that has none is no `unverified` entry
+     (the noise R-2026-12-08-02 cut). The verdict's JSON does not say it.
+AC3. After the pin of factory#80, the transcripts of at least 30 reviewer runs show the file opened in at least 95% of
+     them; below that, the `SubagentStart` hook is the next step. (Instead of a case for the audit; the owner,
+     2026-12-31.)
+AC4. The pin moves here, to factory#80, which carries factory#76 (one pin; the owner, 2026-12-31).
 AC5. (From #0-394's AC4; the owner, 2026-12-31.) The review agents' definitions ("Common rules") name the file beside
      `_common.md` (the independent review of #0-351 8b).
-
----
-
-### 0-426. `autopilot-backlog` skips a clone whose address differs in letter case, and prints a directory's name as it is
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Low · **Status:** Open. From `/autopilot:review 1267` of #0-422's pin (2026-12-31, round 1:
-security SEC-21, architecture ARC-02; the owner: to the backlog).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-422 (the clones the view reads), #0-403, #0-425 (package 6b of the queue: one factory pull request and one pin for both)
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/tests/test-autopilot-backlog.sh`; here: the pin and the pinned copy: owner-only)
-
-**Problem.** Three small faults of how the view reads the clones beside it:
-- `repository()` compares `<owner>/<name>` with its letter case, and GitHub does not: a clone whose origin is
-  `github.com/Profitbuild/Factory` is skipped without a word, and its item reads "can start".
-- The same script reads a GitHub address in two ways: the pin's `PLUGIN_SOURCE` by a pattern of its own (https only), a
-  clone's origin by `repository()` (https with a credential, ssh). If they drift, one repository is known to one of them.
-- A clone's directory name is printed as it is. A branch's name cannot hold a control character, a directory's can, so
-  its name could write terminal codes into the owner's output. Only who can write beside the clone can do it.
-
-AC1. An origin that differs from this repository's or the plugin's only in letter case is the same repository.
-AC2. The pin's address and a clone's origin are read by one function; a pin that names no GitHub repository still says
-     that the plugin's pull requests are not read.
-AC3. No control character of a directory's name reaches the output, in the "clone" note and in the "Not read" line.
-AC4. `test-autopilot-backlog.sh` has a case for each, and the pin moves here.
 
 ---
 

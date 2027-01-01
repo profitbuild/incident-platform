@@ -70,6 +70,8 @@ autopilot works only on the product (PR #780), so the items about a second, inde
 4. **#0-374** (the panel's rules for a new check and a moved rule) judged again after #0-377's first uses (the first:
    its own pull request, 2026-12-10): #0-377's brief asks its subagent for the same and lets it run the check, so it is
    narrowed (a moved rule or file, AC2 and the third case) or closed as covered.
+   **Done (2026-12-31, profitbuild/factory#77):** two rules, `FAC-A08` (a moved rule) and `FAC-A09` (a check as tight as
+   it says), and a limit on what the challenge's subagent reads (ADR-0076, amended); the rest of its draft was dropped.
 
 After: #0-322 (a Claude Code bump in one command) and #0-312 (Anthropic's key watched), in the plugin.
 **Since 2026-12-13** the order of everything still open is the factory's plan, "Before a new product" below; since
@@ -107,8 +109,8 @@ Package 17, #0-204 with #0-212 (2026-12-31, ADR-0077), in two parts, each a pull
 - **Done, part 1** (profitbuild/factory#72): each run leaves its trace in the clone, made by a script from the
   transcripts; `run-summary.sh` and its test are the plugin's. Why there: a run is a script that sees neither its own cost
   nor its `wf_<id>`.
-- **Left, part 2** (profitbuild/factory#75, merged, its pin to come): the audit reads the traces (AC6). A later pin
-  carries it and closes both items.
+- **Done, part 2** (profitbuild/factory#75, pinned with factory#80): the audit reads the traces (AC6), and compares the
+  period with the one of the same length before it.
 - **Not done, on purpose:** the trace in the pull request, and the `Factory-Run`/`Factory-Agent` trailers (#0-212), which
   nothing would read; `seed-scan.sh` stays here, with the benchmark it serves.
 
