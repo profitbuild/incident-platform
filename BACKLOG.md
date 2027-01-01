@@ -219,7 +219,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
 | [0-368](#0-368-the-gate-does-not-render-the-k8s-manifests-a-change-touches-so-claims-about-them-go-unsettled) | The gate does not render the k8s manifests a change touches, so claims about them go unsettled | ci | Medium | Open |
 | [0-371](#0-371-a-safe_prefixes-entry-that-no-allow-rule-uses-stays-as-a-stale-reason) | A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason | ci | Low | Open |
-| [0-373](#0-373-factorymd-has-no-rule-for-an-agents-instruction-in-an-agent-editable-file-or-a-hooks-copy-of-a-configured-value) | `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value | ci | Medium | Open |
 | [0-374](#0-374-the-review-panel-does-not-try-to-get-past-a-new-check-nor-compare-a-moved-rule-with-its-source) | The review panel does not try to get past a new check, nor compare a moved rule with its source | ci | Medium | Open |
 | [0-375](#0-375-the-gate-runs-no-test-of-the-factory-so-a-factory-change-reaches-the-panel-and-the-verifier-unproven) | The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven | ci | Low | Open |
 | [0-376](#0-376-the-panel-has-no-reviewer-whose-task-is-to-get-past-the-change) | The panel has no reviewer whose task is to get past the change | ci | Medium | Open |
@@ -4782,6 +4781,8 @@ second profile, or a product with another base branch:
   base branch in place of `main` in the forms that name the base;
 - a product's own allow rule (`.claude/settings.json`, `.factory/settings.extra.json`) has no place for its reason:
   `SAFE_PREFIXES` and `EXEMPT_RULES` are in the copy. No mechanism until a product has such a rule;
+- four scripts name `main` themselves, not the configuration's `baseBranch` (the challenge of factory#73, 2026-12-31; read,
+  not run): `start-item.sh` (its way back after a refusal), `owner-login.sh --github`, `seed-branch.sh`, `seed-check.sh`;
 - the cases for another base branch change two allow rules with `sed`: they should generate the settings, as `make_product`
   of `tests/_product.sh` does.
 
@@ -5092,54 +5093,6 @@ case: the rule comes in the same change.
 **Acceptance criteria (draft).**
 AC1. `check-agent-commands.rb` fails, naming the prefix, when a `SAFE_PREFIXES` key is the prefix of no `Bash(...)` allow rule it reads, with a test in `test-agent-commands.sh` (a prefix with no rule fails; the same prefix with its rule passes).
 AC2. The check passes on `main` as it is (any stale prefix it finds is removed in the same change, with why in the commit).
-
----
-
-### 0-373. `factory.md` has no rule for an agent's instruction in an agent-editable file, or a hook's copy of a configured value
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the rule gaps of review rounds 1 and 2 of #0-348 step 4c.1
-(2026-12-05, security and architecture).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-348
-**Touches:** factory (`.ai/rules/review/factory.md`, `.github/scripts/check-rule-claims.rb` if a rule gets a label, their tests: owner-only)
-
-**Problem.** Two kinds of drift the review rules do not name, both met in #0-348:
-1. **An instruction an agent follows, in a file an agent may write.** 4c.1 moved how to run a test from the Owner-only
-   `implementer.md` to `CLAUDE.md`'s `agent-editable` "Commands" block, which an autopilot branch may change and
-   `changed-paths.sh` does not compare. Round 1 caught the prohibitions moving there too (they went back to
-   `.ai/rules/implementation.md`); the rest stays there by the owner's D2, the test form included: an implementer
-   could drop `-am` from it on its branch, seen only in the owner's review of the PR (an independent review of 4c.1). No FAC rule says which instructions may live
-   in an agent-editable block, so a reviewer finds such a move only by chance.
-2. **A hook's own copy of a value the configuration names.** `_lib.sh`'s `GH_LABELS_ALLOWED` holds this product's labels
-   while the shipper now takes `.factory/autopilot.json`'s (#0-372 AC4 fixes this one); the base-branch pattern is in
-   the workflow, `_config.sh` and the schema. Nothing compares them, and FAC-A01 ("one list per control") is read for
-   lists, not for a value a hook hard-codes.
-
-**Acceptance criteria (draft).**
-AC1. `factory.md` has a rule (an `FAC-S` or `FAC-A` id) that an instruction limiting what an agent may run or change
-     lives in an Owner-only file, never only in an `agent-editable` block, with what an agent-editable block may hold
-     (command forms, paths).
-AC2. `factory.md` has a rule that a value the product's configuration names is read from it by every guard and script,
-     or compared with it by a check, never held as a second copy unchecked.
-AC3. Each rule names how it is held ("Enforced by" a check, or "Backed by" review), as `check-rule-claims.rb` requires.
-AC4. `factory.md` has a rule for a new GitHub App or a new bypass actor of a ruleset: the fewest permissions and refs that
-     do the work, and where its key lies and what it can still reach listed in README "Infrastructure Hardening" (the
-     security review of #0-330, its rule gap, 2026-12-13).
-AC5. `factory.md` names ADR-0034's rule that an empty answer from an app's token proves nothing (#0-330), and the
-     preflight's read of the base branch's CI follows it: it shows it can see the workflow's runs (e.g. counts them on
-     any branch) before it takes "none" for "no run yet" (review round 4 of `factory` PR #43, architecture, ARC-05).
-AC6. `factory.md` has a rule that a script of `factory`'s kept in a product, made after it rather than copied byte for
-     byte, is compared by a check (`check-factory-copies.rb`) or named as a hand copy where it lives: the product's
-     `.devcontainer/gh-app-token.sh` and `git-credential-app-token.sh` are such copies (review round 1 of #0-330's third
-     pull request, architecture, its rule gap). The two lists of secret paths kept in the plugin are #0-211's.
-AC7. `factory.md` says that a check over host paths (the product's devcontainer mounts: `check-autopilot-config.sh` rule
-     6) holds them to an allow list of exact texts, not a list of refused forms: a deny list of paths was got past by
-     `..`, a variable, letter case, `/.`, `//`, upper-case keys and an unread `workspaceMount` in the reviews of
-     #0-330's third pull request (round 2, security, its rule gap; the independent review). And such a check reads
-     every key of `devcontainer.json` that reaches the host or the container, as an allow list of keys:
-     `privileged`, `capAdd`, `securityOpt`, `initializeCommand` (it runs on the host), `features`, `build.context`,
-     `${localEnv:…}` in `containerEnv` and `build.args`; `check-autopilot-config.sh` rule 6 reads only the mounts,
-     `workspaceMount` and `runArgs` (round 4, security, finding 2 and its rule gap).
 
 ---
 
@@ -5643,7 +5596,8 @@ AC4. This product moves its pin to the merge of AC1-AC3's `factory` pull request
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/tests/`; here: `.factory/plugin.pin` and the pinned copy:
 owner-only)
 
-**Problem.** `jq -e <expr>` exits 0 when it gets no input at all (jq 1.6, 1.7 and 1.8), so a helper that pipes a
+**Problem.** `jq -e <expr>` exits 0 when it gets no input at all (jq 1.6; 1.7 and 1.8.2 exit 4, measured 2026-12-31, not
+0 as this item said), so a helper that pipes a
 script's captured answer into it passes any expression when the script printed nothing, a crash included. #0-407 hid
 behind it in `test-queue.sh`, whose helper it fixes. The same form is in `test-preflight.sh`, `test-seed-branch.sh`,
 `test-changed-paths.sh`, `test-factory-state.sh`, `test-run-tests.sh` and `test-audit-data.sh` (2026-12-17).
@@ -5665,6 +5619,10 @@ AC6. (Found running the plugin's tests on a Linux without a git identity, 2026-1
      no identity the commit fails, `git replace` gets an empty name, and "a replace ref cannot make the owner's commit
      add the bot's marker" passes on a history without the replacement. The setup gives the identity and fails the
      case when the replace ref is not there.
+AC7. (The challenge of factory#73, 2026-12-31, FAC-A07.) Two reads of GitHub take an empty list for "none": the
+     preflight's count of today's merged pull requests (the daily limit passes) and `next-item.sh`'s open pull requests
+     (no locks). A failed call stops both. Each shows that it can see pull requests, or a comment says what does (the
+     app's token holds Pull requests write; what GitHub answers one without it is not measured).
 
 ### 0-409. The WebFetch guard's refusal names another way out, and reads the session's marker by itself
 
@@ -5990,9 +5948,8 @@ AC4. `test-autopilot-backlog.sh` has a case for each, and the pin moves here.
 2026-12-31): three rule gaps the panel named and three of security's non-blocking points of round 2, left out of the pull
 request so as not to start a third round.
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/rules/review/factory.md`, `plugins/autopilot/scripts/preflight.sh`
-and its test; here: the pin and the pinned copy: owner-only), root (`.ai/rules/protected-paths.md` if `.gitignore` is
-to be protected: owner)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/rules/review/factory.md`, `plugins/autopilot/scripts/_config.sh`,
+`plugins/autopilot/tests/test-preflight.sh`; here: the pin and the pinned copy: owner-only), docs (`README.md`)
 
 **Problem.** Round 1 of factory#68 found a reader of the moved state that the change missed (`run-tests.sh`, arc-3b71),
 its tests blind to it because two refusals shared their words; and the stop switch and the breaker's count would have
@@ -6025,6 +5982,49 @@ pin's pull request (architecture, 2026-12-31, non-blocking): `resume-item.sh` na
 tie to `.ai/rules/protected-paths.md`, so a new entry there that steers a session is not compared until someone adds it
 (FAC-A01); `_cm_strip` and `_cm_markers`, defined inside `claude_md_outside_blocks_differ`, become global functions of
 every script that sources `_common.sh` (ARC-02, a naming hazard only).
+
+**Also (the challenge of factory#73, #0-373, after its merge, 2026-12-31: 888442337205, 6 findings; none holds its pin).**
+AC5. FAC-S08 says what it does not see: `factory.md` is read only when the diff touches an Owner-only path, so a limit
+     that a change only adds to an `agent-editable` block or to `.ai/context/` meets no reviewer of this rule (one moved
+     out of an Owner-only file does). Not a wider trigger: every ordinary change of `.ai/context/` would load the file.
+AC6. The validator refuses a `baseBranch` that ends in a line break, as the schema's and the workflow's patterns do (jq's
+     `$` also matches before a final one), and `test-preflight.sh`'s comparison of the three has that name.
+AC7. `test-preflight.sh` has a case with another `ciWorkflow` that reaches the preflight's second read of the CI runs:
+     without its `--workflow`, or with `ci.yml` written in, every case still passes.
+AC8. FAC-A07 names the jq its example is true of: `jq -e` on no input exits 0 in jq 1.6 and 4 in 1.7 and 1.8.2 (measured
+     2026-12-31).
+
+**Also (the third review round of factory#77, #0-374, architecture, non-blocking, 2026-12-31).**
+AC9. FAC-A08's command for a factory pull request searches the old file name too, as the rule asks, not the old path alone.
+AC10. The challenge's brief lets a named check read what it reads itself (`git show origin/main:…`), so that "no other
+      branch" does not make the subagent skip it.
+AC11. FAC-A09's "never one that lets a protected path through" excepts the check that passes the owner's own changes on
+      purpose (`check-factory-guards.sh`).
+
+**Decided (the owner, 2026-12-31, option B of the analysis).** profitbuild/factory#81 (open) does AC1 to AC3 and AC5 to
+AC11, with the differences below. It does not take in the paragraph from factory#74's review above, which came after
+the analysis: that is decided before this item closes.
+- AC1 is no new rule: FAC-A08 (#0-374) already asks for every reader of a moved file, so it takes in the state, its
+  writers and what is in force. Its search asks for the name too (AC9): `run-tests.sh` read `$RUNS_DIR/LOCK`, which a
+  search for `.ai/runs/LOCK` does not find.
+- AC2: `.gitignore` is not protected. One deeper in the tree takes back what the root's hides, so the entry would not
+  hold it, and an ordinary item that adds a line would leave the autopilot. FAC-S05 says what holds: the autopilot's
+  clone with none of the owner's secrets, and the scan of every commit and push. Measured with made-up secrets and an
+  emptied `.gitignore`: the scan stops `docker/.env` (strong and weak passwords) and an `application-local.yml` with
+  `jwt.secret`, and passes `docker/secrets/platform-operator-api-key`, a file that holds a bare key. README
+  "Infrastructure Hardening" names that gap with this item's pin.
+- AC3, the symlink: not done. The code before #0-236 read the stop and the lock with `[ -f ]`, which a dangling link
+  fails, so none was ever in force. The `--separate-git-dir` case is.
+- AC6 is wider: the same line break passed in nearly every field the validator matches, and a NUL hid a label
+  `human:agree` from the ban on the owner's labels (the challenge of factory#81, 87e11fdebde7: 4 findings, 4 taken), so
+  the one function they share, and the schema, refuse every control character.
+- AC10: not done. The brief already allows the output of the checks the subagent runs, and the challenge of factory#73
+  skipped none for this.
+
+**Not done, noted (review round 1 of factory#81, architecture, ARC-02, 2026-12-31).** The configuration's patterns are
+written twice, in the validator (`_config.sh`) and in `autopilot.schema.json`; the tests compare `baseBranch`'s and
+`verifierDomains`' only. No drift is known: on this product's configuration both now refuse a final line break in every
+field with a pattern. A comparison of all of them is worth an item once one drifts.
 
 ---
 
