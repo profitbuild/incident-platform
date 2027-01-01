@@ -71,7 +71,8 @@ plugins/autopilot/bin/autopilot-backlog [n]
 ruby plugins/autopilot/checks/check-hook-entries.rb; ruby plugins/autopilot/checks/check-agent-commands.rb
 plugins/autopilot/checks/run.sh
 # Secrets in the commits a branch adds, the way CI's secret-scan job does (backlog #0-109, ADR-0036): betterleaks at the
-# BETTERLEAKS_VERSION in ci.yml (another version is refused); a line that holds no secret takes `gitleaks:allow: <reason>`
+# BETTERLEAKS_VERSION in ci.yml (another version is refused); a line that holds no secret takes `gitleaks:allow: <reason>`.
+# The commits' messages are scanned too, where no marker counts; `--text < <file>` scans a pull request's title and body (#0-436)
 .github/scripts/secret-scan-local.sh "$(git merge-base origin/main HEAD)" HEAD
 # The same scan before every commit (staged change) and push of this clone: on in the devcontainer, opt-in on a host
 # (backlog #0-156, ADR-0075): two wrappers in .git/hooks, never `core.hooksPath .githooks` (it would run any hook a

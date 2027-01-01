@@ -156,3 +156,23 @@ spellings (`git commit -anm x`, `--no-veri`), and each skipped the pre-commit sc
   `git commit -n` (#0-116). And `-Dtest` and `-pl` choose what runs, so an agent can leave a test out; the test gate
   runs them all with its own command.
 - **Not chosen:** adding the five plugins the item named to the list (the next one is missed again).
+
+## Amendment (backlog #0-436, 2027-01-01): the scan reads the commits' messages, and a text before it is published
+
+- **What was wrong:** `betterleaks git` reads what a commit adds to files, never its message. A made-up token in a message
+  passed every scan above, and nothing read a pull request's title and body. All three are public, the model writes
+  them, and GitHub writes the title into the merge commit's message on `main`.
+- **Decision (the owner):** `secret-scan.sh <from> <to>` also scans each commit's message on its own (`betterleaks stdin`,
+  the same rules), so the pre-push hook, the gate, the push guard and CI read messages with no change of theirs. A new
+  `--text` scans the text on stdin, for the ship step and the autopilot's guard to run before `gh pr create` and
+  `gh pr edit` (the plugin's part of #0-436). An empty text exits 2.
+- **The text as it is, all of it** (the review and the challenge): the message is read from the commit object, not
+  through `git log`, which converts it from the encoding the commit names; a `git replace` is not followed; and the scanner
+  gets the text after 512 empty lines, since it skips, as clean, what begins like a binary file (`MZ`, `%PDF`).
+- **No allow marker in a text:** a message has no line of code whose comment a reviewer reads, so a sentence taken for a
+  secret is reworded. Measured on 2027-01-01: no finding in the 2190 commit messages of `main`, nor in 877 pull requests.
+- **Found after the commit, knowingly:** the pre-commit hook does not see the message. The owner amends a commit not
+  yet pushed; in an autopilot run the gate stops for the owner. A `commit-msg` hook would refuse it sooner, for one more
+  hook in each place ADR-0075 lists.
+- **Not chosen:** betterleaks 2's `--include commit-messages` (a major version, other rules, and no pull request);
+  a scan of the title and body in CI (they are public by then, and an edit does not start CI).

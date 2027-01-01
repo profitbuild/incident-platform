@@ -5979,11 +5979,25 @@ reads what the commits add to files. The challenge of #0-397's pin showed it: a 
 passed, the same one in a file was found. CI runs the same script. A pull request's title and body are not scanned
 either. The model writes all three, and the repository is public.
 
-AC1. Before a commit and before `gh pr create`, `ship` scans the message and the pull request's title and body for a
-     secret with the same rules as the files, and stops on a find, naming the rule, never the value.
-AC2. CI's secret scan reads the commits' messages of a pull request too, or README "Infrastructure Hardening" names it
-     as a known gap with why.
-AC3. A test shows a made-up token in a commit message refused, and the same message without it let through.
+**Analysis (`/autopilot:research`, 2027-01-01).** The scan reads files only because `betterleaks git` does; one change of
+`secret-scan.sh` reaches every place that scans a range (the pre-push hook, the gate, the push guard, CI). The autopilot's
+shipper publishes a title and a body too, with nobody reading them first, so AC1 covers it as well. No secret of a known
+form in the 2190 commit messages of `main`, the 333 of `profitbuild/factory` and 877 pull requests.
+
+**Approach (decided, the owner, 2027-01-01).** Three pull requests. (1) Here: `secret-scan.sh` scans each commit's message,
+and `--text` a text on stdin. `check-factory-copies.rb` holds `factory`'s copy of it equal, so a pull request of
+`factory` with the copy merges first. (2) `factory`: `ship` and a hook of the autopilot run `--text` before
+`gh pr create` and `gh pr edit`, and `run-tests.sh` (its header and its stop message) no longer says that what the scan
+finds is a commit the pre-commit hook did not see: a message is one that it saw. (3) The pin. Not chosen: a `commit-msg` hook, betterleaks 2, a scan of the title and
+body in CI (ADR-0075's amendment says why).
+
+AC1. Before a push, the commits' messages are scanned with the same rules as the files; before `gh pr create` and
+     `gh pr edit`, the title and the body, by `ship` and in the autopilot's session. A find stops it, naming the rule,
+     never the value. An allow marker allows nothing in a text.
+AC2. CI's secret scan reads the commits' messages of a pull request too. README "Infrastructure Hardening" names what it
+     does not read: a title and a body written or edited by hand.
+AC3. A test shows a made-up token in a commit message refused, and the same message without it let through; the same for a
+     title and a body.
 AC4. The pin moves here; README "Infrastructure Hardening" says what is scanned.
 
 ---

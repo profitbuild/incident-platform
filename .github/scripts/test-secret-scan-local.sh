@@ -64,6 +64,14 @@ run "BETTERLEAKS that is not executable" 2 "no betterleaks to scan with" BETTERL
 run "one argument" 2 "usage:" BETTERLEAKS="$WORK/bin/betterleaks" -- "$BASE"
 run "--staged scans the staged change" 0 "No secret in the staged change" BETTERLEAKS="$WORK/bin/betterleaks" -- --staged
 run "--staged takes nothing more" 2 "usage:" BETTERLEAKS="$WORK/bin/betterleaks" -- --staged x
+# Its stdin is the text's: the version question must not read it (backlog #0-436).
+# shellcheck disable=SC2016 # $1 is the stub's own argument, written into it, not this shell's
+printf '#!/bin/sh\n[ "$1" = version ] && { cat >/dev/null; echo 1.9.0; exit 0; }\nexit 0\n' > "$WORK/bin/reads"; chmod +x "$WORK/bin/reads"
+echo "a title" > "$WORK/text"
+run "--text scans the text on stdin" 0 "No secret in the text." BETTERLEAKS="$WORK/bin/reads" -- --text < "$WORK/text"
+run "--text with nothing on stdin" 2 "no text to scan" BETTERLEAKS="$WORK/bin/betterleaks" -- --text < /dev/null
+run "--text takes nothing more" 2 "usage:" BETTERLEAKS="$WORK/bin/betterleaks" -- --text x
+run "--text with another version is refused too" 2 "not ci.yml's v1.9.0" BETTERLEAKS="$WORK/bin/old" -- --text < "$WORK/text"
 run "--staged with another version is refused too" 2 "not ci.yml's v1.9.0" BETTERLEAKS="$WORK/bin/old" -- --staged
 run "secret-scan.sh's own refusal comes through" 2 "is not a commit of this clone" BETTERLEAKS="$WORK/bin/betterleaks" -- deadbeefdeadbeefdeadbeefdeadbeefdeadbeef HEAD
 printf 'jobs:\n  a:\n    env:\n      BETTERLEAKS_VERSION: v1.9.0\n  b:\n    env:\n      BETTERLEAKS_VERSION: v1.8.0\n' > "$R/.github/workflows/ci.yml"

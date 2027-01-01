@@ -403,7 +403,8 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   the rules: `secret-scan.sh` refuses a `.gitleaks.toml`/`.betterleaks.toml` and an ignore file; a finding that
   is no secret is allowed on its line with `gitleaks:allow: <reason>`, the reason required (a marker without one fails,
   #0-156), and every commit that adds or removes one gets a warning naming it. Findings are annotations without the
-  value. It runs after the push, like push protection: a pushed branch is already public, so a finding there is a
+  value. Each commit's message is scanned with the same rules, a merge's included (backlog #0-436); an allow marker
+  allows nothing there. It runs after the push, like push protection: a pushed branch is already public, so a finding there is a
   secret to rotate; what it stops is that secret reaching `main` unseen. The 1170
   commits on `main` were scanned once when it was added (fixtures, placeholders and the Alertmanager dev token
   untracked in ff2b4da; nothing to rotate).
@@ -416,7 +417,14 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   `guard-commit.sh` holds to one form of `git commit`, with no option that skips a hook; opt-in on a host
   (`.github/scripts/install-git-hooks.sh`, two wrappers in `.git/hooks`). The autopilot's
   test gate and push guard scan the branch with the same command (`.factory/autopilot.json` `secretScan`) and stop on
-  a finding, a commit made without the hook. `.githooks/` is Owner-only.
+  a finding: in a file, a commit made without the hook; in a message, any commit, since the pre-commit hook does not see
+  the message. The scans of a range do (pre-push, the gate, the push guard, CI), before the push where one of them runs.
+  `.githooks/` is Owner-only.
+- **Known gap: a pull request's title and body are not scanned** (backlog #0-436). The scan can read them
+  (`secret-scan-local.sh --text`, the text on stdin), but until the plugin's part of #0-436 is pinned nothing runs it
+  before they are published. CI does not scan them either, on purpose: they are public by then. A title is found on
+  `main`, in the merge commit's message GitHub writes it into, after the merge. An annotated
+  tag's message is not scanned either: only the owner pushes a tag (the sessions' deny rules).
 
 **In repository settings**
 
@@ -1814,10 +1822,10 @@ answer of the test gate in its tests' cases by its `checkGateAnswer`, the dispat
 
 Always runs (seconds). Installs the pinned betterleaks (backlog #0-109, ADR-0036), runs the cases of
 `secret-scan.sh` with it, then the scan: every commit from the pull request's base to its head, or from a push's
-previous `main` to the new one, with betterleaks' default rules (no config or ignore file of the repository is
-read: the script fails on one). One `::error` annotation per finding (rule, file, line, commit), never the value;
-a line that holds no secret says so with `gitleaks:allow: <reason>` (the reason required, #0-156). A required check
-of `main`. The same script runs before the commit and the push through `.githooks/` (ADR-0075).
+previous `main` to the new one, what it adds and its message (#0-436), with betterleaks' default rules (no config or
+ignore file of the repository is read: the script fails on one). One `::error` annotation per finding (rule, file, line,
+commit), never the value; a line of a file that holds no secret says so with `gitleaks:allow: <reason>` (the reason
+required, #0-156). A required check of `main`. The same script runs before the commit and the push through `.githooks/` (ADR-0075).
 
 ### Security Scanning
 
