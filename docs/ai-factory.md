@@ -269,7 +269,7 @@ which compares the VM's provisioning marker with this checkout: recreate it.
    `cd incident-platform`. Never `docker` as
    root in the VM (`sudo docker`): `/run/docker.sock` leads to `factory`'s daemon, which code a test runs can replace
    through `factory`'s own systemd unit, so root's client would talk to that code (ADR-0057).
-3. **No devcontainer on the VM any more** (backlog #0-313, ADR-0062 point 5 as amended, 2026-11-23): the VM gives
+3. **No devcontainer on the VM any more** (backlog #0-313, ADR-0062 point 5 as amended, 2026-11-23): `factory-build` gives
    Anthropic's hosts to `dispatcher`'s uid alone, so a devcontainer of `factory`'s daemon can neither log Claude Code
    in nor call the model. `rollback-start.sh` and `rollback-exec.sh` refuse, saying so. The old path
    (`/autopilot:backlog-autopilot`) runs in your devcontainer on the Mac (Setup above), the factory's target since ADR-0070 (it
@@ -325,6 +325,39 @@ read these files) and `verify-pins.sh` must print eight `verified:` lines in the
   #0-277), an index Docker Hub serves with an amd64 and an arm64 image.
 **Stopping it** (12 GiB of RAM while it runs): `limactl stop factory-build`; `limactl start factory-build` brings it
 back with the clone and `dispatcher`'s keys (a run that holds a token still needs a VM made anew, step 5).
+
+## The autopilot's VM
+
+The place the autopilot moves to (backlog #0-116, ADR-0079): a second Lima VM, instance `autopilot`, made by the scripts
+of "Build VM" in another role. The Docker a test reaches is the VM's, rootless and behind the VM's own filter, so code
+an agent runs reaches neither your files, your SSH agent and Docker Desktop's volumes nor anything that listens on the
+Mac. Until an item has gone through it whole (AC5 of #0-116), the devcontainer on the Mac ("Setup" above) stays the
+place described for a run, with its rules. Do not run both at once: one app, one Claude Code login each, one stop switch.
+
+1. **Create**, from an up-to-date `main`, with `FACTORY_NTFY_SERVER` exported as in Setup 5 (the form
+   `https://<host>`; its host enters the VM's allow-list): `scripts/factory-admin/build-vm/create.sh autopilot`. It needs
+   Lima 2.3 or newer, checks the boundary twice (after creation and after a restart) and deletes the VM if anything of it
+   does not hold. The VM takes up to 12 GiB of memory: stop `factory-build` and, if memory is short, `make dev-down`.
+2. **The token**, two terminals on the Mac, before the container starts and as long as the autopilot runs:
+   - in the clone of `profitbuild/factory`: `node dispatcher/bin/dev-token.mjs --app autopilot --watch` (Setup 2);
+   - here: `scripts/factory-admin/build-vm/push-token.sh`. It sends each new token, and the ntfy topic, into the VM within
+     5 seconds, and removes both when it is stopped. The key stays on the Mac.
+3. **Enter and start:** `limactl shell --workdir / autopilot sudo -iu factory`, then
+   `cd incident-platform && devcontainer up --workspace-folder . && devcontainer exec --workspace-folder . bash`.
+4. **Log in** once per VM: `claude`, open the address it prints on the Mac, paste the code back. The login is yours, to
+   the unmodified Claude Code, and lives in a volume on the VM's disk.
+5. **Run** it as "Running it" below says. The Mac must stay awake (`caffeinate -i` in a terminal).
+6. **Make it anew** once a week, and after any run that looks wrong: `scripts/factory-admin/build-vm/delete.sh autopilot`,
+   then from step 1. Nothing a test planted outlives that (an image, a volume, the clone, the Maven cache). After a run
+   that looks wrong, also sign that Claude Code session out in your Claude account: a copy of the login would work on;
+   and choose a new ntfy topic (Setup 5): the old one does not expire.
+
+**What it does not stop** (accepted by the owner on 2027-01-01 for as long as the owner merges every pull request): code a
+test runs in the VM can read the hour token and Claude Code's login, and send them out through what must stay open
+(GitHub, Anthropic's API, the ntfy server, the image registries and DNS among others). Your merge keeps bad code out of `main`; it does not keep that login in. Closing it comes before phase 3.
+It can read the ntfy topic too: on a public server whoever knows it reads your notifications and can send you false ones.
+
+The local model ("Local model" below) is not reached from the VM.
 
 ## Running it
 
@@ -634,6 +667,7 @@ The agents' instructions are not a boundary; these are, each with its limit:
 | The ruleset of `main` (#0-113, ADR-0034, `.github/repository-settings/`) | a push to `main` without a PR (anyone's), a merge with a red or missing required check, without an approval of the last push, or of a code owner's path without the owner's (anyone's but the owner's) | the owner's token can merge any PR (the admin role's bypass, at merge; Claude Code sessions are denied it); a bypass actor or an admin added in the UI is seen only when the owner runs `repository-settings.rb check` |
 | Devcontainer + firewall | a commit or a push holding a secret-shaped string, anyone's in the container (its git hooks: the image's fixed `core.hooksPath` runs `/workspace`'s `.githooks/pre-commit` and `pre-push` only, with the pinned betterleaks; #0-156, ADR-0075); the agents' own commands: access to your host account, files and credentials; network beyond Anthropic, GitHub, Maven Central and the verifier's advisory hosts (OSV, Tomcat, Spring: open to the whole container, by IP, so also to other sites a CDN serves from those IPs) (IPv4; IPv6 only loopback; a failed setup blocks everything) | **code an agent runs** (a test): Testcontainers needs the host's Docker, and Docker access is root over the devcontainer itself, so such code can drop the firewall, start a container outside it, or read files the agents' tools may not (#0-116, accepted for shadow mode only); data through DNS the resolver forwards; GitHub itself as a channel |
 | Build VM (`factory-build`, Lima, ADR-0056 and ADR-0057; when the autopilot runs there, "Build VM") | the reach of that code to the Mac's files, the VM and the network: the Docker it uses is rootless, so root in any container it starts is the unprivileged `factory` in the VM (no change to the VM's firewall, `/etc` or root's files), and root's `FACTORY-EGRESS` lets every uid from 1000 up (`factory`, its subordinate range) reach only the VM's own resolver, the ports Docker publishes on the VM's address and an allow-list of names (with their subdomains; no private, shared or loopback network), whose addresses the resolver adds as it answers them (#0-247): not the Mac (its loopback services, #0-240), not the VM's network, not a host outside the list, with `--network host` either; the VM mounts nothing of the Mac and holds a clone of its own (#0-202) | what `factory` holds: the devcontainer's volume with Claude Code's login and the autopilot app's hour token (stage 4 of ADR-0055); data through DNS, and through any site a shared front end in the list serves (Cloudflare, CloudFront: Docker Hub, download.docker.com, downloads.claude.ai), and the registries that take a push with the pusher's own credentials (Docker Hub, ghcr.io), as for the devcontainer's advisory hosts; a listed name allows its subdomains too; a flaw in the resolver, which holds `CAP_NET_ADMIN`, would reach the chain (ADR-0057) |
+| The autopilot's VM (`autopilot`, Lima, ADR-0079; "The autopilot's VM") | what the row above stops, by the same code; the Mac's loopback also closed by Lima itself (`networkOpts.hostLoopback: false`), should code become root in the VM; the app's key, which stays on the Mac | code a test runs reading the hour token and Claude Code's login and sending them out through what must stay open, GitHub, Anthropic's hosts, the owner's ntfy host, the image registries and DNS among others (accepted while the owner merges every pull request; before phase 3 that code must not be able to read them); the ntfy topic, read the same way; the other limits of the row above |
 
 ## Measuring the reviewers and the pipeline
 

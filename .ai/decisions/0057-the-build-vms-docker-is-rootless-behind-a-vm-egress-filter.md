@@ -4,7 +4,9 @@
   allow-list is kept by the VM's resolver, which adds what it answers, not by a set resolved every 30 minutes); amended
   by backlog #0-315 (2026-11-22: `factory`'s user slice is limited in memory and tasks); amended by #0-313's
   measurement 2 (2026-11-23: the proxy's dummy address and its rules, below); and by #0-313's AC7 (2026-11-23:
-  Anthropic out of the copy, for `dispatcher`'s uid alone, and `check-allowlists.sh`'s rules for it)
+  Anthropic out of the copy, for `dispatcher`'s uid alone, and `check-allowlists.sh`'s rules for it); amended by
+  ADR-0079 (2027-01-01, #0-116: a second VM in the role `autopilot`, where Anthropic is open to `factory`; Lima closes the
+  Mac's loopback in both)
 - **Amends:** ADR-0056 (the build VM's Docker Engine: Docker CE run rootless for `factory`, not Ubuntu's `docker.io`
   run by root with `factory` in the docker group)
 - **Backlog:** #0-116, #0-240, #0-247, #0-315, #0-313

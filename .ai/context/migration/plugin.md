@@ -144,6 +144,10 @@ Changed at the move, with the owner:
   Desktop cannot give the tests Docker and keep a shared directory from them: narrowing its file sharing (#0-330,
   `docs/ai-factory.md` Setup 1) keeps the keys and `~/.ssh` out, not what Docker itself holds (the shared directories,
   the named volumes, the images, the SSH agent); until #0-116 the autopilot runs only under the owner's watch.
+  Decided 2027-01-01 (ADR-0079): the build VM's scripts in a second role, instance `autopilot`. Built and tried that day
+  with a dummy token; left: the line in the plugin's `factory.md` that a secret mounted into the container is readable by the
+  code the agents run (AC4; a pull request in `profitbuild/factory`, then the pin), a real item from pick to pull request
+  (AC5), then the documents switched to the VM (AC6).
 - **Left out on purpose:** what waits for auto-merge or Issues (#0-153, #0-264, #0-265,
   #0-331); #0-392, deferred; this repository's own CI, rules and tests (#0-112, #0-214, #0-224, #0-230 to #0-232, #0-255,
   #0-256, #0-316, #0-337, #0-371, #0-375); the dispatcher and its VM, with #0-311 and #0-399; #0-334, #0-355 and

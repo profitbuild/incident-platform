@@ -1,5 +1,6 @@
 # ============================================================
-# The build VM as a Lima instance (backlog #0-238, ADR-0056). create.sh makes the instance from this file;
+# The build VM as a Lima instance (backlog #0-238, ADR-0056), and the autopilot's VM beside it (#0-116, ADR-0079: the
+# same template, its role in the provision script it is given). create.sh makes the instance from this file;
 # nothing of the VM is set anywhere else but provision.sh.
 #
 # No `base:` template on purpose: Lima's default template mounts the Mac's home directory, and this VM holds no
@@ -35,6 +36,11 @@ portForwards:
   ignore: true
 # Lima copies the Mac's proxy variables into the VM by default (a proxy URL can carry a credential): not here.
 propagateProxyEnv: false
+# The Mac's loopback services (host.lima.internal) are closed by Lima itself, since 2.3 (backlog #0-116, ADR-0079). The
+# VM's FACTORY-EGRESS rejects them for `factory` already; this one holds should code become root in the VM. It does not
+# cover a service of the Mac bound to all interfaces, reached by the Mac's LAN address: the chain's private networks do.
+networkOpts:
+  hostLoopback: false
 # The VM's Docker Engine comes from provision.sh, not from Lima's bundled containerd.
 containerd:
   system: false

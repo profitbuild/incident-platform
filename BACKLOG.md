@@ -1759,8 +1759,9 @@ score. PIT is a new build plugin, so adding it stays the owner's decision (`plug
 
 ### 0-116. The devcontainer firewall does not bind code an agent runs
 
-**Type:** design · **Priority:** High · **Status:** Open (carried out by migration stage 2, then C, ADR-0055); accepted for shadow mode (decision 2026-10-09); must be done before phase 3 (auto-merge)
+**Type:** design · **Priority:** High · **Status:** Open (option C decided by the owner 2027-01-01, ADR-0079: the autopilot in a Lima VM of its own); what it leaves open must be closed before phase 3 (auto-merge)
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** —
+**Touches:** scripts/factory-admin/build-vm/, .devcontainer/Dockerfile, .github/scripts/test-check-allowlists.sh, .github/scripts/test-push-token.sh, .github/workflows/factory-guards.yml, .ai/decisions/, .ai/context/security.md, .ai/context/migration/plugin.md, docs/ai-factory.md, README.md
 **Stage 2 (#0-238, ADR-0056):** narrowed, not closed. In the build VM the Docker that code an agent runs gets root
 over is the VM's, which mounts nothing of the Mac; that code still holds the VM (the bot's token and Claude Code's
 login in the devcontainer's volumes) and reaches the Mac's loopback services (Grafana with every tenant's logs, Ollama, anything bound to `127.0.0.1`) through Lima's user-mode network (#0-240).
@@ -1790,41 +1791,36 @@ token reaches this repository only, CI runs on every PR, the owner reads each PR
 autopilot cannot merge. Recorded in `docs/ai-factory.md` ("What isolates what") and README "Infrastructure
 Hardening". Not accepted for unattended merging: this item is a precondition of phase 3.
 
-**Options (to analyse before implementation).**
-- **A. No Docker in the devcontainer.** The firewall becomes a real boundary (no root for `dev`); the
-  test gate runs unit tests only and Testcontainers tests run in CI alone, so items touching repositories,
-  migrations or Kafka show their failures only on the PR.
-- **B. A filtering Docker API proxy (recommended).** The container gets a proxy instead of the socket,
-  deny by default on the request body: no `exec` into the devcontainer, no `Privileged`, no `CapAdd`, no
-  host or `container:` network mode, no host PID, no bind mounts outside an allow-list, and only listed
-  images (`postgres:16-alpine`, `apache/kafka`, Ryuk): an image name is itself a channel, as pulling
-  `<host>/<data>:tag` contacts that host. The path-only proxy used for Alloy (#0-94 step 2, tecnativa)
-  cannot inspect bodies, so this is a component of our own, with its own tests, kept in step with the
-  calls Testcontainers makes.
-- **C. The boundary outside the container**: a separate VM (Lima, Colima) or cloud runner whose egress is
-  filtered at the host or hypervisor. A second Docker daemon for the tests (dind) on Docker Desktop needs
-  `--privileged`, from which escaping into Docker Desktop's VM, which has the internet, is easy.
+**Decided (the owner, 2027-01-01, after `/autopilot:research`; ADR-0079): option C, the VM of ADR-0056 and ADR-0057 in
+a second role.** `create.sh autopilot` makes the instance `autopilot` from the same `provision.sh` as the dispatcher's:
+rootless Docker, the egress filter and its checks are one code; the role opens Anthropic's hosts and the ntfy host to it
+and leaves the dispatcher's parts out. The app's key stays on the Mac; `push-token.sh` sends the hour token into the VM.
+- **Accepted with it, for as long as the owner merges every pull request:** code a test runs in the VM can read that
+  token (an hour, this repository, `factory/**`) and Claude Code's login, which does not expire within the hour, and can
+  send them out through what must stay open (GitHub, Anthropic's API, the ntfy server, the image registries and DNS
+  among others). Condition of phase 3: code a test runs cannot read the token or the login; closing hosts is not enough.
+  It reads the ntfy topic too, which does not expire (reading the owner's notifications, sending false ones).
+- **Not chosen:** A (no Docker) moves the failures of repositories, migrations and Kafka to the pull request; B (a
+  filtering Docker API proxy) is a security component of our own, for what rootless Docker gives from the kernel;
+  Claude Code's Bash sandbox needs the Docker socket let through. Docker Sandboxes (a microVM with a Docker of its own,
+  whose proxy keeps Claude's login on the host) is the one to look at again for phase 3: its documentation did not say
+  how Testcontainers, a token renewed each hour, or its licence fare (read 2027-01-01).
 
-**Also: Claude Code's Bash sandbox** (found in `/research 0-235`, 2026-11-13; not measured). `sandbox.filesystem.denyWrite`
-binds the commands an agent runs and the processes they start, Maven's included, and `sandbox.network` proxies their
-egress; hooks run outside it, so `factory-ops-bash.sh` keeps its marks; `failIfUnavailable` and
-`allowUnsandboxedCommands: false` in `--settings` keep a session from running without it (code.claude.com/docs/en/sandboxing).
-Neither settings file has a `sandbox` key today. Three things to measure before it counts as a boundary here: the
-Testcontainers tests need the Docker socket (`allowUnixSockets`), which the documentation names as access to the host,
-the hole this item is about; bubblewrap in an unprivileged container needs `enableWeakerNestedSandbox`; and the factory
-scripts write the lock and the state, so they would be `excludedCommands`, outside it. A spike in the devcontainer
-decides whether it is an option D next to A-C or a layer under one of them.
-
-**Acceptance criteria** (for the option chosen).
-AC1. From inside the devcontainer, code run as `dev` cannot change the firewall's rules or reach a host
-outside the allow-list, directly or through any container it can start.
-AC2. The Testcontainers tests still run in the autopilot's test gate (B, C), or the gate's reduced scope
-is documented and CI covers the rest (A).
-AC3. `docs/ai-factory.md` and README "Infrastructure Hardening" describe the boundary as it is.
-AC4. Since #0-330 the autopilot app's hour token is mounted at `/run/factory-token`, readable by any code run as `dev`
-     (a branch's tests included), which the agents' deny rule and guard do not bind (review round 3 of #0-330's third
-     pull request, security, its rule gap): the chosen option says whether the test gate runs where the token is
-     mounted, and `factory.md` names a secret mounted into the container as readable by the code the agents run.
+**Acceptance criteria.**
+AC1. In the autopilot's VM, code run as `dev` in the devcontainer, or in any container it starts (`--network host` and
+`--privileged` among them), changes no rule of the VM's filter and reaches no host outside its allow-list.
+AC2. The Testcontainers tests pass in the autopilot's devcontainer in the VM.
+AC3. Nothing in the VM reaches the Mac's `127.0.0.1`; nothing `factory` runs reaches the Mac by its LAN address either
+(root in the VM can); no directory of the Mac is mounted.
+AC4. The app's key never enters the VM; a renewal of the token reaches git and `gh` there without a restart. That tests
+can read the token and Claude Code's login is written in ADR-0079, README "Infrastructure Hardening" and the plugin's
+`factory.md` (a secret mounted into the container is readable by the code the agents run), as a condition of phase 3.
+AC5. One real item goes from its pick to its pull request in the VM.
+  - Left open by the independent review (2027-01-01), to be looked at in that run: `push-token.sh` bounds no call, so a
+    `limactl shell` that hangs stops the supply with no message, while `dev-token.mjs` revokes the token the VM holds:
+    git and `gh` there fail. Not a matter of the boundary; the fix is a time limit on the call (macOS has no `timeout`).
+AC6. `docs/ai-factory.md` and README describe the VM as the autopilot's place, and the steps that narrowed Docker
+Desktop around a run on the Mac are gone.
 
 ---
 

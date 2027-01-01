@@ -874,6 +874,21 @@ security boundary, so every rule that matters is also enforced outside the model
   5974 MiB. `factory` cannot raise it; `create.sh` checks the values in
   effect, the drop-in's owner and that the daemon runs inside the slice, and Factory guards tests the derivation. The
   limit is one for all of `factory`: a container's own limits, and so a limit per slot, wait for #0-285's model.
+- **The autopilot has a VM of its own** (backlog #0-116, ADR-0079; the devcontainer on the Mac stays in use until an item
+  has gone through the VM, AC5): instance `autopilot`, from the build VM's template and `provision.sh` in the role
+  `autopilot`, so its rootless Docker, `FACTORY-EGRESS`, resolver, limits and `create.sh`'s checks are the ones above, one
+  code. Different in that role: no user `dispatcher` and nothing of its; Anthropic's hosts (equal to
+  `init-firewall.sh`'s, `check-allowlists.sh`) and the owner's ntfy host are in the allow-list of everything `factory`
+  sends, since Claude Code runs in a container there. In both roles Lima itself closes the Mac's loopback
+  (`networkOpts.hostLoopback: false`, its value read back from the started VM's configuration, not probed), which holds should code become root in the VM (the
+  Mac's LAN address it does not close: for `factory` the filter does, for root in the VM nothing); a
+  `factory-build` made before this has it open until it is made anew (`delete.sh`, then `create.sh`). The
+  app's key stays on the Mac: `push-token.sh` sends the hour token and the ntfy topic by stdin, as `factory`, and removes
+  them when it stops; no directory of the Mac is mounted. **Gap, accepted while the owner merges every pull request:** code
+  a test runs there reads that token and Claude Code's login, and can send them out through what must stay open (GitHub,
+  Anthropic's API, the ntfy server, the image registries and DNS among others); closed only when it cannot read them.
+  It reads the ntfy topic too, which does not expire: on a public server whoever knows it reads the owner's notifications
+  and can send false ones.
 - **The factory's own repository, `profitbuild/factory`** (backlog #0-267, ADR-0060 D5): public, changed only by the
   owner's pull requests. Its ruleset `main` requires a pull request, the code owner's review and its CI checks
   (`Test`, `Test (git 2.43)`, `Lint Workflows`, bound to GitHub Actions; `Secret Scan` below) and refuses force pushes and deletion; its ruleset `tags` has
@@ -952,7 +967,7 @@ security boundary, so every rule that matters is also enforced outside the model
   `dispatcher`, a planted link refused, so root never follows one. Tasks' work directories live under
   `/home/factory/tasks` (700), made and removed by one-shot containers of the pinned helper image (`verify-pins.sh`
   step 7). The rollback devcontainer no longer runs on the VM (withdrawn by #0-313, ADR-0062 point 5 as amended,
-  earlier than M4: the VM gives Anthropic to `dispatcher`'s uid alone, so no devcontainer of `factory`'s daemon can
+  earlier than M4: `factory-build` gives Anthropic to `dispatcher`'s uid alone, so no devcontainer of `factory`'s daemon can
   log Claude Code in); `rollback-start.sh` and `rollback-exec.sh` refuse every call, and the old path runs in the
   owner's devcontainer on the Mac. `create.sh` checks the rule (as root's `sudo -l` lists it: exactly the two programs, nothing for
   `factory`; both programs run through it, `docker` reaching `unix:///run/docker.sock`; another program,
@@ -977,7 +992,7 @@ security boundary, so every rule that matters is also enforced outside the model
   (depth 64, 200 000 items counted on its bytes, 32 MiB), and no request ends the dispatcher: the filter never throws,
   and the handler and the upstream listeners catch what is left (factory PR #29's review, sec-d3e7). **What a leaked
   token yields:** the model's calls through that run's proxy, from the VM only, while the run lives, within the
-  Console workspace's spend limit. Anthropic's hosts are open to `dispatcher`'s uid alone, on 443, in sets of their
+  Console workspace's spend limit. In `factory-build` Anthropic's hosts are open to `dispatcher`'s uid alone, on 443, in sets of their
   own (`FACTORY-EGRESS`, its resolver): neither a task's container nor a sibling container its code starts on
   `factory`'s daemon reaches Anthropic around the proxy (AC7). Until #0-285 a run that holds a token runs only on a VM
   made anew: `create.sh` writes a root-owned marker, `/etc/factory-fresh-vm`, that the first such run consumes and
@@ -1064,7 +1079,8 @@ reads what `factory` holds, the devcontainer's volume with Claude Code's login a
 and on the Mac, where the old path (`/autopilot:backlog-autopilot`) runs alone since #0-313 withdrew the VM's rollback
 (ADR-0062 point 5 as amended), all of the above stays as it was: its tests reach the Mac's loopback (#0-240) on
 Docker Desktop's daemon (#0-116) until M4 removes the old path (the dispatcher's plan; ADR-0070 keeps it, as the
-`autopilot` plugin); a developer's secret-scan hooks are opt-in on a host and can be skipped (`--no-verify`),
+`autopilot` plugin), or runs in its VM (ADR-0079), which takes the Mac away from it and leaves the token and the login
+readable; a developer's secret-scan hooks are opt-in on a host and can be skipped (`--no-verify`),
 so there CI's Secret Scan, after the push, is the only scan that always runs (ADR-0075); no Maven Enforcer
 (#0-110); the shell guards are heuristics, the commit gates and the PR checks are the reliable lines; an owner's
 session on a Claude Code older than 2.1.295 ignores the hooks' `onFailure` without a word, so there a hook that

@@ -323,7 +323,7 @@ Two facts the item had not weighed (the `/research` of 2026-11-20):
   or the helper that fills the next clone. The ID and the digest stop a tag swap and a changed pull, no more; the same
   holds for `factory`'s home, which lives across tasks (accepted in v0, as `~/.m2`). A container or network a task's
   test starts without the label is removed by point 7's sweep of the whole daemon.
-- The rollback and the dispatcher share the VM by time (point 5) *(Withdrawn 2026-11-23 by #0-313, point 5 as amended: the rollback no longer runs on the VM; the old path runs in the owner's devcontainer on the Mac.)*: the owner starts a rollback with
+- The rollback and the dispatcher share the VM by time (point 5) *(Withdrawn 2026-11-23 by #0-313, point 5 as amended: the rollback no longer runs on the VM; the old path runs in the owner's devcontainer on the Mac; since ADR-0079, 2027-01-01, also in a VM of its own, never this one.)*: the owner starts a rollback with
   `rollback-start.sh`, enters the logins again, and ends it (its labelled container stopped) before the next dispatcher
   run, whose sweep removes the logins and every other container the rollback started. docs/ai-factory.md "Build VM"
   says so once #0-277's pull request changes it.

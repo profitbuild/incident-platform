@@ -5,10 +5,16 @@
 # downloaded stays in Lima's cache (~/Library/Caches/lima), keyed by its digest.
 #
 #   delete.sh            stops and deletes instance `factory-build`; one that does not exist is not an error
+#   delete.sh autopilot  the same for the autopilot's VM, instance `autopilot` (backlog #0-116)
 # ============================================================
 set -euo pipefail
 
-NAME=factory-build
+case ${1-dispatcher} in
+  dispatcher) NAME=factory-build ;;
+  autopilot) NAME=autopilot ;;
+  *) echo "delete.sh: usage: delete.sh [autopilot]" >&2; exit 2 ;;
+esac
+[ $# -le 1 ] || { echo "delete.sh: usage: delete.sh [autopilot]" >&2; exit 2; }
 
 command -v limactl >/dev/null || { echo "delete.sh: limactl not found (brew install lima)" >&2; exit 1; }
 # The list into a variable first: `limactl list | grep -q` under pipefail can fail on SIGPIPE, which would read as

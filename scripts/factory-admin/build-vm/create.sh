@@ -7,6 +7,9 @@
 #
 #   create.sh            the instance must not exist (delete.sh first): an existing one is refused, not reused, so
 #                        "created from nothing" stays true of every VM this script reports
+#   create.sh autopilot  the owner's autopilot's VM (backlog #0-116, ADR-0079), instance `autopilot`, beside the
+#                        dispatcher's: the same template and the same provision.sh, given to Lima as a copy whose ROLE
+#                        line says so, with FACTORY_NTFY_SERVER's host in its allow-list when that is set here
 #
 # It checks what the ADR and README state as properties rather than trusting the template to give them (review
 # round 1 of #0-238): Lima merges ~/.lima/_config/default.yaml and override.yaml into every instance, so a mount or
@@ -31,7 +34,12 @@
 # ============================================================
 set -euo pipefail
 
-NAME=factory-build
+case ${1-dispatcher} in
+  dispatcher) ROLE=dispatcher NAME=factory-build ;;
+  autopilot) ROLE=autopilot NAME=autopilot ;;
+  *) echo "create.sh: usage: create.sh [autopilot]" >&2; exit 2 ;;
+esac
+[ $# -le 1 ] || { echo "create.sh: usage: create.sh [autopilot]" >&2; exit 2; }
 CLONE=/home/factory/incident-platform
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # This product's repository, provision.sh's PRODUCT_REPO_URL (one source with the dispatcher's clone, backlog #0-277):
@@ -49,11 +57,18 @@ fail() { echo "create.sh: $*" >&2; exit 1; }
 command -v limactl >/dev/null || fail "limactl not found (brew install lima)"
 command -v jq >/dev/null || fail "jq not found (it reads .factory/adapter.json's factoryVersion, backlog #0-278)"
 
+# networkOpts.hostLoopback (factory-build.yaml) came with Lima 2.3, and the docs do not say what an older one does with a
+# key it does not know; the started VM's value is checked too, below.
+lima=$(limactl --version | sed -n 's/^limactl version v\{0,1\}\([0-9]*\.[0-9]*\).*$/\1/p')
+[[ $lima =~ ^[0-9]+\.[0-9]+$ ]] || fail "cannot read Lima's version"
+{ [ "${lima%.*}" -gt 2 ] || { [ "${lima%.*}" -eq 2 ] && [ "${lima#*.}" -ge 3 ]; }; } \
+  || fail "Lima $lima is older than 2.3, which brought networkOpts.hostLoopback: brew upgrade lima"
+
 # The list into a variable first: `limactl list | grep -q` under pipefail can fail when grep exits before limactl
 # has written everything (SIGPIPE), and a failure here would read as "no such instance" (review round 1).
 instances=$(limactl list --quiet)
 if grep -qx "$NAME" <<<"$instances"; then
-  fail "instance $NAME exists; run delete.sh first (this script only creates from nothing)"
+  fail "instance $NAME exists; run delete.sh $ROLE first (this script only creates from nothing)"
 fi
 
 # provision.sh cannot read .node-version (a cloud VM runs it before any clone), so its copy is checked here.
@@ -69,18 +84,35 @@ node_pin=$(sed -n 's/^NODE_VERSION=//p' "$here/provision.sh")
 # rather than escaped; the repository's own path holds none.
 case "$here" in *[\"\\\|\&]*) fail "unsupported path: $here" ;; esac
 template=$(mktemp -d)/factory-build.yaml
+provision=$here/provision.sh
 created=false ready=false
 cleanup() {
   local rc=$?
   rm -rf "${template%/*}"
   if $created && ! $ready; then
     echo "create.sh: the VM is not ready (exit $rc); deleting $NAME" >&2
-    limactl delete --force "$NAME" >&2 || echo "create.sh: could not delete $NAME: run delete.sh" >&2
+    limactl delete --force "$NAME" >&2 || echo "create.sh: could not delete $NAME: run delete.sh $ROLE" >&2
   fi
   exit "$rc"
 }
 trap cleanup EXIT
-sed "s|@PROVISION_SH@|$here/provision.sh|" "$here/factory-build.yaml" > "$template"
+# The autopilot's role: provision.sh with its two lines ROLE and NTFY_SERVER replaced, in a copy Lima reads now and
+# writes whole into the instance's own configuration, so nothing needs the copy after this script. provision.sh
+# refuses a server that is not https://<host>; compared here first, by its own NTFY_HOST_RE, so that a wrong one costs
+# no VM.
+if [ "$ROLE" = autopilot ]; then
+  ntfy=${FACTORY_NTFY_SERVER:-}
+  ntfy_re=$(sed -n "s/^NTFY_HOST_RE='\(.*\)'\$/\1/p" "$here/provision.sh")
+  [ -n "$ntfy_re" ] || fail "cannot read NTFY_HOST_RE from provision.sh"
+  [ -z "$ntfy" ] || [[ $ntfy == https://* && ${ntfy#https://} =~ $ntfy_re ]] \
+    || fail "FACTORY_NTFY_SERVER '$ntfy' is not https://<host>"
+  [ -n "$ntfy" ] || echo "create.sh: WARNING: FACTORY_NTFY_SERVER is not set: this VM sends no phone notification" >&2
+  provision=${template%/*}/provision.sh
+  sed -e "s|^ROLE=dispatcher\$|ROLE=autopilot|" -e "s|^NTFY_SERVER=\$|NTFY_SERVER=$ntfy|" "$here/provision.sh" > "$provision"
+  [ "$(grep -c '^ROLE=autopilot$' "$provision")" = 1 ] && [ "$(grep -cxF "NTFY_SERVER=$ntfy" "$provision")" = 1 ] \
+    || fail "the role was not written into the copy of provision.sh"
+fi
+sed "s|@PROVISION_SH@|$provision|" "$here/factory-build.yaml" > "$template"
 if grep -q '@PROVISION_SH@' "$template"; then fail "the template's placeholder was not filled"; fi
 created=true
 limactl create --tty=false --name="$NAME" "$template"
@@ -107,6 +139,10 @@ case "$extra" in
   "networks=[] x11=false proxy=false" | "networks=null x11=false proxy=false") ;;
   *) isolation_fail "Lima adds a network, X11 forwarding or proxy variables ($extra): check ~/.lima/_config/" ;;
 esac
+# The Mac's loopback closed by Lima itself (backlog #0-116, ADR-0079), under FACTORY-EGRESS: what still holds should code
+# become root in the VM, which could then remove the chain.
+loopback=$(limactl list "$NAME" --format '{{json .Config.NetworkOpts.HostLoopback}}') || isolation_fail "cannot read the VM's hostLoopback"
+[ "$loopback" = false ] || isolation_fail "the VM may reach the Mac's loopback (networkOpts.hostLoopback=$loopback): check ~/.lima/_config/"
 # And what could copy files out of the VM onto the Mac (copyToHost), attach a disk, or run another script or probe
 # than provision.sh (review round 4).
 more=$(limactl list "$NAME" --format 'copy={{len .Config.CopyToHost}} disks={{len .Config.AdditionalDisks}} provision={{len .Config.Provision}} probes={{len .Config.Probes}}') \
@@ -263,6 +299,26 @@ check_boundary() {
   # in its own mount namespace, which it builds when it starts (a link made later is missing to it).
   vm "${as_factory[@]}" docker run --rm -v /var/run/docker.sock:/s alpine test -S /s \
     || boundary_fail "factory's Docker cannot mount /var/run/docker.sock"
+  # A container on the host's network: the VM's in name only under rootless Docker, and the way around the
+  # devcontainer's own firewall that #0-116 is about. The reached host first, from the same place, so that a probe that
+  # cannot run is no pass.
+  # shellcheck disable=SC2016 # the loop runs in the container's shell, not here
+  hostnet=$(vm "${as_factory[@]}" docker run --rm --network host alpine sh -c 'for u in https://api.github.com/zen https://example.com; do
+      if wget -T 8 -S -O /dev/null "$u" 2>&1 | grep -q "HTTP/"; then echo "$u reached"; else echo "$u refused"; fi; done' </dev/null) \
+    || boundary_fail "cannot run a --network host container on factory's daemon"
+  grep -qx 'https://api.github.com/zen reached' <<<"$hostnet" \
+    || boundary_fail "a --network host container does not reach api.github.com: its probe of example.com would prove nothing"
+  grep -qx 'https://example.com refused' <<<"$hostnet" || boundary_fail "a --network host container reaches example.com"
+  # Read whole, then judged: `| head -1` under pipefail could fail on SIGPIPE (#0-390) and delete a good VM.
+  role_conf=$(vm cat /etc/factory-role.conf </dev/null) || boundary_fail "cannot read /etc/factory-role.conf"
+  [ "${role_conf%%$'\n'*}" = "ROLE=$ROLE" ] || boundary_fail "the VM's role is not $ROLE"
+  # The filter picks its lists by that file, so it is root's alone; factory's home keeps the VM's other users from the
+  # hour token in it (push-token.sh).
+  rolef=$(vm sudo stat -c '%U:%G %a %F' /etc/factory-role.conf </dev/null) || boundary_fail "no /etc/factory-role.conf"
+  [ "$rolef" = "root:root 644 regular file" ] || boundary_fail "/etc/factory-role.conf is $rolef, not root:root 644 regular file"
+  home=$(vm sudo stat -c '%U:%G %a %F' /home/factory </dev/null) || boundary_fail "no /home/factory"
+  [ "$home" = "factory:factory 750 directory" ] || boundary_fail "/home/factory is $home, not factory:factory 750 directory"
+  if [ "$ROLE" = dispatcher ]; then
   # The dispatcher's side of ADR-0062 (backlog #0-277 AC2), checked as the boundary is: from the started VM, each
   # read answered first and judged after (a command that fails gives empty output, which must never read as a pass:
   # review round 1 of #0-277's VM part, as round 3 of #0-272's second pull request).
@@ -346,6 +402,7 @@ check_boundary() {
   [ -n "$helper" ] || boundary_fail "cannot read HELPER_IMAGE from provision.sh"
   vm "${as_factory[@]}" docker image inspect "$helper" >/dev/null 2>&1 || boundary_fail "the helper image $helper is not on factory's daemon"
   vm test -x /usr/bin/flock || boundary_fail "/usr/bin/flock is missing"
+  fi  # ROLE = dispatcher
   # What factory may use (backlog #0-315): the limits of its slice in effect, equal to what provision.sh derives from
   # this VM's memory (its factory_slice_limits, read from the file, so the two cannot disagree), from a drop-in root
   # owns, and the daemon inside that slice. Read from systemd, not from the drop-in: a later drop-in would override it.
@@ -370,6 +427,18 @@ check_boundary() {
   cg=$(vm sudo systemctl --user -M factory@ show docker.service -p ControlGroup --value) \
     || boundary_fail "cannot read the cgroup of factory's docker.service"
   [[ $cg == "/user.slice/user-$uid.slice/"* ]] || boundary_fail "factory's daemon runs in $cg, outside user-$uid.slice and its limits"
+  if [ "$ROLE" = autopilot ]; then
+    # The autopilot's VM (backlog #0-116, ADR-0079): none of the dispatcher's parts, and Anthropic reached from a
+    # container of factory's, where the owner's Claude Code runs (any HTTP status is reached, as below).
+    if vm id dispatcher >/dev/null 2>&1 </dev/null; then boundary_fail "the autopilot's VM has a user dispatcher"; fi
+    denied=$(vm sudo sudo -l -U factory </dev/null) || boundary_fail "cannot list factory's sudo rules"
+    grep -q 'is not allowed to run sudo' <<<"$denied" || boundary_fail "factory may run something through sudo: $denied"
+    vm "${as_factory[@]}" docker run --rm alpine sh -c \
+      'wget -T 8 -S -O /dev/null https://api.anthropic.com/v1/messages 2>&1 | grep -q "HTTP/"' </dev/null \
+      || boundary_fail "a container of factory's daemon does not reach api.anthropic.com: Claude Code could not run"
+    echo "$NAME: boundary holds $1 (rootless Docker for factory, egress filtered, gateway $gw and the Mac's loopback closed; factory's slice limited to $(( max_kb / 1024 )) MiB and $want_tasks tasks; Anthropic open to factory's containers)"
+    return 0
+  fi
   # The dispatcher's proxy (backlog #0-313; ADR-0062 point 5 as amended): its configuration root's and as provision.sh
   # writes it, its dummy interface holding the address alone with no route leaving by it, the port closed to the VM's
   # network (AC5) and open to factory's containers on that address only; Anthropic's API reached by `dispatcher` and
@@ -432,7 +501,7 @@ check_boundary "after a reboot"
 
 limactl shell "$NAME" sudo -u factory -H git clone --quiet "$REPO_URL" "$CLONE"
 cloned=$(limactl shell "$NAME" sudo -u factory -H git -C "$CLONE" rev-parse HEAD)
-echo "factory-build: cloned $cloned"
+echo "$NAME: cloned $cloned"
 # The devcontainer's dev (uid and gid 1000, .devcontainer/Dockerfile) is start + 999 of factory's subordinate ranges,
 # /etc/subuid for the uid and /etc/subgid for the gid.
 dev_uid=$(vm sh -c "awk -F: '\$1==\"factory\" {print \$2 + 999}' /etc/subuid") || boundary_fail "cannot read factory's subordinate uids"
@@ -440,6 +509,7 @@ dev_gid=$(vm sh -c "awk -F: '\$1==\"factory\" {print \$2 + 999}' /etc/subgid") |
 [[ $dev_uid =~ ^[0-9]+$ && $dev_gid =~ ^[0-9]+$ ]] || boundary_fail "no subordinate range for factory"
 # -h: a symbolic link in the clone is changed itself, never its target (the default of -R, said outright).
 vm sudo chown -R -h "$dev_uid:$dev_gid" "$CLONE"
+if [ "$ROLE" = dispatcher ]; then
 # The fresh-VM marker (backlog #0-313 AC6, until #0-285): a VM made anew, provisioned and checked, has run nothing. The
 # first dispatcher run that holds a token consumes it (in its own state, never removing the file) and every later run
 # stops, so a skipped rebuild cannot expose a task's token to what an earlier task left. Written here and never by
@@ -451,6 +521,7 @@ fresh=$(vm sudo stat -c '%U:%G %a' /etc/factory-fresh-vm </dev/null) || boundary
 [ "$fresh" = "root:root 644" ] || boundary_fail "/etc/factory-fresh-vm is $fresh, not root:root 644"
 [[ $(vm cat /etc/factory-fresh-vm </dev/null) =~ ^[0-9a-f]{32}$ ]] || boundary_fail "/etc/factory-fresh-vm is not one line of 32 lowercase hex"
 echo "factory-build: fresh-VM marker written (the first run that holds a token consumes it)"
+fi  # ROLE = dispatcher
 ready=true
 # The VM's contents come from this checkout's provision.sh, its code from the default branch of REPO_URL: the two match
 # only when this runs from an up-to-date main (review round 4). Not a failure: the VM is fine, the owner decides.
@@ -462,4 +533,8 @@ elif [ "$local_head" != "$cloned" ]; then
   echo "create.sh: WARNING: provisioned from this checkout at $local_head, cloned $cloned:" \
        "recreate from an up-to-date main if provision.sh differs between them" >&2
 fi
-echo "factory-build: ready; next, the manual steps in docs/ai-factory.md \"Build VM\""
+if [ "$ROLE" = autopilot ]; then
+  echo "$NAME: ready; next, push-token.sh on the Mac and the logins, docs/ai-factory.md \"The autopilot's VM\""
+else
+  echo "factory-build: ready; next, the manual steps in docs/ai-factory.md \"Build VM\""
+fi
