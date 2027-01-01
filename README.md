@@ -1174,7 +1174,7 @@ Layers and their limits: docs/ai-factory.md, "What isolates what".
 - **No local secrets in a jar** (backlog #0-100): the root POM excludes `application-local.*` and
   `application-secrets.*` from every jar, `shared`'s included, and CI checks it with planted files (Job 1).
 - **Tomcat patched past Spring Boot's BOM** (backlog #0-157): Spring Boot 3.5 gets no more releases, but Apache
-  still patches Tomcat 10.1, so the root POM sets `tomcat.version` (10.1.61) for every service's embedded
+  still patches Tomcat 10.1, so the root POM sets `tomcat.version` (10.1.63) for every service's embedded
   Tomcat. No Tomcat CVE is ignored in `.snyk` or suppressed in `owasp-suppressions.xml`. Nothing bumps the
   property automatically (#0-159): a person checks Apache's 10.1 security page, until the move to Spring Boot 4
   (#0-158) removes it.
