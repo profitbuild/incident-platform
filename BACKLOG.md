@@ -247,6 +247,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-435](#0-435-what-a-resumed-branch-must-equal-on-the-base-is-a-list-kept-by-hand-and-its-comments-promise-more) | What a resumed branch must equal on the base is a list kept by hand, and its comments promise more | ci | Low | Open |
 | [0-436](#0-436-a-secret-in-a-commit-message-or-in-a-pull-requests-title-and-body-passes-every-scan) | A secret in a commit message, or in a pull request's title and body, passes every scan | security | Medium | Open |
 | [0-438](#0-438-forms-the-bash-guards-let-through-stage-or-print-a-secret-without-naming-it) | Forms the Bash guards let through stage or print a secret without naming it | security | Medium | Open |
+| [0-439](#0-439-a-change-of-the-factory-can-only-be-reviewed-after-it-is-pushed-and-its-ci-has-ended) | A change of the factory can only be reviewed after it is pushed and its CI has ended | ci | Medium | Open |
 
 ---
 
@@ -6046,3 +6047,53 @@ AC6. `Read(~/.claude.json*)` is in `settings/core.json`, and leaves `.factory/se
 AC7. `secret_unsafe` reads a word through `/proc/self/cwd/` or `/proc/<pid>/cwd/` as the clone's path, or refuses it, shown
      by a test.
 AC8. The pin moves here; README "Known gaps of the autopilot's app" drops what is closed.
+
+---
+
+### 0-439. A change of the factory can only be reviewed after it is pushed and its CI has ended
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Open. The owner, 2027-01-01, at the review of factory#87 (#0-429): the
+review rounds are to run on the local change, and the CI after the push is only the control. In the plan "Before a new
+product" by the owner's decision of the same day, after #0-429.
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** — · **Related:** #0-270 (the review of a factory pull request, as files), #0-424 (the challenge of one), #0-377 (the challenge freezes a local patch), #0-413 (the factory's CI in parallel), #0-430 (the guards' timing tests on a loaded machine)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review/SKILL.md`, `CONTRIBUTING.md`; here: the pin
+and the pinned copy, a new script under `scripts/factory-admin/` and its test `.github/scripts/`: owner-only), docs
+(`docs/ai-factory.md`), root (`CLAUDE.md`)
+
+**Problem.** `/autopilot:review` reads this repository's uncommitted changes, but a change of `profitbuild/factory` only as
+a pull request: `scripts/factory-admin/fetch-factory-pr.sh` reads GitHub's API and refuses while the CI runs. So:
+- every round of fixes needs a commit, a push and a whole CI run before a reviewer may start. The pull request runs of
+  2027-01-01 and the day before took 3 to 6 minutes each, 4.6 at the median (59 runs), and a change often takes several
+  rounds;
+- unreviewed work is committed and pushed to a public repository, where neither an amend nor a force push may take it
+  back, against the owner's rule that nothing is committed before its review.
+
+**Why it is so, and what of it holds here.** #0-270 chose files from the API for two reasons: the reviewers' guard
+refuses `git -C`, since git runs programs the target's configuration names; and nothing of the change may run on the
+owner's Mac. The first holds for any change. The second is about a change someone else may have written: on the owner's own
+change the tests already run on that Mac before the push, and `/autopilot:challenge` runs it too (#0-377).
+
+**Approach (to settle at `/autopilot:research`).** A second source for the same review, not a second review:
+`/autopilot:review factory-local <digits>`. A script run by the owner's session freezes the change of a clone of `factory`
+beside this one, committed or not, against its `origin/main`, into a directory of the same layout that
+`fetch-factory-pr.sh` writes (the diff, the delta since the last round, `files/<path>.pr`, a gate). The reviewers get
+that directory as today. The gate is the factory's own tests run locally. The form `factory#<n>` stays, for a pull request
+of the app, a bot or a contributor.
+
+To decide there: how the clone is named (an argument, or the seat's `factory-sN`); where the tests run (Linux in Docker
+alone, or macOS too: under load the guards' timing tests can fail, #0-430); whether the two scripts share their
+checks of paths and their layout, or one of them takes both sources.
+
+Acceptance criteria (draft):
+AC1. `/autopilot:review factory-local <digits>` reviews a change of the owner's clone of `factory` with nothing pushed or
+     committed; new files are in it, and one that git does not track stops the script with its name, never left out.
+AC2. The reviewers read only the frozen directory, and their guard is unchanged. The script runs no program that the
+     clone's configuration names, shown by a test with such a trap (as `test-autopilot-backlog.sh` has for its clones).
+AC3. The gate names what ran and where; a failed or missing test run stops the review, as a failed CI does today.
+AC4. A change whose commits are not all the owner's is refused with the reason, pointing to `factory#<n>`.
+AC5. From round 2 the reviewers also get the delta since the round before, and a change of the tree while the script
+     freezes it is an error, not a mixed state.
+AC6. `CONTRIBUTING.md` of `factory` gives the new order: local rounds until one finds nothing, then the push and the draft,
+     the CI as the control, the challenge. What a later commit changes after the last review is named, as today.
+AC7. The pin moves here; `docs/ai-factory.md` and `CLAUDE.md` ("The owner's workflow") name the command.
