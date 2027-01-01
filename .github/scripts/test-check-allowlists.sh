@@ -33,6 +33,9 @@ repo() {
     # The lists and files of backlog #0-313 (AC7, the proxy), each overridable by a variable of the caller.
     printf 'DISPATCHER_DOMAINS=(%s)\nPROXY_ADDR=%s  # the proxy\nPROXY_PORTS=%s\n' \
         "${DISP-api.x.com}" "${PADDR-10.9.0.1}" "${PPORTS-8770}" >> "$r/scripts/factory-admin/build-vm/provision.sh"
+    # The autopilot's VM's copy of Anthropic's hosts (backlog #0-116), equal to the devcontainer's unless given.
+    printf 'AUTOPILOT_DOMAINS=(%s)\nAUTOPILOT_OPTIONAL_DOMAINS=(%s)\n' "${AUTO-${ANTH-api.x.com y.x.com}}" \
+        "${AUTO_OPT-${ANTH_OPT-t.x.com}}" >> "$r/scripts/factory-admin/build-vm/provision.sh"
     printf 'ANTHROPIC_DOMAINS=(%s)\nANTHROPIC_OPTIONAL_DOMAINS=(%s)\n' "${ANTH-api.x.com y.x.com}" "${ANTH_OPT-t.x.com}" \
         >> "$r/.devcontainer/init-firewall.sh"
     printf '%s\n' "${PFILE-10.9.0.1:8770}" > "$r/.devcontainer/factory-proxy"
@@ -78,7 +81,12 @@ expect "an Anthropic host among the VM's own fails"              1 "#0-313 AC7):
 expect "a dispatcher host not Anthropic's fails"                 1 "not one of init-firewall.sh's Anthropic hosts: z.com" "$(DISP='api.x.com z.com' repo 'a.com' '' '' 'a.com' '')"
 expect "a dispatcher host factory reaches too fails"             1 "in a list factory reaches: api.x.com" "$(repo 'a.com api.x.com' '' '' 'a.com api.x.com' '')"
 expect "no dispatcher list found fails"                          1 "no DISPATCHER_DOMAINS list" "$(DISP='' repo 'a.com' '' '' 'a.com' '')"
-expect "no Anthropic list in the devcontainer found fails"       1 "no ANTHROPIC_DOMAINS list" "$(ANTH='' repo 'a.com' '' '' 'a.com' '')"
+expect "no Anthropic list in the devcontainer found fails"       1 "no ANTHROPIC_DOMAINS list" "$(ANTH='' AUTO='api.x.com' repo 'a.com' '' '' 'a.com' '')"
+expect "an Anthropic host missing from the autopilot's VM fails"  1 "AUTOPILOT_DOMAINS (api.x.com )" "$(AUTO='api.x.com' repo 'a.com' '' '' 'a.com' '')"
+expect "another host in the autopilot's VM's Anthropic list fails" 1 "are not init-firewall.sh's ANTHROPIC_DOMAINS" "$(AUTO='api.x.com y.x.com z.com' repo 'a.com' '' '' 'a.com' '')"
+expect "an optional host missing from the autopilot's VM fails"  1 "ANTHROPIC_OPTIONAL_DOMAINS (t.x.com )" "$(AUTO_OPT='' repo 'a.com' '' '' 'a.com' '')"
+expect "another host in the autopilot's VM's optional list fails" 1 "are not init-firewall.sh's ANTHROPIC_OPTIONAL_DOMAINS" "$(AUTO_OPT='t.x.com z.com' repo 'a.com' '' '' 'a.com' '')"
+expect "no list of the autopilot's VM found fails"               1 "no AUTOPILOT_DOMAINS list" "$(AUTO='' repo 'a.com' '' '' 'a.com' '')"
 expect "task.json naming the Anthropic choice fails"             1 "task.json names FACTORY_ANTHROPIC" "$(TASKJSON='{ "build": { "args": { "FACTORY_ANTHROPIC": "1" } } }' repo 'a.com' '' '' 'a.com' '')"
 expect "a task image's proxy address other than the VM's fails"  1 "is not provision.sh's PROXY_ADDR" "$(PFILE='10.9.0.2:8770' repo 'a.com' '' '' 'a.com' '')"
 expect "a task image's proxy port other than the first fails"    1 "is not provision.sh's PROXY_ADDR" "$(PFILE='10.9.0.1:8771' PPORTS='8770,8771' repo 'a.com' '' '' 'a.com' '')"

@@ -101,7 +101,8 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   write or run; a hook for the skills that keep wildcards is #0-167), and reviewers
   read `.ai/rules/review/` from `refs/remotes/origin/HEAD`, the base branch (the full name: a local branch called
   `origin/HEAD` would win; `origin/main` until #0-372), never from the branch under review (#0-165). The devcontainer's firewall opens hosts by IP for every process
-  in it, and binds the agents' commands, not the code they run through Docker (#0-116).
+  in it, and binds the agents' commands, not the code they run through Docker (#0-116). In the autopilot's VM (ADR-0079)
+  that code meets the VM's own filter and never the Mac, but can still read the app's hour token and Claude Code's login.
 - **Shadow mode is a set of denies.** A session cannot merge past the ruleset, approve a PR, or change the
   rulesets, environments, secrets or collaborators (ADR-0034, `.claude/settings.json`); the autopilot cannot
   merge at all until phase 3 (`docs/ai-factory.md`).

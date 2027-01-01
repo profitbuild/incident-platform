@@ -142,8 +142,12 @@ RUN chown -R root:root /usr/local/share/githooks \
 # token, so none configured after it (an IDE's, in ~/.gitconfig) is asked either. Both read the file at every call, so a
 # token the host renews is the next call's. They hold no secret. The dispatcher's task container is built from this
 # image too and mounts no token: there gh and git reach GitHub with nothing, as before (task.json).
-COPY --chmod=0755 gh-app-token.sh /usr/local/bin/gh
-COPY --chmod=0755 git-credential-app-token.sh /usr/local/bin/git-credential-app-token
+# Fixed (backlog #0-116): these two were `COPY --chmod`, which needs BuildKit. The VMs' Docker has no buildx and builds
+# with the classic builder, so the image failed there, unseen while nothing built it on a VM: nothing of BuildKit alone
+# (--chmod, --mount, --link, heredocs) belongs in this file.
+COPY gh-app-token.sh /usr/local/bin/gh
+COPY git-credential-app-token.sh /usr/local/bin/git-credential-app-token
+RUN chmod 0755 /usr/local/bin/gh /usr/local/bin/git-credential-app-token
 RUN git config --system --add credential.https://github.com.helper '' \
     && git config --system --add credential.https://github.com.helper /usr/local/bin/git-credential-app-token
 

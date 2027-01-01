@@ -34,11 +34,35 @@
 #     buildpack-deps:noble-scm (a Docker official image: git, coreutils), pulled by its pinned index digest as
 #     `factory`, so its daemon checks the content against the digest.
 #   - The dispatcher's code: profitbuild/factory at FACTORY_COMMIT, cloned by root into /opt/factory-checkout.
+# Two roles, one file (backlog #0-116, ADR-0079): ROLE below is `dispatcher`, the paused dispatcher's VM, as it is in the
+# repository; `create.sh autopilot` gives Lima a copy with ROLE=autopilot, the VM of the owner's autopilot. The boundary
+# (rootless Docker, FACTORY-EGRESS, the resolver, the slice's limits) is the same code in both. The autopilot's has no
+# user `dispatcher` and nothing of its: no sudo rule, proxy, checkout of factory, clone or helper image; and its
+# allow-list holds Anthropic's hosts and the owner's ntfy host as well, since Claude Code and notify.sh run in a
+# container of `factory`'s there. Each part of one role alone stands in an `if` on ROLE.
 # The pins are checked against their publishers by verify-pins.sh, run with every change of a pin. A change here takes
 # effect on a new VM: delete.sh, then create.sh.
 # ============================================================
 set -euxo pipefail
 export DEBIAN_FRONTEND=noninteractive
+
+# The VM's role, and the ntfy server the autopilot's VM opens (`https://<host>`, empty for none; the topic is never
+# here). create.sh replaces these two lines in the copy it gives Lima, and reads them back from it: keep each a line of
+# its own, as they stand.
+ROLE=dispatcher
+NTFY_SERVER=
+case $ROLE in dispatcher | autopilot) ;; *) echo "provision.sh: unknown ROLE '$ROLE'" >&2; exit 1 ;; esac
+ntfy_host=${NTFY_SERVER#https://}
+# One form, as it becomes a name of the allow-list: lower-case labels, no port, no path; the
+# last label starts with a letter, so no IP address, whose network the chain below may reject. create.sh reads this line, so
+# that it refuses the same servers before it makes a VM: keep it on one line, in single quotes.
+NTFY_HOST_RE='^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?$'
+if [ -n "$NTFY_SERVER" ] && ! [[ $NTFY_SERVER == https://* && $ntfy_host =~ $NTFY_HOST_RE ]]; then
+  echo "provision.sh: NTFY_SERVER '$NTFY_SERVER' is not https://<host>" >&2; exit 1
+fi
+if [ "$ROLE" = dispatcher ] && [ -n "$NTFY_SERVER" ]; then
+  echo "provision.sh: NTFY_SERVER is the autopilot's VM's alone: a task sends no notification" >&2; exit 1
+fi
 
 APT_PACKAGES=(git ca-certificates curl xz-utils gnupg uidmap dbus-user-session slirp4netns iptables ipset jq dnsmasq-base)
 # Docker CE by exact version, as Node and the CLI are pinned: VMs made on different days hold the same Docker (review
@@ -111,6 +135,9 @@ fi
 if ! id -u "$FACTORY_USER" >/dev/null 2>&1; then
   useradd --create-home --shell /bin/bash "$FACTORY_USER"
 fi
+# Closed to the VM's other users: the autopilot's hour token lies in it with mode 0644 (push-token.sh, backlog #0-116).
+# Set here and not left to useradd's default; /home is root's, so the path is no link of factory's.
+chmod 0750 "/home/$FACTORY_USER"
 factory_uid=$(id -u "$FACTORY_USER")
 # Rootless Docker maps a container's users onto factory's subordinate range; useradd gives one, check it is there.
 if ! grep -q "^$FACTORY_USER:" /etc/subuid || ! grep -q "^$FACTORY_USER:" /etc/subgid; then
@@ -132,6 +159,7 @@ fi
 # No group gives `factory` a root daemon: the docker group of a rootful install, if one was ever there, is left.
 gpasswd -d "$FACTORY_USER" docker >/dev/null 2>&1 || true
 
+if [ "$ROLE" = dispatcher ]; then
 # `dispatcher` (backlog #0-272): an ordinary uid, so the egress chain below, which takes every uid of FILTERED, takes its
 # traffic too (H2 of #0-272's analysis; a system uid, under 1000, would reach any host). No subordinate range (it runs no
 # rootless Docker: a range would only be more uids that send), no login shell (its commands are run with `sudo -u`), no
@@ -167,12 +195,20 @@ runuser -u "$DISPATCHER_USER" -- sh -c '
   || { echo "provision.sh: cannot make $DISPATCHER_USER's directories as $DISPATCHER_USER" >&2; exit 1; }
 # #0-275's lock runs util-linux's flock by its full path; the base image ships it, checked rather than assumed.
 [ -x /usr/bin/flock ] || { echo "provision.sh: /usr/bin/flock is missing (util-linux)" >&2; exit 1; }
+fi  # ROLE = dispatcher
 
 # The VM forwards nothing: a forwarded packet carries no socket owner, so the egress chain below, matched on uids, would
 # not see it. Ubuntu's default, set here so the boundary does not rest on a default (review round 3 of #0-116).
 printf 'net.ipv4.ip_forward = 0\nnet.ipv6.conf.all.forwarding = 0\n' > /etc/sysctl.d/90-factory-build.conf
 sysctl -q -p /etc/sysctl.d/90-factory-build.conf
 
+# The role, for the egress chain below, which is written once for both: root's, 0644, two lines.
+printf 'ROLE=%s\nNTFY_HOST=%s\n' "$ROLE" "$ntfy_host" > /etc/factory-role.conf.new
+chown root:root /etc/factory-role.conf.new
+chmod 0644 /etc/factory-role.conf.new
+mv -f /etc/factory-role.conf.new /etc/factory-role.conf
+
+if [ "$ROLE" = dispatcher ]; then
 # The proxy's address and ports, for the dispatcher (factory's proxy/conf.mjs) and the egress chain below: root's, 0644,
 # exactly two lines; the dispatcher refuses the file when it is not root's, is writable by others or is a link.
 printf 'ADDR=%s\nPORTS=%s\n' "$PROXY_ADDR" "$PROXY_PORTS" > /etc/factory-proxy.conf.new
@@ -208,6 +244,7 @@ UNIT
 systemctl daemon-reload
 systemctl enable factory-proxy-net.service
 systemctl restart factory-proxy-net.service
+fi  # ROLE = dispatcher
 
 install -m 0755 /dev/stdin /usr/local/sbin/factory-egress.sh <<'EGRESS'
 #!/bin/bash
@@ -244,6 +281,12 @@ OPTIONAL_DOMAINS=()
 # never in factory-allowed or factory-dns. check-allowlists.sh holds every name here among init-firewall.sh's
 # ANTHROPIC_DOMAINS and none of those in the lists above.
 DISPATCHER_DOMAINS=(api.anthropic.com)
+# Anthropic, to everything of `factory`, on the autopilot's VM alone (backlog #0-116, ADR-0079): the owner's Claude Code
+# runs in a container of `factory`'s daemon there, signed in with the owner's subscription, and no rule of this chain
+# can tell it from a test's container. init-firewall.sh's ANTHROPIC_DOMAINS and ANTHROPIC_OPTIONAL_DOMAINS, entry for
+# entry (check-allowlists.sh). What that leaves open is named in the ADR.
+AUTOPILOT_DOMAINS=(api.anthropic.com claude.ai platform.claude.com console.anthropic.com)
+AUTOPILOT_OPTIONAL_DOMAINS=(statsig.anthropic.com)
 # What only the VM needs, as its rootless Docker builds the devcontainer's image and pulls images: none of these may
 # be in the devcontainer's list (check-allowlists.sh).
 VM_ONLY_DOMAINS=(
@@ -253,6 +296,19 @@ VM_ONLY_DOMAINS=(
   ports.ubuntu.com archive.ubuntu.com security.ubuntu.com cli.github.com  # the image build's apt
   downloads.claude.ai  # the image build's Claude Code install
 )
+
+# The role decides which of the lists above are in force; a file that does not say stops the script (fail closed).
+role=$(sed -n 's/^ROLE=\([a-z]*\)$/\1/p' /etc/factory-role.conf)
+ntfy_host=$(sed -n 's/^NTFY_HOST=\([a-z0-9.-]*\)$/\1/p' /etc/factory-role.conf)
+case $role in
+  dispatcher) ;;
+  autopilot)
+    DISPATCHER_DOMAINS=()
+    DOMAINS+=("${AUTOPILOT_DOMAINS[@]}")
+    OPTIONAL_DOMAINS+=("${AUTOPILOT_OPTIONAL_DOMAINS[@]}")
+    [ -z "$ntfy_host" ] || DOMAINS+=("$ntfy_host") ;;
+  *) echo "factory-egress: no known ROLE in /etc/factory-role.conf" >&2; exit 1 ;;
+esac
 
 load_allowed() {
   ipset create factory-allowed hash:net -exist
@@ -274,6 +330,10 @@ load_allowed() {
   done
   ipset swap factory-allowed-new factory-allowed
   ipset destroy factory-allowed-new
+  if [ "$role" != dispatcher ]; then
+    echo "factory-egress: $(ipset list factory-allowed | grep -c '^[0-9]') allowed networks"
+    return 0
+  fi
   ipset create factory-dispatcher hash:net -exist
   ipset create factory-dispatcher-new hash:net -exist
   ipset flush factory-dispatcher-new
@@ -293,6 +353,8 @@ ipset create factory-allowed hash:net -exist
 # The resolver's set: an address dnsmasq answered for a listed name, for an hour (a connection opened in it stays
 # ESTABLISHED after; a name asked again is added again). Not swapped or flushed by a refresh.
 ipset create factory-dns hash:ip timeout 3600 -exist
+proxy_ports=''
+if [ "$role" = dispatcher ]; then
 ipset create factory-dispatcher hash:net -exist
 # The dispatcher's resolved set, as factory-dns: what the resolver answered for DISPATCHER_DOMAINS.
 ipset create factory-dispatcher-dns hash:ip timeout 3600 -exist
@@ -302,6 +364,7 @@ proxy_addr=$(sed -n 's/^ADDR=\([0-9.]*\)$/\1/p' /etc/factory-proxy.conf)
 proxy_ports=$(sed -n 's/^PORTS=\([0-9,]*\)$/\1/p' /etc/factory-proxy.conf)
 [ -n "$proxy_addr" ] && [ -n "$proxy_ports" ] || { echo "factory-egress: no ADDR or PORTS in /etc/factory-proxy.conf" >&2; exit 1; }
 dispatcher_uid=$(id -u dispatcher) || { echo "factory-egress: no user dispatcher" >&2; exit 1; }
+fi  # role = dispatcher; on the autopilot's VM proxy_ports stays empty, so the loops over it below add no rule
 gw=$(ip -4 route show default | awk '{print $3; exit}')
 dev=$(ip -4 route show default | awk '{print $5; exit}')
 net=$(ip -4 -o addr show "$dev" | awk '{print $4; exit}')
@@ -331,7 +394,7 @@ install -d -m 0755 /run/factory-dns
   echo "stop-dns-rebind"
   for r in $(printf '%s\n' $dns | sort -u); do echo "server=$r"; done
   echo "ipset=/$(printf '%s/' "${DOMAINS[@]}" "${OPTIONAL_DOMAINS[@]}" "${VM_ONLY_DOMAINS[@]}")factory-dns"
-  echo "ipset=/$(printf '%s/' "${DISPATCHER_DOMAINS[@]}")factory-dispatcher-dns"
+  if [ "$role" = dispatcher ]; then echo "ipset=/$(printf '%s/' "${DISPATCHER_DOMAINS[@]}")factory-dispatcher-dns"; fi
 } > /run/factory-dns/dnsmasq.conf.new
 mv /run/factory-dns/dnsmasq.conf.new /run/factory-dns/dnsmasq.conf
 # Every DNS query of a filtered uid goes to it, whatever server the asker named (an in-container resolver, 8.8.8.8):
@@ -388,9 +451,11 @@ iptables -A FACTORY-EGRESS-NEW -m conntrack --ctstate ESTABLISHED,RELATED -j ACC
 iptables -A FACTORY-EGRESS-NEW -m set --match-set factory-allowed dst -j ACCEPT
 iptables -A FACTORY-EGRESS-NEW -m set --match-set factory-dns dst -j ACCEPT
 # Anthropic's API for the dispatcher's uid only (backlog #0-313 AC7), on 443: its proxy's upstream.
-for dset in factory-dispatcher factory-dispatcher-dns; do
-  iptables -A FACTORY-EGRESS-NEW -m owner --uid-owner "$dispatcher_uid" -p tcp --dport 443 -m set --match-set "$dset" dst -j ACCEPT
-done
+if [ "$role" = dispatcher ]; then
+  for dset in factory-dispatcher factory-dispatcher-dns; do
+    iptables -A FACTORY-EGRESS-NEW -m owner --uid-owner "$dispatcher_uid" -p tcp --dport 443 -m set --match-set "$dset" dst -j ACCEPT
+  done
+fi
 iptables -A FACTORY-EGRESS-NEW -j REJECT
 # Swap in whole: the new chain takes the traffic before the old one goes.
 iptables -I OUTPUT 1 -m owner --uid-owner "$FILTERED" -j FACTORY-EGRESS-NEW
@@ -635,6 +700,7 @@ elif [ "$changed" = yes ]; then
 fi
 as_factory systemctl --user is-active --quiet docker
 
+if [ "$ROLE" = dispatcher ]; then
 # The tasks' parent directory, made as factory (as daemon.json above: a link factory planted only redirects its own
 # write), mode 700; then the helper image, pulled by digest when it is not there yet.
 # shellcheck disable=SC2016 # expanded by the shell runuser starts, with the argument after `_`
@@ -648,6 +714,7 @@ as_factory_docker() { as_factory env DOCKER_HOST="$DOCKER_SOCK" docker "$@"; }
 if ! as_factory_docker image inspect "$HELPER_IMAGE" >/dev/null 2>&1; then
   as_factory_docker pull --quiet "$HELPER_IMAGE" >/dev/null
 fi
+fi  # ROLE = dispatcher
 
 if [ "$(/usr/local/bin/node --version 2>/dev/null)" != "v$NODE_VERSION" ]; then
   case "$(dpkg --print-architecture)" in
@@ -670,6 +737,7 @@ if [ "$(devcontainer --version 2>/dev/null)" != "$DEVCONTAINER_CLI_VERSION" ]; t
   /usr/local/bin/npm install -g --no-fund --no-audit --ignore-scripts "$cli_tgz"
 fi
 
+if [ "$ROLE" = dispatcher ]; then
 # --- The dispatcher's code: profitbuild/factory at FACTORY_COMMIT, root's, in /opt/factory-checkout -----------------
 # Cloned and fetched by root (ADR-0062 point 3), so the checkout is root's and no user writes it or the config git reads
 # in it: `factory`'s daemon mounts it read-only into each task container, and `dispatcher` runs it. Root's traffic is not
@@ -750,7 +818,22 @@ fi
 chown root:root "$sudoers"
 chmod 0440 "$sudoers"
 visudo -cq || { echo "provision.sh: sudo's configuration does not parse with $sudoers" >&2; exit 1; }
+fi  # ROLE = dispatcher
 
-# The boot it finished in, so create.sh can tell this boot's run from an earlier one.
-echo "factory-build provisioned: $(docker --version), rootless for $FACTORY_USER; node $(/usr/local/bin/node --version); devcontainer $(devcontainer --version); $DISPATCHER_USER at factory $FACTORY_COMMIT in $FACTORY_CHECKOUT; helper $HELPER_IMAGE; repo $DISPATCHER_REPO; state $DISPATCHER_STATE; boot $(cat /proc/sys/kernel/random/boot_id)" \
+if [ "$ROLE" = autopilot ]; then
+  # devcontainer.json takes FACTORY_NTFY_SERVER from the environment of whoever runs `devcontainer up`: here factory's
+  # login shell, which reads it from this file of root's. The name of a server, no secret; the topic comes with the
+  # token (push-token.sh), never through the environment (backlog #0-336).
+  printf 'export FACTORY_NTFY_SERVER=%s\n' "$NTFY_SERVER" > /etc/profile.d/factory-ntfy.sh
+  chown root:root /etc/profile.d/factory-ntfy.sh
+  chmod 0644 /etc/profile.d/factory-ntfy.sh
+fi
+
+# The boot it finished in, so create.sh can tell this boot's run from an earlier one. The dispatcher's part keeps its
+# wording and place: install-builder-app.sh compares it with this checkout.
+held=''
+if [ "$ROLE" = dispatcher ]; then
+  held=" $DISPATCHER_USER at factory $FACTORY_COMMIT in $FACTORY_CHECKOUT; helper $HELPER_IMAGE; repo $DISPATCHER_REPO; state $DISPATCHER_STATE;"
+fi
+echo "factory-build provisioned: $(docker --version), rootless for $FACTORY_USER; node $(/usr/local/bin/node --version); devcontainer $(devcontainer --version);$held role $ROLE; boot $(cat /proc/sys/kernel/random/boot_id)" \
   > /etc/factory-build-provisioned

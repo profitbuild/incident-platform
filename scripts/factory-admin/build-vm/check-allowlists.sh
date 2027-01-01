@@ -28,6 +28,8 @@
 #     ALLOWED_DOMAINS, OPTIONAL_DOMAINS, the VM's DOMAINS, OPTIONAL_DOMAINS or VM_ONLY_DOMAINS; the VM's
 #     DISPATCHER_DOMAINS (its proxy's upstream, `dispatcher`'s uid alone) is not empty, holds only Anthropic's hosts,
 #     and none of the lists `factory` reaches;
+#   - on the autopilot's VM alone (backlog #0-116, ADR-0079) `factory` does reach them: its AUTOPILOT_DOMAINS and
+#     AUTOPILOT_OPTIONAL_DOMAINS, which factory-egress.sh adds for that role only, equal init-firewall.sh's two lists;
 #   - no list `factory` reaches holds a parent of an Anthropic host either (`anthropic.com` would open
 #     `api.anthropic.com`: the VM's resolver allows each name with its subdomains);
 #   - the choice is the owner's: task.json does not name FACTORY_ANTHROPIC, and the Dockerfile's
@@ -71,6 +73,9 @@ ct_opt=$(domains_of "$ct_file" OPTIONAL_DOMAINS | sort -u)
 ct_anth=$(domains_of "$ct_file" ANTHROPIC_DOMAINS | sort -u)
 ct_anth_opt=$(domains_of "$ct_file" ANTHROPIC_OPTIONAL_DOMAINS | sort -u)
 vm_disp=$(domains_of "$vm_file" DISPATCHER_DOMAINS | sort -u)
+vm_auto=$(domains_of "$vm_file" AUTOPILOT_DOMAINS | sort -u)
+vm_auto_opt=$(domains_of "$vm_file" AUTOPILOT_OPTIONAL_DOMAINS | sort -u)
+[ -n "$vm_auto" ] || fail "no AUTOPILOT_DOMAINS list found in $vm_file"
 [ -n "$ct_anth" ] || fail "no ANTHROPIC_DOMAINS list found in $ct_file"
 [ -n "$vm_disp" ] || fail "no DISPATCHER_DOMAINS list found in $vm_file"
 # The proxy's constants: `NAME=value` at the start of a line, digits, dots and commas, a trailing `# comment` allowed;
@@ -95,6 +100,10 @@ d=$(only_in "$vm_opt" "$ct_opt"); [ -z "$d" ] || problems+=("in the VM's OPTIONA
 both=$(printf '%s\n%s\n' "$ct_req" "$ct_opt" | grep -v '^$' | sort -u)
 d=$(comm -12 <(printf '%s\n' "$vm_only" | grep -v '^$') <(printf '%s\n' "$both") | tr '\n' ' ')
 [ -z "$d" ] || problems+=("in VM_ONLY_DOMAINS but also the devcontainer's, so not the VM's alone: $d")
+[ "$vm_auto" = "$ct_anth" ] \
+    || problems+=("the autopilot's VM's AUTOPILOT_DOMAINS ($(tr '\n' ' ' <<<"$vm_auto")) are not init-firewall.sh's ANTHROPIC_DOMAINS ($(tr '\n' ' ' <<<"$ct_anth"))")
+[ "$vm_auto_opt" = "$ct_anth_opt" ] \
+    || problems+=("the autopilot's VM's AUTOPILOT_OPTIONAL_DOMAINS ($(tr '\n' ' ' <<<"$vm_auto_opt")) are not init-firewall.sh's ANTHROPIC_OPTIONAL_DOMAINS ($(tr '\n' ' ' <<<"$ct_anth_opt"))")
 anth=$(printf '%s\n%s\n' "$ct_anth" "$ct_anth_opt" | grep -v '^$' | sort -u)
 reached=$(printf '%s\n%s\n%s\n%s\n%s\n' "$ct_req" "$ct_opt" "$vm_req" "$vm_opt" "$vm_only" | grep -v '^$' | sort -u)
 d=$(comm -12 <(printf '%s\n' "$anth") <(printf '%s\n' "$reached") | tr '\n' ' ')
@@ -120,4 +129,4 @@ if [ "${#problems[@]}" -gt 0 ]; then
     for p in "${problems[@]}"; do echo "check-allowlists.sh: $p" >&2; done
     fail "the build VM's copy of the devcontainer's allow-list differs: fix factory-egress.sh in provision.sh"
 fi
-echo "allow-lists: the VM's copy equals the devcontainer's ($(grep -c . <<<"$ct_req") required, $(grep -c . <<<"$ct_opt" || true) optional, GitHub meta $(tr '\n' ' ' <<<"$ct_gh" | sed 's/ $//')); $(grep -c . <<<"$vm_only") VM-only; Anthropic only for the owner's image and the dispatcher ($(tr '\n' ' ' <<<"$vm_disp" | sed 's/ $//')); proxy $proxy_line"
+echo "allow-lists: the VM's copy equals the devcontainer's ($(grep -c . <<<"$ct_req") required, $(grep -c . <<<"$ct_opt" || true) optional, GitHub meta $(tr '\n' ' ' <<<"$ct_gh" | sed 's/ $//')); $(grep -c . <<<"$vm_only") VM-only; Anthropic only for the owner's image, the autopilot's VM and the dispatcher ($(tr '\n' ' ' <<<"$vm_disp" | sed 's/ $//')); proxy $proxy_line"
