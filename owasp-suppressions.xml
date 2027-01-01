@@ -2,271 +2,31 @@
 <suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
 
     <!--
-        OWASP Dependency-Check false positive suppressions.
+        OWASP Dependency-Check suppressions. None today (backlog #0-69, B4).
 
-        How to add a suppression:
+        A finding with a fix in a line we use is fixed by a version override in the root pom.xml, never suppressed here.
+        A suppression is for a false positive, or for a finding nothing fixes whose reason says why it is not reachable.
+
+        How to add one:
         1. Run: ./mvnw dependency-check:aggregate
         2. Open: target/dependency-check-report.html
-        3. For each finding add an entry below with:
-              <notes>  - why suppressed (false positive or unfixable with justification)
-              <until>  - expiration date — forces re-evaluation when it passes
+        3. Add an entry with an `until` date, and in its notes what the CVE is really about (read its advisory: the
+           suppression of CVE-2025-15104 called it an unfixed hibernate-validator, and it is the Nu Html Checker)
+        4. Run it again: "Suppression Rule had zero matches" in the log means the entry suppresses nothing
 
-        Reviewed: 2026-06-13
+        Only the elements of the 1.3 schema: a GHSA id goes in <vulnerabilityName>. One element it does not know, and
+        the scanner drops this whole file: an entry with <ghsaId> did that from 2026-06-14 to 2026-12-31, so none of the
+        14 entries here had any effect. The scan fails on it now (`failOnError` in the root pom.xml).
+
+        Removed on 2026-12-31, when they expired; a scan with the full NVD database matched none of them:
+        - angus-activation (CVE-2025-7962), hibernate-validator (CVE-2025-15104), micrometer-registry-prometheus
+          (CVE-2026-42154), io.netty (CVE-2026-42582): the CVE is another product's or module's, and the scanner no
+          longer matches it to ours;
+        - log4j-api and log4j-to-slf4j (six CVEs of log4j-core and log4j-layout-template-json): not matched since
+          log4j2.version is 2.25.6;
+        - DOMPurify in swagger-ui (CVE-2026-41238, -41239, -41240, GHSA-39q2-94rc-95cp): fixed by springdoc 2.10.3.
+
+        tomcat-embed-*: none either (backlog #0-157): a Tomcat CVE is fixed by tomcat.version.
     -->
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         angus-activation — CVE-2025-7962
-         VERDICT: FALSE POSITIVE
-
-         OWASP incorrectly matches this CVE against angus-activation via CPE
-         cpe:2.3:a:eclipse:angus_mail because both projects share the
-         org.eclipse.angus namespace.
-
-         CVE-2025-7962 is an SMTP injection vulnerability in angus-mail (Jakarta
-         Mail SMTP implementation). angus-activation is a completely separate
-         project — it implements Jakarta Activation (MIME type handling) and
-         contains no SMTP code whatsoever.
-
-         References:
-           https://github.com/dependency-check/DependencyCheck/issues/8130
-           https://github.com/dependency-check/DependencyCheck/issues/8144
-         ═══════════════════════════════════════════════════════════════════════ -->
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2025-7962 is an SMTP injection vulnerability in
-            angus-mail, not angus-activation. OWASP incorrectly matches via shared
-            CPE namespace (eclipse:angus_mail). angus-activation implements Jakarta
-            Activation (MIME types) and contains no SMTP code.
-            See: https://github.com/dependency-check/DependencyCheck/issues/8130
-        </notes>
-        <packageUrl regex="true">^pkg:maven/org\.eclipse\.angus/angus\-activation@.*$</packageUrl>
-        <cve>CVE-2025-7962</cve>
-    </suppress>
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         hibernate-validator — CVE-2025-15104
-         VERDICT: NO FIX AVAILABLE
-
-         8.0.3.Final is the latest release in the 8.x series.
-         No patched version exists in Maven Central as of 2026-06-06.
-         ═══════════════════════════════════════════════════════════════════════ -->
-    <suppress until="2026-12-31Z">
-        <notes>
-            NO FIX: hibernate-validator 8.0.3.Final is the latest 8.x release.
-            No patched version exists in Maven Central as of 2026-06-06.
-            Re-evaluate when a new 8.x release is published.
-        </notes>
-        <packageUrl regex="true">^pkg:maven/org\.hibernate\.validator/hibernate\-validator@.*$</packageUrl>
-        <cve>CVE-2025-15104</cve>
-    </suppress>
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         log4j-api / log4j-to-slf4j — CVE-2026-34477/34478/34479/34480/34481,
-                                       CVE-2025-68161
-         VERDICT: FALSE POSITIVE
-
-         All six CVEs affect log4j-core (the implementation module) — specifically
-         XmlLayout, Rfc5424Layout, SMTP/Socket/Syslog appenders with TLS, and the
-         Log4j1 bridge. Fix is in log4j-core 2.25.4.
-
-         This project depends only on log4j-api (API/facade module) and
-         log4j-to-slf4j (bridge module that redirects log4j2 API calls to
-         SLF4J) — neither contains appenders, layouts, or network code.
-         OWASP incorrectly matches log4j-core CVEs against these sibling
-         artifacts because they share the same groupId and release version.
-
-         Regex widened from log4j-api only to log4j-(api|to-slf4j) after
-         log4j-to-slf4j-2.24.3.jar started reporting CVE-2026-34477 and
-         CVE-2026-34479 (2026-06-13) — same false-positive cause, different
-         sibling artifact from the same log4j2 release.
-
-         Reference: https://logging.apache.org/security.html
-         ═══════════════════════════════════════════════════════════════════════ -->
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2026-34477 affects log4j-core (XmlLayout/appenders).
-            This project uses only log4j-api and log4j-to-slf4j, neither of which
-            contains appenders or network code. OWASP incorrectly maps CVEs
-            between log4j2 sibling modules sharing the same groupId/version.
-        </notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j\-(api|to\-slf4j)@.*$</packageUrl>
-        <cve>CVE-2026-34477</cve>
-    </suppress>
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2026-34478 affects log4j-core (Rfc5424Layout CRLF
-            injection). This project uses only log4j-api and log4j-to-slf4j.
-            See CVE-2026-34477 note.
-        </notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j\-(api|to\-slf4j)@.*$</packageUrl>
-        <cve>CVE-2026-34478</cve>
-    </suppress>
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2026-34479 affects log4j-core (Log4j1XmlLayout XML
-            escaping). This project uses only log4j-api and log4j-to-slf4j.
-            See CVE-2026-34477 note.
-        </notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j\-(api|to\-slf4j)@.*$</packageUrl>
-        <cve>CVE-2026-34479</cve>
-    </suppress>
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2026-34480 affects log4j-core (XmlLayout via
-            Log4jXmlObjectMapper). This project uses only log4j-api and
-            log4j-to-slf4j. See CVE-2026-34477 note.
-        </notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j\-(api|to\-slf4j)@.*$</packageUrl>
-        <cve>CVE-2026-34480</cve>
-    </suppress>
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2026-34481 affects log4j-core appenders.
-            This project uses only log4j-api and log4j-to-slf4j.
-            See CVE-2026-34477 note.
-        </notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j\-(api|to\-slf4j)@.*$</packageUrl>
-        <cve>CVE-2026-34481</cve>
-    </suppress>
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2025-68161 affects log4j-core TLS hostname
-            verification in SMTP/Socket/Syslog appenders. This project uses only
-            log4j-api and log4j-to-slf4j. See CVE-2026-34477 note.
-        </notes>
-        <packageUrl regex="true">^pkg:maven/org\.apache\.logging\.log4j/log4j\-(api|to\-slf4j)@.*$</packageUrl>
-        <cve>CVE-2025-68161</cve>
-    </suppress>
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         micrometer-registry-prometheus — CVE-2026-42154
-         VERDICT: FALSE POSITIVE
-
-         OWASP matches CPE cpe:2.3:a:prometheus:prometheus against
-         micrometer-registry-prometheus because of the word "prometheus" in the
-         artifact name. micrometer-registry-prometheus is a Micrometer metrics
-         bridge — it is not the Prometheus server. They are completely different
-         projects from different organizations.
-         ═══════════════════════════════════════════════════════════════════════ -->
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2026-42154 targets the Prometheus server
-            (prometheus/prometheus on GitHub). OWASP incorrectly matches it against
-            micrometer-registry-prometheus via CPE name similarity. Micrometer is a
-            metrics facade by the Spring team — not the Prometheus server.
-        </notes>
-        <packageUrl regex="true">^pkg:maven/io\.micrometer/micrometer\-registry\-prometheus@.*$</packageUrl>
-        <cve>CVE-2026-42154</cve>
-    </suppress>
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         io.netty:* (any module) — CVE-2026-42582
-         VERDICT: FALSE POSITIVE (wrong module + already-fixed version)
-
-         CVE-2026-42582 affects netty-codec-http3, a module this project does
-         not depend on (no HTTP/3 usage — this is a Kafka/Spring Boot backend).
-
-         OWASP maps every io.netty:* artifact to the same broad CPE
-         cpe:2.3:a:netty:netty:<version>, with no module-level distinction.
-         CVE-2026-42582's NVD configuration matches this broad CPE regardless
-         of version — netty-transport, netty-transport-native-unix-common, and
-         netty-codec each in turn were flagged at 4.1.135.Final, even though
-         4.1.135.Final is past the 4.1.133.Final release that fixed this CVE
-         upstream. Since backlog #0-69 the root POM overrides Netty to
-         4.1.140.Final, past that fix too.
-
-         Narrower regexes were tried (netty-transport@.*, then
-         netty-transport.*@.*) but this is whack-a-mole: Netty has dozens of
-         modules and any can surface after the next NVD refresh. Widened to the
-         full io.netty groupId — this project doesn't use netty-codec-http3
-         regardless of which sibling module NVD maps the CVE onto next.
-
-         Tracked upstream: dependency-check/DependencyCheck#8576 (Netty CVEs
-         mismatched across sibling modules via the shared broad CPE).
-         ═══════════════════════════════════════════════════════════════════════ -->
-    <suppress until="2026-12-31Z">
-        <notes>
-            FALSE POSITIVE: CVE-2026-42582 affects netty-codec-http3, which this
-            project does not use (no HTTP/3). OWASP maps every io.netty:* artifact
-            to the same broad cpe:2.3:a:netty:netty:* CPE. netty-transport,
-            netty-transport-native-unix-common, and netty-codec each appeared in
-            turn at 4.1.135.Final (past the 4.1.133.Final fix; 4.1.140.Final since
-            backlog #0-69). Suppression widened
-            to full io.netty groupId to stop the whack-a-mole.
-            Tracked upstream: dependency-check/DependencyCheck#8576
-        </notes>
-        <packageUrl regex="true">^pkg:maven/io\.netty/.*@.*$</packageUrl>
-        <cve>CVE-2026-42582</cve>
-    </suppress>
-
-    <!-- ═══════════════════════════════════════════════════════════════════════
-         swagger-ui (embedded in springdoc-openapi) — DOMPurify CVEs
-         CVE-2026-41238, CVE-2026-41239, CVE-2026-41240, GHSA-39q2-94rc-95cp
-         VERDICT: AWAITING FIX IN SPRINGDOC-OPENAPI
-
-         These CVEs affect DOMPurify 3.3.2 bundled inside swagger-ui-5.32.2.jar
-         which ships with springdoc-openapi 2.8.17 (current latest). The fix
-         exists in DOMPurify 3.4.0 and has been available since April 2026, but
-         springdoc-openapi has not yet released a version bundling it.
-
-         DOMPurify is a client-side JavaScript XSS sanitizer used by the
-         Swagger UI HTML/JS bundle. None of the CVEs affect Java server-side
-         code. Swagger UI in this project:
-           - Is served only where springdoc is enabled: docker-compose, the k8s
-             dev overlay and local runs (backlog #0-73, ADR-0074). Every packaged
-             application.yml turns it off, so staging and prod answer 404. Where
-             it is enabled it needs no token (shared PUBLIC_PATHS), and the k8s
-             Ingress does not route it. The JS bundle still ships in every jar,
-             which is why this suppression stays.
-           - Renders only the platform's own OpenAPI documents, never HTML or
-             input from end users, which is what these sanitizer bypasses need.
-         The acceptance therefore rests on the CVEs being client-side only and
-         needing attacker-controlled input to the sanitizer, not on access
-         control.
-
-         CVE-2026-41238 (CVSS 6.9): prototype pollution XSS bypass — requires
-           a prior prototype pollution gadget in the same browser context.
-         CVE-2026-41239 (CVSS 6.8): SAFE_FOR_TEMPLATES bypass in RETURN_DOM mode.
-         CVE-2026-41240 (CVSS 6.0): FORBID_TAGS/FORBID_ATTR inconsistency.
-         GHSA-39q2-94rc-95cp (CVSS 5.3): ADD_TAGS short-circuit bypass.
-
-         All CVSS scores < 7.0 — do not block the build, but suppressed here
-         to keep the report clean and document the tracking status.
-
-         Renovate will open a PR when springdoc-openapi releases a version
-         bundling DOMPurify >= 3.4.0. Re-evaluate by 2026-12-31.
-         ═══════════════════════════════════════════════════════════════════════ -->
-    <suppress until="2026-12-31Z">
-        <notes>
-            AWAITING FIX: DOMPurify 3.4.0 fixes all four CVEs but springdoc-openapi
-            2.8.17 (current latest) still bundles swagger-ui with DOMPurify 3.3.2.
-            All CVEs are client-side JS only (CVSS 5.3-6.9, non-blocking). Swagger
-            UI is served only where springdoc is enabled (compose, the k8s dev
-            overlay, local runs; backlog #0-73), though the bundle ships in every
-            jar, and renders only the platform's own OpenAPI documents, never untrusted HTML input. Renovate will PR when springdoc-openapi ships DOMPurify 3.4.0+.
-        </notes>
-        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
-        <cve>CVE-2026-41238</cve>
-    </suppress>
-    <suppress until="2026-12-31Z">
-        <notes>See DOMPurify suppression note for CVE-2026-41238.</notes>
-        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
-        <cve>CVE-2026-41239</cve>
-    </suppress>
-    <suppress until="2026-12-31Z">
-        <notes>See DOMPurify suppression note for CVE-2026-41238.</notes>
-        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
-        <cve>CVE-2026-41240</cve>
-    </suppress>
-    <suppress until="2026-12-31Z">
-        <notes>See DOMPurify suppression note for CVE-2026-41238.</notes>
-        <packageUrl regex="true">^pkg:javascript/DOMPurify@.*$</packageUrl>
-        <ghsaId>GHSA-39q2-94rc-95cp</ghsaId>
-    </suppress>
-
-    <!-- tomcat-embed-*: no suppressions (backlog #0-157). The seven left from Tomcat 10.1.54
-         (CVE-2026-41284 ... CVE-2026-43515) matched nothing since Spring Boot 3.5.15 and expired
-         2026-09-30; they were removed when the root pom.xml began setting tomcat.version. A new
-         Tomcat CVE is fixed there, not suppressed here. -->
 
 </suppressions>

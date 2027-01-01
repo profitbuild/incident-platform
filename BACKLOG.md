@@ -964,10 +964,10 @@ is wanted. Correct README "Security Scanning" either way.
 
 ### 0-69. The Snyk dependency scan fails on every run, so a new finding changes nothing
 
-**Type:** ci · **Priority:** High · **Status:** Open — A1 done in PR #622 (owner, after `/research 0-69`, 2026-11-13), B3 done (2026-12-31); A2, B1, B2, B4 open
+**Type:** ci · **Priority:** High · **Status:** Open — A1 done in PR #622 (owner, after `/research 0-69`, 2026-11-13), B3 and B4 done (2026-12-31); A2, B1, B2 open
 (found in the 2026-09-30 infrastructure security audit; updated 2026-10-20 and 2026-11-13)
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-158 (the date B2's ignores expire on)
-**Touches:** root (pom.xml, .snyk, owasp-suppressions.xml, BACKLOG.md), ci (.github/workflows/snyk.yml), docs (README.md "Infrastructure Hardening")
+**Touches:** root (pom.xml, .snyk, owasp-suppressions.xml, BACKLOG.md), ci (.github/workflows/snyk.yml, .github/workflows/owasp-dependency-check.yml), docs (README.md "Infrastructure Hardening", .ai/context/infrastructure.md, .ai/decisions/)
 
 **Problem.** `snyk test --severity-threshold=high` is red on every push to `main` and every weekly run, so a new
 critical CVE would not change its status. The `.snyk` ignores were no sound baseline either: the Tomcat ones
@@ -1020,19 +1020,37 @@ secret ran out of memory, and who holds the secret can issue any token anyway. A
   1.8.1 and CVE-2025-66566 in 1.10.1 (OSV). Logback `-17675439` was called "test scope only", but Logback is in every
   service's jar: fixed by `logback.version` 1.5.38. It was not reachable (it needs Janino, not in the tree, and a
   Logback file, which `StructuredLoggingGuard` refuses). The next run on `main` confirms it.
-- **B4:** `owasp-suppressions.xml` has the same date: all 14 suppressions end on 2026-12-31 (angus-activation,
-  hibernate-validator, six of log4j-api/to-slf4j, Micrometer, Netty, four of DOMPurify), so their findings come back
-  into the report. Judge each again as B3 did: drop it, fix it, or renew it with a reason that holds and a date
-  (found by the independent review of B3, challenge 55f37b2309de).
-- Find out why OWASP Dependency-Check is green where Snyk reports Critical issues (another database, CPE matching, a
-  suppression, the scan step's `continue-on-error: true`) before a green OWASP run is read as clean.
+- **B4 (done, 2026-12-31; found by the independent review of B3, challenge 55f37b2309de):** the 14 suppressions of
+  `owasp-suppressions.xml`, which ended that day, are gone. None had worked since 2026-06-14: the last used `<ghsaId>`,
+  which the 1.3 schema lacks, and the scanner dropped the whole file. Judged with the file repaired and the full NVD
+  database: on the versions before B4 five matched (two of log4j, three of DOMPurify), after its two bumps none.
+  springdoc 2.10.3 brings DOMPurify 3.4.17 for 3.3.2, and `log4j2.version` 2.25.6 fixes CVE-2026-49844, which is in
+  `log4j-api` itself and no suppression named. hibernate-validator's reason ("no fix available") was wrong:
+  CVE-2025-15104 is the Nu Html Checker's.
+- **Why OWASP was green (answered by B4):** the scan step failed on its findings and `continue-on-error: true` hid it,
+  the broken suppression file with it. That line is gone: the scan fails when it did not work (`failOnError`: the
+  suppression file, the NVD or RetireJS update), and not on a finding, `failBuildOnCVSS` being 11 until this item
+  closes, since today's findings would keep it red. The workflow's
+  own threshold of 7 never applied (the POM's value wins over a `-D`) and is gone too. After B4 the report holds
+  Spring Framework (17), Spring Security (5), spring-data-jpa (1), the HTTP client shaded in docker-java (3;
+  Testcontainers' and in every service's jar, since `shared` declares it with scope `compile`: #0-5) and DOMPurify's
+  CVE-2026-140391 and -144292, which need `SAFE_FOR_TEMPLATES`, an option Swagger UI does not set. It lists nothing
+  for Tomcat, PostgreSQL or kafka-clients, where Snyk does: a clean OWASP report would not mean a clean tree. One
+  source is off, which may be part of why (not proven): Sonatype OSS Index needs a token the job does not have, and
+  the scan only logs that.
+- **Before AC6's 7.0** (found by the independent review of B4, challenge 15eedae7a91c), besides Spring's findings:
+  DOMPurify's (RetireJS gives no score, which the threshold counts as 10.0) need a newer swagger-ui or a dated
+  suppression with the `SAFE_FOR_TEMPLATES` reason, and docker-java's HTTP client has two at 7.5 (#0-5). Decide there
+  too whether the job gets an OSS Index token.
 
 **Acceptance criteria.**
 AC1. Every issue with a fix in the current line is fixed by an override naming its Snyk ids (A1 done, A2 open).
 AC2. `spring-webmvc`'s Critical is triaged in this item, with what it needs and whether a service reaches it.
 AC3. Every remaining issue has an ignore with a reachability reason and an expiry no later than #0-158's decision date.
 AC4. The dependency job is green on `main`, and a new high issue turns it red.
-AC5. No suppression of `owasp-suppressions.xml` is past its date, and each has a reason checked again (B4).
+AC5. No suppression of `owasp-suppressions.xml` is past its date, and each has a reason checked again (B4): done, none is left.
+AC6. `failBuildOnCVSS` in the root `pom.xml` is 7.0 again and the OWASP job is green on `main` (B4 set it to 11), and
+OSS Index has a token or a recorded reason to stay off.
 
 ---
 
@@ -2101,8 +2119,8 @@ error (SNYK-0005)`: `SNYK_TOKEN` (last set 2026-07-19) no longer authenticates, 
 after 90 days. Until then the same job failed on its findings (46–47 issues, #0-69), so a red Snyk run on `main` was
 normal and the switch from "found issues" to "could not scan at all" changed nothing anyone sees. Nothing watches
 it: `main-guard.yml` reacts to the CI workflow only, the code scan hides its errors behind `continue-on-error: true`
-(its 403, #0-68), and so does the OWASP scan, whose NVD outage or bad key would look the same as a clean run. The
-platform then has no dependency scan while every signal says what it always said.
+(its 403, #0-68), and so did the OWASP scan until #0-69's B4 (2026-12-31): an NVD outage now turns it red, but no one
+is told. The platform then has no dependency scan while every signal says what it always said.
 
 **Approach (to analyse).** Tell a tool that could not run from one that found something: `snyk test` exits 1 on
 findings and 2 on an error (authentication, configuration), 3 when it finds no project; dependency-check reports
@@ -2140,7 +2158,7 @@ Boot 4. One parent POM means the services cannot move one at a time: decide one 
 behind a branch), and what CI proves at each. Record the decision in an ADR.
 
 The migration also removes the root POM's overrides that patch the 3.5 line until then: `tomcat.version` (#0-157),
-`netty.version` and `logback.version` (#0-69).
+`netty.version`, `logback.version` and `log4j2.version` (#0-69).
 
 **Acceptance criteria.**
 AC1. An ADR decides: the migration with its plan, or a deferral with its reason and a date to revisit.
