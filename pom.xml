@@ -37,11 +37,12 @@
     <properties>
         <java.version>21</java.version>
         <!-- Security patches — override Spring Boot BOM defaults -->
-        <!-- Backlog #0-69: 2.21.8, the newest 2.21, fixes SNYK-JAVA-COMFASTERXMLJACKSONCORE-21761837 (Critical,
+        <!-- Backlog #0-69: 2.21.8 fixes SNYK-JAVA-COMFASTERXMLJACKSONCORE-21761837 (Critical,
              deserialization of untrusted data), -19778370, -20059179, -20059683 and -21193287 (resource
              exhaustion, DoS) in jackson-core and jackson-databind; through the BOM it also covers the
-             jackson-core Flyway brings (jackson-dataformat-toml), so Flyway needs no bump of its own. -->
-        <jackson-bom.version>2.21.8</jackson-bom.version>
+             jackson-core Flyway brings (jackson-dataformat-toml), so Flyway needs no bump of its own.
+             2.21.10 (A3, the newest 2.21) fixes -24426171 (algorithmic complexity) in jackson-databind. -->
+        <jackson-bom.version>2.21.10</jackson-bom.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
@@ -65,21 +66,26 @@
              declared explicitly in <dependencies> below. Property centralises the version. -->
         <commons-compress.version>1.28.0</commons-compress.version>
         <!-- CVE-2026-42198 — fix in 42.7.11; backlog #0-69: 42.7.14 fixes SNYK-JAVA-ORGPOSTGRESQL-20571163
-             (not failing securely) -->
-        <postgresql.version>42.7.14</postgresql.version>
+             (not failing securely); 42.7.15 (A3) fixes -22911540, -22946104, -22953403 (SQL injection), -22922528,
+             -22928030, -22957226 and -22957227. It also refuses an `ssl` URL value other than true, false or empty;
+             no service sets one. -->
+        <postgresql.version>42.7.15</postgresql.version>
         <!-- Backlog #0-157: Spring Boot 3.5.16, the last 3.5 release, brings Tomcat 10.1.55; Apache still
              patches the 10.1 line. 10.1.61 fixes CVE-2026-68525, -68569, -68763, -76183, -77791, -79677 (Snyk,
-             2026-10-20) and every later 10.1 CVE up to 2026-10-12 (HTTP/2, AJP, WebSocket). Drives
+             2026-10-20) and every later 10.1 CVE up to 2026-10-12 (HTTP/2, AJP, WebSocket). Backlog #0-69 (A3):
+             10.1.63 fixes the 16 Snyk listed on 2027-01-01 (SNYK-JAVA-ORGAPACHETOMCATEMBED-24634290 to -24634383),
+             Apache's CVEs of 10.1.62 and 10.1.63, among them CVE-2026-136767 (request smuggling). Drives
              tomcat-embed-core, -el and -websocket. Nothing bumps it but a person: check
              https://tomcat.apache.org/security-10.html; removed with the move to Spring Boot 4 (#0-158). -->
-        <tomcat.version>10.1.61</tomcat.version>
-        <!-- Backlog #0-69: Spring Boot 3.5.16 brings Netty 4.1.135 (through Lettuce, Redis); 4.1.140 is the newest
-             4.1, which Netty still patches. GitHub's advisory database fixes CVE-2026-75595 (Critical, SNI routing
-             bypass) and -75596 in 4.1.137 and CVE-2026-59901 (Bzip2Decoder infinite loop) in 4.1.136, which match
-             Snyk's SNYK-JAVA-IONETTY-19005879 and -18230935; Snyk names no fixed version for them, nor for -19233599
-             (host mismatch), so the next Snyk run on main shows what 4.1.140 clears. Removed with the move to
-             Spring Boot 4 (#0-158). -->
-        <netty.version>4.1.140.Final</netty.version>
+        <tomcat.version>10.1.63</tomcat.version>
+        <!-- Backlog #0-69: Spring Boot 3.5.16 brings Netty 4.1.135 (through Lettuce, Redis); Netty still patches 4.1.
+             GitHub's advisory database fixes CVE-2026-75595 (Critical, SNI routing bypass) and -75596 in 4.1.137 and
+             CVE-2026-59901 (Bzip2Decoder infinite loop) in 4.1.136, which match Snyk's SNYK-JAVA-IONETTY-19005879 and
+             -18230935. Snyk named no fixed version for them, nor for -19233599 (host mismatch); its run of 2027-01-01,
+             on 4.1.140, lists none of the three. 4.1.142 (A3, the newest 4.1) fixes CVE-2026-147407 (-24632900,
+             Critical, certificate validation, netty-handler) and CVE-2026-147409 (-24632898, race condition,
+             netty-buffer). Removed with the move to Spring Boot 4 (#0-158). -->
+        <netty.version>4.1.142.Final</netty.version>
         <!-- Backlog #0-69 (B3): Spring Boot 3.5.16 brings Logback 1.5.34, which is in every service's jar. 1.5.38 fixes
              CVE-2026-13006 (SNYK-JAVA-CHQOSLOGBACK-17675439, code run from an <if> condition of a Logback file through
              Janino): Snyk names 1.5.36, Logback itself calls 1.5.37 the definitive fix (it drops Janino conditions).

@@ -961,7 +961,7 @@ is wanted. Correct README "Security Scanning" either way.
 
 ### 0-69. The Snyk dependency scan fails on every run, so a new finding changes nothing
 
-**Type:** ci · **Priority:** High · **Status:** Open — A1 done in PR #622 (owner, after `/research 0-69`, 2026-11-13), B3 and B4 done (2026-12-31); A2, B1, B2 open
+**Type:** ci · **Priority:** High · **Status:** Open — A1 done in PR #622 (owner, after `/research 0-69`, 2026-11-13), B3 and B4 done (2026-12-31), A3 done (2027-01-01); A2, B1, B2 open
 (found in the 2026-09-30 infrastructure security audit; updated 2026-10-20 and 2026-11-13)
 **Autopilot:** human-only · **Risk:** high · **Complexity:** high · **Depends on:** #0-158 (the date B2's ignores expire on)
 **Touches:** root (pom.xml, .snyk, owasp-suppressions.xml, BACKLOG.md), ci (.github/workflows/snyk.yml, .github/workflows/owasp-dependency-check.yml), docs (README.md "Infrastructure Hardening", .ai/context/infrastructure.md, .ai/decisions/)
@@ -1003,6 +1003,10 @@ secret ran out of memory, and who holds the secret can issue any token anyway. A
 - **A1 (done):** the overrides of the table, each with its Snyk ids in the root `pom.xml` comment (the #0-157 pattern).
 - **A2:** zstd-jni, snappy-java and lz4-java overrides with a Kafka test that sends compressed batches; zookeeper 3.8.8
   or test scope out of the gate.
+- **A3 (done, 2027-01-01):** A1's overrides and #0-157's Tomcat again, for what Snyk has listed since: PostgreSQL JDBC
+  42.7.15 (7 issues, 4 of them Critical), Tomcat 10.1.63 (16, 2 Critical), Jackson 2.21.10 (1) and Netty 4.1.142 (2, 1
+  Critical). OWASP lists none of them, so the next Snyk run on `main` confirms it. Nothing
+  proposes these bumps (#0-159): they waited until a person looked.
 - **B1, first of B:** triage `spring-webmvc`'s Critical (Arbitrary Code Injection): what it needs and whether a service
   reaches it. Reachable: #0-158 becomes urgent and no ignore is written for it.
 - **B2:** for each issue only Boot 4 fixes, an ignore in `.snyk` with a reason from reachability (which feature it
@@ -1041,7 +1045,7 @@ secret ran out of memory, and who holds the secret can issue any token anyway. A
   too whether the job gets an OSS Index token.
 
 **Acceptance criteria.**
-AC1. Every issue with a fix in the current line is fixed by an override naming its Snyk ids (A1 done, A2 open).
+AC1. Every issue with a fix in the current line is fixed by an override naming its Snyk ids (A1 and A3 done, A2 open).
 AC2. `spring-webmvc`'s Critical is triaged in this item, with what it needs and whether a service reaches it.
 AC3. Every remaining issue has an ignore with a reachability reason and an expiry no later than #0-158's decision date.
 AC4. The dependency job is green on `main`, and a new high issue turns it red.
