@@ -84,10 +84,12 @@ and refuses a betterleaks of another version than ci.yml's `BETTERLEAKS_VERSION`
 devcontainer's betterleaks is CI's version" (`secret-scan-local.sh --check-pins`) fails when that file's versions or x64
 hash differ from ci.yml's, so a bump changes both files in one pull request (Renovate does). An allow marker without its
 reason fails the scan (`gitleaks:allow: <reason>`); a text that names the marker writes it with one or builds it at run
-time. The hooks' and the installer's cases (`test-secret-scan-local.sh`, `test-pre-commit.sh`, `test-pre-push.sh`,
-`test-install-git-hooks.sh`) run in Factory guards' parallel step with stub scanners; the real scanner's cases stay in
-the secret-scan job. The container's `core.hooksPath` is an absolute root-owned directory, never `.githooks`: a hooks
-path inside the tree runs any hook a checked-out tree holds (review round 1 of #0-156).
+time. A scan of a range reads each commit's message too, and `--text` a text on stdin, for a pull request's title and body
+(backlog #0-436); the marker allows nothing in either: reword the text. The hooks' and the installer's cases
+(`test-secret-scan-local.sh`, `test-pre-commit.sh`, `test-pre-push.sh`, `test-install-git-hooks.sh`) run in Factory
+guards' parallel step with stub scanners; the real scanner's cases stay in the secret-scan job. The container's
+`core.hooksPath` is an absolute root-owned directory, never `.githooks`: a hooks path inside the tree runs any hook a
+checked-out tree holds (review round 1 of #0-156).
 
 An expired signing key passes only a pin that was on main before the key expired: at the last merge commit of the first-parent history dated before the expiry, so lint-workflows and both `snyk.yml` jobs check out with `fetch-depth: 0`, and a rebased or squashed commit's own date never counts; the signature must predate the expiry, and a revoked key (gpg's `REVKEYSIG` or `KEYREVOKED`, or `r` on the key) refuses every pin (backlog #0-152). Each key has a `<fingerprint>.source` naming the publisher's file: lint-workflows checks offline that it exists, and `signing-keys.yml` compares the key with it every Monday, turning a rotation, a revocation, an extension or a failure to look into one issue labelled `security`.
 

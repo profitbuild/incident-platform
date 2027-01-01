@@ -5,6 +5,8 @@
 #
 #   secret-scan-local.sh <from> <to>     scans <from>..<to> (secret-scan.sh's range and exit status)
 #   secret-scan-local.sh --staged        scans what `git commit` would record now (the pre-commit hook's)
+#   secret-scan-local.sh --text          scans the text on stdin: a pull request's title and body, before it is published
+#                                        (backlog #0-436)
 #   secret-scan-local.sh --check-pins    the devcontainer's pins name CI's version and CI's x64 asset
 #
 # Run by the pre-commit and pre-push hooks (.githooks/), and by the autopilot's test gate (run-tests.sh, through
@@ -56,13 +58,13 @@ if [ "${1:-}" = --check-pins ]; then
     exit 0
 fi
 
-{ [ $# -eq 2 ] || { [ $# -eq 1 ] && [ "$1" = --staged ]; }; } || { echo "usage: $0 <from> <to> | --staged | --check-pins" >&2; exit 2; }
+{ [ $# -eq 2 ] || { [ $# -eq 1 ] && { [ "$1" = --staged ] || [ "$1" = --text ]; }; }; } || { echo "usage: $0 <from> <to> | --staged | --text | --check-pins" >&2; exit 2; }
 scanner=${BETTERLEAKS:-$(command -v betterleaks || true)}
 if [ -z "$scanner" ] || [ ! -x "$scanner" ]; then
     echo "::error::no betterleaks to scan with: install betterleaks $want (the devcontainer has it; on a host, its release $want, or BETTERLEAKS=<path>) (backlog #0-156)"
     exit 2
 fi
-got=$("$scanner" version 2>/dev/null | head -1 | tr -d '[:space:]')
+got=$("$scanner" version 2>/dev/null </dev/null | head -1 | tr -d '[:space:]')
 if [ "v${got#v}" != "$want" ]; then
     echo "::error::$scanner is betterleaks ${got:-of no version}, not ci.yml's $want: another version reads other default rules, so its answer is not CI's (backlog #0-156)"
     exit 2
