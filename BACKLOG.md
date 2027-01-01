@@ -249,6 +249,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-431](#0-431-autopilotship-runs-the-branchs-code-before-it-looks-at-the-branch-and-does-not-show-an-allowed-secret) | `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret | ci | Low | Open |
 | [0-432](#0-432-autopilot-backlog-shows-can-start-for-work-merged-in-the-plugins-repository-and-not-yet-pinned) | `autopilot-backlog` shows "can start" for work merged in the plugin's repository and not yet pinned | ci | Medium | Open |
 | [0-433](#0-433-decide-whether-autopilotresearch-checks-the-pinned-claude-code) | Decide whether `/autopilot:research` checks the pinned Claude Code | design | Low | Open |
+| [0-436](#0-436-a-secret-in-a-commit-message-or-in-a-pull-requests-title-and-body-passes-every-scan) | A secret in a commit message, or in a pull request's title and body, passes every scan | security | Medium | Open |
 
 ---
 
@@ -5350,7 +5351,7 @@ AC2. Seen on a VM made new by `create.sh`: no DOCKER chain is left and its check
 ### 0-404. The shipper holds the product's Type to commit-type table as prose
 
 **Track:** Factory – ulepszenia
-**Type:** tech-debt · **Priority:** Medium · **Status:** Open. From review round 4 of `factory` PR #43 (architecture, ARC-02; owner, 2026-12-15).
+**Type:** tech-debt · **Priority:** Medium · **Status:** Open. From review round 4 of `factory` PR #43 (architecture, ARC-02; owner, 2026-12-15). Outside the plan "Before a new product", after the product (the owner, 2027-01-01: the plan's scope is frozen; `.ai/plan/queue.md` "Not queued").
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Follow-up of:** #0-330
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/agents/shipper.md`, `plugins/autopilot/README.md`, `plugins/autopilot/scripts/_config.sh`, `plugins/autopilot/schemas/autopilot.schema.json`, `plugins/autopilot/workflows/backlog-autopilot.js`, `plugins/autopilot/scripts/preflight.sh`, their tests; here the pin, `.factory/autopilot.json`: owner-only)
 
@@ -5426,7 +5427,7 @@ AC4. This product moves its pin to the merge of AC1-AC3's `factory` pull request
 ### 0-408. A plugin test that checks an answer with `jq -e` passes when the answer is empty
 
 **Track:** Factory – bug naprawa
-**Type:** ci · **Priority:** Medium · **Status:** Open. Found with #0-407 (2026-12-17).
+**Type:** ci · **Priority:** Medium · **Status:** Open. Found with #0-407 (2026-12-17). Outside the plan "Before a new product", after the product (the owner, 2027-01-01: the plan's scope is frozen; `.ai/plan/queue.md` "Not queued").
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-407 · **Related:** #0-374
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/tests/`; here: `.factory/plugin.pin` and the pinned copy:
 owner-only)
@@ -5614,7 +5615,7 @@ AC3. A proposed entry that would describe a way past a control before its fix is
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Low · **Status:** Open. Found by `/autopilot:review 1267` of factory#61 (#0-415 part b2,
 round 2, 2026-12-30): security's non-blocking SEC-21 and its rule gap; part b1's `testPaths` point, left by the owner in
-round 1. The three loose ends: `/autopilot:review 67` of the pin here (2026-12-30), architecture, non-blocking.
+round 1. The three loose ends: `/autopilot:review 67` of the pin here (2026-12-30), architecture, non-blocking. Outside the plan "Before a new product", after the product (the owner, 2027-01-01: the plan's scope is frozen; `.ai/plan/queue.md` "Not queued").
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** —
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/workflows/backlog-autopilot.js`,
 `plugins/autopilot/scripts/rewind-branch.sh`, `plugins/autopilot/rules/review/factory.md`,
@@ -5972,7 +5973,7 @@ AC10. The pin moves here; `docs/ai-factory.md` names the target and when the com
 
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Low · **Status:** Open. Found 2026-12-31 while reviewing PR #858 (`test-hooks.sh` failed on
-the owner's Mac); the owner pointed out that the factory will always run in a loaded virtual machine.
+the owner's Mac); the owner pointed out that the factory will always run in a loaded virtual machine. Outside the plan "Before a new product", after the product (the owner, 2027-01-01: the plan's scope is frozen; `.ai/plan/queue.md` "Not queued").
 **Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** #0-167, #0-211, #0-225 · **Follow-up of:** #0-416
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/hooks/_lib.sh`, `plugins/autopilot/hooks/test-hooks.sh`; here: the
 pin and the pinned copy, README "Infrastructure Hardening", ADR-0039: owner-only), docs (`.ai/context/security.md`)
@@ -6066,10 +6067,7 @@ Five more, from the challenge; the first two were run again in a scratch reposit
   (`git commit --amend`), but `check-commit-message` on stdin reads the staged files, which are then the fix alone. A
   code commit amended with only `BACKLOG.md` staged passed with no `Why:`; `check-commit-message HEAD` refused it after.
   A technical commit amended for its message alone, with nothing staged, is refused for no reason.
-- **Nothing scans a message for a secret.** The skill calls the gate "the only thing that reads its commits before they
-  are public", but the scan reads what the commits add to files: a made-up token in a commit's message passed, the same
-  one in a file was found. CI runs the same script. The pull request's title and body are not scanned either, the model
-  writes all three, and the repository is public. Older than #0-397; the claim is new.
+- **Nothing scans a message for a secret.** Moved to #0-436 (the owner, 2027-01-01), which the plan keeps.
 - **A branch made from a stale local base is not refused.** `git merge-base --is-ancestor origin/<base> HEAD` is asked
   only of a branch that exists already; made on a local `<base>` behind origin's, it is tested without the current base.
 - **A fork's pull request can be taken for this branch's.** `gh pr list --head <branch>` filters by the branch's name
@@ -6087,9 +6085,7 @@ AC3. `check-hook-entries.rb` fails when a skill meant for the owner alone has no
      by a test. How it knows such a skill (a list, or a skill that commits or pushes) is decided with the item.
 AC4. Replaced by AC10 (2026-12-31): the look at the scanner's paths goes, and its list with it.
 AC5. After an amend, `ship` checks the message with `check-commit-message HEAD`, before the gate.
-AC6. The skill says what the scan does not read (the commits' messages, the pull request's title and body) and has them
-     read for a secret before the commit and before `gh pr create`. Whether the scan reads the messages too, here and in
-     CI, is decided with the item, and shown by a test if it does.
+AC6. Moved to #0-436.
 AC7. The check that the branch holds `origin/<base>` is asked of a branch `ship` makes too.
 AC8. A pull request from a fork is not taken for the branch's own (`isCrossRepository` of `gh pr list --json`).
 AC9. `ship` names the ignored files under the changed modules' sources before the gate, or its text states the limit.
@@ -6107,7 +6103,7 @@ AC10. `ship` clears the commits with the base's scanner, not the branch's: after
 
 **Track:** Factory – ulepszenia
 **Type:** ci · **Priority:** Medium · **Status:** Open. From `/autopilot:research` of #0-426 (2026-12-31; the owner: to the
-backlog): the view said that #0-426 can start half an hour after its change was merged.
+backlog): the view said that #0-426 can start half an hour after its change was merged. Outside the plan "Before a new product", after the product (the owner, 2027-01-01: the plan's scope is frozen; `.ai/plan/queue.md` "Not queued").
 **Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-426 (the same script) · **Related:** #0-422 (the clones the view reads), #0-403
 **Touches:** factory (`profitbuild/factory`: `plugins/autopilot/bin/autopilot-backlog`, `plugins/autopilot/tests/test-autopilot-backlog.sh`; here: the pin and the pinned copy: owner-only)
 
@@ -6164,3 +6160,27 @@ AC1. The decision and its reason are recorded, in the skill's text or in the com
      the check covers.
 AC2. With B or C: the skill names the command and what it does on `live: false`, and that comment and the plugin's README
      ("Starting a new product", step 10) count `/autopilot:research` among what runs the check.
+
+---
+
+### 0-436. A secret in a commit message, or in a pull request's title and body, passes every scan
+
+**Track:** Factory – ulepszenia
+**Type:** security · **Priority:** Medium · **Status:** Open. Split from #0-431 (the owner, 2027-01-01): of its
+findings this one is a gap something really passes through, so the plan keeps it (the plan's scope is frozen, CLAUDE.md
+"Working style").
+**Autopilot:** human-only · **Risk:** high (a token in a commit message reaches a public repository) · **Complexity:** low · **Depends on:** — · **Related:** #0-431 (the rest of ship's loose ends, after the product), #0-397 (`ship`), #0-156 (the commit scan), #0-109 (CI's scan)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/ship/SKILL.md`, the scan's script and its test;
+here: the pin and the pinned copy: owner-only), `.github/` (CI's scan, owner), README "Infrastructure Hardening"
+
+**Problem.** The ship step calls the gate "the only thing that reads its commits before they are public", but the scan
+reads what the commits add to files. The challenge of #0-397's pin showed it: a made-up token in a commit's message
+passed, the same one in a file was found. CI runs the same script. A pull request's title and body are not scanned
+either. The model writes all three, and the repository is public.
+
+AC1. Before a commit and before `gh pr create`, `ship` scans the message and the pull request's title and body for a
+     secret with the same rules as the files, and stops on a find, naming the rule, never the value.
+AC2. CI's secret scan reads the commits' messages of a pull request too, or README "Infrastructure Hardening" names it
+     as a known gap with why.
+AC3. A test shows a made-up token in a commit message refused, and the same message without it let through.
+AC4. The pin moves here; README "Infrastructure Hardening" says what is scanned.

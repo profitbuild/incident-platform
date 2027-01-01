@@ -292,6 +292,12 @@ here, for every agent of either plugin and for whoever readies an item:
   with `--admin`), it ends its turn with that command, exact and on a line of its own, and says in which session or clone
   it is typed, so the owner who opens that session sees the next step at once (the owner, 2026-12-31). A change of the
   factory's code is challenged after its clean review: `/autopilot:challenge` is then that command (backlog #0-424).
+- **The plan's scope is frozen.** The factory's plan "Before a new product" (`.ai/plan/queue.md`, the factory's rows)
+  takes no new row by default: a new item goes to "Not queued", after the product. It enters the plan only by the
+  owner's decision, and only if it is a security gap something really passes through, or it blocks another item of
+  the plan (the owner, 2027-01-01: the plan grew about as fast as it was done). A non-blocking finding of a review or a
+  challenge that can be closed in about an hour is fixed in the same pull request; otherwise it is a note in the pull
+  request's description ("considered, not done, because …"), and a new backlog item only when it is important and large.
 - **Production-grade code quality bar** applies to every change in this repo,
   including learning/throwaway experiments unless I explicitly say otherwise:
   proper error handling, no swallowed exceptions, tests for new logic, no
