@@ -2471,7 +2471,7 @@ preflight, and the cost of a second Maven/Docker cache.
 ### 0-204. A run's record keeps no run id, no agent calls and no stage of each commit
 
 **Track:** Factory – pomiary i audyt
-**Type:** ci · **Priority:** Low · **Status:** Open (part 1 of 2 done, see "Results" at the end; built on the plugin's path since 2026-12-13, see "On the plugin's path" below; was migration stage 4's, ADR-0055); Owner, 2026-11-03 (what the factory keeps of a run, for the audits).
+**Type:** ci · **Priority:** Low · **Status:** Open (both parts done, see "Results" at the end; built on the plugin's path since 2026-12-13, see "On the plugin's path" below; was migration stage 4's, ADR-0055); Owner, 2026-11-03 (what the factory keeps of a run, for the audits).
 **Autopilot:** human-only · **Risk:** low · **Complexity:** medium · **Depends on:** —
 **Touches:** factory (plugins/autopilot/workflows/backlog-autopilot.js, plugins/autopilot/scripts/ (state.sh, audit-data.sh, run-summary.sh moved there), plugins/autopilot/agents/shipper.md, plugins/autopilot/skills/ship-record/SKILL.md, plugins/autopilot/rules/audit.md, scripts/factory-admin/ (run-summary.sh, seed-scan.sh), .github/scripts/test-run-summary.sh, .github/workflows/factory-guards.yml: owner-only), docs (docs/ai-factory.md, .ai/decisions/0077-a-run-leaves-its-cost-in-its-clone.md)
 
@@ -2556,10 +2556,13 @@ AC9. (#0-212 AC2) CI fails a pull request from the bot's account with a commit t
 **Results.**
 - **Part 1, done** (profitbuild/factory#72, pinned here): AC1, AC2, AC4, AC5 and AC7, with the plugin's tests
   (`test-run-trace.sh`, which also tests the record in `state.sh`, and `test-run-summary.sh`). AC3 was done by #0-396.
-- **Part 2, to be pinned** (profitbuild/factory#75, merged 2026-12-31): AC6. "The previous audit's" became the period of
-  the same length before the audited one, counted from the same traces, so no earlier audit's data has to be kept.
+- **Part 2, done** (profitbuild/factory#75, pinned with factory#80): AC6. `audit-costs.sh` joins the history with the traces,
+  `audit-data.sh` gives it to the analysts as `costs`, and `rules/audit.md` "Costs" says how to read it. "The previous
+  audit's" became the period of the same length before the audited one, counted from the same traces, so no earlier
+  audit's data has to be kept.
 - **Not yet seen in a run:** an agent of a workflow with `CLAUDE_CODE_SESSION_ID`. The code expects it: the preflight,
   which such an agent runs, refuses the run without it (`plugin_hooks_live`, #0-353). Without it a trace says `no session id`.
+  The owner closes the item on that (2026-12-31), without waiting for a run.
 
 ### 0-208. Five route walks hold five copies of `isExempt`
 
@@ -5154,6 +5157,20 @@ hand, and fixed in a fourth commit with its own case. AC1's rule
 names such a parser too: each odd form it reads (a wrapped line, another field's line under a field, a separator inside
 a value) falls on the refusing side, with a case in its test.
 
+**Decided (the owner, 2026-12-31): two rules and a limit, not all of the draft** (profitbuild/factory#77). Judged after
+#0-377's first uses, as planned: 33 challenges with 172 findings, 163 of them taken (counted 2026-12-31 from the
+`challenge <id>, <N> findings, <M> taken` lines in the pull requests of both repositories). So the independent review
+stays the one that runs a check, and the rules cover what the panel can read.
+- AC1 and the fourth case: `FAC-A09` in `factory.md`, a check, or a parser that a gate decides on, is as tight as it says.
+- AC2 and the third case: `FAC-A08`, a moved rule keeps its meaning and its readers; a pull request of `factory` holds the
+  search for the old path in its description.
+- AC3 dropped: the brief of `/autopilot:challenge` already asks for the search in other spellings, and its reviewer can
+  run the check.
+- AC4 dropped: the defective version of round 1 was never committed, so there is nothing to replay.
+- AC5: `FAC-S01` names a subagent a skill starts in the owner's session, and the brief limits what it reads (ADR-0076,
+  amended).
+Not tested: that reviewers apply the two rules, which they read from this repository's `main` only after the pin.
+
 ---
 
 ### 0-375. The gate runs no test of the factory, so a factory change reaches the panel and the verifier unproven
@@ -5586,7 +5603,7 @@ AC1. A ` · ` inside an item's Touches (its first line or a continuation) falls 
 AC2. `test-queue.sh` shows it: a protected path after a ` · ` in Touches refuses the item in `check-queue.sh` and in
      `next-item.sh`, and a Touches without one still passes.
 AC3. `factory.md` holds the security review's rule gap as a FAC-S rule (or #0-374 AC1 names it): a parser behind a
-     pre-start gate that drops part of a gated field is a finding.
+     pre-start gate that drops part of a gated field is a finding. (Met by `FAC-A09`, profitbuild/factory#77, #0-374.)
 AC4. This product moves its pin to the merge of AC1-AC3's `factory` pull request.
 
 ---
@@ -5893,7 +5910,7 @@ AC7. The pin moves here.
 general, security and architecture reviewers wrote that the base branch has no `.ai/rules/review/_calibration.md`, and
 judged without it; `git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md` reads it.
 **Autopilot:** human-only · **Risk:** medium (a calibration the owner wrote is not applied, R-2026-12-08-02 among them) · **Complexity:** low · **Depends on:** — · **Related:** #0-394 (the core rules' calibration; its AC4 is here), #0-351 AC5
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review-procedure/SKILL.md`, the agents that preload it (`agents/review-*.md`); here: the pin and the pinned copy: owner-only)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review-procedure/SKILL.md`, the agents that preload it (`agents/review-*.md`), `agents/audit-reviewers.md`, `rules/review/_common.md`, `skills/review/SKILL.md`; here: the pin and the pinned copy: owner-only)
 
 **Problem.** `review-procedure` step 1 reads "the product's `.ai/rules/review/_calibration.md` when the base has one".
 The reviewers did not find it, so a claim the repository settles went to `unverified` (the calibration's
@@ -5905,16 +5922,28 @@ read from their transcripts): none of them ran a command that opens the file or 
 `_common.md` and its dimension's file with `git show refs/remotes/origin/HEAD:<path>`, security and architecture
 `factory.md` too, and went on to the diff. Security and architecture then wrote that the base has no `_calibration.md`,
 which they had not checked; general and docs did not open it either, and did not say so. So in this round it was neither
-a wrong path nor a failed read: "when the base has one" was answered without looking. The rounds named above are still
-to be read (AC1).
+a wrong path nor a failed read: "when the base has one" was answered without looking.
+
+**The cause (AC1), measured 2026-12-31** on the transcripts of the 430 reviewer runs since the instruction came
+(2026-12-13): 412 opened `_common.md`, 417 their dimension's file, 69 the calibration. Every read of it used the right
+path and none failed, and about 70 reports said that the base has none without looking. So the instruction was skipped,
+most likely for its "when the base has one"; `factory.md`, which the task names, was opened in 219 runs of 219.
+
+**Approach (decided, the owner, 2026-12-31).** Plain text: the definitions and the procedure name the file and the
+command, every time, with no condition. Two pull requests: profitbuild/factory#76, and #80 (from a second challenge of
+#76), which has the definitions read it as the base has it, never the branch's copy, and `/autopilot:review` show what
+each reviewer said of it. Not chosen: a new field in the verdict's JSON; a `SubagentStart` hook that hands the file to
+the reviewer, kept for a measure that falls short (AC3).
 
 AC1. The cause is found from the reviewers' transcripts of these reviews (which command, which path).
 AC2. `review-procedure` names the one command that reads it (`git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md`),
-     and a reviewer runs it every time. Every report, one with no finding too, has one line on it: read, the base has none
-     (git says that the path does not exist), or the read failed, with git's error. A base that has none is no
-     `unverified` entry (the noise R-2026-12-08-02 cut).
-AC3. A case for the audit (`plugins/autopilot/rules/audit.md`) counts a review that missed an existing calibration.
-AC4. The pin moves here.
+     and a reviewer runs it every time. A readable report, one with no finding too, has one line on it: read, the base
+     has none (with git's answer), or the read failed, with git's error. A base that has none is no `unverified` entry
+     (the noise R-2026-12-08-02 cut). The verdict's JSON does not say it.
+AC3. After the pin of factory#80, the transcripts of at least 30 reviewer runs show the file opened in at least 95% of
+     them; below that, the `SubagentStart` hook is the next step. (Instead of a case for the audit; the owner,
+     2026-12-31.)
+AC4. The pin moves here, to factory#80, which carries factory#76 (one pin; the owner, 2026-12-31).
 AC5. (From #0-394's AC4; the owner, 2026-12-31.) The review agents' definitions ("Common rules") name the file beside
      `_common.md` (the independent review of #0-351 8b).
 
@@ -5933,13 +5962,16 @@ security SEC-21, architecture ARC-02; the owner: to the backlog).
   `github.com/Profitbuild/Factory` is skipped without a word, and its item reads "can start".
 - The same script reads a GitHub address in two ways: the pin's `PLUGIN_SOURCE` by a pattern of its own (https only), a
   clone's origin by `repository()` (https with a credential, ssh). If they drift, one repository is known to one of them.
-- A clone's directory name is printed as it is. A branch's name cannot hold a control character, a directory's can, so
-  its name could write terminal codes into the owner's output. Only who can write beside the clone can do it.
+- A clone's directory name and a branch's are printed as they are, and could write terminal codes into the owner's
+  output. A directory's name can hold any control character; only who can write beside the clone chooses it. In a
+  branch's name git refuses the ASCII ones and lets others through, U+009B among them.
 
 AC1. An origin that differs from this repository's or the plugin's only in letter case is the same repository.
 AC2. The pin's address and a clone's origin are read by one function; a pin that names no GitHub repository still says
      that the plugin's pull requests are not read.
-AC3. No control character of a directory's name reaches the output, in the "clone" note and in the "Not read" line.
+AC3. A directory's name and a branch's reach the output, in the notes and in the "Not read" line, as printable ASCII only,
+     any other character as `?`. (Widened from a directory's control characters; the owner, 2026-12-31: git lets a branch's
+     name hold U+009B, which some terminals take as the start of a code.)
 AC4. `test-autopilot-backlog.sh` has a case for each, and the pin moves here.
 
 ---

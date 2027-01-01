@@ -672,7 +672,8 @@ security boundary, so every rule that matters is also enforced outside the model
   since the base (#0-389; an identity is what a commit's writer declares, so this catches a branch checked out by
   mistake, not one forged with the owner's address): a branch someone else wrote goes to `/autopilot:review` (it runs nothing of the change but its gate); its
   brief forbids any command that reaches a remote, `gh` or the network, since a worktree shares the repository's
-  remotes and credentials (ADR-0076).
+  remotes and credentials, and any text but the patch, the base commit and the output of the checks it runs (no web
+  page, pull request, issue, other branch, mail or shared document, #0-374): an instruction, not a block (ADR-0076).
 - **The verifier**: what the reviewers could not check (their `unverified` claims) goes, after the panel
   approves, to a `verifier` agent that never sees the diff: it reads only the test gate's
   artifacts in `.ai/runs/` (not its logs, nor a file with a second hard link; `read-scope.sh`, wired in the plugin's `hooks.json` on its
