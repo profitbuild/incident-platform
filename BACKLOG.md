@@ -5313,14 +5313,22 @@ AC7. (#0-364) The gate's artifact says whether the secret scan ran, on which ran
      nothing only because it reads the words `the secret scan did not run` in `summary`, under a `status` of `pass`
      (review of #0-397's pin, 2026-12-31, architecture).
 AC8. (#0-392 AC4, #0-351 AC8) The verifier's stack-specific hints have a home in the profile.
-AC9. (The owner, 2026-12-25.) The plugin holds the owner's working rules that hold in every product, as one file of its
-     own, and `autopilot-init` puts them in the new product's `CLAUDE.md`: a starter `CLAUDE.md` with them when there is
-     none, and when there is one, it is not overwritten and the command prints the section to add. Among them, from
-     the start, "The owner's workflow" and "A clone of its own" (this repository's `CLAUDE.md`, "Working style"): one
-     session in one clone of its own, a branch per item, from the analysis to the pull request, never in another
-     session's checkout; and what an earlier run wrote is checked before it is reported or built on (#0-257, "AI
-     factory" there). The plugin's text is general: no item, repository or path of this product in it (#0-348).
-     `--check` (AC4) fails when the product's copy of that section differs from the plugin's.
+AC9. (The owner, 2026-12-25; 2027-01-01: included, not copied.) The plugin holds the owner's working rules that hold in
+     every product, as one file of its own, `plugins/autopilot/rules/owner-workflow.md`, and a product's `CLAUDE.md`
+     includes it with one line, `@plugins/autopilot/rules/owner-workflow.md`, which Claude Code loads at the start of a
+     session: the rules change once, in the plugin, and reach a product with its pin.
+     - In the file, from the start: "The owner's workflow" and "A clone of its own" (this repository's `CLAUDE.md`,
+       "Working style"): one session in one clone of its own, a branch per item, from the analysis to the pull request,
+       never in another session's checkout; and what an earlier run wrote is checked before it is reported or built on
+       (#0-257, "AI factory" there). Its text is general: no item, repository or path of this product in it (#0-348).
+     - `autopilot-init` writes a starter `CLAUDE.md` with that line when there is none; an existing one is not
+       overwritten, and the command prints the line to add.
+     - Here, the two bullets of `CLAUDE.md` become that line and what is this product's own (the clone's address, the
+       part in `profitbuild/factory`, the examples), so that no rule stands in both.
+     - `--check` (AC4) fails when `CLAUDE.md` lacks the line or the file is not there: Claude Code's documentation does
+       not say what a missing included file does (read 2027-01-01).
+     - Rejected: a copy of the section in each product's `CLAUDE.md`, compared by `--check` (this criterion until
+       2027-01-01): the plugin is in the product already.
 
 ---
 
