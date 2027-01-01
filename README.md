@@ -425,7 +425,11 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
 - Workflows from first-time contributors' fork PRs wait for approval before they run.
 - Secret scanning with **push protection**: a push containing a known provider's token (Slack, Google, GitHub,
   AWS, ...) is rejected, unless the pusher bypasses it with a reason; non-provider patterns are off. It does not
-  see a generic password or key: the Secret Scan job (above) does.
+  see a generic password or key: the Secret Scan job (above) does, by the secret's name or its form.
+- **Known gap of both scans:** a file that holds a bare key alone, as `docker/secrets/platform-operator-api-key` does,
+  passes them (measured on the Secret Scan's with made-up secrets, backlog #0-427). `.gitignore` is what keeps such a
+  file out of a commit, and it is no control (FAC-S05), so none may lie in the autopilot's clone; no check looks for one
+  there.
 - **What guards `main` is files, not UI settings** (backlog #0-113, ADR-0034): the ruleset `main`, the
   repository settings and the list of admins in `.github/repository-settings/`, applied by the owner with
   `.github/scripts/repository-settings.rb apply`. The ruleset: a pull request (no direct push, for anyone),
@@ -483,8 +487,8 @@ with `gh api repos/{owner}/{repo}/...` after changing anything in Settings).
   alone (its token listed no other on 2026-12-13). Its key is on the owner's Mac, outside every repository and every
   directory Docker Desktop shares, mode 600. The autopilot's devcontainer holds no stored GitHub login: git and `gh`
   read the app's hour token, which the host's `dev-token.mjs` renews, from a read-only mount at `/run/factory-token`,
-  which the session's deny rule and the shell guard keep the agents' plain reads from (not a quoted or globbed path, nor
-  code they run: "Known gaps of the autopilot's app" below). The preflight refuses a token that is
+  which the session's deny rule and the shell guard keep the agents' own reads from (a quoted or globbed path is refused
+  too, ADR-0078; not code they run: "Known gaps of the autopilot's app" below). The preflight refuses a token that is
   not an installation's or that reaches a second repository (a classic PAT gets 403 from that question, tried
   2026-12-15), a login `gh` keeps beside it, an empty list of
   stop issues, and a CI workflow that shows no run of any branch (#0-373); `check-autopilot-config.sh` holds what
@@ -536,7 +540,9 @@ security boundary, so every rule that matters is also enforced outside the model
   for the shell (`plugins/autopilot/hooks/guard-protected-bash.sh`), stop an item when committed, before its build and
   its review (`plugins/autopilot/scripts/changed-paths.sh`, which reads the list from the base commit and refuses to run
   without it; before every build since #0-362: a commit that fixed a red test was built unjudged until then), and need
-  the owner's review on a PR (`.github/CODEOWNERS`, effective once the protection rule requires it). Factory scripts run only while identical to `main`, the plugin's `plugins/autopilot/` too since #0-345 (`guard-factory-scripts.sh`). The shell
+  the owner's review on a PR (`.github/CODEOWNERS`, effective once the protection rule requires it). Factory scripts run only while identical to `main`, the plugin's `plugins/autopilot/` too since #0-345 (`guard-factory-scripts.sh`; since
+  #0-423, in an autopilot session, it finds their path behind a quote, a backslash or another case too, and refuses a
+  program whose path holds a glob or an expansion). The shell
   guard's `git grep` and label checks, and the reviewers' `git grep` check in `readonly-bash.sh`, refuse the
   command when the check itself fails (backlog #0-130), and so do the guards' other checks since #0-132: they match
   with bash's own regex over the whole command (`finds` in `_lib.sh`), so a grep that fails or is missing, or a
@@ -567,11 +573,11 @@ security boundary, so every rule that matters is also enforced outside the model
   as `git commit -m "…"`, with more `-m "…"` and then `--trailer "…"`, so every spelling of `--no-verify` is refused,
   `-anm` and `--no-veri` included; a commit it cannot see, such as one put together by an expansion or run by another
   git command, is held by the session's allow rules, which `check-agent-commands.rb` rule 5 holds to that (#0-396 AC13;
-  the one exception is `./mvnw`'s code, #0-116, and a goal `guard-maven.sh` misses when named by its coordinates is
-  #0-423), and a skipped scan by the push guard's and CI's; the message itself is held to
+  the one exception is the code `./mvnw` runs, #0-116), and a skipped scan by the push guard's and CI's; the message itself is held to
   `plugins/autopilot/rules/commit-format.md` by the same hook; the
   stack's ways are the profile's, run by `profile-hook.sh`, backlog #0-346 AC5: the spring-boot profile's
-  `guard-maven.sh`, `-DskipTests`, `-fn`, `exec:` goals, another `settings.xml`, …), the test gate tests the committed HEAD of a clean tree (its
+  `guard-maven.sh` lets one form of `./mvnw` through, with no skip, no other plugin's goal and no other `settings.xml` or
+  POM in it, backlog #0-423; `-Dtest` and `-pl` can still leave a test out of an agent's own run), the test gate tests the committed HEAD of a clean tree (its
   `--working-tree` mode, which the manual `/autopilot:review` uses on uncommitted changes, is refused while an autopilot
   run holds the lock) with
   its own Maven settings (the spring-boot profile's `plugins/autopilot/profiles/spring-boot/maven-settings.xml`,
@@ -627,9 +633,10 @@ security boundary, so every rule that matters is also enforced outside the model
   model could decline, #0-248). The workflow starts an
   item in code (`plugins/autopilot/scripts/start-item.sh`, backlog #0-209) and switches a resumed run to the owner's branch in
   code (`plugins/autopilot/scripts/resume-item.sh`, #0-215), so the picker writes nothing. On a resume that script also
-  answers the item's risk, complexity and `Autopilot:` field from the base commit, so the picker's word alone no longer
-  opens the way to an auto-merge (backlog #0-226; the item's status, type and dependencies still rest on it, #0-428), and
-  before the switch it refuses a branch whose `plugins/` (#0-253), `.ai/rules/`, `.claude/` or `CLAUDE.md` outside its
+  answers the item's risk and complexity from the base commit, so the picker's word alone no longer opens the way to an
+  auto-merge (backlog #0-226). Before the switch it refuses an item that is not fit to start, by the rule `next-item.sh`
+  asks on a fresh run (not ready, not Open, a design item, an open dependency, a protected path in its Touches, another
+  branch or open PR of the item; #0-428), and a branch whose `plugins/` (#0-253), `.ai/rules/`, `.claude/` or `CLAUDE.md` outside its
   `agent-editable` blocks (#0-398) differs from the base commit, so no resumed item runs under older guards or rules. The
   picker has no file-writing tool, the `mkdir -p .ai/work/*` and `cp .ai/work/_template/* .ai/work/*` allow rules are
   gone, and its Bash is `readonly-bash.sh --picker` (read-only git, one `gh pr list` form, `ls .ai/work/0-<n>`; no
@@ -655,6 +662,18 @@ security boundary, so every rule that matters is also enforced outside the model
   autopilot session is `dontAsk`
   with an explicit allow-list; `WebSearch` is denied, and `WebFetch` only the verifier agent may use (an agent that
   reads untrusted text must not be able to send data out; backlog #0-160, ADR-0037).
+- **The shell guards read a command's words, as bash does** (backlog #0-167, #0-211, ADR-0078): the autopilot's and the
+  reviewers' take one plain command per call and refuse what they cannot read (a chain, a pipe, a redirect, an
+  expansion). In any quoting, `git diff`, `log` and `show` take no `--output`, `--ext-diff`, `--textconv` or `--no-index`;
+  `git diff` takes no path outside the repository and no blob (`git diff HEAD:<file> .env` prints the second);
+  `git blame` and `git cat-file` take four options each. In the autopilot's session a word, or what its glob expands to,
+  that names a secret file is refused, and so are `gh auth`, `git credential`, `--body-file` of `gh pr` and `gh issue` `create`, `new`
+  and `edit` for a file outside `.ai/runs/`, and a `git mv` of a directory that holds ignored files. The secret files are named once, by the
+  `Read(...)` denies, from which `autopilot-settings` writes the guard's pattern (`FACTORY_SECRET_RE`; without it every
+  command is refused).
+  Of the `.credentials` files it names only Claude Code's `~/.claude/.credentials.json`: another needs a Read deny of its own.
+  Nor does a name match as a prefix: a copy beside a secret (`docker/.env.bak`) is refused only once a Read deny names it.
+  What it does not see: "Known gaps of the autopilot's app" below.
 - **The owner's review trusts nothing of the branch it reviews** (backlog #0-165): `/autopilot:review` and `/autopilot:accept`
   pre-approve exact commands only, since `git diff`/`git show` take `--output` (writes any file) and
   `--ext-diff`/`--textconv` (run a program) and text in a diff could steer the session into one; the reviewers read
@@ -764,8 +783,7 @@ security boundary, so every rule that matters is also enforced outside the model
   `git add|rm|mv|checkout|restore` or `mkdir` is read as words, each path resolved and compared with the protected
   entries (an ancestor included for a write that changes the tree, so `git mv plugins old; git mv x plugins`, #0-354,
   is refused), and every output redirection to a file, `tee` and git's `--output` are refused whatever the path. Not
-  covered: code run through `./mvnw` (#0-116), a command of another program shaped past the shell guard's text match,
-  such as a quoted or spliced option word (#0-167), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
+  covered: code run through `./mvnw` (#0-116), git's commands on the working tree, where the gitignored state lives (`git add` once `.gitignore` no
   longer names it, then `git rm`; `git mv`; `git switch main` from a commit that tracks it): `git_path_unsafe` refuses
   their plain forms but not `switch`, a heuristic until the state leaves the working tree
   (#0-236), and a refused second factory-ops call, which is not recorded for the audit (#0-234). `rm`, `find`, an
@@ -1098,9 +1116,9 @@ factory-ops call is the workflow's own `state.sh` command) has no such check; an
 of their own: in an interactive session (not the autopilot's) only that session's denies and hooks bound them
 (#0-186); the reviewers read the rules from `origin/main` by instruction (`review-procedure`), which no hook
 enforces (#0-165); no
-hook of the owner's session refuses git's `--output`, `--ext-diff`, `--textconv` (#0-167): since #0-397 no skill
+hook of the owner's session refuses git's `--output`, `--ext-diff`, `--textconv` (#0-167, ADR-0078: only the autopilot's and the reviewers' guards do): since #0-397 no skill
 pre-approves a git command with a wildcard, so such a command meets the owner's permission mode, but no check
-keeps a later skill from it;
+keeps a later skill from it (#0-431);
 the autopilot's settings allow the Grep and Glob tools, which no secret deny rule (`Read(…)` only) or hook names:
 harmless while Claude Code gives them to no agent with Bash, unchecked if a version does (#0-225; in the
 build VM the clone holds none of the owner's, ADR-0056, but the gitignored files a task itself creates there remain); `factory`'s copies are compared from
@@ -1153,8 +1171,7 @@ planned for 2026-11-19 and postponed by the owner that day).
 - Its Pull requests write reaches any pull request, as builder-app's does.
 - Code an agent runs in the container reads the current token: a branch's tests under `./mvnw` run as `dev`, who can
   read `/run/factory-token/token` (and the ntfy topic beside it, #0-336), and so can `gh auth token` or `git credential fill` there; the deny rule and the shell
-  guard bind only the agents' own tool calls, and of those `gh auth token` and `git credential fill` are kept away by
-  the session's settings alone (`Bash(gh auth *)` denied, `git credential` allowed to no agent; #0-211 AC4). And the token's directory is shared with Docker
+  guard, which refuses those two commands since #0-211, bind only the agents' own tool calls. And the token's directory is shared with Docker
   Desktop, so code with Docker (#0-116) reaches it too. What limits either is the token's own reach: an hour, this
   repository, `factory/**`. A VM around the devcontainer (#0-116) takes Docker's reach away, not the first (review
   round 3 of #0-330's third pull request).
@@ -1172,8 +1189,13 @@ planned for 2026-11-19 and postponed by the owner that day).
   `git` inside). What lives in Docker itself (images, stopped containers, named volumes) no such step
   resets: only purging Docker Desktop's data does, which the owner does after a run or knowingly skips (reviews of #0-330's Setup 1 correction: each round found another path, which is why the list is not
   kept complete here).
-- The shell guard matches a command's text, so a quoted or globbed path gets past it: the shipper may run
-  `gh pr create --body-file`, and with `/run/factory"-"token/token` it would put the token in a pull request (#0-211 AC3, review round 4 of #0-330's third pull request).
+- The shell guard reads a command's words (ADR-0078), so a quoted or globbed path is refused, and `--body-file`
+  of `gh pr` and `gh issue` `create`, `new` and `edit` takes a file under `.ai/runs/` only. It does not see a command that reads a directory above a secret without
+  naming it (`ls -R`), which no allow rule but `ls`'s matches and which shows names only, nor a hard link that code of the
+  build plants under `.ai/runs/` (#0-116). Two forms still reach a secret without naming it (#0-438): `git add *` with a
+  file named `-f` at the root stages the ignored `docker/.env`, which `git diff --cached -- docker` then prints, and
+  `jar tf @<file>` prints any file no Read deny names, and a root `.env.<x>` other than `.env.local`, denied from the root
+  only, when it is named through `/proc/self/cwd/`.
 - Code the agents run can write `/workspace/.git/config`: a credential helper planted there gets each renewed token on
   a push's `store`, and runs on the host at the owner's next `git` in the autopilot's clone, as a planted hook does,
   which is why Setup 1 has the owner delete that clone after a run instead of checking it (#0-116; `GIT_CONFIG_GLOBAL=/dev/null` covers only the global config).

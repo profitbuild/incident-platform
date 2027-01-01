@@ -47,8 +47,8 @@
     // `ntfy-topic`, which notify.sh reads (backlog #0-336). The directory must exist before the
     // container starts (dev-token.mjs creates it). Never the key's directory, ~/.config/profitbuild-autopilot, which
     // dev-token.mjs refuses to write into and check-autopilot-config.sh refuses here; and only at /run/factory-token, the
-    // one path the session's deny rule and the shell guard name (they stop an agent's plain read of it, not a quoted or
-    // globbed path, #0-211, nor code the agents run: README "Known gaps of the autopilot's app"). No gh login is kept: the volume
+    // one path the session's deny rule and the shell guard name (they stop an agent's own read of it, quoted or globbed
+    // too since #0-211, not code the agents run: README "Known gaps of the autopilot's app"). No gh login is kept: the volume
     // incident-platform-gh, which held the bot's classic token, is no longer mounted.
     "source=${localEnv:HOME}/.local/state/profitbuild-autopilot,target=/run/factory-token,type=bind,readonly",
     "source=incident-platform-m2,target=/home/dev/.m2,type=volume"

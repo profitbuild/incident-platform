@@ -1,11 +1,11 @@
 {
-  "$comment": "This product's part of the autopilot session's settings, which plugins/autopilot/bin/autopilot-settings adds to the plugin's core, the profile's part and the rules it derives (the protected-path lists, verifierDomains): the secret files only this product has, the owner's admin scripts, and where the plugin is loaded from (this repository's own plugins/, a copy of profitbuild/factory's pinned by .factory/plugin.pin, backlog #0-351). Edit this file, then run the generator; never edit .claude/settings.autopilot.json by hand.",
+  "$comment": "This product's part of the autopilot session's settings, which plugins/autopilot/bin/autopilot-settings adds to the plugin's core, the profile's part and the rules it derives (the protected-path lists, verifierDomains): the secret files only this product has (the stack's, application-local*, are the profile's; the shell guard's pattern is written from every Read deny, ADR-0078; `**/` and not `./`, which another spelling of the clone's path, /proc/self/cwd/, gets past) and, until the plugin's core names them, the backups of ~/.claude.json (backlog #0-438), the owner's admin scripts, and where the plugin is loaded from (this repository's own plugins/, a copy of profitbuild/factory's pinned by .factory/plugin.pin, backlog #0-351). Edit this file, then run the generator; never edit .claude/settings.autopilot.json by hand.",
   "permissions": {
     "deny": [
-      "Read(**/application-local.yml)",
-      "Read(**/application-local.yaml)",
-      "Read(./docker/.env)",
-      "Read(./docker/secrets/**)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/docker/secrets/**)",
+      "Read(~/.claude.json*)",
       "Bash(scripts/factory-admin/*)",
       "Bash(./scripts/factory-admin/*)"
     ]

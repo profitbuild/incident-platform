@@ -325,8 +325,8 @@ base image it does not see.
   on under another identity (`docs/ai-factory.md` "Setup").
 - **Code an agent runs in the container reads the current token**: a branch's tests run as `dev`, who can read the
   mount, and the deny rule and the shell guard bind only the agents' own tool calls. Those calls are kept from it by
-  the session's settings, not by the guard: `Bash(gh auth *)` is denied and `git credential` is allowed to no agent,
-  while `gh auth token`, `git credential fill` and the helper itself would print it (#0-211 AC4); code with Docker reaches the
+  the session's settings (`Bash(gh auth *)` is denied and `git credential` is allowed to no agent) and, since ADR-0078
+  (2027-01-01), by the guard, which refuses `gh auth` and `git credential` however they are written; code with Docker reaches the
   shared directory too (#0-116). Either gets an hour, this repository, `factory/**`. The keys' directories and `~/.ssh` are no
   longer shared (Setup step 1). Code with Docker reaches far more than the token, though (corrected 2026-12-17: the third
   pull request said the clones were out of reach): on Docker Desktop it has about what Docker on the Mac has, the

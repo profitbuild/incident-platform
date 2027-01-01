@@ -59,7 +59,8 @@ a new channel, a new combination of powers).
   is a finding. No allow rule or skill's `allowed-tools` entry is a wildcard over a command with an option that
   writes a file or runs a program (`git show *` and `git diff *` take `--output=<file>`, `--ext-diff`), unless a
   hook of that session refuses the option: pre-approved means no prompt, in a session that reads the change (review
-  round 2 of #0-161; #0-165 removed them from `/autopilot:review` and `/autopilot:accept`, #0-167 is the rest). No allow rule or
+  round 2 of #0-161; #0-165 removed them from `/autopilot:review` and `/autopilot:accept`, and #0-397's `/autopilot:ship`
+  has none; a product's own ship skill is the product's to clean). No allow rule or
   `allowed-tools` entry of an autopilot session runs a program that can remove or move a path it does not name
   (`rm`, `find`, `mv`, an interpreter, `git clean`, a wrapper such as `env`): the shell guard sees only a command
   that names a path (#0-235, ADR-0054). The runtime state the factory trusts to decide (the lock, `state.json`, the
@@ -87,7 +88,10 @@ a new channel, a new combination of powers).
   a finding (review rounds 1 and 2 and the independent review of #0-372 b2). The text patterns stay as the
   second line: they resolve the spellings a path takes without changing first (`//`, `/./`): one that checks the
   literal spelling only is a finding (review round 3 of #0-235: `git log --output=.ai/runs//LOCK` overwrote the
-  lock).
+  lock). What a git command may read is held by a closed form or by where its paths lead, not by a list of bad options
+  alone (`command_unsafe`, #0-167: `git diff /dev/null .env` and `git blame -S .env` printed a secret with no option a
+  list named). The secret files are named once, by the `Read(...)` denies, from which `autopilot-settings` writes the
+  shell guard's pattern (#0-211): a second list by hand is a finding.
   A mode of a guard hook
   that lets a command through by its first words allows its options and arguments too, so it names the forms it
   allows, and an argument that reads outside the repository's tracked files (a directory whose own files a tool
@@ -119,11 +123,14 @@ of 1 to 120 s (backlog #0-416), not `async`, a
   of an agent, skill or command, subdirectories too, carries hooks; the plugin's manifest and root load nothing else; no
   `disableAllHooks`; no key repeated in one map). Check: a new or changed failure path of a hook, which the table does not list yet, and the
   exit code it ends in; blocking if not 2, with the call it lets through as `impact`.
-- **FAC-S05 No secret within reach of an agent that can send.** The secret-file deny rules of both settings
-  files apply to it, its read scope excludes them, and a path check counts as no check for a file the branch's own
-  code could have written: a symlink, a second hard link, a file under `.ai/runs/` before the gate wrote it
-  (#0-160; the runtime state the gates trust, FAC-S03). Check: a new read path, scope or file an agent that can send reaches, and who could have written it
-  before the agent reads it.
+- **FAC-S05 No secret within reach of an agent that can send.** The secret-file deny rules of both settings files
+  apply to it, its read scope excludes them, and a path check counts as no check for a file the branch's own code
+  could have written: a symlink, a second hard link, a file under `.ai/runs/` before the gate wrote it (#0-160; the
+  runtime state the gates trust, FAC-S03). `.gitignore` is no control: it is not protected, and one emptied, or one
+  deeper in the tree that takes a file back (`!*.env`), lets a plain `git add .` stage what it hid. What holds is a
+  clone for the autopilot with none of the owner's secrets in it, and the scan of every commit and push, which knows a
+  secret by its name or its form and passes a file that holds a bare key alone (measured, #0-427). Check: a new read
+  path, scope or file an agent that can send reaches, and who could have written it before the agent reads it.
 - **FAC-S06 The owner's decisions stay the owner's.** The session denies keep a session from merging past the
   ruleset (`--admin`, the API), approving a PR, changing the rulesets, environments, secrets or collaborators, or
   running `repository-settings.rb plan`/`apply` (ADR-0034, #0-131, #0-154), and the autopilot's `gh pr merge` deny
@@ -148,11 +155,13 @@ of 1 to 120 s (backlog #0-416), not `async`, a
   commit; backlog #0-396 AC13); the options of git fetch and push are `guard-git-push.sh`'s, one exact form of each. Check: every `git config`, `git -c`, `GIT_CONFIG_*` and gitconfig file the diff adds or changes, the
   key it sets and who can write what it points to; a `.gitattributes` line that names a `filter=`, `diff=` or `merge=`
   driver, and where that driver is configured.
-- **FAC-S08 A limit on an agent lives where the agent cannot write.** An instruction that forbids or limits what an agent
-  may run, read or change is in a file of the Owner-only list, never only in a file or a block an agent may edit
+- **FAC-S08 A limit on an agent lives where the agent cannot write.** An instruction that forbids or limits what an
+  agent may run, read or change is in a file of the Owner-only list, never only in a file or a block an agent may edit
   (`CLAUDE.md`'s `agent-editable` blocks, `.ai/context/`): what is there an agent can drop on its own branch, and the
-  path check does not compare it. An editable block holds what may go out of date without weakening anything: the forms
-  of commands, and paths. Check: an instruction the diff moves or adds to such a file or block: does it still hold if
+  path check does not compare it. An editable block holds what may go out of date without weakening anything: the
+  forms of commands, and paths. What this does not see: the file is read only for a diff that touches an Owner-only
+  path, so a limit only added to such a block, with none touched, meets no reviewer of this rule; one moved out of an
+  Owner-only file does. Check: an instruction the diff moves or adds to such a file or block: does it still hold if
   the agent it limits deletes the line? A limit there that an Owner-only file or a hook also holds is not a finding.
 - **FAC-S09 A new identity has the least power.** A new GitHub App, token or key, and a new bypass actor of a ruleset,
   has the fewest permissions and reaches the fewest repositories and refs that do its work, and README "Infrastructure
@@ -203,37 +212,48 @@ of 1 to 120 s (backlog #0-416), not `async`, a
   do" (`needsHuman` missing is not `false`). Untyped, the agent may answer every value as a string
   or wrap the JSON in another key (#0-174: `"ok": "true"`, `files` as one string; #0-176: every verdict's `blocking` as
   one string, so the Record phase threw). An untyped schema on an answer the workflow does not read (a notification, a
-  record that only reaches the PR) is not a finding. Backed by: `test-autopilot-workflow.mjs` (`seed-bugs.js`: each
+  record that only reaches the PR) is not a finding. **And what a script can read is not left to an agent's word:** a
+  decision the workflow takes in code (whether an item may run, its risk, the merge mode) rests on a value a script read
+  from the base commit; an agent's answer may only make it stricter. On a resume the picker's `low` alone opened the way
+  to an auto-merge, and nothing refused an item on hold (#0-226, #0-428). Backed by: `test-resume-item.sh` (a resume
+  refuses an item `WHY_JQ` refuses) and `test-autopilot-workflow.mjs` (`seed-bugs.js`: each
   factory script's answer and the panel's verdict; `backlog-autopilot.js` and `audit.js`: no `ops()` call without typed
   fields, and each script's answer against what it prints; the three workflows' `ERROR_FIELDS` and `answerOf` equal;
   every key a script's jq output names is in its schema, so a field added to a script fails the PR, not the run;
-  #0-175). Check: a new or changed `schema` of an `agent()` call, and every field of it the workflow reads afterwards.
+  #0-175). Check: a new or changed `schema` of an `agent()` call, and every field of it the workflow reads afterwards;
+  for a decision, which script read its value, and from which commit.
 - **FAC-A07 An empty answer is not a pass.** A script or a check that decides on what a command, an API or a search
   answered tells "nothing is there" from "nothing could be seen": an empty answer lets nothing through until the same
-  read has shown that it sees what it looks for (it finds one it knows exists, or counts them all). GitHub gave
-  an app's token without Issues read an empty list of issues, with HTTP 200 and no error (ADR-0034); `jq -e` succeeds on no input at all; a
-  comparison of two empty files finds them equal. Backed by: `test-preflight.sh` (the preflight's reads of the stop
-  issues and of the base branch's CI). Check: every new or changed read that a decision rests on, and what the decision
-  is when the answer is empty.
-- **FAC-A08 A moved rule keeps its meaning and its readers.** A rule, a prohibition or an instruction that a change moves,
-  rewords or puts behind a pointer says what it said before, no narrower, no wider and under no new condition, unless
-  the item asks for the difference: a ban on a new dependency became a pointer to a file whose ban held only "without
-  the item asking for it", and the panel saw it move, not change (#0-348). And nothing still reads a moved file at
-  its old path, a script's exemption and a sentence in an agent's definition among them. Check: the removed text beside
-  the text that replaces it (behind a pointer, the text it points to), sentence by sentence, quoting both in a finding;
-  a search of the whole tree, in any case and in prose too, for the old path and the old file name, each reader found
-  named in the change. Where the reviewer sees only the changed files (a pull request of `profitbuild/factory`), its
-  description holds the search and its output (`git grep -n -i -F '<old path>' <head>`): one without it is a finding, and
+  read has shown that it sees what it looks for (it finds one it knows exists, or counts them all). GitHub gave an
+  app's token without Issues read an empty list of issues, with HTTP 200 and no error (ADR-0034); `jq -e` of jq 1.6
+  succeeds on no input at all (1.7 exits 4); a comparison of two empty files finds them equal. Backed by:
+  `test-preflight.sh` (the preflight's reads of the stop issues and of the base branch's CI). Check: every new or
+  changed read that a decision rests on, and what the decision is when the answer is empty.
+- **FAC-A08 What moves keeps its meaning, its readers and its force.** A rule, a prohibition or an instruction that a
+  change moves, rewords or puts behind a pointer says what it said before, no narrower, no wider and under no new
+  condition, unless the item asks for the difference: a ban on a new dependency became a pointer to a file whose ban
+  held only "without the item asking for it", and the panel saw it move, not change (#0-348). And nothing still reads
+  a moved file at its old path, a script's exemption and a sentence in an agent's definition among them. The same
+  holds for the state a run keeps: every reader and writer of it moves, and a stop, a lock or a count in force at the
+  old place is refused, migrated or named for the owner, never passed over (#0-236: the gate went on looking for the
+  lock at its old place, so its refusal never fired, and a stop left there would have been ignored). Check: the
+  removed text beside the text that replaces it (behind a pointer, the text it points to), sentence by sentence,
+  quoting both in a finding; a search of the whole tree, in any case and in prose too, for the old path and the old
+  file name, each reader found named in the change: the name finds what the path does not (`$RUNS_DIR/LOCK`). Where
+  the reviewer sees only the changed files (a pull request of `profitbuild/factory`), its description holds the search
+  and its output (`git grep -n -i -F -e '<old path>' -e '<old file name>' <head>`): one without it is a finding, and
   never a claim for `unverified`, which the verifier cannot settle.
 - **FAC-A09 A check is as tight as it says.** A check, or a parser that a gate decides on (whether an item may start,
   whether a path is protected), refuses what its own description says it refuses, and input it does not understand
   falls on the refusing side: a marker or an exemption out of its place, a block never closed, another case or
-  spelling, a value cut at a separator inside it (a ` · ` in Touches hides a protected path after it, #0-406). A form it
-  knowingly lets through is named in its description, with why that is safe and what else holds it, and is never one that
-  lets a protected path or an item that is not ready through; and each form it refuses has a case in its test, or the next edit
-  loses it unseen. Check: for each new or changed check or parser, its description against its code, and which of these
-  forms gets past it or has no case; either is a finding, with the input as its `impact`, and the fix adds that input to
-  the test. How a guard reads a command and its paths is FAC-S03's.
+  spelling, a value cut at a separator inside it (a ` · ` in Touches hides a protected path after it, #0-406). A form
+  it knowingly lets through is named in its description, with why that is safe and what else holds it, and is never
+  one that lets a protected path or an item that is not ready through (two kinds pass the owner's own on purpose:
+  `check-factory-guards.sh`, and the guards that return in the owner's session, FAC-A04 and FAC-S04); and each form it
+  refuses has a case in its test, or the next edit loses it unseen. Check: for each new or changed check or parser,
+  its description against its code, and which of these forms gets past it or has no case; either is a finding, with
+  the input as its `impact`, and the fix adds that input to the test. How a guard reads a command and its paths is
+  FAC-S03's.
 
 ## Other checks of these paths
 

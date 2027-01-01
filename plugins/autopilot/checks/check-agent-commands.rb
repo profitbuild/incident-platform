@@ -45,8 +45,9 @@
 #      together, not rule 5 alone: a wrapper this list does not know (`stdbuf`, an interpreter) passes rule 5 and fails
 #      rule 4, whose SAFE_PREFIXES is closed; and the options of git fetch and push are guard-git-push.sh's, which lets
 #      one exact form of each through. One rule passes both and can still commit unseen, rule 4's exemption
-#      `./mvnw *`: it runs the build's own code, and a Maven goal can run `git commit -n` (#0-116: no rule bounds it);
-#      the profile's guard-maven.sh refuses the goals it names, and a push is still scanned (guard-git-push.sh, CI).
+#      `./mvnw *`: it runs the build's own code, a test or a plugin's execution bound to a phase, which can run
+#      `git commit -n` (#0-116: no rule bounds it); the profile's guard-maven.sh lets only a few goals through (#0-423),
+#      and a push is still scanned (guard-git-push.sh, CI).
 # Which agents: every definition whose `tools:` holds Bash (none named: every tool) has a list, follows another's
 # (ALSO_FOR), or is in EXEMPT with its reason; an exemption that names no such agent, or one that has a list after all,
 # is stale and fails, as check-hook-entries.rb's UNGUARDED (backlog #0-186). A list that names no command fails.
@@ -138,7 +139,7 @@ SAFE_PREFIXES = {
   %w[ls] => 'lists', %w[jar tf] => 'lists a jar', %w[mkdir -p] => 'creates directories, removes nothing',
   %w[git status] => 'reads', %w[git log] => 'reads (--output as for git diff)', %w[git show] => 'reads (--output as for git diff)', %w[git rev-parse] => 'reads',
   %w[git merge-base] => 'reads', %w[git ls-files] => 'reads', %w[git blame] => 'reads', %w[git branch --list] => 'reads',
-  %w[git diff] => 'reads; its --output writes the file it names, which guard-protected-bash.sh refuses into a protected path after resolving // and /./ (a quoted or spliced option word is #0-167)',
+  %w[git diff] => 'reads; its --output writes the file it names, which guard-protected-bash.sh refuses however it is quoted (command_unsafe, #0-167)',
   %w[git grep] => 'reads tracked files; -O/--open-files-in-pager, --no-index and --untracked are refused by git_grep_unsafe (_lib.sh, #0-123)',
   %w[git commit] => 'records the index',
   # Safe since backlog #0-236 (exemptions until then) moved the run's state into git's directory, which git never
@@ -146,7 +147,7 @@ SAFE_PREFIXES = {
   # protected entry (`.git/` among them, so `git mv -f x .git/autopilot/LOCK` too), a glob, `-C` and the like.
   %w[git add] => "stages the paths it names; -f, which would stage ignored files (the product's local secrets), is refused by git_path_unsafe",
   %w[git rm] => 'removes the tracked paths it names, never one under git\'s directory, where the run\'s state is (#0-236)',
-  %w[git mv] => 'moves the tracked paths it names, and a named directory\'s ignored files with it (none of the run\'s state, which is in git\'s directory since #0-236); one into a protected entry (.git/ among them) is refused by git_path_unsafe',
+  %w[git mv] => 'moves the tracked paths it names; a directory that holds ignored files, which would move with it, is refused by git_path_unsafe (#0-211), and so is one into a protected entry (.git/ among them)',
   ['git', 'fetch', 'origin', BASE_BRANCH] => "updates origin's base branch; guard-git-push.sh refuses another remote or a refspec into a ref (#0-131)",
   %w[git push -u origin] => "sends the run's branch, the only one guard-git-push.sh lets through (#0-131)",
   %w[gh pr create] => 'acts on GitHub', %w[gh pr edit] => 'acts on GitHub', %w[gh pr view] => 'reads GitHub',
