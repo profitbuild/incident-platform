@@ -701,6 +701,17 @@ security boundary, so every rule that matters is also enforced outside the model
   brief forbids any command that reaches a remote, `gh` or the network, since a worktree shares the repository's
   remotes and credentials, and any text but the patch, the base commit and the output of the checks it runs (no web
   page, pull request, issue, other branch, mail or shared document, #0-374): an instruction, not a block (ADR-0076).
+  For a factory pull request (`/autopilot:challenge factory#<n>`, backlog #0-424; the skill takes it once its pin lands here),
+  `scripts/factory-admin/challenge-factory-pr.sh` decides who it is from on what GitHub authenticates: a branch of
+  `profitbuild/factory` itself, not a fork; opened by the owner's `gh` login or the factory's app (which commits for the
+  owner's sessions, from the owner's container); its head the one the panel reviewed; into `main`;
+  that head fetched for the review with its CI green, and the change starting where it did then (that the panel's verdict was
+  clean is the session's and the owner's to hold, no script's). Commit authors, which a pusher
+  writes (a fork's commit can carry the owner's public address), are only a second line. **Weaker than the own-change
+  check, knowingly:** a commit pushed by the app is the owner's on the app's word, so code that reached the container
+  (#0-116) could push one; the review of that head, which the challenge needs first, is what reads it. **Known gap:** what
+  a test of that pull request starts runs on the owner's host and can reach the owner's `gh` login, git's credential
+  helper and the apps' private keys; accepted until #0-437 runs it where they are absent (ADR-0076).
 - **The verifier**: what the reviewers could not check (their `unverified` claims) goes, after the panel
   approves, to a `verifier` agent that never sees the diff: it reads only the test gate's
   artifacts in `.ai/runs/` (not its logs, nor a file with a second hard link; `read-scope.sh`, wired in the plugin's `hooks.json` on its

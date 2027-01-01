@@ -2,7 +2,8 @@
 
 - **Status:** Accepted (the owner, 2026-12-11: option A of the security review of #0-377); amended by #0-389 (2026-12-12): no
   question, the typed command and a check of the branch's authors; amended by #0-374 (2026-12-31): the exception covers
-  the diff alone, and the brief limits what the subagent reads (both below)
+  the diff alone, and the brief limits what the subagent reads; and by #0-424 (2026-12-31): a factory pull request, by
+  its branch, its opener and its reviewed head (all below)
 - **Backlog:** #0-377
 - **Date:** 2026-12-11
 - **Author:** human (the owner's decision, option A of the security review of #0-377), written by the session
@@ -95,3 +96,32 @@ files and history, and the output of the checks the subagent runs. No web page o
 branch, mail, shared document or connector; and a check that itself calls `gh`, or reads pull requests or issues, is
 not run. It is an instruction, not a block, for the reason the network tools were not taken away (Alternatives): Bash
 reaches the network anyway. No test shows that a subagent keeps to it.
+
+## Amendment (backlog #0-424, 2026-12-31): a factory pull request, checked by what GitHub authenticates
+
+`/autopilot:challenge factory#<n>` challenges a pull request of `profitbuild/factory`, commits in another repository,
+which `scripts/factory-admin/challenge-factory-pr.sh` freezes in a clone of its own. Its commits are the factory's
+app's (`profitbuild-factory-dev[bot]`), which commits for the owner's sessions from the owner's container, so the check
+of #0-389 by the owner's git address would refuse every one; and commit authors are what a pusher writes, so a fork's
+commit carrying the owner's public address would pass a check of authors alone (review round 1 of #0-424, security).
+So the script decides on what GitHub authenticates: the pull request is from a branch of `profitbuild/factory`, not a
+fork (`isCrossRepository`); its opener is the owner's `gh` login or the app; its head is the head the panel reviewed
+(the newest `/autopilot:review factory#<n>`'s, passed in), so nothing pushed after the review runs unread; its target
+is `main`, whose base the subagent's commands come from (the challenge of factory#82); and the gate that
+`fetch-factory-pr.sh` wrote for that head has `status: pass` and a base from which the change starts where it starts now,
+so a pull request reviewed on top of another branch and then retargeted to `main` is refused (the challenge of this
+amendment's own change, 2027-01-01). The gate is written before the reviewers start: it shows a head fetched with its CI
+green, and that the panel's verdict was clean is the skill's session's and the owner's to hold. The authors
+and committers are a second line. Knowingly accepted: the app's push is the owner's on the app's word, so code that
+reached the container could push a commit as it (#0-116); the review of that head, which must come first, is what
+reads it.
+
+**What that acceptance means (the owner, 2026-12-31; the security finding of that day's panel on factory#82's fixes).**
+The code of the pull request runs on the owner's host, as the owner, before it is merged. It was written by a session in
+the container, which can read text others wrote on GitHub. What GitHub authenticates says who opened the pull request,
+not where its content came from. The brief's limits and the session's denies bind the commands the subagent types, not
+the processes a test starts: such a process can reach the owner's `gh` login, git's credential helper and the apps'
+private keys, and so push to `main`, create a tag or send a key out. The panel's review of that head is the only thing
+that reads the code first, and it is made of models reading the same diff. Accepted, because the challenge made by hand
+before #0-424 had the same reach without the checks of the opener and the head. To be replaced by running the challenge
+where the owner's credentials are absent (backlog #0-437).

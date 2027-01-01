@@ -140,6 +140,12 @@ jobs:
       - name: Factory PR fetch tests
         run: .github/scripts/test-fetch-factory-pr.sh
 
+      # A pull request of profitbuild/factory frozen for `/autopilot:challenge factory#<n>`
+      # (scripts/factory-admin/challenge-factory-pr.sh, backlog #0-424): open, written by the owner or the factory's app
+      # alone, its head the clone's pull/<n>/head, its patch from the merge base; against a fake gh and a local repository.
+      - name: Factory PR challenge freeze tests
+        run: .github/scripts/test-challenge-factory-pr.sh
+
       # settings.autopilot.json is what plugins/autopilot/bin/autopilot-settings writes (backlog #0-349 step 5a): the
       # plugin's core, the profile's part, the denies of the protected-path lists, verifierDomains' hosts, the
       # product's .factory/settings.extra.json, and the hash of the session's settings the preflight compares with
