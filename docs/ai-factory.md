@@ -377,8 +377,8 @@ of the autopilot's own session return in yours. The session that installs the pl
 run without its hooks: it did in `claude -p` (spike 4a.0), not in the devcontainer's first interactive session (the
 live test of #0-346 step 4a.2a, 2026-12-04, had them from the first call). Either way nothing runs unguarded: the
 preflight, `/autopilot:review`, `/autopilot:accept`, `/autopilot:ready`, `/autopilot:plan-backlog`, `/autopilot:audit`, `/autopilot:docs-audit` and `/autopilot:seed-bugs` each run
-`plugins/autopilot/scripts/plugin-live.sh` first and stop there when the hooks are not live; then start a second
-session. Moving or renaming a hook takes effect at the next session too: until then the running session's
+`plugins/autopilot/scripts/plugin-live.sh` first and stop there when the hooks are not live (then start a second
+session) or the session's Claude Code is not the pinned version (#0-365). Moving or renaming a hook takes effect at the next session too: until then the running session's
 `hooks.json` names a file that is gone, and every call it matches is refused (`onFailure: "block"`). Claude Code may ask once to trust the marketplace. The marketplace's name is your user's, not the
 repository's: a second clone on the same machine (one for `ci-local.sh`, say) registering it too makes the hooks of one
 clone refuse every call in the other (`plugin_root_checked`): give that clone its own Claude Code configuration, or run
@@ -786,18 +786,23 @@ branch among them, #0-165, is in the root `README.md`, "Infrastructure Hardening
 ## Pinned versions
 
 Agent models are full ids in `plugins/autopilot/agents/*.md`. Claude Code is pinned in `.devcontainer/claude-code.pin`
-(backlog #0-249, ADR-0065): its version and the SHA-256 of its linux-x64 and linux-arm64 binaries, which
+(backlog #0-249, ADR-0065): its version and the SHA-256 of its linux-x64, linux-arm64 and darwin-arm64 binaries, which
 `.devcontainer/install-claude-code.sh` holds to the manifest Anthropic signed (key `31DD DE24 … 1A7E CACE`,
 `.devcontainer/keys/`) when the image is built and in Lint Workflows (`--check`, `ci.yml`). The image installs it as root's
-`/usr/local/bin/claude`, with `DISABLE_AUTOUPDATER=1` and `DISABLE_UPDATES=1`, and the preflight refuses any other
-running version. The pin is no lower than 2.1.295, the first that honours the hooks' `onFailure: "block"` (an older
+`/usr/local/bin/claude`, with `DISABLE_AUTOUPDATER=1` and `DISABLE_UPDATES=1`; the preflight refuses any other
+running version, and so does the entry of the owner's sessions (`plugin-live.sh`, #0-365: "The pinned Claude Code on the
+owner's host", below). The pin is no lower than 2.1.295, the first that honours the hooks' `onFailure: "block"` (an older
 one ignores the field silently, ADR-0039). A bump is a pull request changing the pin's lines together (the comment
 at its top gives the command that reads them from the manifest), then the seed-bugs benchmark below and ADR-0064's
 re-measurements on the new version (the agents' `tools`, `StructuredOutput` among them, the built-in plugins and
 agents, the plugin's hooks, whether the answer schemas still load) before it is trusted, with a `factory` version whose
 `claude-code/expectations.json` expects it, pinned in the same pull request (Lint Workflows fails on a difference,
 `check-claude-code-expectations.sh`, #0-301 AC6); Renovate does not
-propose it, as the release is no GitHub release asset. A new signing key is a new file in `.devcontainer/keys/` after
+propose it, as the release is no GitHub release asset. **To review a bump:** the version and every checksum moved together
+and Lint Workflows' `--check` is green (the numbers are the signed manifest's, whoever wrote them); `CLAUDE_CODE_KEY` did
+not change, or its new key file passed the three-way check; `factory` has the same pin first (`check-factory-copies.rb`);
+the re-measurements are in the pull request. The review itself runs on the base's version, the old one: the new one is
+what sessions need after the merge. The key is watched weekly (`signing-keys.yml`, #0-312). A new signing key is a new file in `.devcontainer/keys/` after
 the same three-way fingerprint check (its `.source`). The devcontainer's docker-outside-of-docker
 feature is pinned by digest in `.devcontainer/devcontainer-lock.json` (`devcontainer upgrade` moves it; the
 dispatcher's task container, `.devcontainer/task.json`, takes the feature's digest from this same lockfile: the
@@ -817,6 +822,36 @@ upgrade betterleaks && brew pin betterleaks` (then `betterleaks version`); shoul
 bump the pin instead, never the host alone (#0-156, ADR-0075).
 Treat an upgrade of any of them like a dependency
 upgrade: change it on purpose, then run a few seeded defects and compare `results.md` before trusting it.
+
+### The pinned Claude Code on the owner's host
+
+The factory's sessions on the host run the pinned version too (backlog #0-365): `plugins/autopilot/scripts/plugin-live.sh`
+answers not live on any other, so `/autopilot:review`, `accept`, `ready` and `plan-backlog` and the audit, docs-audit and
+seed-bugs workflows stop there with the reason (`/autopilot:research` and `/autopilot:challenge` do not run it). The
+version is the pin's on the base, `origin/main` as last fetched, or the commit a run's lock names.
+
+The everyday `claude` updates itself, so the pinned one is installed beside it, in a directory of its own, and neither
+replaces the other. On a Mac with Apple silicon (the pin holds no other Mac's binary), with `gpg` (`brew install gnupg`,
+once) and `jq`, from this repository's root on an up-to-date `main`:
+
+```bash
+v=$(sed -n 's/^CLAUDE_CODE_VERSION=//p' .devcontainer/claude-code.pin | sed -E 's/[[:space:]]+#.*$//') &&
+  dir=~/.local/share/claude-code-pinned/$v && mkdir -p "$dir" &&
+  .devcontainer/install-claude-code.sh --pin .devcontainer/claude-code.pin --keys .devcontainer/keys --into "$dir"
+```
+
+It is the image's installer: the manifest's signature, the version and the checksums are checked before the binary is
+put in place. Then start a **new** session with it, updates off, from the repository to work in:
+
+```bash
+DISABLE_AUTOUPDATER=1 DISABLE_UPDATES=1 ~/.local/share/claude-code-pinned/<version>/claude
+```
+
+A session that was already open keeps its version, whatever is installed since. After a bump of the pin is merged, run
+the install again (the new version gets its own directory) and start the new one; an old directory can then go. A spike
+that decides a design of the factory runs on this version or in the devcontainer, never on the everyday `claude`: what a
+hook receives can differ between versions. Claude Code sets `CLAUDE_CODE_EXECPATH`, which the check reads, on 2.1.328
+(measured on the Mac, 2027-01-01) and 2.1.358; a version that did not would be refused, not let through.
 
 ## Local model (experimental, optional)
 

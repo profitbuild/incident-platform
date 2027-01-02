@@ -244,6 +244,7 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-431](#0-431-autopilotship-runs-the-branchs-code-before-it-looks-at-the-branch-and-does-not-show-an-allowed-secret) | `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret | ci | Low | Open |
 | [0-432](#0-432-autopilot-backlog-shows-can-start-for-work-merged-in-the-plugins-repository-and-not-yet-pinned) | `autopilot-backlog` shows "can start" for work merged in the plugin's repository and not yet pinned | ci | Medium | Open |
 | [0-433](#0-433-decide-whether-autopilotresearch-checks-the-pinned-claude-code) | Decide whether `/autopilot:research` checks the pinned Claude Code | design | Low | Open |
+| [0-434](#0-434-a-change-can-switch-off-plugin-liveshs-checks-in-the-owners-session-by-editing-the-scripts) | A change can switch off `plugin-live.sh`'s checks in the owner's session by editing the scripts | security | Low | Open |
 | [0-435](#0-435-what-a-resumed-branch-must-equal-on-the-base-is-a-list-kept-by-hand-and-its-comments-promise-more) | What a resumed branch must equal on the base is a list kept by hand, and its comments promise more | ci | Low | Open |
 | [0-436](#0-436-a-secret-in-a-commit-message-or-in-a-pull-requests-title-and-body-passes-every-scan) | A secret in a commit message, or in a pull request's title and body, passes every scan | security | Medium | Open |
 | [0-437](#0-437-the-challenge-of-a-factory-pull-request-runs-its-code-with-the-owners-credentials-in-reach) | The challenge of a factory pull request runs its code with the owner's credentials in reach | security | Medium | Open |
@@ -5939,6 +5940,37 @@ AC1. The decision and its reason are recorded, in the skill's text or in the com
      the check covers.
 AC2. With B or C: the skill names the command and what it does on `live: false`, and that comment and the plugin's README
      ("Starting a new product", step 10) count `/autopilot:research` among what runs the check.
+
+---
+
+### 0-434. A change can switch off `plugin-live.sh`'s checks in the owner's session by editing the scripts
+
+**Track:** Factory – bezpieczeństwo
+**Type:** security · **Priority:** Low · **Status:** Open. From the second independent review (`/autopilot:challenge`) of
+factory#79, #0-365's change (2026-12-31, finding 3; the owner: to the backlog).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** medium · **Depends on:** #0-365 · **Related:** #0-346 (the hooks' check), #0-165 (what a branch can steer)
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/scripts/plugin-live.sh`, `plugins/autopilot/scripts/_common.sh`, `plugins/autopilot/hooks/plugin-probe.sh`, `plugins/autopilot/hooks/test-hooks.sh`; here: the pin and the pinned copy: owner-only)
+
+**Problem.** In `/autopilot:review`, `accept`, `ready` and `plan-backlog` the session runs `plugin-live.sh` from the
+checkout, and it sources the checkout's `_common.sh`. In the autopilot's own path `factory_scripts_intact` compares the
+factory's scripts with the base first; here nothing does. So an uncommitted change that edits these files decides the
+answer, both of the hooks' check (#0-346) and of the pinned version's (#0-365). The review reported the case: on 2.1.358
+against a pin of 2.1.310 the script refused, and with `claude_code_on_pin() { :; }` appended to the checkout's
+`_common.sh` it answered `{"live":true}`. On the owner's own change this is a mistake to catch, not an attack; on a
+branch someone else wrote it is one more file to read first (`/autopilot:review`, "A branch you did not write").
+
+**Approach (to decide).**
+- (A) `plugin-probe.sh`, which sees the call before it runs, refuses it when the factory's scripts differ from the base
+  (`factory_scripts_intact`). It then also stops the review of a change to those scripts, so it needs a way through that
+  the owner states.
+- (B) The skills run the base's copy of the script instead of the checkout's.
+- (C) No refusal: the answer says that the scripts differ from the base, and the owner judges.
+
+**Acceptance criteria (draft).**
+AC1. A changed `plugin-live.sh` or `_common.sh` cannot make the answer read as live without the owner seeing that the
+     scripts differ from the base (test, with the review's case).
+AC2. The owner can still run the review of a change to these scripts, and the skill's text says how.
+AC3. The comment of `_common.sh`'s `claude_code_on_pin` that names this gap is updated.
 
 ---
 

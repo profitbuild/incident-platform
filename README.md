@@ -613,8 +613,9 @@ security boundary, so every rule that matters is also enforced outside the model
   (`check-hook-entries.rb`, also skills' and commands' frontmatter) fails an entry without either, one in the background
   (`async`, which the field does not cover), one that is not a command hook of `plugins/autopilot/hooks/` with plain
   arguments, or one whose hook has no row in the fail-closed table, and a file that repeats a key. The field needs
-  Claude Code 2.1.295 or newer (an older one ignores it silently, spike of 2026-10-25): the autopilot's preflight
-  refuses any version but `.devcontainer/claude-code.pin`'s, a pin no lower than 2.1.295 (#0-249, ADR-0065).
+  Claude Code 2.1.295 or newer (an older one ignores it silently, spike of 2026-10-25): the autopilot's preflight,
+  and since #0-365 the entry of the owner's sessions of the factory (`plugin-live.sh`, on the host too),
+  refuse any version but `.devcontainer/claude-code.pin`'s, a pin no lower than 2.1.295 (#0-249, ADR-0065).
   The Bash guards that read a command's words (`shell_words`, `git_path_unsafe`, `redirect_unsafe` and the checks on
   them) refuse a command longer than 4,096 bytes before they read it (`command_too_long`, #0-416); a guard that only
   matches text reads any length, as before. Their reading is quadratic, so a long command could hold a guard until its timeout; the costliest shapes at the bound take
@@ -772,7 +773,11 @@ security boundary, so every rule that matters is also enforced outside the model
   it (a wrapper there that execs the real binary would pass), so the boundary is the dispatcher's call of
   `/usr/local/bin/claude` by absolute path, #0-301; the owner's container is the old path, gone at M4),
   with `DISABLE_UPDATES` (no `claude update`/`install` in the container). Lint Workflows holds the pin to the signed
-  manifest (`--check`, beside the CI tools' pins); the preflight refuses any other running version. It was `curl https://claude.ai/install.sh | bash`: the
+  manifest (`--check`, beside the CI tools' pins); the preflight refuses any other running version.
+  The owner's Mac has the same version from the same installer, beside the everyday `claude`, which updates itself
+  (#0-365): `/autopilot:review`, `accept`, `ready`, `plan-backlog` and the audit, docs-audit and seed-bugs workflows refuse
+  any other there. The signing key is compared weekly with the one Anthropic publishes, as Snyk's is
+  (`signing-keys.yml`, #0-312). It was `curl https://claude.ai/install.sh | bash`: the
   newest release on the day of the build, under `dev`'s home. Limit: root in the container (the Docker socket, #0-285)
   can still replace the binary there, for that container's life. Lint Workflows fails when `factory` at the pinned `factoryVersion` expects
   another Claude Code than the pin (`claude-code/expectations.json`, which every agent call's init event is held to;
@@ -1121,7 +1126,10 @@ readable; a developer's secret-scan hooks are opt-in on a host and can be skippe
 so there CI's Secret Scan, after the push, is the only scan that always runs (ADR-0075); no Maven Enforcer
 (#0-110); the shell guards are heuristics, the commit gates and the PR checks are the reliable lines; an owner's
 session on a Claude Code older than 2.1.295 ignores the hooks' `onFailure` without a word, so there a hook that
-cannot start or times out does not block (only the autopilot's preflight checks the version; ADR-0039);
+cannot start or times out does not block (the version is checked by the autopilot's preflight and by `plugin-live.sh`
+alone, ADR-0039, #0-365: `/autopilot:research`, #0-433, `/autopilot:challenge` and any other session run on whatever version
+is installed); `plugin-live.sh` and what it sources are the checkout's, so a change that edits them can switch its checks
+off in the owner's session (#0-434);
 an agent's guard passes everything if Claude Code stops sending `agent_type` (the frontmatter layer that covered it
 is gone since #0-346: a plugin's agent ignores it; the pinned Claude Code version is what holds it, ADR-0041 amended);
 a guard of the autopilot's own session tells the sessions apart by `FACTORY_SESSION` or `dontAsk`, so an autopilot

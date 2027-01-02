@@ -84,8 +84,10 @@ on are in `plugins/autopilot/rules/review/factory.md` (backlog #0-161); this is 
   "block"` and has a `timeout` of its own, 30 s and 120 s for the push guard (Factory guards checks both,
   `check-hook-entries.rb`; #0-416), and the Bash guards that read a command's words refuse one longer than 4,096 bytes
   before reading it, so a long command cannot hold one until its timeout (ADR-0039 as amended). `onFailure` needs Claude Code 2.1.295 or newer; an older one
-  ignores it silently, and only the autopilot's preflight refuses one: any version but `.devcontainer/claude-code.pin`'s,
-  a pin no lower than 2.1.295 (ADR-0039, ADR-0065). The hooks are the autopilot plugin's since #0-346: wired once in
+  ignores it silently. The autopilot's preflight and, since #0-365, `plugin-live.sh` (the entry of `/autopilot:review`,
+  `accept`, `ready`, `plan-backlog` and the audit, docs-audit and seed-bugs workflows, on the host too) refuse any version
+  but `.devcontainer/claude-code.pin`'s, a pin no lower than 2.1.295 (ADR-0039, ADR-0065); any other session is not
+  checked. The hooks are the autopilot plugin's since #0-346: wired once in
   `plugins/autopilot/hooks/hooks.json`, loaded in every session through the directory marketplace of
   `.claude/settings.json`, every agent's guard keyed on `agent_type` (`--agent`, `applies_to_agent` in `_lib.sh`; no
   frontmatter hooks, which a plugin's agent ignores: ADR-0041 as amended), the guards of the autopilot's own session
