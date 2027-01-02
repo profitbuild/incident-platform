@@ -116,6 +116,11 @@ and committers are a second line. Knowingly accepted: the app's push is the owne
 reached the container could push a commit as it (#0-116); the review of that head, which must come first, is what
 reads it.
 
+**It holds only while the owner and the app alone can push to `profitbuild/factory`** (written here 2027-01-02, with the
+pin that brings the mode; `FAC-S01` and the skill say the same). GitHub names who opened a pull request, not who pushed
+its later commits, so another account, app or deploy key with write access there ends this exception until it is decided
+again. No check holds this: `repository-settings.rb check` compares this repository's settings, not the factory's.
+
 **What that acceptance means (the owner, 2026-12-31; the security finding of that day's panel on factory#82's fixes).**
 The code of the pull request runs on the owner's host, as the owner, before it is merged. It was written by a session in
 the container, which can read text others wrote on GitHub. What GitHub authenticates says who opened the pull request,
