@@ -87,7 +87,8 @@ cases and each check on the made-up product, in the same CI.
       (incident-platform backlog #0-365), so `/autopilot:review`, `accept`, `ready` and `plan-backlog` and the audit,
       docs-audit and seed-bugs workflows stop on any other version, on the owner's host as in the devcontainer. The
       product's docs must say how to install and start that version on the host, apart from a Claude Code that updates
-      itself: `.devcontainer/install-claude-code.sh` installs the Linux binary only;
+      itself: the source repository's `.devcontainer/install-claude-code.sh` installs it there too (on Apple silicon,
+      `--into` a directory of its own);
     - `.github/repository-settings/repository.json`: `admins` (the owner, whose labels and approvals count) and
       `writers` (the accounts with write access, the app's bot not among them); `scripts/owner-login.sh` reads the first;
     - the secret scan the configuration's `secretScan.command` names, and what it calls (in the source repository
@@ -127,7 +128,9 @@ cases and each check on the made-up product, in the same CI.
     read from the index (`check-commit-message <commit>` judges one that exists; incident-platform backlog #0-396).
     Before it, `/autopilot:challenge` has a subagent review the change independently: a frozen patch and a fixed brief,
     `skills/challenge/brief.md`, with no summary of the change; its whole report is shown, then the session's summary
-    (incident-platform backlog #0-377).
+    (incident-platform backlog #0-377). `/autopilot:challenge factory#<n>` does the same for a pull request of
+    profitbuild/factory; it needs the product's own `scripts/factory-admin/challenge-factory-pr.sh`, and stops in a
+    product without it (incident-platform backlog #0-424).
 12. **The analysis before the code.** For a topic whose design is open, `/autopilot:research <topic>`, in the owner's own
     session, never the autopilot's, where the web is off: five steps on current sources, ending in the owner's
     decisions. It changes no file, and a page it fetches passes Claude Code's own permission check
