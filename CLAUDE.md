@@ -294,21 +294,25 @@ here, for every agent of either plugin and for whoever readies an item:
   `/autopilot:ready` and `/autopilot:plan-backlog` create their own branches (2026-12-03).
 - **A clone of its own.** The clone is one session's alone. A session beside it, for an item at the same time, is another
   terminal with its own standing clone (`git clone https://github.com/profitbuild/incident-platform.git <a new
-  directory>`, then `claude` started in it; not a worktree). No session switches the branch of another's checkout, edits
-  its files or stashes its changes: Claude Code shows the files that changed in the session's directory after each
-  command as that command's edits, and the autopilot plugin's hooks and agents load live from that directory's
-  `plugins/`, so in a shared checkout another session's uncommitted work shows up as this session's and runs as its
-  guards (the owner, 2026-12-25: a read-only `gh` command was shown editing `.factory/plugin.pin` and the plugin, written
-  by the session preparing #0-415's pin). A session started in the wrong directory finds this out before its first edit:
-  it says so and names the clone to start in. `/cd` does not move it, since the plugin's hooks stay the old directory's
-  (measured 2027-01-01, Claude Code 2.1.358).
+  directory>`, then the pinned Claude Code started in it, below; not a worktree). No session switches the branch of
+  another's checkout, edits its files or stashes its changes: Claude Code shows the files that changed in the session's
+  directory after each command as that command's edits, and the autopilot plugin's hooks and agents load live from that
+  directory's `plugins/`, so in a shared checkout another session's uncommitted work shows up as this session's and runs
+  as its guards (the owner, 2026-12-25: a read-only `gh` command was shown editing `.factory/plugin.pin` and the plugin,
+  written by the session preparing #0-415's pin). A session started in the wrong directory finds this out before its
+  first edit: it says so and names the clone to start in. `/cd` does not move it, since the plugin's hooks stay the old
+  directory's (measured 2027-01-01, Claude Code 2.1.358).
   **The clones are numbered seats, not items** (the owner, 2027-01-01: clones named after their items, 52 of them at
   once, said nothing of which session worked where). Seat `sN` is one session and its two standing clones beside this
-  one: `incident-platform-sN`, where the session starts (`claude` in it, the tab named `/rename sN`), and `factory-sN`,
-  where it writes an item's part in `profitbuild/factory`; an item that changes no factory code leaves that clone alone.
-  Every item, and every pin, is a new branch in the seat's clones, which stay when it merges. A new seat, the next
-  number, is made only for a session that runs beside the others, so three sessions at once are `s1` to `s3`. No clone
-  is named after an item any more; the ones that are go once their work merges.
+  one: `incident-platform-sN`, where the session starts (the pinned Claude Code in it, the tab named `/rename sN`), and
+  `factory-sN`, where it writes an item's part in `profitbuild/factory`; an item that changes no factory code leaves
+  that clone alone. Every item, and every pin, is a new branch in the seat's clones, which stay when it merges. A new
+  seat, the next number, is made only for a session that runs beside the others, so three sessions at once are `s1` to
+  `s3`. No clone is named after an item any more; the ones that are go once their work merges.
+  **A session starts on the pinned Claude Code, not with the everyday `claude`**, which updates itself: on another
+  version `/autopilot:review`, `accept`, `ready` and `plan-backlog` refuse to run (backlog #0-365). The install and the
+  start command are in `docs/ai-factory.md`, "The pinned Claude Code on the owner's host"; with `--resume` the same
+  command takes an open conversation over from another version.
 - **Git commands ready to paste, when I ask for them.** In the workflow above `/autopilot:ship` makes the commit, so a
   finished change ends with the next command of the workflow, not with git commands. When I ask to commit by hand, give
   me the exact `git add` / `git commit` / branch commands to run — Conventional Commits, scoped
