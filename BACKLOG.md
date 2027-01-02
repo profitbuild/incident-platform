@@ -180,7 +180,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-309](#0-309-a-volume-named-like-a-secret-makes-every-later-sweep-refuse-found-by-the-review-of-factory-pr-22) | A volume named like a secret makes every later sweep refuse (found by the review of `factory` PR #22) | ci | Medium | Open |
 | [0-310](#0-310-three-small-follow-ups-of-the-review-of-factory-pr-22-0-284) | Three small follow-ups of the review of `factory` PR #22 (#0-284) | refactor | Low | Open |
 | [0-311](#0-311-factorys-own-devcontainer-installs-claude-code-unpinned-and-lets-node-widen-its-firewall) | `factory`'s own devcontainer installs Claude Code unpinned and lets `node` widen its firewall | ci | Medium | Open |
-| [0-312](#0-312-nothing-watches-anthropics-claude-code-signing-key) | Nothing watches Anthropic's Claude Code signing key | ci | Low | Open |
 | [0-313](#0-313-the-first-real-agent-call-on-the-vm-would-need-claudes-key-in-the-task-container-migration-step-m27) | The first real agent call on the VM would need Claude's key in the task container (migration step M2.7) | security | High | Open |
 | [0-314](#0-314-factory-stays-public-when-its-product-goes-private-migration-step-m9) | `factory` stays public when its product goes private (migration step M9) | ci | Low | Open |
 | [0-316](#0-316-every-agent-call-reads-a-215-kb-claudemd-written-as-a-runbook) | Every agent call reads a 21.5 KB `CLAUDE.md` written as a runbook | docs | Medium | Open |
@@ -211,7 +210,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-355](#0-355-the-verifier-has-no-source-for-a-claim-about-a-dependencys-own-code) | The verifier has no source for a claim about a dependency's own code | ci | Low | Open |
 | [0-357](#0-357-profile-hooksh-resolves-the-profile-itself-and-a-profile-hooks-name-has-three-rules) | `profile-hook.sh` resolves the profile itself, and a profile hook's name has three rules | tech-debt | Low | Open |
 | [0-364](#0-364-the-gates-secret-scan-runs-the-working-trees-script-and-leaves-no-record-in-the-gates-artifact) | The gate's secret scan runs the working tree's script and leaves no record in the gate's artifact | ci | Low | Blocked (superseded, #0-395) |
-| [0-365](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | The owner's Claude Code on the host updates itself away from the pin | ci | Medium | Open |
 | [0-366](#0-366-reviews-pre-read-of-someone-elses-branch-names-its-paths-by-hand) | `/review`'s pre-read of someone else's branch names its paths by hand | ci | Medium | Open |
 | [0-368](#0-368-the-gate-does-not-render-the-k8s-manifests-a-change-touches-so-claims-about-them-go-unsettled) | The gate does not render the k8s manifests a change touches, so claims about them go unsettled | ci | Medium | Open |
 | [0-371](#0-371-a-safe_prefixes-entry-that-no-allow-rule-uses-stays-as-a-stale-reason) | A `SAFE_PREFIXES` entry that no allow rule uses stays as a stale reason | ci | Low | Open |
@@ -4153,28 +4151,6 @@ AC1. `factory`'s devcontainer runs the pinned Claude Code, installed from the si
 AC2. `sudo /usr/local/bin/init-firewall.sh <host>` is refused there.
 AC3. The copies are compared from here, or the reason they are not is recorded.
 
-### 0-312. Nothing watches Anthropic's Claude Code signing key
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Low · **Status:** Open (found by the review of #0-249, round 1, architecture, 2026-11-21).
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-249
-**Touches:** ci (.github/scripts/watch-signing-keys.sh, .github/scripts/test-watch-signing-keys.sh,
-.github/workflows/signing-keys.yml: owner-only), factory (.devcontainer/keys/), docs (ADR-0065 point 6, ADR-0033)
-
-**Problem.** `.devcontainer/keys/31DD…CACE.asc` is the key `install-claude-code.sh` verifies Claude Code's manifests
-with (ADR-0065). `watch-signing-keys.sh` (weekly, `signing-keys.yml`; `--sources-only` in Lint Workflows) reads only
-`.github/keys/`, and its `<fingerprint>.source` is `<owner/repo> <path>` fetched through gh; this key's source is a
-URL (`https://downloads.claude.ai/keys/claude-code.asc`). So a rotation or a revocation by Anthropic is noticed only
-when a bump fails or someone refreshes the file: a bump whose hashes come from a manifest signed before the
-revocation still passes `--check` with the stale key file. The installed binary stays held by the pin's hash.
-
-**Approach.** Teach the watch a URL source (fetched with curl, https only, the same three-way check on a new
-fingerprint), and read `.devcontainer/keys/` beside `.github/keys/`; or move the watch's input to a list of key
-directories. A key without a watched source fails Lint Workflows, wherever it lives.
-
-AC1. The weekly watch reports a rotated, revoked or extended Claude Code key, as it does Snyk's (test).
-AC2. A committed signing key under `.devcontainer/keys/` without a source the watch reads fails Lint Workflows (test).
-
 ### 0-313. The first real agent call on the VM would need Claude's key in the task container (migration step M2.7)
 
 **Type:** security · **Priority:** High · **Status:** Open (split from #0-289 by the owner, `/research` of #0-301,
@@ -4774,40 +4750,6 @@ record `secretScan: {ran, range, findings}` in the artifact (`factory`'s artifac
 **Acceptance criteria (draft).**
 AC1. A branch that changes `secret-scan-local.sh` or `secret-scan.sh` cannot change what the gate or the push guard runs.
 AC2. The gate's artifact says whether the secret scan ran, on which range, and with what result.
-
----
-
-### 0-365. The owner's Claude Code on the host updates itself away from the pin
-
-**Track:** Factory – migracja kompromisowa
-**Type:** ci · **Priority:** Medium · **Status:** Open. From spike 4b.0 of #0-347 (2026-12-04, the owner's question).
-**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-322
-**Touches:** docs (README "Step 2" or `docs/ai-factory.md` "Pinned versions", ADR-0065), possibly `plugins/autopilot/scripts/plugin-live.sh` and the skills' entry check, `.claude/settings.json` (owner-only)
-
-**Problem.** Claude Code is pinned for the autopilot (`.devcontainer/claude-code.pin`, ADR-0065): the image sets
-`DISABLE_AUTOUPDATER=1` and `DISABLE_UPDATES=1`, and the preflight refuses any other version. The owner's own sessions
-on the host are not: Claude Code there updates itself, often daily (2.1.337 on 2026-12-04, against the pin's 2.1.328).
-Two consequences:
-- The plugin's hooks guard the owner's sessions too (`/review`, `/ready`, `/plan-backlog`, `/accept`, the guards of
-  the owner's own calls), and a release that changes what a hook receives (`agent_type`, `permission_mode`) changes them
-  first on the host, unseen: `plugin-live.sh` catches hooks that do not run at all, not one that runs on other input.
-- The spikes that decide a step's design were run on the host (spike 1 on 2.1.336, 4a.0 and 4a.2.0 on 2.1.336, 4b.0
-  on 2.1.337), never on the pin the autopilot runs; only the live tests ran on the pin.
-
-**Approach (to decide).**
-- (A) The host on the pin too: updates off on the host (`DISABLE_AUTOUPDATER` and `DISABLE_UPDATES`, as the image),
-  the pinned version installed there by the same `install-claude-code.sh` or `claude install <version>`, and a bump
-  moves both (#0-322 makes it one command).
-- (B) The factory's skills run only in the devcontainer: `plugin-live.sh` (or each skill's entry) refuses a Claude Code
-  other than the pin's, so `/review` on the host stops with the reason.
-- (C) Both: A for daily work, B as the check that holds it.
-
-A rule either way: a spike that decides a design runs in the devcontainer, on the pin (`plugin.md`).
-
-**Acceptance criteria (draft).**
-AC1. A factory skill started on a Claude Code other than the pin's either does not happen (A) or stops with the
-     reason (B), with a test of the check.
-AC2. `docs/ai-factory.md` "Pinned versions" says how the host is kept on the pin and that design spikes run on it.
 
 ---
 
