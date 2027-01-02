@@ -235,7 +235,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-418](#0-418-a-claim-about-a-dependencys-code-has-no-source-the-verifier-can-read) | A claim about a dependency's code has no source the verifier can read | ci | Low | Open |
 | [0-419](#0-419-nothing-lets-an-agent-propose-an-entry-to-the-factorys-log-of-security-findings) | Nothing lets an agent propose an entry to the factory's log of security findings | security | Low | Open |
 | [0-421](#0-421-the-claim-settling-round-takes-the-implementers-free-text-and-leaves-three-loose-ends) | The claim-settling round takes the implementer's free text, and leaves three loose ends | ci | Low | Open |
-| [0-424](#0-424-autopilotchallenge-cannot-freeze-a-factory-pull-request-that-is-already-committed) | `/autopilot:challenge` cannot freeze a factory pull request that is already committed | ci | Low | Open |
 | [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
 | [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
 | [0-430](#0-430-a-command-of-many-paths-can-run-a-bash-guard-into-its-timeout-on-a-loaded-machine) | A command of many paths can run a Bash guard into its timeout on a loaded machine | ci | Low | Open |
@@ -5508,54 +5507,6 @@ AC4. The AC7 test's run has claims refuted in rounds 1 and 2 and unsettled ones 
 AC5. After a round that is taken back, a file the implementer left untracked neither stops the next gate nor reaches a
      commit (a test).
 AC6. `_common.md` "Rounds" describes the claim-settling round, and `SETTLE_NOTE` does not contradict it.
-AC7. The pin moves here.
-
----
-
-### 0-424. `/autopilot:challenge` cannot freeze a factory pull request that is already committed
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Low · **Status:** Open. From the challenge of factory#63 (2026-12-31): the skill freezes
-`git diff HEAD` of the tree it runs in, and a factory pull request is commits in another repository; the owner allowed
-a throwaway clone at the pull request's base, the change applied there uncommitted and its new files marked with
-`git add -N` by the owner, and the brief went unchanged.
-**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** — · **Related:** #0-377 (the skill), #0-376
-**Touches:** factory (here: `scripts/factory-admin/challenge-factory-pr.sh` and its test `.github/scripts/test-challenge-factory-pr.sh`, Factory guards' step for it, ADR-0076 amended, README "Infrastructure Hardening"; `profitbuild/factory`: `plugins/autopilot/skills/challenge/SKILL.md`, its `brief.md`,
-`plugins/autopilot/skills/review/SKILL.md` (step 6), `CONTRIBUTING.md`; here: the pin and the pinned copy: owner-only)
-
-**Problem.** The skill says it is for "every change of the factory", and its step 1 stops when the tree it runs in has
-no change. A factory pull request is reviewed here as files (`/autopilot:review factory#<n>`), never checked out, so
-the challenge had no patch to freeze, and its brief names a base the subagent's repository does not hold.
-And the process the sessions follow leaves it out: factory's `CONTRIBUTING.md` goes from review to ready and merge, and
-`/autopilot:review`'s step 6 for a `factory#<n>` names `gh pr ready` and the owner's merge as what follows a clean round.
-On 2026-12-31 factory#63 went through it, by hand, and it found 7 findings five rounds of the panel had passed (#0-423
-among them). The owner, 2026-12-31: every change of the factory's code gets the
-challenge after a clean review; a change of text alone (a description, documentation) does not.
-
-**Decided (the owner, 2026-12-31, its `/autopilot:research`).** An owner's script beside `fetch-factory-pr.sh`,
-`scripts/factory-admin/challenge-factory-pr.sh <n> --head <sha>` (here, with its test in Factory guards), freezes the pull request:
-open, from a branch of `profitbuild/factory` and not a fork, opened by the owner's `gh` login or the app, its head the reviewed one (review round 1 of factory#82, security: commit authors alone are what a pusher writes), into `main` (the challenge of factory#82: another branch's base is one no review read), fetched for its review with its CI green and against a base that gives the same change (the challenge of this item's pull request here), and, a second line, every commit's author and committer the owner or the factory's app (`profitbuild-factory-dev[bot]`, whose token
-only the owner's devcontainer holds; the address the owner's `git var` gives is no proof there, since the app makes
-every commit of a factory pull request), a clone of its own in the system's temporary directory (outside this tree, so
-no tool of the session meets a nested repository), its patch from the merge base to the head. The skill takes its
-`{repo, base, head, patch, hash}` in a `factory#<n>` mode, checks in its Step 4 that the head did not move, and names
-the head in the description's line; the brief gains one value, `{repo}`, the repository its worktree is made in (this
-one's root otherwise), and stays one text (profitbuild/factory, the skill, the brief, `/autopilot:review`'s step 6 and
-`CONTRIBUTING.md`). Rejected: the skill cloning by itself (ten model-run steps no test holds, none of them pre-approved
-anyway) and the manual way written down (the toil this item removes). Until its pin lands here, the mode is not yet in
-this product's copy: a factory pull request's challenge stays factory#63's way, a session in a throwaway clone started
-with `claude --plugin-dir ./plugins/autopilot` (the factory's repository registers no marketplace).
-
-AC1. `/autopilot:challenge factory#<n>` freezes the pull request's change at its head (base and patch from
-     `profitbuild/factory`, in a throwaway clone the skill names), and the brief's `{base}` is a commit of that clone.
-AC2. The brief stays one text for both, read from the base branch; what differs is only the values the skill puts in.
-AC3. The report line for the pull request's description names the challenged head.
-AC4. The skill's "Use it on every change of the factory" says which: every change of the factory's code (scripts, hooks,
-     checks, `bin/`, workflows, the steps of skills and agents), not one of text alone (the owner, 2026-12-31).
-AC5. Factory's `CONTRIBUTING.md` has the step between the review and ready: a change of code is challenged after its
-     clean round, and its findings, when taken, get a further round before ready.
-AC6. `/autopilot:review`'s step 6, for a `factory#<n>` that changes code, names `/autopilot:challenge factory#<n>` as
-     the next step instead of `gh pr ready`.
 AC7. The pin moves here.
 
 ---
