@@ -1,10 +1,11 @@
 # ============================================================
-# Signing key watch (backlog #0-152, ADR-0033)
+# Signing key watch (backlog #0-152, #0-312, ADR-0033, ADR-0065)
 #
-# Every Monday, compares each signing key committed under .github/keys/ with the one its publisher publishes
+# Every Monday, compares each signing key committed under .github/keys/ (Snyk's) and .devcontainer/keys/
+# (Anthropic's: the key Claude Code's manifests are checked with) with the one its publisher publishes
 # (watch-signing-keys.sh, each key's <fingerprint>.source names where). Snyk rotates its code-signing key, a new
 # fingerprint every two years, and published its 2025 key two days after the 2023 one expired: a rotation must
-# be seen the week it happens. A rotated, revoked or extended key opens (once) an issue for the owner; refreshing
+# be seen the week it happens. A rotated, revoked or extended key opens an issue for the owner (a comment, while one is open); refreshing
 # the key file still takes ADR-0033's three-way fingerprint check, in the owner's pull request. A watch that
 # cannot look (a key without its source, a publisher's file moved or unreadable) opens its own issue and fails
 # this job: that is the case of a publisher moving its key, which must not pass as quiet.
@@ -51,10 +52,9 @@ jobs:
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           case "$rc" in 0|3) ;; *) echo "::error::the watch could not check every key (exit $rc)" ;; esac
 
-      # One open issue at a time, found by its label and its author: only a collaborator can set a label and only
-      # this workflow's token writes as github-actions, so an issue someone else opens with the same title cannot
-      # silence the watch (the repository is public; review round 1 of #0-152). A watch that could not look (exit 1:
-      # a key without its source, a publisher's file moved or unreadable) opens one too, then fails the job.
+      # One open issue per kind, and a comment on it for what it does not say yet: two publishers are watched, so an
+      # issue open about one must not hide the other's revocation (signing-key-issue.sh, backlog #0-312). A watch that
+      # could not look (exit 1) opens one too, then fails the job.
       - name: Open the signing key issue
         if: steps.watch.outputs.rc != '0'
         env:
@@ -63,20 +63,5 @@ jobs:
           RC: ${{ steps.watch.outputs.rc }}
         run: |
           set -euo pipefail
-          if [ "$RC" = 3 ]; then
-            title="A signing key changed at its publisher: refresh .github/keys/ (backlog #0-152)"
-            next="Refresh the key file after ADR-0033's three-way fingerprint check (the publisher's repository, its documentation, keys.openpgp.org): for a new key add its file and .source, change the pin's verify=gpg: and bump the pin to a release that key signed, in one pull request; for a revoked key refresh the file at once. Close this issue when it is merged."
-          else
-            title="The signing key watch could not check every key (backlog #0-152)"
-            next="The watch could not read a key, its .source or the publisher's file (moved, renamed, unreachable). Find where the publisher keeps the key now and fix the .source, or the key file, in a pull request. Close this issue when the watch is green."
-          fi
-          # The exact title, compared by jq: a search query would have to escape its colons and parentheses.
-          open=$(gh issue list --state open --label security --author app/github-actions --limit 200 --json title |
-            jq --arg t "$title" '[.[] | select(.title == $t)] | length')
-          if [ "$open" -gt 0 ]; then
-            echo "the issue is already open"
-          else
-            body=$(printf 'watch-signing-keys.sh (exit %s):\n\n~~~\n%s\n~~~\n\n%s\n' "$RC" "$(cat "$RUNNER_TEMP/watch.txt")" "$next")
-            gh issue create --title "$title" --label security --body "$body"
-          fi
+          .github/scripts/signing-key-issue.sh "$RC" "$RUNNER_TEMP/watch.txt"
           [ "$RC" = 3 ]

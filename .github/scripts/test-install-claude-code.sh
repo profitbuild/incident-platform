@@ -35,27 +35,28 @@ REL="$WORK/rel"
 export CLAUDE_CODE_RELEASES_URL="file://$REL"
 sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
-# release [<signing fingerprint>] [<manifest version>] — a release of $V: two binaries, a manifest listing their
+# release [<signing fingerprint>] [<manifest version>] — a release of $V: three binaries, a manifest listing their
 # checksums, signed (detached) by the key given (A by default).
 release() {
     local signer=${1:-$A} mv=${2:-$V} p
-    rm -rf "$REL"; mkdir -p "$REL/$V/linux-x64" "$REL/$V/linux-arm64"
-    for p in linux-x64 linux-arm64; do printf '#!/bin/sh\necho "%s (%s)"\n' "$V" "$p" > "$REL/$V/$p/claude"; done
+    rm -rf "$REL"; mkdir -p "$REL/$V/linux-x64" "$REL/$V/linux-arm64" "$REL/$V/darwin-arm64"
+    for p in linux-x64 linux-arm64 darwin-arm64; do printf '#!/bin/sh\necho "%s (%s)"\n' "$V" "$p" > "$REL/$V/$p/claude"; done
     jq -n --arg v "$mv" --arg x "$(sha "$REL/$V/linux-x64/claude")" --arg a "$(sha "$REL/$V/linux-arm64/claude")" \
-        '{version: $v, platforms: {"linux-x64": {checksum: $x}, "linux-arm64": {checksum: $a}, "darwin-arm64": {checksum: ("0" * 64)}}}' \
+        --arg d "$(sha "$REL/$V/darwin-arm64/claude")" \
+        '{version: $v, platforms: {"linux-x64": {checksum: $x}, "linux-arm64": {checksum: $a}, "darwin-arm64": {checksum: $d}, "darwin-x64": {checksum: ("0" * 64)}}}' \
         > "$REL/$V/manifest.json"
     gpg --homedir "$G" --batch --quiet --yes --local-user "$signer" --detach-sign --output "$REL/$V/manifest.json.sig" "$REL/$V/manifest.json"
 }
 # pin [<field>=<value> ...] — writes $WORK/pin from the current release, with the fields given replaced.
 pin() {
-    local version=$V key=$A x a kv
-    x=$(sha "$REL/$V/linux-x64/claude"); a=$(sha "$REL/$V/linux-arm64/claude")
+    local version=$V key=$A x a d kv
+    x=$(sha "$REL/$V/linux-x64/claude"); a=$(sha "$REL/$V/linux-arm64/claude"); d=$(sha "$REL/$V/darwin-arm64/claude")
     for kv in "$@"; do
-        case "$kv" in version=*) version=${kv#*=} ;; key=*) key=${kv#*=} ;; x64=*) x=${kv#*=} ;; arm64=*) a=${kv#*=} ;; esac
+        case "$kv" in version=*) version=${kv#*=} ;; key=*) key=${kv#*=} ;; x64=*) x=${kv#*=} ;; arm64=*) a=${kv#*=} ;; darwin=*) d=${kv#*=} ;; esac
     done
     # The key's line carries the allow comment the repository's pin does (ADR-0036).
-    printf '# test pin\nCLAUDE_CODE_VERSION=%s\nCLAUDE_CODE_KEY=%s  # gitleaks:allow: a fingerprint\nCLAUDE_CODE_SHA256_LINUX_X64=%s\nCLAUDE_CODE_SHA256_LINUX_ARM64=%s\n' \
-        "$version" "$key" "$x" "$a" > "$WORK/pin"
+    printf '# test pin\nCLAUDE_CODE_VERSION=%s\nCLAUDE_CODE_KEY=%s  # gitleaks:allow: a fingerprint\nCLAUDE_CODE_SHA256_LINUX_X64=%s\nCLAUDE_CODE_SHA256_LINUX_ARM64=%s\nCLAUDE_CODE_SHA256_DARWIN_ARM64=%s\n' \
+        "$version" "$key" "$x" "$a" "$d" > "$WORK/pin"
 }
 KEYS="$WORK/keys"
 keys() { rm -rf "$KEYS"; mkdir -p "$KEYS"; }
@@ -71,11 +72,23 @@ run() {
 INTO="$WORK/into"
 fresh_into() { rm -rf "$INTO"; mkdir -p "$INTO"; }
 empty_into() { if [ -z "$(ls -A "$INTO")" ]; then ok "... and nothing was left in the target"; else fail "files left in the target: $(ls -A "$INTO")"; fi; }
-case "$(uname -m)" in x86_64|amd64) MINE=linux-x64 ;; aarch64|arm64) MINE=linux-arm64 ;; *) MINE=unknown ;; esac
+case "$(uname -s) $(uname -m)" in
+    'Linux x86_64'|'Linux amd64') MINE=linux-x64 ;;
+    'Linux aarch64'|'Linux arm64') MINE=linux-arm64 ;;
+    'Darwin arm64') MINE=darwin-arm64 ;;
+    *) MINE=unknown ;;
+esac
+# on <system> <machine> <function and its arguments...> — runs it with a uname that answers these two.
+mkdir "$WORK/bin"
+# The stub's variables are expanded when it runs, not here.
+# shellcheck disable=SC2016
+printf '#!/bin/sh\ncase "$1" in -s) echo "$FAKE_S" ;; -m) echo "$FAKE_M" ;; *) exit 1 ;; esac\n' > "$WORK/bin/uname"
+chmod +x "$WORK/bin/uname"
+on() { local s=$1 m=$2; shift 2; FAKE_S=$s FAKE_M=$m PATH="$WORK/bin:$PATH" "$@"; }
 
 echo "install-claude-code.sh: a release the pinned key signed"
 release; pin
-run "--check passes on the signed manifest" 0 "Claude Code $V, linux-x64 and linux-arm64, as signed by $A" --pin "$WORK/pin" --keys "$KEYS" --check
+run "--check passes on the signed manifest" 0 "Claude Code $V, linux-x64, linux-arm64 and darwin-arm64, as signed by $A" --pin "$WORK/pin" --keys "$KEYS" --check
 if [ "$MINE" != unknown ]; then
     fresh_into
     run "--into installs this machine's binary" 0 "Installed Claude Code $V ($MINE" --pin "$WORK/pin" --keys "$KEYS" --into "$INTO"
@@ -84,6 +97,21 @@ if [ "$MINE" != unknown ]; then
     else fail "the installed binary is not the release's $MINE binary: $(ls -la "$INTO")"; fi
 fi
 
+echo "install-claude-code.sh: the machine's own platform (backlog #0-365)"
+# <uname -s> <uname -m> <the release's platform>
+while read -r s m p; do
+    fresh_into
+    on "$s" "$m" run "$s $m installs $p" 0 "Installed Claude Code $V ($p" --pin "$WORK/pin" --keys "$KEYS" --into "$INTO"
+    if cmp -s "$INTO/claude" "$REL/$V/$p/claude"; then ok "... the release's $p binary"; else fail "$s $m: not the release's $p binary"; fi
+done <<'PLATFORMS'
+Linux x86_64 linux-x64
+Linux aarch64 linux-arm64
+Darwin arm64 darwin-arm64
+PLATFORMS
+fresh_into
+on Darwin x86_64 run "a Mac with an Intel processor has no pinned binary: refused" 1 "no pinned Claude Code for Darwin x86_64" --pin "$WORK/pin" --keys "$KEYS" --into "$INTO"
+empty_into
+
 echo "install-claude-code.sh: what does not come from the signed manifest"
 pin x64="$(printf 'a%.0s' {1..64})"
 fresh_into
@@ -91,6 +119,8 @@ run "a pinned linux-x64 hash the manifest does not list fails" 1 "the pin's linu
 empty_into
 pin arm64="$(printf 'b%.0s' {1..64})"
 run "a pinned linux-arm64 hash the manifest does not list fails, in --check too" 1 "the pin's linux-arm64 SHA-256 is" --pin "$WORK/pin" --keys "$KEYS" --check
+pin darwin="$(printf 'c%.0s' {1..64})"
+run "a pinned darwin-arm64 hash the manifest does not list fails, in --check too" 1 "the pin's darwin-arm64 SHA-256 is" --pin "$WORK/pin" --keys "$KEYS" --check
 release; pin; printf ' ' >> "$REL/$V/manifest.json"
 run "a manifest changed after it was signed fails" 1 "does not verify with $A" --pin "$WORK/pin" --keys "$KEYS" --check
 release "$B"; pin
@@ -137,6 +167,8 @@ pin x64=abc
 run "a hash that is not 64 hex fails" 1 "64 lowercase hex" --pin "$WORK/pin" --keys "$KEYS" --check
 pin; sed -i.bak '/^CLAUDE_CODE_SHA256_LINUX_ARM64=/d' "$WORK/pin"
 run "a missing line fails" 1 "exactly one CLAUDE_CODE_SHA256_LINUX_ARM64= line (found 0)" --pin "$WORK/pin" --keys "$KEYS" --check
+pin; sed -i.bak '/^CLAUDE_CODE_SHA256_DARWIN_ARM64=/d' "$WORK/pin"
+run "a pin from before the Mac's line fails" 1 "exactly one CLAUDE_CODE_SHA256_DARWIN_ARM64= line (found 0)" --pin "$WORK/pin" --keys "$KEYS" --check
 pin; printf 'CLAUDE_CODE_VERSION=%s\n' "$V" >> "$WORK/pin"
 run "a line given twice fails" 1 "exactly one CLAUDE_CODE_VERSION= line (found 2)" --pin "$WORK/pin" --keys "$KEYS" --check
 pin

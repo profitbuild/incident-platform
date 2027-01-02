@@ -73,7 +73,8 @@ autopilot works only on the product (PR #780), so the items about a second, inde
    **Done (2026-12-31, profitbuild/factory#77):** two rules, `FAC-A08` (a moved rule) and `FAC-A09` (a check as tight as
    it says), and a limit on what the challenge's subagent reads (ADR-0076, amended); the rest of its draft was dropped.
 
-After: #0-322 (a Claude Code bump in one command) and #0-312 (Anthropic's key watched), in the plugin.
+After: #0-322 (a Claude Code bump in one command), in the plugin. #0-312 (Anthropic's key watched) and #0-365 (the owner's
+host on the pinned Claude Code) came with the pin of profitbuild/factory#79 (2027-01-01).
 **Since 2026-12-13** the order of everything still open is the factory's plan, "Before a new product" below; since
 2026-12-20 it is kept in `.ai/plan/queue.md`, one `Group` per package (backlog #0-402).
 

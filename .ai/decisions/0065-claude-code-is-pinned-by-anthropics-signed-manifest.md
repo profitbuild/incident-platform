@@ -2,8 +2,9 @@
 
 - **Status:** Accepted (2026-11-21, by the owner); amends ADR-0039 point 3 (the preflight's floor becomes the pin),
   takes the binary's part of ADR-0064 point 5's direction without a mount; point 5 amended by #0-313 (2026-11-23): the image's
-  `anthropic` and `proxy` files of the firewall
-- **Backlog:** #0-249, #0-283, #0-313
+  `anthropic` and `proxy` files of the firewall; points 1, 2, 4 and 6 amended by #0-365 and #0-312 (2027-01-01): the
+  owner's host is on the pin too, and the key is watched
+- **Backlog:** #0-249, #0-283, #0-313, #0-365, #0-312
 - **Date:** 2026-11-21
 - **Author:** human (the owner's choice on `/research 0-249 0-283`, 2026-11-21: option A, the sudo rule S2, an exact
   version; drafted in an interactive session)
@@ -30,16 +31,35 @@ Code's setup documentation, "Binary integrity and code signing").
 ## Decision
 
 1. **One pin file**, `.devcontainer/claude-code.pin`: `CLAUDE_CODE_VERSION`, `CLAUDE_CODE_KEY` (the fingerprint) and
-   the SHA-256 of the linux-x64 and linux-arm64 binaries. Read, never sourced. 2.1.328 today.
+   the SHA-256 of the linux-x64, linux-arm64 and (since #0-365) darwin-arm64 binaries. Read, never sourced. 2.1.328 today.
 2. **`.devcontainer/install-claude-code.sh`** is the one place that fetches Claude Code: the key file
    `.devcontainer/keys/<fingerprint>.asc` must hold exactly that primary key; the manifest's signature must be good and
-   by it (VALIDSIG), from a key neither revoked nor expired; the manifest's `version` and both checksums must be the
+   by it (VALIDSIG), from a key neither revoked nor expired; the manifest's `version` and its checksums must be the
    pin's; then (`--into`) this machine's binary, its SHA-256 compared with the pin before it runs, is installed as
    root's `/usr/local/bin/claude`, 0755. `--check` does all but the download, in Lint Workflows (`ci.yml`) on every pull request, beside the CI tools' pins.
 3. **The image** runs it as root, sets `DISABLE_AUTOUPDATER=1` and `DISABLE_UPDATES=1`, and no longer puts
    `~/.local/bin` first on `PATH`.
 4. **The preflight** (old path) refuses a running version other than the pin's, and a pin below 2.1.295 (ADR-0039's
    reason, kept as the pin's floor).
+   *Amended (2027-01-01, #0-365; the owner's choice, option A′):* the owner's sessions on the host are on the pin too.
+   Claude Code there updates itself, and a release that changes what a hook receives would reach the plugin's guards
+   first there, unmeasured.
+   - **The check:** `plugin-live.sh`, which `/autopilot:review`, `accept`, `ready`, `plan-backlog` and the audit,
+     docs-audit and seed-bugs workflows run first, refuses a running version other than the pin's on the base, so a
+     change under review does not choose the version it is reviewed on. Not `/autopilot:research` (#0-433) nor
+     `/autopilot:challenge`. Its scripts are the checkout's: a change that edits them can switch it off (#0-434).
+   - **The binary:** the pin holds the darwin-arm64 SHA-256 beside the two Linux ones, and the same installer puts it on
+     the owner's Mac, in a directory of its own per version, started with `DISABLE_AUTOUPDATER=1` and
+     `DISABLE_UPDATES=1`; the everyday `claude` stays as it is. Every `--check` compares all three checksums. An Intel
+     Mac is refused. There the binary is the owner's, not root's: any process of theirs can replace it, and the check
+     reads the version the file answers, not its hash.
+   - **Which binary:** the one `CLAUDE_CODE_EXECPATH` names. Without it the `claude` on `PATH` counts only in the
+     devcontainer, which holds one; on a host it is often another than the one running, so the check refuses. This
+     narrows ADR-0039 point 3, for the preflight too.
+   - **Not chosen:** `npm install` of the version (its package is not what the signed manifest names, so the binary had
+     to be compared by hand, without the signature); updates off for the everyday `claude` (the owner's other projects
+     would stay on the factory's version); the pin following the host (every daily release would need the
+     re-measurements).
 5. **Sudo:** `dev ALL=(root) NOPASSWD: /usr/local/bin/init-firewall.sh ""` (no arguments). The script refuses any
    argument after its fail-closed trap, and reads its one extra host from `/etc/factory-firewall/extra-hosts`, root's,
    which the image writes from the build argument `FACTORY_NTFY_SERVER` (the owner's `devcontainer.json` passes the
@@ -61,8 +81,10 @@ Code's setup documentation, "Binary integrity and code signing").
      `provision.sh`'s `PROXY_ADDR` and first port. A second slot's port (M5) has to reach its container another way,
      not by that table (`migration/m5.md`).
 6. **A new key** is a new key file after its fingerprint matches in three places (as ADR-0033 does for Snyk's: here
-   the key's URL, the documentation, keys.openpgp.org) and a `CLAUDE_CODE_KEY` change. The key is not watched yet:
-   `watch-signing-keys.sh` reads `.github/keys/` only, and its sources are GitHub paths, this one a URL (#0-312). A
+   the key's URL, the documentation, keys.openpgp.org) and a `CLAUDE_CODE_KEY` change. *Amended (2027-01-01,
+   #0-312):* the key is watched: `watch-signing-keys.sh` reads `.devcontainer/keys/` beside `.github/keys/`, and a
+   `.source` may be one `https://` URL, as this key's is; a key without a source fails Lint Workflows. An issue open about one publisher's key does not hide
+   the other's: what it does not say yet is added as a comment (`signing-key-issue.sh`). A
    revocation reaches the check only once the key file is refreshed; the installed binary stays held by the pin's hash.
 
 ## Alternatives considered
@@ -98,7 +120,7 @@ Code's setup documentation, "Binary integrity and code signing").
   failing (ADR-0061 as amended): the version the build VM's `factory` expects, not the one its `main` does.
 - `profitbuild/factory`'s own `.devcontainer/Dockerfile` installs Claude Code and grants sudo the old way:
   #0-311.
-- Left open: the key's weekly watch (#0-312); root in the container (the Docker socket, #0-116, #0-285) can still replace the binary and the firewall,
+- Left open: root in the container (the Docker socket, #0-116, #0-285) can still replace the binary and the firewall,
   for that container's life; `dev` owns its home, so a login shell's `~/.profile` (which adds `~/.local/bin`) or a line
   code adds to `~/.bashrc` can put another `claude` first on `PATH`. The preflight reads the running binary's version
   (`CLAUDE_CODE_EXECPATH`), not who started it: a wrapper that execs the real binary would pass, and a check of the path

@@ -72,7 +72,8 @@ computes the new SHA-256 from the file it downloads: trust on first use, as #0-1
   `REVKEYSIG`, so the checker also reads the key's own validity (review round 2). `signing-keys.yml` compares each committed key weekly with its publisher's file
   (`<fingerprint>.source`, `watch-signing-keys.sh`) and opens one issue (label `security`, by github-actions) on a
   rotation, a revocation or an extension, and another when it cannot look; lint-workflows checks offline that every
-  key has its `.source`. The refresh keeps the three-way fingerprint check above.
+  key has its `.source`. Since #0-312 (2027-01-01) it also watches `.devcontainer/keys/`, Claude Code's key (ADR-0065), and
+  a `.source` may be one `https://` URL instead of a file of a GitHub repository; while an issue is open, a finding it does not name is added as a comment. The refresh keeps the three-way fingerprint check above.
 - **zizmor** (zizmorcore) audits the workflows and the composite actions in lint-workflows: v1.30.1 (five weeks
   old; 1.31.1 gives the same findings here), default persona, `--offline`, `--format github`, any finding fails.
   Offline, its five audits that need GitHub's API do not run (`impostor-commit`, `ref-confusion`,

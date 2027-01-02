@@ -271,6 +271,8 @@ resolvable.
 | 0-423 | `guard-maven.sh` lets `./mvnw` through in one closed form only: a goal by its coordinates, another plugin's goal or a program before it is refused; ADR-0075 amended (profitbuild/factory#78, #85); details in [the section](#0-423-guard-mavensh-lets-a-plugin-goal-through-when-it-is-named-by-its-coordinates) | PR #881 |
 | 0-427 | FAC-A08 covers moved runtime state with its readers, its writers and what is in force; the configuration's validator refuses every control character (profitbuild/factory#81); follow-up #0-435; details in [the section](#0-427-no-rule-says-that-moving-the-factorys-state-moves-every-reader-and-every-switch-in-force) | PR #881 |
 | 0-428 | `resume-item.sh` refuses an item a fresh run would not choose, by the same `WHY_JQ` on the base commit, and the backlog is read by one function; ADR-0051 amended (profitbuild/factory#83); details in [the section](#0-428-on-a-resume-the-picker-alone-checks-an-items-status-type-and-dependencies) | PR #881 |
+| 0-312 | The weekly key watch reads `.devcontainer/keys/` beside `.github/keys/` and a key's `https://` source, and comments on an open issue what it does not say yet; details in [the section](#0-312-nothing-watches-anthropics-claude-code-signing-key) | PR #885 |
+| 0-365 | The pinned Claude Code on the owner's Mac from `install-claude-code.sh` (arm64), and `plugin-live.sh` refuses any other version (profitbuild/factory#79); ADR-0065 amended; follow-up #0-434; details in [the section](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | PR #885 |
 
 Items completed before `BACKLOG.md` existed are not listed.
 
@@ -9552,3 +9554,57 @@ AC3. The reading has one definition, and the tests of the five callers pass unch
 AC4. `rules/review/factory.md` says that a decision the workflow takes in code (risk, merge mode) rests on a value a script
      reads from the base commit, never on a model's answer alone (the `ruleGap` of factory#70's security review).
 AC5. SF-2026-05 says that this is closed; the pin moves here, with README and `docs/ai-factory.md`.
+
+### 0-312. Nothing watches Anthropic's Claude Code signing key
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Low · **Status:** Done, PR #885 (2027-01-02) (found by the review of #0-249, round 1, architecture, 2026-11-21).
+**Autopilot:** human-only · **Risk:** low · **Complexity:** low · **Depends on:** #0-249
+**Touches:** ci (.github/scripts/watch-signing-keys.sh, .github/scripts/test-watch-signing-keys.sh,
+.github/workflows/signing-keys.yml: owner-only), factory (.devcontainer/keys/), docs (ADR-0065 point 6, ADR-0033)
+
+**Problem.** `.devcontainer/keys/31DD…CACE.asc` is the key `install-claude-code.sh` verifies Claude Code's manifests
+with (ADR-0065). `watch-signing-keys.sh` (weekly, `signing-keys.yml`; `--sources-only` in Lint Workflows) reads only
+`.github/keys/`, and its `<fingerprint>.source` is `<owner/repo> <path>` fetched through gh; this key's source is a
+URL (`https://downloads.claude.ai/keys/claude-code.asc`). So a rotation or a revocation by Anthropic is noticed only
+when a bump fails or someone refreshes the file: a bump whose hashes come from a manifest signed before the
+revocation still passes `--check` with the stale key file. The installed binary stays held by the pin's hash.
+
+**Approach.** Teach the watch a URL source (fetched with curl, https only, the same three-way check on a new
+fingerprint), and read `.devcontainer/keys/` beside `.github/keys/`; or move the watch's input to a list of key
+directories. A key without a watched source fails Lint Workflows, wherever it lives.
+
+AC1. The weekly watch reports a rotated, revoked or extended Claude Code key, as it does Snyk's (test).
+AC2. A committed signing key under `.devcontainer/keys/` without a source the watch reads fails Lint Workflows (test).
+
+### 0-365. The owner's Claude Code on the host updates itself away from the pin
+
+**Track:** Factory – migracja kompromisowa
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #885 (2027-01-02). From spike 4b.0 of #0-347 (2026-12-04, the owner's question).
+**Autopilot:** human-only · **Risk:** medium · **Complexity:** low · **Depends on:** — · **Related:** #0-322
+**Touches:** docs (README "Step 2" or `docs/ai-factory.md` "Pinned versions", ADR-0065), possibly `plugins/autopilot/scripts/plugin-live.sh` and the skills' entry check, `.claude/settings.json` (owner-only)
+
+**Problem.** Claude Code is pinned for the autopilot (`.devcontainer/claude-code.pin`, ADR-0065): the image sets
+`DISABLE_AUTOUPDATER=1` and `DISABLE_UPDATES=1`, and the preflight refuses any other version. The owner's own sessions
+on the host are not: Claude Code there updates itself, often daily (2.1.337 on 2026-12-04, against the pin's 2.1.328).
+Two consequences:
+- The plugin's hooks guard the owner's sessions too (`/review`, `/ready`, `/plan-backlog`, `/accept`, the guards of
+  the owner's own calls), and a release that changes what a hook receives (`agent_type`, `permission_mode`) changes them
+  first on the host, unseen: `plugin-live.sh` catches hooks that do not run at all, not one that runs on other input.
+- The spikes that decide a step's design were run on the host (spike 1 on 2.1.336, 4a.0 and 4a.2.0 on 2.1.336, 4b.0
+  on 2.1.337), never on the pin the autopilot runs; only the live tests ran on the pin.
+
+**Approach (to decide).**
+- (A) The host on the pin too: updates off on the host (`DISABLE_AUTOUPDATER` and `DISABLE_UPDATES`, as the image),
+  the pinned version installed there by the same `install-claude-code.sh` or `claude install <version>`, and a bump
+  moves both (#0-322 makes it one command).
+- (B) The factory's skills run only in the devcontainer: `plugin-live.sh` (or each skill's entry) refuses a Claude Code
+  other than the pin's, so `/review` on the host stops with the reason.
+- (C) Both: A for daily work, B as the check that holds it.
+
+A rule either way: a spike that decides a design runs in the devcontainer, on the pin (`plugin.md`).
+
+**Acceptance criteria (draft).**
+AC1. A factory skill started on a Claude Code other than the pin's either does not happen (A) or stops with the
+     reason (B), with a test of the check.
+AC2. `docs/ai-factory.md` "Pinned versions" says how the host is kept on the pin and that design spikes run on it.
