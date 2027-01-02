@@ -235,7 +235,6 @@ Code, Javadoc and config comments reference items as `backlog #N`; a commit name
 | [0-418](#0-418-a-claim-about-a-dependencys-code-has-no-source-the-verifier-can-read) | A claim about a dependency's code has no source the verifier can read | ci | Low | Open |
 | [0-419](#0-419-nothing-lets-an-agent-propose-an-entry-to-the-factorys-log-of-security-findings) | Nothing lets an agent propose an entry to the factory's log of security findings | security | Low | Open |
 | [0-421](#0-421-the-claim-settling-round-takes-the-implementers-free-text-and-leaves-three-loose-ends) | The claim-settling round takes the implementer's free text, and leaves three loose ends | ci | Low | Open |
-| [0-425](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | Reviewers say the base has no `_calibration.md` when it has one | ci | Medium | Open |
 | [0-429](#0-429-no-lead-watches-that-the-right-work-is-done-at-the-right-time-in-the-right-order-toward-the-target) | No lead watches that the right work is done at the right time, in the right order, toward the target | ci | Medium | Open |
 | [0-430](#0-430-a-command-of-many-paths-can-run-a-bash-guard-into-its-timeout-on-a-loaded-machine) | A command of many paths can run a Bash guard into its timeout on a loaded machine | ci | Low | Open |
 | [0-431](#0-431-autopilotship-runs-the-branchs-code-before-it-looks-at-the-branch-and-does-not-show-an-allowed-secret) | `/autopilot:ship` runs the branch's code before it looks at the branch, and does not show an allowed secret | ci | Low | Open |
@@ -5107,6 +5106,10 @@ AC2. `rules/audit.md`'s routing and `apply-audit` name it, and the core rules' `
 AC3. `review/factory.md`'s calibration has the same place, and `rules/audit.md`'s row names it among the core's.
 AC4. Moved to #0-425 (its AC2 and AC5; the owner, 2026-12-31): the same step of `review-procedure`.
 
+**Measured in #0-425 (2027-01-02).** An instruction that names the file and the one command, every time and with no "when
+the base has one", was followed in 89 of 89 reviewer runs (17% before it): word AC1's reading the same way.
+`review-performance` and `review-migration` did not run, so they are not in that measure.
+
 ---
 
 ### 0-395. Starting a product copies by hand what is the same in every product
@@ -5508,53 +5511,6 @@ AC5. After a round that is taken back, a file the implementer left untracked nei
      commit (a test).
 AC6. `_common.md` "Rounds" describes the claim-settling round, and `SETTLE_NOTE` does not contradict it.
 AC7. The pin moves here.
-
----
-
-### 0-425. Reviewers say the base has no `_calibration.md` when it has one
-
-**Track:** Factory – ulepszenia
-**Type:** ci · **Priority:** Medium · **Status:** Open. From the reviews of #0-396's third and fourth pull requests
-(2026-12-31; the owner: to the backlog): in rounds 1 and 5 of factory#63 and in round 1 of the pin's change, the
-general, security and architecture reviewers wrote that the base branch has no `.ai/rules/review/_calibration.md`, and
-judged without it; `git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md` reads it.
-**Autopilot:** human-only · **Risk:** medium (a calibration the owner wrote is not applied, R-2026-12-08-02 among them) · **Complexity:** low · **Depends on:** — · **Related:** #0-394 (the core rules' calibration; its AC4 is here), #0-351 AC5
-**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review-procedure/SKILL.md`, the agents that preload it (`agents/review-*.md`), `agents/audit-reviewers.md`, `rules/review/_common.md`, `skills/review/SKILL.md`; here: the pin and the pinned copy: owner-only)
-
-**Problem.** `review-procedure` step 1 reads "the product's `.ai/rules/review/_calibration.md` when the base has one".
-The reviewers did not find it, so a claim the repository settles went to `unverified` (the calibration's
-R-2026-12-08-02 says it must not), and the verifier, which cannot read the repository, returned it unverifiable. The
-cause is not known yet: the path they tried, or how they listed the base.
-
-**One more case, with its cause** (`/autopilot:review 1267` of #851, 2026-12-31, round 1; every call of the four reviewers
-read from their transcripts): none of them ran a command that opens the file or lists its directory. Each read
-`_common.md` and its dimension's file with `git show refs/remotes/origin/HEAD:<path>`, security and architecture
-`factory.md` too, and went on to the diff. Security and architecture then wrote that the base has no `_calibration.md`,
-which they had not checked; general and docs did not open it either, and did not say so. So in this round it was neither
-a wrong path nor a failed read: "when the base has one" was answered without looking.
-
-**The cause (AC1), measured 2026-12-31** on the transcripts of the 430 reviewer runs since the instruction came
-(2026-12-13): 412 opened `_common.md`, 417 their dimension's file, 69 the calibration. Every read of it used the right
-path and none failed, and about 70 reports said that the base has none without looking. So the instruction was skipped,
-most likely for its "when the base has one"; `factory.md`, which the task names, was opened in 219 runs of 219.
-
-**Approach (decided, the owner, 2026-12-31).** Plain text: the definitions and the procedure name the file and the
-command, every time, with no condition. Two pull requests: profitbuild/factory#76, and #80 (from a second challenge of
-#76), which has the definitions read it as the base has it, never the branch's copy, and `/autopilot:review` show what
-each reviewer said of it. Not chosen: a new field in the verdict's JSON; a `SubagentStart` hook that hands the file to
-the reviewer, kept for a measure that falls short (AC3).
-
-AC1. The cause is found from the reviewers' transcripts of these reviews (which command, which path).
-AC2. `review-procedure` names the one command that reads it (`git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md`),
-     and a reviewer runs it every time. A readable report, one with no finding too, has one line on it: read, the base
-     has none (with git's answer), or the read failed, with git's error. A base that has none is no `unverified` entry
-     (the noise R-2026-12-08-02 cut). The verdict's JSON does not say it.
-AC3. After the pin of factory#80, the transcripts of at least 30 reviewer runs show the file opened in at least 95% of
-     them; below that, the `SubagentStart` hook is the next step. (Instead of a case for the audit; the owner,
-     2026-12-31.)
-AC4. The pin moves here, to factory#80, which carries factory#76 (one pin; the owner, 2026-12-31).
-AC5. (From #0-394's AC4; the owner, 2026-12-31.) The review agents' definitions ("Common rules") name the file beside
-     `_common.md` (the independent review of #0-351 8b).
 
 ---
 

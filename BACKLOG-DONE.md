@@ -273,6 +273,7 @@ resolvable.
 | 0-428 | `resume-item.sh` refuses an item a fresh run would not choose, by the same `WHY_JQ` on the base commit, and the backlog is read by one function; ADR-0051 amended (profitbuild/factory#83); details in [the section](#0-428-on-a-resume-the-picker-alone-checks-an-items-status-type-and-dependencies) | PR #881 |
 | 0-312 | The weekly key watch reads `.devcontainer/keys/` beside `.github/keys/` and a key's `https://` source, and comments on an open issue what it does not say yet; details in [the section](#0-312-nothing-watches-anthropics-claude-code-signing-key) | PR #885 |
 | 0-365 | The pinned Claude Code on the owner's Mac from `install-claude-code.sh` (arm64), and `plugin-live.sh` refuses any other version (profitbuild/factory#79); ADR-0065 amended; follow-up #0-434; details in [the section](#0-365-the-owners-claude-code-on-the-host-updates-itself-away-from-the-pin) | PR #885 |
+| 0-425 | The review agents open the product's `_calibration.md` every time, with one named command, and `/autopilot:review` shows what each said of it (profitbuild/factory#76, #80); measured: 89 of 89 runs; details in [the section](#0-425-reviewers-say-the-base-has-no-_calibrationmd-when-it-has-one) | PR #873 |
 | 0-424 | `/autopilot:challenge factory#<n>` challenges a factory pull request frozen at its reviewed head by `scripts/factory-admin/challenge-factory-pr.sh` (PR #884, profitbuild/factory#82); ADR-0076 amended; follow-up #0-437; details in [the section](#0-424-autopilotchallenge-cannot-freeze-a-factory-pull-request-that-is-already-committed) | PR #887 |
 
 Items completed before `BACKLOG.md` existed are not listed.
@@ -9609,6 +9610,61 @@ A rule either way: a spike that decides a design runs in the devcontainer, on th
 AC1. A factory skill started on a Claude Code other than the pin's either does not happen (A) or stops with the
      reason (B), with a test of the check.
 AC2. `docs/ai-factory.md` "Pinned versions" says how the host is kept on the pin and that design spikes run on it.
+
+### 0-425. Reviewers say the base has no `_calibration.md` when it has one
+
+**Track:** Factory – ulepszenia
+**Type:** ci · **Priority:** Medium · **Status:** Done, PR #873 (2027-01-01; AC3 measured 2027-01-02). From the reviews of #0-396's third and fourth pull requests
+(2026-12-31; the owner: to the backlog): in rounds 1 and 5 of factory#63 and in round 1 of the pin's change, the
+general, security and architecture reviewers wrote that the base branch has no `.ai/rules/review/_calibration.md`, and
+judged without it; `git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md` reads it.
+**Autopilot:** human-only · **Risk:** medium (a calibration the owner wrote is not applied, R-2026-12-08-02 among them) · **Complexity:** low · **Depends on:** — · **Related:** #0-394 (the core rules' calibration; its AC4 is here), #0-351 AC5
+**Touches:** factory (`profitbuild/factory`: `plugins/autopilot/skills/review-procedure/SKILL.md`, the agents that preload it (`agents/review-*.md`), `agents/audit-reviewers.md`, `rules/review/_common.md`, `skills/review/SKILL.md`; here: the pin and the pinned copy: owner-only)
+
+**Problem.** `review-procedure` step 1 reads "the product's `.ai/rules/review/_calibration.md` when the base has one".
+The reviewers did not find it, so a claim the repository settles went to `unverified` (the calibration's
+R-2026-12-08-02 says it must not), and the verifier, which cannot read the repository, returned it unverifiable. The
+cause is not known yet: the path they tried, or how they listed the base.
+
+**One more case, with its cause** (`/autopilot:review 1267` of #851, 2026-12-31, round 1; every call of the four reviewers
+read from their transcripts): none of them ran a command that opens the file or lists its directory. Each read
+`_common.md` and its dimension's file with `git show refs/remotes/origin/HEAD:<path>`, security and architecture
+`factory.md` too, and went on to the diff. Security and architecture then wrote that the base has no `_calibration.md`,
+which they had not checked; general and docs did not open it either, and did not say so. So in this round it was neither
+a wrong path nor a failed read: "when the base has one" was answered without looking.
+
+**The cause (AC1), measured 2026-12-31** on the transcripts of the 430 reviewer runs since the instruction came
+(2026-12-13): 412 opened `_common.md`, 417 their dimension's file, 69 the calibration. Every read of it used the right
+path and none failed, and about 70 reports said that the base has none without looking. So the instruction was skipped,
+most likely for its "when the base has one"; `factory.md`, which the task names, was opened in 219 runs of 219.
+
+**Approach (decided, the owner, 2026-12-31).** Plain text: the definitions and the procedure name the file and the
+command, every time, with no condition. Two pull requests: profitbuild/factory#76, and #80 (from a second challenge of
+#76), which has the definitions read it as the base has it, never the branch's copy, and `/autopilot:review` show what
+each reviewer said of it. Not chosen: a new field in the verdict's JSON; a `SubagentStart` hook that hands the file to
+the reviewer, kept for a measure that falls short (AC3).
+
+AC1. The cause is found from the reviewers' transcripts of these reviews (which command, which path).
+AC2. `review-procedure` names the one command that reads it (`git show refs/remotes/origin/HEAD:.ai/rules/review/_calibration.md`),
+     and a reviewer runs it every time. A readable report, one with no finding too, has one line on it: read, the base
+     has none (with git's answer), or the read failed, with git's error. A base that has none is no `unverified` entry
+     (the noise R-2026-12-08-02 cut). The verdict's JSON does not say it.
+AC3. After the pin of factory#80, the transcripts of at least 30 reviewer runs show the file opened in at least 95% of
+     them; below that, the `SubagentStart` hook is the next step. (Instead of a case for the audit; the owner,
+     2026-12-31.)
+AC4. The pin moves here, to factory#80, which carries factory#76 (one pin; the owner, 2026-12-31).
+AC5. (From #0-394's AC4; the owner, 2026-12-31.) The review agents' definitions ("Common rules") name the file beside
+     `_common.md` (the independent review of #0-351 8b).
+
+**AC3, measured 2027-01-02.** 89 of 89 reviewer runs in this product since the pin opened the file (the merge of PR #873,
+2027-01-01 14:56, to 2027-01-02 15:04), so the `SubagentStart` hook is not needed. A run counts when its transcript holds
+the `git show` of AC2 and, in git's answer, the calibration's text. In the same period 40 runs in clones still on the old
+text opened it 7 times. None of the 89 reports says that the base has none.
+- By reviewer: general 22, security 22, docs 21, architecture 19, k8s 5.
+- **Not measured: `review-performance` and `review-migration` did not run once.** Their definitions hold the same text.
+- Not measured either: the autopilot's own runs in the devcontainer (all 89 are of `/autopilot:review` on the owner's
+  Mac, in 8 sessions), and whether a reviewer applies the calibration it opened.
+- Measure it again after a bump of Claude Code or a change of a reviewer's model.
 
 ### 0-424. `/autopilot:challenge` cannot freeze a factory pull request that is already committed
 
